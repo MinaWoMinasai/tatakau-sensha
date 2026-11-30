@@ -408,6 +408,10 @@ void CombatFramePipeline::Update()
             float power = world_.presentation.cameraShakePower_ * t * t * (world_.run.IsSurvivorRun() ? usersettings::ShakeScale() : 1.0f);
             nextCameraPos.x += myEngine::Rand(-power, power);
             nextCameraPos.y += myEngine::Rand(-power, power);
+            // ゆれが終わったら強さも0に戻す。残すと、次に別のゆれが「強い方」を取るとき、前の強さでゆれてしまう（計画書 p11 の B4）。
+            if (world_.presentation.cameraShakeTimer_ <= 0.0f) {
+                world_.presentation.cameraShakePower_ = 0.0f;
+            }
         }
         world_.resources.camera->SetTranslate(nextCameraPos);
     }

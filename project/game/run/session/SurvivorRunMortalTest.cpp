@@ -84,6 +84,21 @@ void SurvivorRunController::UpdateMortalAutoTest(float dt)
     }
     const AliveCounts alive = CountAlive();
     m.maxAlive = (std::max)(m.maxAlive, alive.total);
+    {
+        const myEngine::Vector3 self = player.GetWorldPosition();
+        int crowd = 0;
+        for (const ExpEnemy* enemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
+            if (enemy && !enemy->IsDead()) {
+                const myEngine::Vector3 d = enemy->GetWorldPosition() - self;
+                crowd += d.x * d.x + d.y * d.y <= 2.5f * 2.5f ? 1 : 0;
+            }
+        }
+        m.maxCrowd = (std::max)(m.maxCrowd, crowd);
+        if (crowd >= 6) {
+            m.surroundedSeconds += (std::max)(0.0f, elapsed_ - m.lastElapsed);
+        }
+        m.lastElapsed = elapsed_;
+    }
     if (elapsed_ >= m.nextSample) {
         m.samples += (m.samples.empty() ? "" : ",") + ("{\"t\":" + std::to_string(static_cast<int>(std::lround(m.nextSample)))) +
                      ",\"alive\":" + std::to_string(alive.total) + ",\"level\":" + std::to_string(level_) + ",\"hp\":" + std::to_string(player.GetHp()) +
@@ -269,6 +284,11 @@ void SurvivorRunController::FinishMortalTest(const char* outcome, double wall)
                         {"pick", autoMortalNoMain_ ? "nomain" : "main"},
                         {"build", BuildRecord()},
                         {"shake", ShakeRecord()},
+                        {"surroundedSeconds", std::round(m.surroundedSeconds * 10.0) / 10.0},
+                        {"maxCrowd", m.maxCrowd},
+                        {"invincibleBlocked", world_.resources.player_->GetSurvivorInvincibleBlocked()},
+                        {"contactKnockback", config_.health.contactKnockback},
+                        {"hurtInvincible", config_.health.hurtInvincible},
                         {"mainOfferPity", config_.heroes.mainOfferPity},
                         {"subWeaponPower", config_.heroes.subWeaponPower},
                         {"outcome", outcome},

@@ -108,6 +108,8 @@ void SurvivorRunController::ApplyHeroHealthRules()
     rules.maxPerSecondRatio = config_.health.maxPerSecondRatio;
     rules.sameSourceSeconds = config_.health.sameSourceSeconds;
     rules.woundRatio = config_.health.woundRatio;
+    rules.contactKnockback = config_.health.contactKnockback;
+    rules.hurtInvincible = config_.health.hurtInvincible;
     world_.resources.player_->ConfigureSurvivorDamageRules(rules);
 }
 

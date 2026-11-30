@@ -261,6 +261,10 @@ private:
         myEngine::Vector2 move{}, nextMove{};
         float aim = 0.0f, wantedAim = 0.0f, nextAim = 0.0f;
         std::unordered_map<uint64_t, myEngine::Vector2> positions;
+        // 囲まれた時間（計画書 p11 の B4）：自機の周り 2.5 以内に敵が6体以上いた、ゲームの秒の合計。
+        float surroundedSeconds = 0.0f;
+        int maxCrowd = 0;
+        float lastElapsed = 0.0f;
     };
     MortalTest mortal_;
     bool autoMortal_ = false;

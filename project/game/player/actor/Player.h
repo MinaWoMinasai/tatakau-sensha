@@ -682,6 +682,10 @@ public:
         float sameSourceSeconds = 0.5f;
         /// @brief 受けたダメージのうち、傷になる割合（治すまで HP はそこまでしか戻らない）。
         float woundRatio = 0.3f;
+        /// @brief 敵に触れたときに自機が押される強さの倍率（計画書 p11 の B4。1 で今まで、0 で押されない。敵の弾は変えない）。
+        float contactKnockback = 1.0f;
+        /// @brief ダメージを受けた後、どの相手からも受けない秒（計画書 p11 の B4。0 で無し）。
+        float hurtInvincible = 0.0f;
     };
     /// @brief 体力の決まりを入れ、傷と上限の記録を0に戻す。
     void ConfigureSurvivorDamageRules(const SurvivorDamageRules& rules);
@@ -724,6 +728,11 @@ public:
     uint32_t GetSurvivorHits() const
     {
         return survivorHits_;
+    }
+    /// @brief 共通の無敵時間で防いだ回数。
+    uint32_t GetSurvivorInvincibleBlocked() const
+    {
+        return survivorInvincibleBlocked_;
     }
     uint32_t GetSurvivorSameSourceBlocked() const
     {
@@ -1382,6 +1391,9 @@ private:
     uint64_t survivorHealed_ = 0;
     std::vector<std::pair<uint64_t, float>> survivorRecentSources_;
     std::vector<std::pair<float, uint32_t>> survivorRecentDamage_;
+    // 共通の無敵時間が終わる時刻（survivorClock_）と、それで防いだ回数（計画書 p11 の B4）。
+    float survivorInvincibleUntil_ = -1.0f;
+    uint32_t survivorInvincibleBlocked_ = 0;
     uint64_t survivorDamageTaken_ = 0;
     uint64_t survivorHpLost_ = 0;
     uint64_t survivorDamageCapped_ = 0;

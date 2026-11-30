@@ -647,7 +647,10 @@ void Player::OnCollision(Collider* other)
 
     const float kKnockBackPower = 0.15f;
 
-    velocity_ += hitDir * kKnockBackPower * other->GetHitPower() * (dt_ * myEngine::kFixedStepsPerSecond);
+    // 機体の遊び方では、敵に触れたときの押し戻しを設定で弱める（計画書 p11 の B4。重なりは敵の側が離れて解く）。
+    const bool contact = other->GetCollisionAttribute() != kCollisionAttributeEnemyBullet;
+    const float knockScale = survivorDamageRules_.enabled && contact ? survivorDamageRules_.contactKnockback : 1.0f;
+    velocity_ += hitDir * kKnockBackPower * other->GetHitPower() * knockScale * (dt_ * myEngine::kFixedStepsPerSecond);
     const float maxKnockSpeed = isDashing_ ? 0.32f : 0.20f;
     if (myEngine::Length(velocity_) > maxKnockSpeed) {
         velocity_ = myEngine::Normalize(velocity_) * maxKnockSpeed;
@@ -1396,6 +1399,8 @@ void Player::ConfigureSurvivorDamageRules(const SurvivorDamageRules& rules)
     survivorWound_ = 0.0f;
     survivorRecentSources_.clear();
     survivorRecentDamage_.clear();
+    survivorInvincibleUntil_ = -1.0f;
+    survivorInvincibleBlocked_ = 0;
 }
 
 void Player::TakeSurvivorHit(uint64_t source, uint32_t amount)
@@ -1421,6 +1426,11 @@ uint32_t Player::LimitSurvivorDamage(uint32_t amount)
         ++survivorSameSourceBlocked_;
         return 0;
     }
+    // 共通の無敵時間（計画書 p11 の B4）：受けた後しばらくは、どの相手からも受けない。
+    if (survivorClock_ < survivorInvincibleUntil_) {
+        ++survivorInvincibleBlocked_;
+        return 0;
+    }
     const uint32_t requested = amount;
     // 1回の上限と、最近1秒の合計の上限。
     amount = (std::min)(amount, static_cast<uint32_t>((std::max)(1.0f, std::round(maxHp * rules.maxHitRatio))));
@@ -1438,6 +1448,9 @@ uint32_t Player::LimitSurvivorDamage(uint32_t amount)
         return 0;
     }
     survivorRecentDamage_.push_back({survivorClock_, amount});
+    if (rules.hurtInvincible > 0.0f) {
+        survivorInvincibleUntil_ = survivorClock_ + rules.hurtInvincible;
+    }
     if (source != 0) {
         survivorRecentSources_.push_back({source, survivorClock_});
     }
