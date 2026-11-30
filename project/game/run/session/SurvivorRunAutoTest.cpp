@@ -1445,7 +1445,8 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                             same(loaded.growth.hpPerMinute, config_.growth.hpPerMinute) && same(loaded.spawnForward, config_.spawnForward) &&
                             same(loaded.separation.radiusScale, config_.separation.radiusScale) &&
                             loaded.heroes.single == config_.heroes.single && loaded.heroes.mainOfferPity == config_.heroes.mainOfferPity &&
-                            same(loaded.heroes.subWeaponPower, config_.heroes.subWeaponPower) && same(loaded.hud.blastShake, config_.hud.blastShake) &&
+                            same(loaded.heroes.subWeaponPower, config_.heroes.subWeaponPower) && same(loaded.hud.blastShake, config_.hud.blastShake) && same(loaded.health.contactKnockback, config_.health.contactKnockback) &&
+                            same(loaded.health.hurtInvincible, config_.health.hurtInvincible) &&
                             std::equal(loaded.timeline.begin(), loaded.timeline.end(), config_.timeline.begin(), config_.timeline.end(), [&](const auto& a, const auto& b) { return same(a.gap, b.gap) && same(a.warn, b.warn); }) &&
                             loaded.glow.effects.enabled == config_.glow.effects.enabled && loaded.glow.effects.topMost == config_.glow.effects.topMost &&
                             same(loaded.glow.effects.edgeSpeed, config_.glow.effects.edgeSpeed) && same(loaded.glow.effects.edgeVary, config_.glow.effects.edgeVary) &&
@@ -1646,7 +1647,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             << "}"
             << ",\"waves\":{\"count\":" << config_.waves.count << ",\"seconds\":" << config_.waves.seconds << ",\"maxHp\":" << player.GetMaxHp()
             << ",\"damageTaken\":" << player.GetSurvivorDamageTaken() << ",\"damageCapped\":" << player.GetSurvivorDamageCapped()
-            << ",\"hits\":" << player.GetSurvivorHits() << ",\"sameSourceBlocked\":" << player.GetSurvivorSameSourceBlocked()
+            << ",\"hits\":" << player.GetSurvivorHits() << ",\"sameSourceBlocked\":" << player.GetSurvivorSameSourceBlocked() << ",\"invincibleBlocked\":" << player.GetSurvivorInvincibleBlocked()
             << ",\"repairs\":" << repairs_ << ",\"repairSpent\":" << repairSpent_ << ",\"points\":" << bag_.money
             << ",\"healthCheck\":" << (autoHealthCheck_.tellp() > 0 ? autoHealthCheck_.str() : std::string("null")) << ",\"records\":[" << [&] {
                    std::ostringstream records;

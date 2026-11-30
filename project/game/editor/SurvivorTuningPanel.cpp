@@ -389,6 +389,8 @@ bool DrawWavesAndShop(SpawnConfig& config)
     changed |= ImGui::DragFloat("1回の被弾の上限（最大HPの割合）", &config.health.maxHitRatio, 0.005f, 0.01f, 1.0f, "%.3f");
     changed |= ImGui::DragFloat("1秒の上限（最大HPの割合）", &config.health.maxPerSecondRatio, 0.005f, 0.01f, 1.0f, "%.3f");
     changed |= ImGui::DragFloat("同じ相手の間隔（秒）", &config.health.sameSourceSeconds, 0.01f, 0.0f, 5.0f, "%.2f");
+    changed |= ImGui::SliderFloat("触れたときの押し戻し（0 で無し）", &config.health.contactKnockback, 0.0f, 2.0f, "×%.2f");
+    changed |= ImGui::SliderFloat("受けた後の無敵（秒、どの相手からも）", &config.health.hurtInvincible, 0.0f, 1.0f, "%.2f");
     changed |= ImGui::DragFloat("傷になる割合", &config.health.woundRatio, 0.01f, 0.0f, 1.0f, "%.2f");
     changed |= ImGui::DragInt("修理の値段", &config.health.repairCost, 1.0f, 0, 10000);
     changed |= ImGui::DragInt("修理で戻る HP", &config.health.repairHeal, 0.5f, 0, 1000);

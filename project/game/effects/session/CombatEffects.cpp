@@ -42,9 +42,13 @@ void CombatEffects::TriggerDeathPostPulse(const myEngine::Vector3& worldPosition
     world_.presentation.deathPostPulseTimer_ = world_.presentation.deathPostPulseDuration_;
     UpdateDeathPostPulse(0.0f);
 
+    // ゆれの倍率が0なら、カメラのゆれには触れない（今のゆれの残り時間を延ばさない。計画書 p11 の B4）。
+    const float shake = 0.65f * world_.presentation.deathPostPulseScale_ * (std::max)(0.0f, shakeScale);
+    if (shake <= 0.0f) {
+        return;
+    }
     world_.presentation.cameraShakeTimer_ = world_.presentation.cameraShakeDuration_;
-    world_.presentation.cameraShakePower_ =
-        (std::max)(world_.presentation.cameraShakePower_, 0.65f * world_.presentation.deathPostPulseScale_ * (std::max)(0.0f, shakeScale));
+    world_.presentation.cameraShakePower_ = (std::max)(world_.presentation.cameraShakePower_, shake);
 }
 
 void CombatEffects::UpdateDeathPostPulse(float deltaTime)

@@ -408,6 +408,10 @@ struct SpawnConfig {
         float woundRatio = 0.3f;
         int repairCost = 150;
         int repairHeal = 30;
+        /// @brief 敵に触れたときに自機が押される強さの倍率（計画書 p11 の B4）。1 で今まで、0 で押されない。
+        float contactKnockback = 1.0f;
+        /// @brief ダメージを受けた後、どの相手からも受けない秒（計画書 p11 の B4）。0 で無し。
+        float hurtInvincible = 0.0f;
     };
     HealthConfig health{};
     /// @brief 波の間のショップ（計画書 p4 の K4）。
@@ -1252,6 +1256,10 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
         number(health, "woundRatio", config.health.woundRatio);
         number(health, "repairCost", config.health.repairCost);
         number(health, "repairHeal", config.health.repairHeal);
+        number(health, "contactKnockback", config.health.contactKnockback);
+        number(health, "hurtInvincible", config.health.hurtInvincible);
+        config.health.contactKnockback = (std::clamp)(config.health.contactKnockback, 0.0f, 3.0f);
+        config.health.hurtInvincible = (std::clamp)(config.health.hurtInvincible, 0.0f, 3.0f);
         config.health.maxHitRatio = (std::clamp)(config.health.maxHitRatio, 0.01f, 1.0f);
         config.health.maxPerSecondRatio = (std::clamp)(config.health.maxPerSecondRatio, 0.01f, 1.0f);
         config.health.sameSourceSeconds = (std::max)(0.0f, config.health.sameSourceSeconds);
@@ -2060,6 +2068,8 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
     health["woundRatio"] = round(config.health.woundRatio);
     health["repairCost"] = config.health.repairCost;
     health["repairHeal"] = config.health.repairHeal;
+    health["contactKnockback"] = round(config.health.contactKnockback);
+    health["hurtInvincible"] = round(config.health.hurtInvincible);
     auto& shop = section("shop");
     shop["offerCount"] = config.shop.offerCount;
     shop["rerollCost"] = config.shop.rerollCost;
