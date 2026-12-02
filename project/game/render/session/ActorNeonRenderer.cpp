@@ -399,7 +399,8 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
             }
         }
     }
-    if (!world_.bossPresentation->UseNeonBossVisual() && world_.presentation.bossNeonRenderMode_ == 1 && world_.resources.enemy_ &&
+    if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() && world_.presentation.bossNeonRenderMode_ == 1 &&
+        world_.resources.enemy_ &&
         (world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead())) {
         const float feedback = world_.resources.enemy_->GetDamageFeedbackRatio();
         const float impact = feedback * feedback;
@@ -453,6 +454,24 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
     }
 }
 
+namespace {
+/// @brief 被弾した瞬間に白へ寄せ、明るさを掛けた色（前の自機と同じ割合）。
+myEngine::Vector4 TankColor(const myEngine::Vector4& base, float feedback, float brightness)
+{
+    const float white = feedback * feedback * 0.75f;
+    auto toWhite = [&](float value) {
+        return (value + (1.2f - value) * white) * brightness;
+    };
+    return {toWhite(base.x), toWhite(base.y), toWhite(base.z), 1.0f};
+}
+
+/// @brief 向きのベクトルから角度。向きが無ければ fallback。
+float AngleOf(const myEngine::Vector3& direction, float fallback)
+{
+    return myEngine::Length(direction) < 0.001f ? fallback : std::atan2(direction.y, direction.x);
+}
+} // namespace
+
 void ActorNeonRenderer::DrawPlayerTank(const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth, bool overlay)
 {
     const auto& look = world_.presentation.runNeonLook_;
@@ -460,24 +479,69 @@ void ActorNeonRenderer::DrawPlayerTank(const myEngine::Vector3& cameraForward, c
         world_.presentation.playerNeonRenderMode_ != 1) {
         return;
     }
-    auto& renderer = *world_.resources.neonGridRenderer_;
     const auto& player = *world_.resources.player_;
-    const playertank::Shape& shape = playertank::Get();
     const float feedback = player.GetDamageFeedbackRatio();
-    const float scale = look.tankScale * (1.0f + std::sin(feedback * 3.14159265f) * 0.10f);
-    // 被弾した瞬間は白へ寄せる（前の自機と同じ割合）。ダッシュ中は薄くする。
-    const float white = feedback * feedback * 0.75f;
-    auto toWhite = [&](float value) {
-        return (value + (1.2f - value) * white) * look.tankBrightness;
-    };
-    myEngine::Vector4 color{toWhite(look.tankColor.x), toWhite(look.tankColor.y), toWhite(look.tankColor.z), 1.0f};
+    TankDraw tank;
+    tank.center = player.GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f};
+    tank.scale = look.tankScale * (1.0f + std::sin(feedback * 3.14159265f) * 0.10f);
+    tank.color = TankColor(look.tankColor, feedback, look.tankBrightness);
+    // ダッシュ中は薄くする。
     if (player.IsDashing()) {
-        color.w *= world_.presentation.playerDashCurrentAlpha_;
+        tank.color.w *= world_.presentation.playerDashCurrentAlpha_;
     }
-    const myEngine::Vector3 center = player.GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f};
-    const myEngine::Vector3 aimDirection = player.GetDirection();
-    const float aim = myEngine::Length(aimDirection) < 0.001f ? -1.5707963f : std::atan2(aimDirection.y, aimDirection.x);
-    const float hull = look.tankHullAngle;
+    tank.aim = AngleOf(player.GetDirection(), -1.5707963f);
+    tank.hull = look.tankHullAngle;
+    tank.treadLeft = look.tankTreadLeft;
+    tank.treadRight = look.tankTreadRight;
+    tank.speed = look.tankSpeed;
+    tank.barrels = player.GetNeonBarrelLayouts();
+    DrawTank(tank, cameraForward, viewProjection, noDepth, overlay, true);
+}
+
+void ActorNeonRenderer::DrawBossTank(const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth, bool overlay)
+{
+    const auto& look = world_.presentation.runNeonLook_;
+    if (!world_.resources.neonGridRenderer_ || !world_.bossPresentation->UsesBossTank() || !world_.resources.enemy_ ||
+        world_.gameplayQueries->IsTutorialCombatSuppressed()) {
+        return;
+    }
+    const auto& boss = *world_.resources.enemy_;
+    float feedback = boss.GetDamageFeedbackRatio();
+    float fade = 1.0f;
+    if (!world_.gameplayQueries->IsRunRivalActive() || boss.IsDead()) {
+        // 倒れた後は、撃破の演出の間だけ、白く光らせてから薄くして消す。
+        const float progress = world_.survivorRunController->RivalDefeatProgress();
+        if (progress < 0.0f) {
+            return;
+        }
+        feedback = 1.0f;
+        fade = 1.0f - progress;
+    }
+    TankDraw tank;
+    tank.center = boss.GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f};
+    tank.scale = look.tankScale * look.bossTankScale * (1.0f + std::sin(feedback * 3.14159265f) * 0.10f);
+    tank.color = TankColor(look.bossTankColor, feedback, look.bossTankBrightness);
+    tank.color.w *= fade;
+    tank.aim = AngleOf(boss.GetAimDirection(), look.bossHullAngle);
+    tank.hull = look.bossHullAngle;
+    tank.treadLeft = look.bossTreadLeft;
+    tank.treadRight = look.bossTreadRight;
+    tank.speed = look.bossSpeed;
+    tank.barrels = {Player::NeonBarrelLayout{}};
+    DrawTank(tank, cameraForward, viewProjection, noDepth, overlay, false);
+}
+
+void ActorNeonRenderer::DrawTank(const TankDraw& tank, const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth,
+                                 bool overlay, bool playerSwap)
+{
+    const auto& look = world_.presentation.runNeonLook_;
+    auto& renderer = *world_.resources.neonGridRenderer_;
+    const playertank::Shape& shape = playertank::Get();
+    const float scale = tank.scale;
+    const myEngine::Vector4 color = tank.color;
+    const myEngine::Vector3 center = tank.center;
+    const float aim = tank.aim;
+    const float hull = tank.hull;
     auto place = [&](float x, float y, float angle) {
         const float c = std::cos(angle) * scale, s = std::sin(angle) * scale;
         return center + myEngine::Vector3{x * c - y * s, x * s + y * c, 0.0f};
@@ -573,8 +637,8 @@ void ActorNeonRenderer::DrawPlayerTank(const myEngine::Vector3& cameraForward, c
             const float y = treads.side * static_cast<float>(side);
             line(place(-treads.half, y, hull), place(treads.half, y, hull), 0.55f, treads.rail);
             // 流れる光：速いほど明るい（止まっていても淡く見える）。+y が左の履帯。光は進む向きと逆へ流れる。
-            const float offset = side > 0 ? look.tankTreadLeft : look.tankTreadRight;
-            const float alpha = 0.45f + (std::min)(0.55f, look.tankSpeed * 0.13f);
+            const float offset = side > 0 ? tank.treadLeft : tank.treadRight;
+            const float alpha = 0.45f + (std::min)(0.55f, tank.speed * 0.13f);
             for (int i = 0; i < treads.links; ++i) {
                 float u = std::fmod(static_cast<float>(i) * loop / static_cast<float>(treads.links) - offset, loop);
                 u = (u < 0.0f ? u + loop : u) - treads.half;
@@ -585,7 +649,7 @@ void ActorNeonRenderer::DrawPlayerTank(const myEngine::Vector3& cameraForward, c
     };
     auto drawBarrels = [&]() {
         const auto& barrel = shape.barrel;
-        for (const Player::NeonBarrelLayout& layout : player.GetNeonBarrelLayouts()) {
+        for (const Player::NeonBarrelLayout& layout : tank.barrels) {
             if (layout.isMelee) {
                 continue;
             }
@@ -607,8 +671,10 @@ void ActorNeonRenderer::DrawPlayerTank(const myEngine::Vector3& cameraForward, c
         }
     };
 
-    // 武器の切り替えの間は、線をディゾルブで消して（現して）いく。
-    BeginPlayerSwapDissolve({1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
+    // 武器の切り替えの間は、線をディゾルブで消して（現して）いく（自機だけ）。
+    if (playerSwap) {
+        BeginPlayerSwapDissolve({1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
+    }
     bool treadsDrawn = false, barrelsDrawn = false;
     for (const playertank::Part& part : shape.parts) {
         // 砲身は車体の上・砲塔の下に入れる。
@@ -787,7 +853,8 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
                       world_.resources.player_->GetNeonBodyLayout(), world_.presentation.actorNeonBodyFillColor_);
         world_.resources.neonGridRenderer_->EndLineDissolve();
     }
-    if (drawRound && !world_.bossPresentation->UseNeonBossVisual() && world_.presentation.bossNeonRenderMode_ == 1 &&
+    if (drawRound && !world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() &&
+        world_.presentation.bossNeonRenderMode_ == 1 &&
         world_.resources.enemy_ && (world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead())) {
         const float feedback = world_.resources.enemy_->GetDamageFeedbackRatio();
         const float impact = feedback * feedback;
@@ -882,6 +949,7 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
     world_.resources.neonGridRenderer_->DrawRangeSolid(fillStart, fillCount, vp);
     // 履帯戦車（計画書 p10 の16章の M3）：まわりの光が中の黒い面へにじまないよう、光を重ねた後にもう一度描く。
     if (drawRound && world_.presentation.runNeonLook_.tankTopMost) {
+        DrawBossTank(myEngine::Cross(cameraRight, cameraUp), vp, false, true);
         DrawPlayerTank(myEngine::Cross(cameraRight, cameraUp), vp, false, true);
     }
     if (!restoreOutlines) {

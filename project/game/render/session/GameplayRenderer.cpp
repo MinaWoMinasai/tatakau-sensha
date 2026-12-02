@@ -154,7 +154,7 @@ void GameplayRenderer::DrawPostEffect3D()
 
     profile("Base Objects", true, [&]() {
         world_.resources.player_->Draw(world_.presentation.playerNeonRenderMode_ == 0);
-        if (!world_.bossPresentation->UseNeonBossVisual() && !world_.gameplayQueries->IsTutorialCombatSuppressed() &&
+        if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() && !world_.gameplayQueries->IsTutorialCombatSuppressed() &&
             world_.combat.combatFlow_.GetState() != GameFlowState::BossDefeatSequence) {
             world_.resources.enemy_->Draw(world_.presentation.bossNeonRenderMode_ == 0);
         }
@@ -262,7 +262,7 @@ void GameplayRenderer::DrawPostEffect3D()
                 !(world_.presentation.slowMotionPostActive_ && world_.presentation.keepPlayerColorDuringSlow_)) {
                 world_.resources.player_->DrawBodyOnly();
             }
-            if (useEnemyPost && !world_.bossPresentation->UseNeonBossVisual() && !world_.gameplayQueries->IsTutorialCombatSuppressed() &&
+            if (useEnemyPost && !world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() && !world_.gameplayQueries->IsTutorialCombatSuppressed() &&
                 world_.presentation.bossNeonRenderMode_ == 0 && world_.combat.combatFlow_.GetState() != GameFlowState::BossDefeatSequence) {
                 world_.resources.enemy_->DrawBodyOnly();
             }
@@ -327,7 +327,7 @@ void GameplayRenderer::DrawAfterPostEffect3D()
         }
     }
     world_.gameplayHud->DrawGameTextBloom();
-    if (!world_.bossPresentation->UseNeonBossVisual() && world_.combat.combatFlow_.GetState() == GameFlowState::BossDefeatSequence &&
+    if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() && world_.combat.combatFlow_.GetState() == GameFlowState::BossDefeatSequence &&
         world_.combat.enableEnemyPostEffect_ && world_.presentation.bossNeonRenderMode_ == 0) {
         myEngine::BloomParam savedBossParam = world_.resources.enemyPostEffect_->GetParam();
         myEngine::BloomParam defeatParam = savedBossParam;

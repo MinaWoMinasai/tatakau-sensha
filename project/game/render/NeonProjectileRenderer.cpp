@@ -106,6 +106,10 @@ void NeonProjectileRenderer::QueueHead(const Bullet& bullet, const myEngine::Vec
         QueueNeedle(bullet, center, direction, forward);
         return;
     }
+    if (params_.needle.enabled && params_.bossNeedle.enabled && bullet.IsBossBullet()) {
+        QueueNeedle(bullet, center, direction, forward, &params_.bossNeedle);
+        return;
+    }
 
     const myEngine::Vector4 source = bullet.GetVisualColor();
     myEngine::Vector3 color{Bounded(source.x, 0, 0, 4), Bounded(source.y, 0, 0, 4), Bounded(source.z, 0, 0, 4)};
@@ -135,10 +139,10 @@ void NeonProjectileRenderer::QueueHead(const Bullet& bullet, const myEngine::Vec
 }
 
 void NeonProjectileRenderer::QueueNeedle(const Bullet& bullet, const myEngine::Vector3& center, const myEngine::Vector3& direction,
-                                         const myEngine::Vector3& forward)
+                                         const myEngine::Vector3& forward, const NeonProjectileParams::BossNeedle* boss)
 {
     const auto& needle = params_.needle;
-    const myEngine::Vector4 source = bullet.GetVisualColor();
+    const myEngine::Vector4 source = boss ? myEngine::Vector4{boss->color.x, boss->color.y, boss->color.z, 1.0f} : bullet.GetVisualColor();
     myEngine::Vector3 color{Bounded(source.x, 0, 0, 4), Bounded(source.y, 0, 0, 4), Bounded(source.z, 0, 0, 4)};
     const float peak = (std::max)({color.x, color.y, color.z});
     const float alpha = Bounded(source.w, 1, 0, 1);
@@ -146,10 +150,11 @@ void NeonProjectileRenderer::QueueNeedle(const Bullet& bullet, const myEngine::V
         ++stats_.skipped;
         return;
     }
+    // ボスの弾は、決めた色の明るさのまま描く（自機の弾は色の向きだけを使い、明るさは needle.brightness）。
+    const float brightness = boss ? peak * needle.brightness : needle.brightness;
     color = color / peak;
-    const float brightness = needle.brightness;
-    // 大きい弾（ロケットなど）は、当たりの大きさに合わせて長く太くする。
-    const float size = (std::clamp)(bullet.GetRadius() / 0.5f, 0.5f, 2.0f);
+    // 大きい弾（ロケットなど）は、当たりの大きさに合わせて長く太くする。ボスの弾は、自機の弾の大きさに倍率を掛ける。
+    const float size = boss ? boss->scale : (std::clamp)(bullet.GetRadius() / 0.5f, 0.5f, 2.0f);
     // 撃った直後は短く、すぐに伸びる（尾が砲口より後ろへ出ない）。
     const float born = (std::min)(1.0f, bullet.GetVisualAge() * 9.0f);
     const myEngine::Vector3 front = center + direction * (needle.front * size);

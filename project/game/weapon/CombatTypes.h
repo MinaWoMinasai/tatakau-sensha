@@ -51,6 +51,8 @@ struct AttackParam {
     // 資源を取得する資格の有無。trueでも対象・所有者・撃破などの条件は別に判定する。
     // 中立のシューター弾はfalseにし、相手側の共有資源を取得させない。
     bool canClaimRunResource = true;
+    // ボス（宿敵）の弾か。見た目だけに使い、当たりや動きは変えない。
+    bool bossBullet = false;
     // 壁反射回数の-1は無制限、0は反射なし。reflectの許可とは別にBulletで-1～32へ制限する。
     // 非負の反射回数、正の貫通／分裂回数や射撃強化は遠征の弾数上限を有効にする。既定設定だけでは有効にしない。
     int maxWallBounces = -1;

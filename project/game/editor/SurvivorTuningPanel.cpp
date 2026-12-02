@@ -711,6 +711,19 @@ bool DrawEndless(SpawnConfig& config, const TuningSnapshot& snapshot, bool& time
         ImGui::TreePop();
     }
 
+    // ボス（計画書 p12 の E1）
+    if (ImGui::TreeNodeEx("ボス（赤い履帯戦車）", ImGuiTreeNodeFlags_DefaultOpen)) {
+        auto& boss = config.glow.bossTank;
+        changed |= ImGui::Checkbox("履帯戦車で描く（切ると 3D のボス。次の出撃から）", &boss.enabled);
+        changed |= ImGui::SliderFloat("ボスの大きさ（自機に対して、見た目だけ）", &boss.scale, 1.0f, 3.0f, "×%.2f");
+        changed |= ImGui::SliderFloat("ボスの色の明るさ", &boss.brightness, 0.2f, 2.0f, "×%.2f");
+        changed |= ImGui::ColorEdit3("ボスの色", boss.color, ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_Float);
+        changed |= ImGui::SliderFloat("ボスの弾の大きさ（自機の弾に対して）", &boss.bulletScale, 0.5f, 3.0f, "×%.2f");
+        changed |= ImGui::SliderFloat("ボスの弾の速さ（次に撃つ弾から）", &boss.bulletSpeed, 0.3f, 1.5f, "×%.2f");
+        changed |= ImGui::ColorEdit3("ボスの弾の色", boss.bulletColor, ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_Float);
+        ImGui::TreePop();
+    }
+
     // 自機の弾（計画書 p10 の16章の M2）
     if (ImGui::TreeNodeEx("自機の弾（細い針）", ImGuiTreeNodeFlags_DefaultOpen)) {
         auto& needle = config.glow.needle;

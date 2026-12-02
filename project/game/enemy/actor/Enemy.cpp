@@ -596,6 +596,9 @@ void Enemy::UpdateRivalCombat(float deltaTime)
         param.bulletSpeed *= 0.90f;
     }
     param.damage = prototypeTuningEnabled_ ? bossAttackConfig_.damage : 9u;
+    // 見た目と速さだけを変える（計画書 p12 の E1。無限の場では遅くして見やすくする）。
+    param.bulletSpeed *= rivalBulletSpeedScale_;
+    param.bossBullet = true;
     // 遠征ライバルの弾には専用の最低耐久度を適用する。通常AI・試作戦闘の弾設定とは別経路。
     param.bulletHp = (std::max)(tankspecial::kBossEnemyBulletHp, bossAttackConfig_.bulletHp);
     param.bulletPenetration = 3.0f;
@@ -629,6 +632,7 @@ void Enemy::FireBossBullet(const myEngine::Vector3& direction, float speed, uint
     param.bulletHp = tankspecial::kOrdinaryEnemyBulletHp * 0.5f;
     param.bulletPenetration = 1.0f;
     param.reflect = param.penetrate = param.canClaimRunResource = false;
+    param.bossBullet = true;
     attackController_.FireFromMuzzle(GetWorldPosition() + aim * 1.9f, aim, param, BulletOwner::kEnemy);
 }
 

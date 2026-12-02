@@ -1483,6 +1483,27 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
             look.turn = (std::clamp)(look.turn, 0.5f, 60.0f);
             look.flow = (std::clamp)(look.flow, 0.0f, 4.0f);
         }
+        if (glow.contains("bossTank") && glow.at("bossTank").is_object()) {
+            const auto& boss = glow.at("bossTank");
+            auto& look = out.bossTank;
+            if (boss.contains("enabled") && boss.at("enabled").is_boolean()) {
+                look.enabled = boss.at("enabled").get<bool>();
+            }
+            number(boss, "scale", look.scale);
+            number(boss, "brightness", look.brightness);
+            number(boss, "red", look.color[0]);
+            number(boss, "green", look.color[1]);
+            number(boss, "blue", look.color[2]);
+            number(boss, "bulletScale", look.bulletScale);
+            number(boss, "bulletSpeed", look.bulletSpeed);
+            number(boss, "bulletRed", look.bulletColor[0]);
+            number(boss, "bulletGreen", look.bulletColor[1]);
+            number(boss, "bulletBlue", look.bulletColor[2]);
+            look.scale = (std::clamp)(look.scale, 0.5f, 4.0f);
+            look.brightness = (std::clamp)(look.brightness, 0.0f, 4.0f);
+            look.bulletScale = (std::clamp)(look.bulletScale, 0.5f, 4.0f);
+            look.bulletSpeed = (std::clamp)(look.bulletSpeed, 0.2f, 2.0f);
+        }
     }
     if (data.contains("elites") && data.at("elites").is_object()) {
         const auto& elites = data.at("elites");
@@ -2211,6 +2232,21 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
         tank["red"] = round(look.color[0]);
         tank["green"] = round(look.color[1]);
         tank["blue"] = round(look.color[2]);
+    }
+    if (config.glow.bossTank.enabled || glow.contains("bossTank")) {
+        const auto& look = config.glow.bossTank;
+        auto& boss = glow["bossTank"];
+        boss["enabled"] = look.enabled;
+        boss["scale"] = round(look.scale);
+        boss["brightness"] = round(look.brightness);
+        boss["red"] = round(look.color[0]);
+        boss["green"] = round(look.color[1]);
+        boss["blue"] = round(look.color[2]);
+        boss["bulletScale"] = round(look.bulletScale);
+        boss["bulletSpeed"] = round(look.bulletSpeed);
+        boss["bulletRed"] = round(look.bulletColor[0]);
+        boss["bulletGreen"] = round(look.bulletColor[1]);
+        boss["bulletBlue"] = round(look.bulletColor[2]);
     }
     auto& elites = section("elites");
     elites["fromStage"] = config.elites.fromStage;

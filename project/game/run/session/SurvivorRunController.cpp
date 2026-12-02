@@ -514,6 +514,7 @@ void SurvivorRunController::Update(float dt)
         // 始まりのフェードインの間も、今の見た目と自機の形にしておく（計画書 p11 の B3 の5。前は既定の見た目と前の自機が約1秒出ていた）。
         ApplyNeonLook(0.0f);
         UpdateTankPose(0.0f);
+        UpdateBossTankPose(0.0f);
         return;
     }
     if (autoTest_ == AutoTest::Tour) {
@@ -659,6 +660,7 @@ void SurvivorRunController::Update(float dt)
         }
         CountShake(dt);
         UpdateTankPose(gameDt);
+        UpdateBossTankPose(gameDt);
         if (gameDt > 0.0f && separationEnabled_) {
             const auto separationStart = std::chrono::steady_clock::now();
             SeparateEnemies();
@@ -884,6 +886,54 @@ bool SurvivorRunController::NeedleShots() const
     return config_.weaponsEnabled && config_.glow.neon.enabled && config_.glow.needle.enabled;
 }
 
+bool SurvivorRunController::BossTankLook() const
+{
+    return config_.glow.neon.enabled && config_.glow.tank.enabled && config_.glow.bossTank.enabled;
+}
+
+void SurvivorRunController::UpdateBossTankPose(float dt)
+{
+    auto& out = world_.presentation.runNeonLook_;
+    out.bossTank = BossTankLook();
+    if (!out.bossTank || !world_.resources.enemy_) {
+        bossPoseReady_ = false;
+        return;
+    }
+    const auto& look = config_.glow.bossTank;
+    const auto& tank = config_.glow.tank;
+    const myEngine::Vector3 position = world_.resources.enemy_->GetWorldPosition();
+    if (dt > 0.0f) {
+        const myEngine::Vector3 moved = position - bossLastPosition_;
+        const float distance = std::sqrt(moved.x * moved.x + moved.y * moved.y);
+        // 出た直後や瞬間移動は、動いたことにしない。車体は動いた向きへ回り、止まっている間は回らない。
+        if (bossPoseReady_ && distance < 2.0f) {
+            constexpr float kPi = 3.14159265f;
+            constexpr float kTreadSide = 0.78f;
+            const float speed = distance / dt;
+            bossSpeed_ += (speed - bossSpeed_) * (1.0f - std::exp(-dt * 14.0f));
+            float turned = 0.0f;
+            if (speed > 0.3f) {
+                const float difference = std::remainder(std::atan2(moved.y, moved.x) - bossHullAngle_, 2.0f * kPi);
+                turned = difference * (1.0f - std::exp(-dt * tank.turn * 0.5f));
+                bossHullAngle_ = std::remainder(bossHullAngle_ + turned, 2.0f * kPi);
+            }
+            const float forward = moved.x * std::cos(bossHullAngle_) + moved.y * std::sin(bossHullAngle_);
+            bossTreadLeft_ = std::fmod(bossTreadLeft_ + (forward - turned * kTreadSide) * tank.flow, 1900.0f);
+            bossTreadRight_ = std::fmod(bossTreadRight_ + (forward + turned * kTreadSide) * tank.flow, 1900.0f);
+        }
+        bossLastPosition_ = position;
+        bossPoseReady_ = true;
+    }
+    out.bossTankScale = look.scale;
+    out.bossTankBrightness = look.brightness;
+    out.bossTankColor = {look.color[0], look.color[1], look.color[2], 1.0f};
+    out.bossHullAngle = bossHullAngle_;
+    out.bossTreadLeft = bossTreadLeft_;
+    out.bossTreadRight = bossTreadRight_;
+    out.bossSpeed = bossSpeed_;
+    world_.resources.enemy_->SetRivalBulletSpeedScale(look.bulletSpeed);
+}
+
 void SurvivorRunController::ApplyNeedleLook()
 {
     if (!world_.resources.neonProjectileRenderer_) {
@@ -909,6 +959,13 @@ void SurvivorRunController::ApplyNeedleLook()
         out.style.coreIntensity = neon.enemyCoreIntensity;
         out.style.haloIntensity = neon.enemyHaloIntensity;
         out.style.haloWidthScale = neon.enemyHaloWidth;
+    }
+    params.bossNeedle = {};
+    if (NeedleShots() && BossTankLook()) {
+        const auto& boss = config_.glow.bossTank;
+        params.bossNeedle.enabled = true;
+        params.bossNeedle.scale = boss.bulletScale;
+        params.bossNeedle.color = {boss.bulletColor[0], boss.bulletColor[1], boss.bulletColor[2]};
     }
     world_.resources.neonProjectileRenderer_->SetParams(params);
 }

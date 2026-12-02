@@ -185,6 +185,11 @@ void SurvivorRunController::ApplyCinematicCamera()
     player.SetNeonDepthAimEnabled(true);
 }
 
+float SurvivorRunController::RivalDefeatProgress() const
+{
+    return cineMode_ == CineMode::RivalDefeat ? (std::clamp)(cineTime_ / kDefeatSeconds, 0.0f, 1.0f) : -1.0f;
+}
+
 void SurvivorRunController::DrawCinematic()
 {
     if (cineLetterbox_ < 0.01f || !cineBarTop_ || !cineBarBottom_ || !cineTitleIntro_ || !cineTitleDefeat_) {

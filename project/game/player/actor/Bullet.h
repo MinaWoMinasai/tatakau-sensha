@@ -340,6 +340,16 @@ public:
         return canClaimRunResource_;
     }
 
+    /// @brief ボス（宿敵）が撃った弾か（見た目だけに使う。計画書 p12 の E1）。
+    void MarkBossBullet(bool boss)
+    {
+        bossBullet_ = boss;
+    }
+    bool IsBossBullet() const
+    {
+        return bossBullet_;
+    }
+
     /// @brief 命中時に遠征の資源取得へ算入するかを設定する。
     void SetCanClaimRunResource(bool enabled)
     {
@@ -440,6 +450,7 @@ private:
     float bulletHp_ = 1.0f;
     float bulletPenetration_ = 1.0f;
     bool canClaimRunResource_ = true;
+    bool bossBullet_ = false;
     bool usesRunProjectileRules_ = false;
     int remainingWallBounces_ = -1;
     int remainingActorPierces_ = 0;

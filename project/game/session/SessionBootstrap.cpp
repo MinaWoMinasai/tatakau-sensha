@@ -494,7 +494,9 @@ myEngine::InitializationTask SessionBootstrap::Build()
     if (world_.demo.titleDemo_) {
         world_.titleDemoController->InitializeTitleDemo();
     }
-    if (!world_.demo.titleDemo_) {
+    // 無限の場で宿敵を赤い履帯戦車で描くときは、3D のボスを作らない（計画書 p12 の E1。重いモデルも読まない）。
+    const bool bossTank = world_.run.IsSurvivorRun() && world_.survivorRunController->BossTankLook();
+    if (!world_.demo.titleDemo_ && !bossTank) {
         world_.resources.neonBossVisual_ = std::make_unique<NeonBossVisual>();
         world_.resources.neonBossVisual_->Initialize(world_.resources.camera.get(), world_.resources.debugCamera.get());
         if (world_.resources.enemy_->IsNeonDepthEncounterEnabled()) {

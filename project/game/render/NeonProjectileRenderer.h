@@ -33,6 +33,12 @@ struct NeonProjectileParams {
         float nearGlowRadius = 0.4f;
         myEngine::NeonContourStyle style{};
     } needle;
+    /// @brief ボス（宿敵）の弾を、自機と同じ針で、色を替えて大きく描く（計画書 p12 の E1）。needle が有効なときだけ効く。当たりは変えない。
+    struct BossNeedle {
+        bool enabled = false;
+        float scale = 1.6f;
+        myEngine::Vector3 color{2.2f, 0.35f, 0.25f};
+    } bossNeedle;
 };
 
 // 既存の履歴リボンの横に、小さく淡い先端と色付きのハローを加える。
@@ -70,7 +76,9 @@ public:
 
 private:
     /// @brief 自機の弾1発分の針を描画キューに積む。
-    void QueueNeedle(const Bullet& bullet, const myEngine::Vector3& center, const myEngine::Vector3& direction, const myEngine::Vector3& forward);
+    /// @param boss ボスの弾なら、その色と大きさで描く。
+    void QueueNeedle(const Bullet& bullet, const myEngine::Vector3& center, const myEngine::Vector3& direction, const myEngine::Vector3& forward,
+                     const NeonProjectileParams::BossNeedle* boss = nullptr);
     /// @brief 弾1発分の先端を描画キューに積む。
     void QueueHead(const Bullet& bullet, const myEngine::Vector3& cameraForward);
 

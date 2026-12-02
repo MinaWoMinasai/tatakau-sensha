@@ -1362,6 +1362,17 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         RequestCapture("rival");
         autoRivalCaptured_ = true;
     }
+    // 宿敵の弾が3発以上飛んでいる画面も保存する（計画書 p12 の E1。弾の見た目の確認）。
+    if (IsRivalActive() && !autoRivalShotsCaptured_ && world_.run.tankRunCapturePath_.empty()) {
+        int shots = 0;
+        for (const Bullet* bullet : world_.resources.bulletManager_->GetBulletPtrs()) {
+            shots += bullet && !bullet->IsDead() && bullet->IsBossBullet() ? 1 : 0;
+        }
+        if (shots >= 3) {
+            RequestCapture("rival_shots");
+            autoRivalShotsCaptured_ = true;
+        }
+    }
     if (autoTestNextCapture_ < static_cast<int>(kSectorCaptureSeconds.size()) &&
         elapsed_ >= kSectorCaptureSeconds[static_cast<size_t>(autoTestNextCapture_)]) {
         RequestCapture("sector_" + std::to_string(static_cast<int>(kSectorCaptureSeconds[static_cast<size_t>(autoTestNextCapture_)])));
@@ -1445,7 +1456,8 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                             same(loaded.growth.hpPerMinute, config_.growth.hpPerMinute) && same(loaded.spawnForward, config_.spawnForward) &&
                             same(loaded.separation.radiusScale, config_.separation.radiusScale) &&
                             loaded.heroes.single == config_.heroes.single && loaded.heroes.mainOfferPity == config_.heroes.mainOfferPity &&
-                            same(loaded.heroes.subWeaponPower, config_.heroes.subWeaponPower) && same(loaded.hud.blastShake, config_.hud.blastShake) && same(loaded.health.contactKnockback, config_.health.contactKnockback) &&
+                            same(loaded.heroes.subWeaponPower, config_.heroes.subWeaponPower) && same(loaded.hud.blastShake, config_.hud.blastShake) && loaded.glow.bossTank.enabled == config_.glow.bossTank.enabled &&
+                            same(loaded.glow.bossTank.scale, config_.glow.bossTank.scale) && same(loaded.glow.bossTank.bulletSpeed, config_.glow.bossTank.bulletSpeed) && same(loaded.health.contactKnockback, config_.health.contactKnockback) &&
                             same(loaded.health.hurtInvincible, config_.health.hurtInvincible) &&
                             std::equal(loaded.timeline.begin(), loaded.timeline.end(), config_.timeline.begin(), config_.timeline.end(), [&](const auto& a, const auto& b) { return same(a.gap, b.gap) && same(a.warn, b.warn); }) &&
                             loaded.glow.effects.enabled == config_.glow.effects.enabled && loaded.glow.effects.topMost == config_.glow.effects.topMost &&

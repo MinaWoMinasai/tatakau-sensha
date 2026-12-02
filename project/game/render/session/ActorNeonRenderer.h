@@ -25,8 +25,25 @@ public:
     /// @note 敵の線を描き終えてから呼ぶ（敵が重なっても、自機の中は黒いままにする）。
     /// @param overlay 光を重ねた後にもう一度描くとき：近いにじみを描かず、黒い面と線だけを重ねる。
     void DrawPlayerTank(const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth, bool overlay = false);
+    /// @brief 宿敵（ボス）を、自機と同じ履帯戦車の形で大きく赤く描く（計画書 p12 の E1）。出ていないときは何もしない。
+    void DrawBossTank(const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth, bool overlay = false);
 
 private:
+    /// @brief 履帯戦車1台の描き方（位置・大きさ・色・車体と砲身の向き・履帯・砲身の並び）。
+    struct TankDraw {
+        myEngine::Vector3 center{};
+        float scale = 1.0f;
+        myEngine::Vector4 color{1.0f, 1.0f, 1.0f, 1.0f};
+        float hull = 0.0f;
+        float aim = 0.0f;
+        float treadLeft = 0.0f;
+        float treadRight = 0.0f;
+        float speed = 0.0f;
+        std::vector<Player::NeonBarrelLayout> barrels;
+    };
+    /// @brief 履帯戦車1台を、黒い面と線で部品の奥から順に描く。playerSwap なら、自機の武器の切り替えのディゾルブを掛ける。
+    void DrawTank(const TankDraw& tank, const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth, bool overlay,
+                  bool playerSwap);
     /// @brief 武器の切り替えの間なら、自機の線と塗りへディゾルブを掛け始める（EndLineDissolve で外す）。
     void BeginPlayerSwapDissolve(const myEngine::Vector3& cameraRight, const myEngine::Vector3& cameraUp);
 

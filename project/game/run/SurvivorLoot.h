@@ -141,6 +141,17 @@ struct GlowConfig {
         float flow = 0.55f;
         float color[3]{0.25f, 1.0f, 0.55f};
     } tank;
+    /// @brief 宿敵（ボス）を、自機と同じ履帯戦車の形で描く（計画書 p12 の E1。無限の場）。enabled が false なら 3D のボスのまま。
+    /// 大きさ（自機の見た目に対する倍）・明るさ・色と、弾（自機と同じ針）の大きさ（自機の弾に対する倍）・速さ（倍）・色。当たりは変えない。
+    struct BossTankLook {
+        bool enabled = false;
+        float scale = 1.8f;
+        float brightness = 1.0f;
+        float color[3]{2.0f, 0.25f, 0.2f};
+        float bulletScale = 1.6f;
+        float bulletSpeed = 0.7f;
+        float bulletColor[3]{2.2f, 0.35f, 0.25f};
+    } bossTank;
     /// @brief 自機の弾を細い針で描く（計画書 p10 の16章の M2。無限の場）。芯・にじみは敵の管と同じ。線の太さ（敵の線に対する倍）・
     /// 先の長さ（中心から後ろ・前）・尾の長さ・尾の明るさ・色の明るさ（倍）・近いにじみ（敵に対する倍）と、軌跡のブルーム（強さと明るさの倍）。
     struct NeedleLook {

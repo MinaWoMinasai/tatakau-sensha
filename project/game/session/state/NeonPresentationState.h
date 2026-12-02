@@ -377,6 +377,15 @@ struct NeonPresentationState {
         float tankTreadLeft = 0.0f;
         float tankTreadRight = 0.0f;
         float tankSpeed = 0.0f;
+        /// @brief 宿敵を履帯戦車で描くか、その大きさ（自機の見た目に対する倍）・明るさ・色と、車体の向き・履帯・速さ（計画書 p12 の E1）。
+        bool bossTank = false;
+        float bossTankScale = 1.8f;
+        float bossTankBrightness = 1.0f;
+        myEngine::Vector4 bossTankColor{2.0f, 0.25f, 0.2f, 1.0f};
+        float bossHullAngle = -1.5707963f;
+        float bossTreadLeft = 0.0f;
+        float bossTreadRight = 0.0f;
+        float bossSpeed = 0.0f;
     } runNeonLook_;
 
     float expEnemyNeonSquareSize_ = 1.8f;
