@@ -137,6 +137,13 @@ bool DrawThreatAndRival(SpawnConfig& config, float elapsed)
     changed |= ImGui::DragInt("宿敵の経験値", &config.rival.exp, 5.0f, 0, 10000);
     changed |= ImGui::SliderFloat("宿敵がいる間の湧く数（倍）", &config.rival.spawnCountScale, 0.0f, 1.5f, "×%.2f");
     changed |= ImGui::SliderFloat("宿敵がいる間の上限（倍）", &config.rival.spawnMaxScale, 0.0f, 1.5f, "×%.2f");
+    changed |= ImGui::SliderInt("誘導弾：1回の数（0 で無し）", &config.rival.homingCount, 0, 6);
+    changed |= ImGui::SliderFloat("誘導弾：速さ（ふつうの弾に対して）", &config.rival.homingSpeed, 0.1f, 2.0f, "×%.2f");
+    changed |= ImGui::SliderFloat("誘導弾：曲がる速さ（度/秒）", &config.rival.homingTurn, 0.0f, 360.0f, "%.0f");
+    changed |= ImGui::SliderFloat("誘導弾：消えるまで（秒）", &config.rival.homingSeconds, 0.5f, 10.0f, "%.1f");
+    changed |= ImGui::SliderFloat("突進：予告の秒（0 で今まで）", &config.rival.dashWarning, 0.0f, 3.0f, "%.2f");
+    changed |= ImGui::SliderFloat("突進：予告の線の太さ", &config.rival.dashLine, 0.02f, 1.0f, "%.2f");
+    changed |= ImGui::SliderFloat("突進：ゆれの強さ（0 で無し）", &config.rival.dashShake, 0.0f, 1.0f, "%.2f");
     return changed;
 }
 

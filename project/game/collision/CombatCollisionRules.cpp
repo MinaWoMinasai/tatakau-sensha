@@ -15,6 +15,11 @@ bool CombatCollisionRules::CanTest(Collider* colliderA, Collider* colliderB) con
     if ((bulletA && bulletA->IsDead()) || (bulletB && bulletB->IsDead())) {
         return false;
     }
+    // ボス（宿敵）の弾は、図形（ざこ）をすり抜ける。止められず、倒しもしない（計画書 p12 の E3）。
+    if ((bulletA && bulletA->IsBossBullet() && ColliderCast<ExpEnemy>(colliderB)) ||
+        (bulletB && bulletB->IsBossBullet() && ColliderCast<ExpEnemy>(colliderA))) {
+        return false;
+    }
     // 連鎖ダメージで、この走査中に後続の対象が撃破されることもある。
     for (auto* actor : {colliderA, colliderB}) {
         if (auto* enemy = ColliderCast<ExpEnemy>(actor); enemy && enemy->IsDead()) {

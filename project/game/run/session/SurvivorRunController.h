@@ -576,6 +576,10 @@ private:
     bool NeedleShots() const;
     /// @brief 宿敵の車体の向きと履帯を、動いた向きから決める。
     void UpdateBossTankPose(float dt);
+    /// @brief 宿敵の誘導弾と突進の調整を渡し、突進している間のゆれと火花を出す（計画書 p12 の E3）。
+    void UpdateBossAttacks(float dt);
+    /// @brief 宿敵の突進の道筋に、点滅する赤い警告の線を積む（計画書 p12 の E3）。
+    void QueueBossDashWarning(myEngine::NeonGridRenderer& renderer) const;
     /// @brief 針の弾の見た目を、弾の描画へ渡す。
     void ApplyNeedleLook();
     /// @brief 自機の履帯戦車の、車体の向きと履帯の流れを進める（計画書 p10 の16章の M1）。
@@ -1425,6 +1429,8 @@ private:
     float autoDeathAt_ = -1.0f;
     bool autoRivalCaptured_ = false;
     bool autoRivalShotsCaptured_ = false;
+    bool autoRivalDashCaptured_ = false;
+    bool autoRivalHomingCaptured_ = false;
     // 200体の fps の確認。場面ごとに1秒ずつの fps・敵の数・画面の中の数を足し込む。
     struct PerfPhase {
         int samples = 0;

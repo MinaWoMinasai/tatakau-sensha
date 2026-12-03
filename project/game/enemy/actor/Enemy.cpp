@@ -599,11 +599,27 @@ void Enemy::UpdateRivalCombat(float deltaTime)
     // 見た目と速さだけを変える（計画書 p12 の E1。無限の場では遅くして見やすくする）。
     param.bulletSpeed *= rivalBulletSpeedScale_;
     param.bossBullet = true;
+    param.bulletRadius = rivalBulletRadius_;
     // 遠征ライバルの弾には専用の最低耐久度を適用する。通常AI・試作戦闘の弾設定とは別経路。
     param.bulletHp = (std::max)(tankspecial::kBossEnemyBulletHp, bossAttackConfig_.bulletHp);
     param.bulletPenetration = 3.0f;
     param.reflect = param.penetrate = param.canClaimRunResource = false;
     const myEngine::Vector3 base{std::cos(shot.angle), std::sin(shot.angle), 0.0f};
+    // 誘導弾（計画書 p12 の E3）：遅く、ゆっくり曲がって自機を追い、決めた秒で消える。扇に広げて撃つ。
+    if (shot.pattern == RivalBossCombat::Pattern::Homing) {
+        const auto& tuning = rivalCombat_.GetTuning();
+        param.bulletSpeed *= tuning.homingSpeed;
+        param.homingTarget = player_;
+        param.homingTurnDeg = tuning.homingTurn;
+        param.bulletLifetime = tuning.homingSeconds;
+        const int count = (std::clamp)(tuning.homingCount, 1, 6);
+        for (int i = 0; i < count; ++i) {
+            const float offset = (static_cast<float>(i) - static_cast<float>(count - 1) * 0.5f) * 40.0f;
+            const myEngine::Vector3 direction = RotateDirection2D(base, offset);
+            attackController_.FireFromMuzzle(GetWorldPosition() + direction * 1.9f, direction, param, BulletOwner::kEnemy);
+        }
+        return;
+    }
     for (int i = 0; i < RivalBossCombat::ProjectileCount(shot.pattern); ++i) {
         const myEngine::Vector3 direction =
             RotateDirection2D(base, RivalBossCombat::ProjectileOffset(shot.pattern, i, shot.round, rivalCombat_.GetCapacity()));

@@ -661,6 +661,7 @@ void SurvivorRunController::Update(float dt)
         CountShake(dt);
         UpdateTankPose(gameDt);
         UpdateBossTankPose(gameDt);
+        UpdateBossAttacks(gameDt);
         if (gameDt > 0.0f && separationEnabled_) {
             const auto separationStart = std::chrono::steady_clock::now();
             SeparateEnemies();
@@ -935,6 +936,65 @@ void SurvivorRunController::UpdateBossTankPose(float dt)
     out.bossTreadRight = bossTreadRight_;
     out.bossSpeed = bossSpeed_;
     world_.resources.enemy_->SetRivalBulletSpeedScale(look.bulletSpeed);
+    // 弾の当たりを、針の先の長さに合わせる（計画書 p12 の E3。針は中心から front × 大きさだけ前に出る）。
+    world_.resources.enemy_->SetRivalBulletRadius((std::clamp)(config_.glow.needle.front * look.bulletScale, 0.2f, 0.8f));
+}
+
+void SurvivorRunController::UpdateBossAttacks(float dt)
+{
+    Enemy* boss = world_.resources.enemy_.get();
+    if (!boss) {
+        return;
+    }
+    const auto& rival = config_.rival;
+    RivalBossCombat::Tuning tuning{};
+    tuning.homingCount = rival.homingCount;
+    tuning.homingSpeed = rival.homingSpeed;
+    tuning.homingTurn = rival.homingTurn;
+    tuning.homingSeconds = rival.homingSeconds;
+    tuning.dashWarningSeconds = rival.dashWarning;
+    boss->SetRivalTuning(tuning);
+    if (dt <= 0.0f || !IsRivalActive()) {
+        return;
+    }
+    const auto status = boss->GetRivalCombatStatus();
+    if (!status.enabled || status.phase != RivalBossCombat::Phase::Dash || status.dashDistance <= 0.05f) {
+        return;
+    }
+    // 突進している間：カメラを弱くゆらし続ける（ユーザー設定のゆれの倍率は、カメラの側で掛かる）。
+    auto& presentation = world_.presentation;
+    if (rival.dashShake > 0.0f) {
+        presentation.cameraShakeTimer_ = presentation.cameraShakeDuration_;
+        presentation.cameraShakePower_ = (std::max)(presentation.cameraShakePower_, rival.dashShake);
+    }
+    // ボスの後ろに火花を出す。
+    const myEngine::Vector3 back = boss->GetWorldPosition() - status.dashDirection * boss->GetRadius();
+    myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(back, status.dashDirection * -1.0f, {2.4f, 0.5f, 0.2f, 1.0f}, 3);
+}
+
+void SurvivorRunController::QueueBossDashWarning(myEngine::NeonGridRenderer& renderer) const
+{
+    const Enemy* boss = world_.resources.enemy_.get();
+    if (!boss || config_.rival.dashWarning <= 0.0f || !IsRivalActive()) {
+        return;
+    }
+    const auto status = boss->GetRivalCombatStatus();
+    if (!status.enabled || status.phase != RivalBossCombat::Phase::DashWarning || status.dashDistance <= 0.05f) {
+        return;
+    }
+    // 突進の道筋：ボスの幅の両側の線と、止まる所の横の線。点滅し、突進が近いほど速く明るくする。
+    const myEngine::Vector3 direction = status.dashDirection;
+    const myEngine::Vector3 side = myEngine::Vector3{-direction.y, direction.x, 0.0f} * boss->GetRadius();
+    myEngine::Vector3 origin = boss->GetWorldPosition();
+    origin.z = -0.3f;
+    const myEngine::Vector3 end = origin + direction * (status.dashDistance + boss->GetRadius());
+    const float blink = 0.5f + 0.5f * std::sin(elapsed_ * (12.0f + 18.0f * status.progress));
+    const myEngine::Vector4 color{2.2f, 0.18f, 0.16f, 0.4f + 0.6f * blink};
+    const float width = config_.rival.dashLine;
+    renderer.QueueLine(origin + side, end + side, width, color);
+    renderer.QueueLine(origin - side, end - side, width, color);
+    renderer.QueueLine(end - side, end + side, width * 1.4f, color);
+    renderer.QueueLine(origin, end, width * 0.6f, {color.x, color.y, color.z, color.w * 0.5f});
 }
 
 void SurvivorRunController::ApplyNeedleLook()
@@ -1244,6 +1304,7 @@ void SurvivorRunController::QueueWorldVisuals()
     QueueHealPickups(*world_.resources.neonGridRenderer_);
     QueueLevelUpBurst(*world_.resources.neonGridRenderer_);
     QueueRingWarning(*world_.resources.neonGridRenderer_);
+    QueueBossDashWarning(*world_.resources.neonGridRenderer_);
     // 予告：輪は自機のまわりに、群れは湧く場所に、赤い破線の円を描く。湧く時刻が近いほど速く点滅する。
     for (const PendingWave& wave : pendingWaves_) {
         const float left = (std::max)(0.0f, wave.at - elapsed_);

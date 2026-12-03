@@ -10,6 +10,7 @@ enum Phase {
 };
 
 class Player;
+class Collider;
 
 /// @brief 弾の発射数・拡散・速度・耐久度・ダメージと、命中元や追加効果の設定をまとめる。
 /// 発射位置と方向はメンバーに含まず、AttackControllerの呼び出しへ別に渡す。
@@ -51,8 +52,14 @@ struct AttackParam {
     // 資源を取得する資格の有無。trueでも対象・所有者・撃破などの条件は別に判定する。
     // 中立のシューター弾はfalseにし、相手側の共有資源を取得させない。
     bool canClaimRunResource = true;
-    // ボス（宿敵）の弾か。見た目だけに使い、当たりや動きは変えない。
+    // ボス（宿敵）の弾か。見た目と、図形（ざこ）をすり抜けることに使う（計画書 p12 の E3）。
     bool bossBullet = false;
+    // 0 より大きければ、弾の当たりの半径（ワールド単位）。0 で今まで。
+    float bulletRadius = 0.0f;
+    // 誘導弾（計画書 p12 の E3）：追う相手（借用。nullptr で追わない）、1秒に曲がる角度（度）、消えるまでの秒（0 で今まで）。
+    const Collider* homingTarget = nullptr;
+    float homingTurnDeg = 0.0f;
+    float bulletLifetime = 0.0f;
     // 壁反射回数の-1は無制限、0は反射なし。reflectの許可とは別にBulletで-1～32へ制限する。
     // 非負の反射回数、正の貫通／分裂回数や射撃強化は遠征の弾数上限を有効にする。既定設定だけでは有効にしない。
     int maxWallBounces = -1;

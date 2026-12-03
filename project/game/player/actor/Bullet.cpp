@@ -86,6 +86,21 @@ void Bullet::Update(float deltaTime)
         }
     }
 
+    // 誘導弾：速さはそのまま、向きだけを相手の方へ、1秒に homingTurn_ までで曲げる（計画書 p12 の E3）。
+    if (homingTarget_ && homingTurn_ > 0.0f) {
+        const myEngine::Vector3 toTarget = homingTarget_->GetWorldPosition() - GetWorldPosition();
+        const float speed = std::sqrt(velocity_.x * velocity_.x + velocity_.y * velocity_.y);
+        if (speed > 0.0001f && toTarget.x * toTarget.x + toTarget.y * toTarget.y > 0.0001f) {
+            constexpr float kTwoPi = 6.28318531f;
+            const float current = std::atan2(velocity_.y, velocity_.x);
+            const float difference = std::remainder(std::atan2(toTarget.y, toTarget.x) - current, kTwoPi);
+            const float limit = homingTurn_ * deltaTime;
+            const float next = current + (std::clamp)(difference, -limit, limit);
+            velocity_.x = std::cos(next) * speed;
+            velocity_.y = std::sin(next) * speed;
+        }
+    }
+
     // velocity_は60FPS相当の基準1フレームの移動量。deltaTime秒を基準フレーム数へ換算する。
     worldTransform_.translate += velocity_ * (deltaTime * myEngine::kFixedStepsPerSecond);
     if (myEngine::Length(velocity_) > 0.001f) {
@@ -158,6 +173,15 @@ void Bullet::ConfigureSpecial(SpecialKind kind, float radius, float lifetime)
     specialKind_ = kind;
     radius_ = (std::clamp)(radius, .1f, 2.5f);
     deathTimer_ = (std::clamp)(lifetime, .05f, kLifeTime);
+}
+
+void Bullet::ConfigureHoming(const Collider* target, float turnDeg, float lifetime)
+{
+    homingTarget_ = target;
+    homingTurn_ = (std::max)(0.0f, turnDeg) * 0.0174532925f;
+    if (lifetime > 0.0f) {
+        deathTimer_ = (std::clamp)(lifetime, .05f, 10.0f);
+    }
 }
 
 void Bullet::ConfigureShooterAbilities(bool chain, bool mark, bool boomerang, bool killBurst, float chainPower, float markPower,
