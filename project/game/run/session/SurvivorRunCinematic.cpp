@@ -6,7 +6,8 @@
 #include <algorithm>
 #include <cmath>
 
-// 育つ戦車の試作の演出：宿敵の登場（止めて寄る）・戦闘中の傾いたカメラ・宿敵の撃破（スローで寄る）・自機の撃破（寄る）・形態の進化（止めて寄る）。
+// 育つ戦車の試作の演出：宿敵の登場（止めて寄る）・宿敵の撃破（スローで寄る）・自機の撃破（寄る）・形態の進化（止めて寄る）。
+// 宿敵との戦闘中は、ふだんの追従と同じカメラ。傾きは hud.cinematicTilt の倍率を掛ける（既定 0 で真上から）。
 
 namespace gameplay {
 
@@ -60,11 +61,8 @@ void SurvivorRunController::UpdateCinematic(float dt)
             cineMode_ = CineMode::None;
             break;
         }
-        // 自機と宿敵の間（自機寄り）を見て、離れていれば引く。少し傾けて、宿敵の立体の姿が読めるようにする。
-        focus = focus + (rival - focus) * 0.4f;
-        const float spread = (std::max)(std::abs(rival.x - player.GetWorldPosition().x) * 0.5f / arenacamera::kAspect,
-                                        std::abs(rival.y - player.GetWorldPosition().y) * 0.5f);
-        distance = (std::clamp)((spread + 7.0f) / arenacamera::HalfViewHeight(), 1.0f, 1.5f);
+        // 戦闘中は、ふだんの追従と同じく自機の中心を同じ距離で見る（視野を広げない。計画書 p12 の E2b）。
+        // 傾きの設定（hud.cinematicTilt）を上げたときだけ、少し傾ける。
         tilt = 14.0f;
         break;
     }

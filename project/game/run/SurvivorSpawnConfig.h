@@ -175,6 +175,10 @@ struct SpawnConfig {
         bool enabled = true;
         int hp = 1500;
         int exp = 600;
+        /// @brief 宿敵が出ている間の湧き（計画書 p12 の E2b）：一度に足す数と、生きている図形の上限に掛ける倍率。1 で今まで。
+        /// 宿敵が出ている間は、時間割の出来事（壁・包囲・大群）も出さない（倍率が両方 1 のときは今までどおり出す）。
+        float spawnCountScale = 1.0f;
+        float spawnMaxScale = 1.0f;
     } rival;
 
     /// @brief 経過秒での脅威の段階（1から）を返す。
@@ -719,6 +723,10 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
         const auto& rival = data.at("rival");
         number(rival, "hp", config.rival.hp);
         number(rival, "exp", config.rival.exp);
+        number(rival, "spawnCountScale", config.rival.spawnCountScale);
+        number(rival, "spawnMaxScale", config.rival.spawnMaxScale);
+        config.rival.spawnCountScale = (std::clamp)(config.rival.spawnCountScale, 0.0f, 2.0f);
+        config.rival.spawnMaxScale = (std::clamp)(config.rival.spawnMaxScale, 0.0f, 2.0f);
         if (rival.is_object() && rival.contains("enabled") && rival.at("enabled").is_boolean()) {
             config.rival.enabled = rival.at("enabled").get<bool>();
         }
@@ -2353,6 +2361,8 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
     rival["enabled"] = config.rival.enabled;
     rival["hp"] = config.rival.hp;
     rival["exp"] = config.rival.exp;
+    rival["spawnCountScale"] = round(config.rival.spawnCountScale);
+    rival["spawnMaxScale"] = round(config.rival.spawnMaxScale);
 
     // 上の段は決まった順に、2段目は1行ずつ（comment を先に）書く。それより深いものは1行にまとめる。
     static constexpr std::array<const char*, 43> kOrder{

@@ -135,6 +135,8 @@ bool DrawThreatAndRival(SpawnConfig& config, float elapsed)
     changed |= ImGui::Checkbox("宿敵を出す", &config.rival.enabled);
     changed |= ImGui::DragInt("宿敵のHP", &config.rival.hp, 10.0f, 1, 100000);
     changed |= ImGui::DragInt("宿敵の経験値", &config.rival.exp, 5.0f, 0, 10000);
+    changed |= ImGui::SliderFloat("宿敵がいる間の湧く数（倍）", &config.rival.spawnCountScale, 0.0f, 1.5f, "×%.2f");
+    changed |= ImGui::SliderFloat("宿敵がいる間の上限（倍）", &config.rival.spawnMaxScale, 0.0f, 1.5f, "×%.2f");
     return changed;
 }
 

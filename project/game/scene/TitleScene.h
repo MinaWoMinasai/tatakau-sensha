@@ -92,7 +92,7 @@ private:
     /// @brief 指定したシーンが使えるなら、そこへの遷移を始める。始めたらtrueを返す。
     bool StartTransitionIfAvailable(std::string_view name, float duration);
     /// @brief タイトルの項目（計画書 p11 の R1）。
-    enum class MenuAction { Start, Settings, Quit, Expedition };
+    enum class MenuAction { Start, Settings, Quit, Expedition, TutorialYes, TutorialNo };
     /// @brief 項目を並べる。
     void OpenMenu();
     /// @brief 入力を受けて、決めた項目を動かす。
@@ -123,6 +123,10 @@ private:
     gameplay::NeonMenu menu_;
     gameplay::SettingsScreen settings_;
     std::vector<MenuAction> menuActions_;
+    /// @brief 「はじめる」の後の、チュートリアルをする／しないの2択を開いているか（計画書 p12 の T1）。
+    bool choosingTutorial_ = false;
+    /// @brief チュートリアルをする／しないの2択を開く。遊んだことが無ければ「する」、あれば「しない」に合わせておく。
+    void OpenTutorialChoice();
     myEngine::Vector2 menuMouse_{};
     bool padPrompt_ = false;
 

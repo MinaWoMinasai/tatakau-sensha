@@ -452,8 +452,16 @@ IScene::ScreenEffectState TitleScene::GetScreenEffectState() const
     return state;
 }
 
+void TitleScene::OpenTutorialChoice()
+{
+    choosingTutorial_ = true;
+    menuActions_ = {MenuAction::TutorialYes, MenuAction::TutorialNo};
+    menu_.Open({{"チュートリアルをする", ""}, {"チュートリアルをしない", ""}}, 294.4f, 76.8f, usersettings::Get().tutorialDone ? 1 : 0);
+}
+
 void TitleScene::OpenMenu()
 {
+    choosingTutorial_ = false;
     std::vector<gameplay::NeonMenu::Item> items{{"はじめる", ""}};
     menuActions_ = {MenuAction::Start};
     if (ExpeditionEntryVisible() && IsSceneAvailable("TANK_EXPEDITION")) {
@@ -484,14 +492,27 @@ void TitleScene::UpdateMenu(float dt)
     }
     if (in.back) {
         menu_.Disarm();
+        // 2択の画面では、もどるで最初の項目へ戻る。
+        if (choosingTutorial_) {
+            OpenMenu();
+            return;
+        }
     }
     const int picked = menu_.Update(dt, in);
-    menuflow::SetScreen("title", std::to_string(menu_.GetSelected()) + (menu_.IsArmed() ? "!" : "") + (in.pad ? "p" : "k") + (demoReady_ ? "r" : ""));
+    menuflow::SetScreen(choosingTutorial_ ? "start" : "title",
+                        std::to_string(menu_.GetSelected()) + (menu_.IsArmed() ? "!" : "") + (in.pad ? "p" : "k") + (demoReady_ ? "r" : ""));
     if (picked < 0) {
         return;
     }
     switch (menuActions_[static_cast<size_t>(picked)]) {
     case MenuAction::Start:
+        OpenTutorialChoice();
+        break;
+    case MenuAction::TutorialYes:
+        GameStartSession::RequestTutorial();
+        StartTransitionIfAvailable("TANK_SURVIVOR", 0.65f);
+        break;
+    case MenuAction::TutorialNo:
         StartTransitionIfAvailable("TANK_SURVIVOR", 0.65f);
         break;
     case MenuAction::Settings:
@@ -516,7 +537,11 @@ void TitleScene::QueueMenu()
         return;
     }
     menu_.Queue(menuKit_);
-    menuKit_.Hints({{{"W", "S"}, "L", "えらぶ"}, {{"Enter"}, "A", "きめる"}}, padPrompt_);
+    if (choosingTutorial_) {
+        menuKit_.Hints({{{"W", "S"}, "L", "えらぶ"}, {{"Enter"}, "A", "きめる"}, {{"Esc"}, "B", "もどる"}}, padPrompt_);
+    } else {
+        menuKit_.Hints({{{"W", "S"}, "L", "えらぶ"}, {{"Enter"}, "A", "きめる"}}, padPrompt_);
+    }
     menuKit_.End();
 }
 

@@ -751,9 +751,12 @@ void SurvivorRunController::Update(float dt)
             },
             world_.resources.player_->GetWorldPosition());
         UpdateCompactHud(dt);
-        if (tutorialStep_ >= 0) {
+        if (tutorialGoalTimer_ > 0.0f) {
+            tutorialGoalTimer_ = (std::max)(0.0f, tutorialGoalTimer_ - dt);
+        }
+        if (tutorialStep_ >= 0 || tutorialGoalTimer_ > 0.0f) {
             QueueTutorial();
-            if (heroLevelUpOpen_) {
+            if (tutorialStep_ >= 0 && heroLevelUpOpen_) {
                 tutorialTime_ += dt;
                 QueueCardHints();
             }
@@ -1396,7 +1399,7 @@ void SurvivorRunController::DrawUi()
     const bool compact = CompactHud();
     if (compact) {
         compactHud_.Draw();
-        if (tutorialStep_ >= 0) {
+        if (tutorialStep_ >= 0 || tutorialGoalTimer_ > 0.0f) {
             guideKit_.Draw();
         }
     } else {

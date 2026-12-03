@@ -525,6 +525,10 @@ private:
     myEngine::Vector3 TutorialMark() const;
     /// @brief 操作の絵・進み具合・飛ばす案内を積む。
     void QueueTutorial();
+    /// @brief 説明の1行（真ん中に、暗い板の上に）を積む。
+    void QueueTutorialLine(NeonMenuKit& kit, const std::string& text, float y, float size, float alpha);
+    // 説明の後に、ゲームの目的を出す残りの秒。
+    float tutorialGoalTimer_ = 0.0f;
     /// @brief 初めての強化の画面に添える、キーの絵を積む。
     void QueueCardHints();
     /// @brief タイトルの後ろで、戦車が自動で戦う動き。

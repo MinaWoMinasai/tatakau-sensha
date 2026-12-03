@@ -18,6 +18,8 @@ namespace {
 constexpr float kUnit = 34.0f; // 絵の大きさ（論理座標）。
 constexpr float kPi = 3.14159265f;
 constexpr float kSkipSeconds = 0.9f;
+// 説明の後に、ゲームの目的を出す秒数。
+constexpr float kGoalSeconds = 2.6f;
 // 1段目で通る2つの輪（始めの自機からの位置）。
 constexpr std::array<std::array<float, 2>, 2> kMarks{{{7.5f, 2.5f}, {-5.5f, -3.5f}}};
 // 2段目の止まった四角（段が始まったときの自機からの位置）。
@@ -82,7 +84,7 @@ void SurvivorRunController::StartTutorialIfNeeded()
 {
     const bool requested = GameStartSession::ConsumeTutorialRequest();
     if (!HeroMode() || !config_.heroes.single || !config_.heroes.onlyUltimate || !LevelUpScreenOn() || autoTest_ != AutoTest::None || speedTest_ ||
-        world_.demo.titleDemo_ || (!requested && usersettings::Get().tutorialDone)) {
+        world_.demo.titleDemo_ || !requested) {
         return;
     }
     guideKit_.Initialize(900);
@@ -156,6 +158,7 @@ void SurvivorRunController::EndTutorial()
     world_.resources.player_->HealRunPlayer(world_.resources.player_->GetMaxHp());
     usersettings::Get().tutorialDone = true;
     usersettings::Save();
+    tutorialGoalTimer_ = kGoalSeconds;
 }
 
 void SurvivorRunController::UpdateTutorial(float dt)
@@ -238,7 +241,12 @@ myEngine::Vector3 SurvivorRunController::TutorialMark() const
 void SurvivorRunController::QueueTutorial()
 {
     guideKit_.Begin();
+    // 説明の後：本番の始めに、ゲームの目的を出す（計画書 p12 の T1）。
     if (tutorialStep_ < 0) {
+        if (tutorialGoalTimer_ > 0.0f) {
+            const float alpha = (std::min)(1.0f, (std::min)(tutorialGoalTimer_, kGoalSeconds - tutorialGoalTimer_) / 0.3f);
+            QueueTutorialLine(guideKit_, "4分生き延びて、出てくるボスを倒そう", 200.0f, 30.0f, alpha);
+        }
         guideKit_.End();
         return;
     }
@@ -266,6 +274,12 @@ void SurvivorRunController::QueueTutorial()
             core = {core.x * blink, core.y * blink, core.z * blink, 1.0f};
         }
         guideKit_.Tube({cx - 16.0f, 43.5f}, {cx + 16.0f, 43.5f}, 3.2f, core, menucolor::kGreen, on ? 0.5f : current ? blink : 0.0f, 16.0f);
+    }
+    // 管の下：今の段の見出し（何をするか・なぜするか。計画書 p12 の T1）。
+    static constexpr std::array<const char*, 5> kTitles{"光る輪まで動こう", "四角を撃って倒そう", "欠片を拾おう（経験値になる）",
+                                                       "レベルが上がった。強化を1つ選ぼう", "Q で必殺技を使おう"};
+    if (tutorialStep_ < static_cast<int>(kTitles.size())) {
+        QueueTutorialLine(guideKit_, tutorialStep_ == 4 && pad ? std::string("B で必殺技を使おう") : std::string(kTitles[static_cast<size_t>(tutorialStep_)]), 86.0f, 26.0f, 1.0f);
     }
 
     if (tutorialStep_ == 0) {
@@ -355,10 +369,20 @@ void SurvivorRunController::QueueTutorial()
     guideKit_.End();
 }
 
+void SurvivorRunController::QueueTutorialLine(NeonMenuKit& kit, const std::string& text, float y, float size, float alpha)
+{
+    // 背景から読めるよう、文字の後ろに暗い板を敷く。
+    const float width = kit.MeasureText(text, size);
+    const myEngine::Vector4 plate{kPlate.x, kPlate.y, kPlate.z, kPlate.w * 0.85f * alpha};
+    kit.Rect(640.0f - width * 0.5f - 22.0f, y - size * 0.95f, width + 44.0f, size * 1.9f, plate);
+    kit.Text(text, size, 640.0f, y, 0.5f, menucolor::Alpha(menucolor::kWhite, alpha));
+}
+
 void SurvivorRunController::QueueCardHints()
 {
-    // 初めての強化の画面に、キーの絵を添える。
+    // 初めての強化の画面に、キーの絵と見出しを添える（見出しは、強化の画面に隠れないよう、こちらにも出す）。
     menuKit_.Begin();
+    QueueTutorialLine(menuKit_, "レベルが上がった。強化を1つ選ぼう", 52.0f, 24.0f, 1.0f);
     const bool pad = world_.resources.input_->IsGamepadActive();
     const myEngine::Vector4 key{0.875f, 0.902f, 0.910f, 1.0f};
     const float pulse = 0.5f + 0.5f * std::sin(tutorialTime_ * 5.0f);
