@@ -23,7 +23,7 @@
   "shapes": {
     "comment": "生存数の目標（時間, 数）を直線でつなぐ。最後の点より後は overtimePerMinute ずつ増える。",
     "chase": {"pentagon":[5.0,3.6],"square":[5.5,3.7],"triangle":[7.0,3.8]},
-    "growth": {"comment":"湧きを足し続ける形（計画書 p8 の G1）。enabled なら targetAlive は使わず、points の [秒, 足す間隔の秒, 一度に足す数, 生きている図形の上限] を直線でつないだ値で、間隔ごとに図形を足し続ける（上限に届いている間は待つ。倒しきれないと溜まる）。敵の HP は 経過分ごとに hpPerMinute 倍（指数。中ボスや大五角にも効く）、寄る速さは 1 + speedPerMinute × 経過分（speedMax まで。湧いたときに決まる）。時間割の surge で、しばらく間隔と数と上限を変えられる。","enabled":true,"hpPerMinute":1.1,"points":[[0.0,0.8,1.0,60.0],[60.0,0.75,1.0,85.0],[120.0,0.75,1.4,105.0],[180.0,0.7,1.7,120.0],[240.0,0.55,2.2,130.0],[300.0,0.45,2.8,150.0],[420.0,0.38,3.5,165.0],[540.0,0.32,4.0,175.0]],"speedMax":1.25,"speedPerMinute":0.01},
+    "growth": {"comment":"湧きを足し続ける形（計画書 p8 の G1）。enabled なら targetAlive は使わず、points の [秒, 足す間隔の秒, 一度に足す数, 生きている図形の上限] を直線でつないだ値で、間隔ごとに図形を足し続ける（上限に届いている間は待つ。倒しきれないと溜まる）。敵の HP は 経過分ごとに hpPerMinute 倍（指数。中ボスや大五角にも効く）、寄る速さは 1 + speedPerMinute × 経過分（speedMax まで。湧いたときに決まる）。時間割の surge で、しばらく間隔と数と上限を変えられる。","enabled":true,"hpPerMinute":1.24,"points":[[0.0,0.8,1.0,60.0],[30.0,0.75,1.0,85.0],[60.0,0.75,1.4,105.0],[90.0,0.7,1.7,120.0],[120.0,0.55,2.2,130.0],[150.0,0.45,2.8,150.0],[195.0,0.38,3.5,165.0],[240.0,0.32,4.0,175.0]],"speedMax":1.25,"speedPerMinute":0.01},
     "overtimePerMinute": 15.0,
     "targetAlive": [[0.0,30.0],[60.0,50.0],[180.0,80.0],[300.0,110.0],[420.0,140.0],[540.0,180.0]],
     "weights": [{"from":0.0,"pentagon":1.0,"square":6.0,"triangle":3.0},{"from":120.0,"pentagon":2.0,"square":5.0,"triangle":3.0}]
@@ -52,7 +52,7 @@
     "ringFromStage": 99,
     "ringInterval": 30.0,
     "ringRadius": 17.0,
-    "stageSeconds": 60.0,
+    "stageSeconds": 25.0,
     "swarmCountPerStage": 0,
     "swarmIntervalScalePerStage": 0.9,
     "swarmSpeedPerStage": 0.6,
@@ -88,12 +88,12 @@
     "comment": "宿敵。exitOpenSeconds に出口の代わりに現れ、倒すと出口が開く。倒すと exp 分の欠片を落とし、宝箱の選択を1つ貯める。enabled が false なら時間で出口が開く。",
     "enabled": true,
     "exp": 600,
-    "hp": 4000
+    "hp": 1000
   },
   "experience": {
     "comment": "経験値の欠片とレベル。次のレベルまでの経験値は base + growth × (レベル-1)^power。",
     "collectRadius": 1.2,
-    "levelCurve": {"base":20.0,"growth":14.0,"power":1.5},
+    "levelCurve": {"base":12.0,"growth":8.5,"power":1.5},
     "magnetRadius": 5.0,
     "maxLevel": 45,
     "maxShards": 600,
@@ -220,7 +220,7 @@
   },
   "waves": {
     "comment": "機体の遊び方の出撃の流れ（計画書 p4 の H1）。seconds 秒の波を count 回、そのあとボスの波。波が終わると敵と弾を片付け、落ちている欠片は拾ったことにして、波の間の画面を開く。ボスの波では bossDelay 秒でボスが出て、倒すと出撃を終える。threatOffset と enemyHp は波ごと（最後がボスの波）の脅威の段階の上乗せと敵のHPの倍率（足りなければ最後の値）。points は倒した敵の種類ごとのレベルポイント（H2）：triangle 三角・square 四角・pentagon 五角・heavySquare 重い四角・bigPentagon 大五角・tank 敵戦車・boss ボス。score は結果画面のスコア＝解放ポイント（K6）：進んだ波1つごと perWave・稼いだポイント1ごと perPoint・ボス撃破 boss、その機体で初めてボスを倒すと firstClear を足す。",
-    "bossDelay": 600.0,
+    "bossDelay": 240.0,
     "count": 0,
     "enemyHp": [1.0],
     "points": {"bigPentagon":40,"boss":250,"heavySquare":20,"pentagon":12,"square":5,"tank":40,"triangle":2},
@@ -387,7 +387,7 @@
   "bigPentagon": {
     "comment": "五角を大きく硬くしたもの。",
     "exp": 160,
-    "from": 200.0,
+    "from": 80.0,
     "hp": 140,
     "interval": 18.0,
     "maxAlive": 3,
@@ -411,6 +411,7 @@
   "hud": {
     "comment": "文字を減らした HUD（計画書 p9 の H4。機体の遊び方だけ）：自機の下に HP・経験値・Lv・Q、上の真ん中に残り時間とボスの印。compact が false なら前の HUD。scale は大きさ、offset は自機からバーまでの縦の間（1280×720 の座標）。hurtNumbers（計画書 p9 の H3）は、被弾・回復・立ち直りを自機の上の数字で出し、「ダメージ」などの文字を出さない。hurtScale は数字の大きさ、hurtEdge は画面の縁の赤の強さ（0 で無し）、hurtShake は被弾の揺れの倍率。levelUpScreen（計画書 p9 の L1）は強化の画面を、右に縦3段の札・左に動くプレビュー・左下に持ち物の形にする（Tab の持ち物の画面も）。levelUpEffect（計画書 p9 の L2）はレベルアップの瞬間に光の輪で敵を押し返し、levelUpSlow 秒ゆっくりにしてから画面を開き、選んだ札を自機へ吸い込ませる。blastShake（計画書 p11 の B3）：主武器の当たった所の爆発と印の起爆のカメラのゆれの倍率。撃破の光と画面の脈打ちには掛けない。1 で今まで。B4 で 0（命中したときの爆発ではゆらさない。被弾のゆれと画面のゆがみはそのまま）。",
     "blastShake": 0.0,
+    "cinematicTilt": 0.0,
     "compact": true,
     "hurtEdge": 0.3,
     "hurtNumbers": true,
@@ -422,5 +423,5 @@
     "offset": 52.0,
     "scale": 1.0
   },
-  "timeline": [{"at":90.0,"count":12,"exp":0,"hp":0,"kind":"wall","radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"leftRight","speed":4.0,"text":"左右から壁が迫る"},{"at":180.0,"count":20,"exp":0,"gap":80.0,"hp":0,"kind":"ring","radius":16.0,"rewards":0,"scale":1.0,"shape":"Triangle","side":"leftRight","speed":4.2,"text":"包囲","warn":1.5},{"at":240.0,"count":0,"countScale":1.1,"duration":25.0,"exp":0,"hp":0,"intervalScale":0.7,"kind":"surge","maxAliveAdd":20,"radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"leftRight","speed":3.0,"text":"大群が来る"},{"at":300.0,"count":0,"exp":300,"hp":1500,"kind":"midBoss","radius":16.0,"rewards":2,"scale":3.2,"shape":"Pentagon","side":"leftRight","speed":2.0,"text":"中ボス出現"},{"at":390.0,"count":16,"exp":0,"hp":0,"kind":"wall","radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"topBottom","speed":4.0,"text":"上下から壁が迫る"},{"at":450.0,"count":0,"countScale":1.1,"duration":30.0,"exp":0,"hp":0,"intervalScale":0.7,"kind":"surge","maxAliveAdd":20,"radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"leftRight","speed":3.0,"text":"大群が来る"},{"at":480.0,"count":28,"exp":0,"gap":80.0,"hp":0,"kind":"ring","radius":16.0,"rewards":0,"scale":1.0,"shape":"Triangle","side":"leftRight","speed":4.2,"text":"包囲","warn":1.5},{"at":540.0,"count":18,"exp":0,"hp":0,"kind":"wall","radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"leftRight","speed":4.0,"text":"左右から壁が迫る"}]
+  "timeline": [{"at":40.0,"count":12,"exp":0,"hp":0,"kind":"wall","radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"leftRight","speed":4.0,"text":"左右から壁が迫る"},{"at":80.0,"count":20,"exp":0,"gap":80.0,"hp":0,"kind":"ring","radius":16.0,"rewards":0,"scale":1.0,"shape":"Triangle","side":"leftRight","speed":4.2,"text":"包囲","warn":1.5},{"at":100.0,"count":0,"countScale":1.1,"duration":15.0,"exp":0,"hp":0,"intervalScale":0.7,"kind":"surge","maxAliveAdd":20,"radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"leftRight","speed":3.0,"text":"大群が来る"},{"at":120.0,"count":0,"exp":300,"hp":1500,"kind":"midBoss","radius":16.0,"rewards":2,"scale":3.2,"shape":"Pentagon","side":"leftRight","speed":2.0,"text":"中ボス出現"},{"at":160.0,"count":16,"exp":0,"hp":0,"kind":"wall","radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"topBottom","speed":4.0,"text":"上下から壁が迫る"},{"at":185.0,"count":0,"countScale":1.1,"duration":15.0,"exp":0,"hp":0,"intervalScale":0.7,"kind":"surge","maxAliveAdd":20,"radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"leftRight","speed":3.0,"text":"大群が来る"},{"at":205.0,"count":28,"exp":0,"gap":80.0,"hp":0,"kind":"ring","radius":16.0,"rewards":0,"scale":1.0,"shape":"Triangle","side":"leftRight","speed":4.2,"text":"包囲","warn":1.5},{"at":225.0,"count":18,"exp":0,"hp":0,"kind":"wall","radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"leftRight","speed":4.0,"text":"左右から壁が迫る"}]
 }

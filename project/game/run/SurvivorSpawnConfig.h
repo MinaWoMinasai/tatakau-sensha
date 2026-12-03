@@ -267,6 +267,8 @@ struct SpawnConfig {
         float hurtShake = 1.0f;
         /// @brief 主武器の当たった所の爆発と印の起爆（よく起きる爆発）のカメラのゆれの倍率（計画書 p11 の B3）。1 で今まで。光と画面の脈打ちには掛けない。
         float blastShake = 1.0f;
+        /// @brief 演出（宿敵の登場・戦闘・撃破・自機が倒れた・進化）のカメラの傾きの倍率（計画書 p12 の E2）。0 で真上から、1 で前の傾き。
+        float cinematicTilt = 0.0f;
     } hud;
 
     /// @brief 排熱砲（Q）。熱が minHeat 未満なら使えない。威力の倍率は 熱 × damagePerHeat × 効果の強さ（Lv）。使うと cooldown 秒待つ。
@@ -799,6 +801,8 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
         number(hud, "hurtEdge", config.hud.hurtEdge);
         number(hud, "hurtShake", config.hud.hurtShake);
         number(hud, "blastShake", config.hud.blastShake);
+        number(hud, "cinematicTilt", config.hud.cinematicTilt);
+        config.hud.cinematicTilt = (std::clamp)(config.hud.cinematicTilt, 0.0f, 2.0f);
         config.hud.blastShake = (std::clamp)(config.hud.blastShake, 0.0f, 3.0f);
         config.hud.hurtScale = (std::clamp)(config.hud.hurtScale, 0.4f, 3.0f);
         config.hud.hurtEdge = (std::clamp)(config.hud.hurtEdge, 0.0f, 1.0f);
@@ -1795,6 +1799,7 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
         hud["hurtEdge"] = round(config.hud.hurtEdge);
         hud["hurtShake"] = round(config.hud.hurtShake);
         hud["blastShake"] = round(config.hud.blastShake);
+        hud["cinematicTilt"] = round(config.hud.cinematicTilt);
     }
     auto& fusions = section("fusions");
     fusions["thunderExtraTargets"] = config.fusions.thunderExtraTargets;

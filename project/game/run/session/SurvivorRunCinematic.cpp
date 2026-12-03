@@ -44,7 +44,7 @@ void SurvivorRunController::UpdateCinematic(float dt)
     const myEngine::Vector3 rival = world_.resources.enemy_ ? world_.resources.enemy_->GetWorldPosition() : focus;
     switch (cineMode_) {
     case CineMode::RivalIntro:
-        // 宿敵へ寄り、低く傾けて立ち上がる姿を見せる。
+        // 宿敵へ寄り、白く光った姿から赤に戻りながら現れるのを見せる（傾きは下で設定の倍率を掛ける）。
         focus = rival;
         distance = 0.55f;
         tilt = 28.0f;
@@ -115,6 +115,8 @@ void SurvivorRunController::UpdateCinematic(float dt)
     case CineMode::None:
         break;
     }
+    // 傾きは設定の倍率を掛ける（計画書 p12 の E2。平たい戦車では傾けると床と戦車がつぶれて見えるので、既定は 0 で真上から）。
+    tilt *= config_.hud.cinematicTilt;
     // 演出の無いときと戦闘中は、追従カメラと同じく部屋の枠の内側で止める（演出が終わったときに跳ばないように）。
     if (cineMode_ == CineMode::None || cineMode_ == CineMode::RivalFight) {
         float minX = 0, minY = 0, maxX = 0, maxY = 0;
@@ -183,6 +185,11 @@ void SurvivorRunController::ApplyCinematicCamera()
     camera.SetRotate(rotation);
     // 傾いたカメラでは、照準を床の平面とのレイで求める。
     player.SetNeonDepthAimEnabled(true);
+}
+
+float SurvivorRunController::RivalIntroProgress() const
+{
+    return cineMode_ == CineMode::RivalIntro ? (std::clamp)(cineTime_ / kIntroSeconds, 0.0f, 1.0f) : -1.0f;
 }
 
 float SurvivorRunController::RivalDefeatProgress() const

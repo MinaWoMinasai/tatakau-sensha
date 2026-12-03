@@ -836,6 +836,11 @@ void SurvivorRunController::FinishRivalDefeat()
     const myEngine::Vector3 position = cineAnchor_;
     pickups_.Drop(position, static_cast<uint32_t>((std::max)(0, config_.rival.exp)), random_);
     expDropped_ += (std::max)(0, config_.rival.exp);
+    // 倒れる自動確認は、宿敵を倒したところで結果を書いて終える（計画書 p12 の E2）。
+    if (autoMortal_ && autoTest_ == AutoTest::Sector) {
+        FinishMortalTest("boss", std::chrono::duration<double>(std::chrono::steady_clock::now() - mortal_.start).count());
+        return;
+    }
     // 機体の遊び方のボス：レベルポイントを入れて、出撃を終える（K3）。
     if (HeroMode()) {
         AddExperience((std::max)(0, config_.waves.boss));

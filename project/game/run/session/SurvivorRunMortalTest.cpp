@@ -59,6 +59,8 @@ void SurvivorRunController::StartMortalTest(uint32_t seed)
     world_.resources.player_->SetDebugNoDamage(false);
     char pick[16]{};
     autoMortalNoMain_ = GetEnvironmentVariableA("MYENGINE_SURVIVOR_MORTAL_PICK", pick, sizeof(pick)) > 0 && std::string(pick) == "nomain";
+    // MYENGINE_SURVIVOR_MORTAL_BOSSAIM=1：宿敵が見えていれば、近くの図形より宿敵を狙う（宿敵の HP が削れるかを測る用）。
+    autoMortalBossAim_ = GetEnvironmentVariableA("MYENGINE_SURVIVOR_MORTAL_BOSSAIM", nullptr, 0) > 0;
     mortal_ = {};
     mortal_.seed = seed;
     // 動きの乱数は、湧きの乱数と分ける（動き方を変えても、湧きの並びの始まりは同じになる）。
@@ -106,7 +108,16 @@ void SurvivorRunController::UpdateMortalAutoTest(float dt)
                      ",\"damage\":" + std::to_string(m.damage) + ",\"main\":" + std::to_string(UpgradeTier(0)) + ",\"kills\":" + std::to_string(world_.combat.defeatedEnemies_) + "}";
         m.nextSample += kSampleSeconds;
     }
+    if (rivalSpawned_ && m.levelAtBoss < 0) {
+        m.levelAtBoss = level_;
+        m.hitsAtBoss = static_cast<int>(m.hits);
+        m.mainAtBoss = UpgradeTier(0);
+        m.subsAtBoss = static_cast<int>(std::count_if(subWeaponTiers_.begin(), subWeaponTiers_.end(), [](int tier) {
+            return tier > 0;
+        }));
+    }
     const double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - m.start).count();
+    // 宿敵を倒したときは、撃破の演出の終わり（FinishRivalDefeat）で終える。
     if (player.IsDead() || elapsed_ >= kMortalEndSeconds || wall > 2400.0) {
         FinishMortalTest(player.IsDead() ? "dead" : elapsed_ >= kMortalEndSeconds ? "time" : "timeout", wall);
         return;
@@ -159,6 +170,8 @@ void SurvivorRunController::ThinkMortal(const myEngine::Vector3& self)
     // 画面に見えている敵だけを見る。速さは、前に見たときからの動きで測る。
     struct Seen {
         float x, y, vx, vy, radius;
+        // 弾はまっすぐ飛ぶ（自機を追ってこない）。
+        bool straight = false;
     };
     std::vector<Seen> seen;
     std::unordered_map<uint64_t, myEngine::Vector2> positions;
@@ -191,6 +204,42 @@ void SurvivorRunController::ThinkMortal(const myEngine::Vector3& self)
         }
     }
     m.positions = std::move(positions);
+    // 宿敵が出ている間は、宿敵と敵の弾も避け、近くに図形がいなければ宿敵を狙う（計画書 p12 の E2。人は宿敵を先に狙う）。
+    // 宿敵が出る前の動きは変えない（前の測定とくらべられるように）。
+    if (IsRivalActive() && world_.resources.enemy_ && !world_.resources.enemy_->IsDead()) {
+        const myEngine::Vector3 p = world_.resources.enemy_->GetWorldPosition();
+        Seen boss{p.x, p.y, 0.0f, 0.0f, world_.resources.enemy_->GetRadius()};
+        if (m.bossSeen) {
+            boss.vx = (p.x - m.bossLast.x) / kThinkSeconds;
+            boss.vy = (p.y - m.bossLast.y) / kThinkSeconds;
+        }
+        m.bossLast = {p.x, p.y};
+        m.bossSeen = true;
+        const bool visible = std::abs(p.x - camera.x) <= halfWidth + 0.5f && std::abs(p.y - camera.y) <= halfHeight + 0.5f;
+        if (visible) {
+            seen.push_back(boss);
+            const float distance = std::hypot(p.x - self.x, p.y - self.y) - boss.radius;
+            nearest = (std::min)(nearest, distance);
+            if (bestThreat > 4.0f || autoMortalBossAim_) {
+                m.nextAim = std::atan2(p.y - self.y, p.x - self.x) + std::normal_distribution<float>(0.0f, kAimErrorRadians)(m.random);
+            }
+        }
+        for (const Bullet* bullet : world_.resources.bulletManager_->GetBulletPtrs()) {
+            if (!bullet || bullet->IsDead() || bullet->GetOwner() != kEnemy) {
+                continue;
+            }
+            const myEngine::Vector3 b = bullet->GetWorldPosition();
+            if (std::abs(b.x - camera.x) > halfWidth + 0.5f || std::abs(b.y - camera.y) > halfHeight + 0.5f) {
+                continue;
+            }
+            const myEngine::Vector3 v = bullet->GetMove() * myEngine::kFixedStepsPerSecond;
+            Seen shot{b.x, b.y, v.x, v.y, bullet->GetRadius()};
+            shot.straight = true;
+            seen.push_back(shot);
+        }
+    } else {
+        m.bossSeen = false;
+    }
 
     const float hpRatio = static_cast<float>(player.GetHp()) / static_cast<float>((std::max)(1, player.GetMaxHp()));
     myEngine::Vector3 heal{}, shard{};
@@ -214,7 +263,7 @@ void SurvivorRunController::ThinkMortal(const myEngine::Vector3& self)
                 const float dx = x - e.x, dy = y - e.y;
                 const float distance = (std::max)(0.01f, std::hypot(dx, dy));
                 const float v = std::hypot(e.vx, e.vy);
-                const bool chasing = e.vx * dx + e.vy * dy > 0.4f * v * distance;
+                const bool chasing = !e.straight && e.vx * dx + e.vy * dy > 0.4f * v * distance;
                 e.x += (chasing ? dx / distance * v : e.vx) * kStepSeconds;
                 e.y += (chasing ? dy / distance * v : e.vy) * kStepSeconds;
                 const float gap = distance - e.radius - radius;
@@ -284,7 +333,12 @@ void SurvivorRunController::FinishMortalTest(const char* outcome, double wall)
                         {"pick", autoMortalNoMain_ ? "nomain" : "main"},
                         {"build", BuildRecord()},
                         {"shake", ShakeRecord()},
+                        {"bossAim", autoMortalBossAim_},
                         {"surroundedSeconds", std::round(m.surroundedSeconds * 10.0) / 10.0},
+                        {"levelAtBoss", m.levelAtBoss},
+                        {"hitsAtBoss", m.hitsAtBoss},
+                        {"mainAtBoss", m.mainAtBoss},
+                        {"subsAtBoss", m.subsAtBoss},
                         {"maxCrowd", m.maxCrowd},
                         {"invincibleBlocked", world_.resources.player_->GetSurvivorInvincibleBlocked()},
                         {"contactKnockback", config_.health.contactKnockback},

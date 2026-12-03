@@ -101,6 +101,8 @@ public:
     CameraDirective GetCameraDirective() const;
     /// @brief 宿敵の撃破の演出の進み（0〜1）。演出の外なら負（計画書 p12 の E1。赤い戦車を光らせて消すのに使う）。
     float RivalDefeatProgress() const;
+    /// @brief 宿敵の登場の演出の進み（0〜1）。演出の外なら負（赤い戦車を白から赤へ戻して現すのに使う）。
+    float RivalIntroProgress() const;
     /// @brief 演出のカメラがあれば、追従カメラの後にカメラの位置と傾きを上書きする。CombatFramePipeline が毎フレーム呼ぶ。
     /// @note 傾けている間は、自機の照準を床の平面とのレイで求める。演出が終わると元の向きに戻す。
     void ApplyCinematicCamera();
@@ -267,6 +269,14 @@ private:
         std::unordered_map<uint64_t, myEngine::Vector2> positions;
         // 囲まれた時間（計画書 p11 の B4）：自機の周り 2.5 以内に敵が6体以上いた、ゲームの秒の合計。
         float surroundedSeconds = 0.0f;
+        // 宿敵が出たときのレベル・当たった回数・主武器の段・副武器の数（計画書 p12 の E2）。出る前は -1。
+        int levelAtBoss = -1;
+        // 宿敵の前に見た位置（速さを測る）。
+        myEngine::Vector2 bossLast{};
+        bool bossSeen = false;
+        int hitsAtBoss = -1;
+        int mainAtBoss = -1;
+        int subsAtBoss = -1;
         int maxCrowd = 0;
         float lastElapsed = 0.0f;
     };
@@ -274,6 +284,7 @@ private:
     bool autoMortal_ = false;
     // MYENGINE_SURVIVOR_MORTAL_PICK=nomain：強化で主武器を選ばない。
     bool autoMortalNoMain_ = false;
+    bool autoMortalBossAim_ = false;
     /// @brief 今の組み立て（主武器の段・副武器・パーク・専用スキル・主武器の札が出た回数）。記録に書く。
     nlohmann::json BuildRecord() const;
     /// @brief 画面のゆれ（計画書 p11 の B3）：ゆれが始まった・強まった回数、そのときの強さ（設定の「画面のゆれ」を掛けた後）、ゆれていた秒。
