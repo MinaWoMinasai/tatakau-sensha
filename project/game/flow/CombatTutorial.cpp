@@ -3,6 +3,8 @@
 #include "game/weapon/CombatTypes.h"
 #include "RuntimeProfiler.h"
 #include "StartupTrace.h"
+#include "LogWrite.h"
+#include "TextLabel.h"
 #include "GameStartMode.h"
 #include "game/ui/TankCombatNeonGeometry.h"
 #include "game/effects/TankSpecialNeonGeometry.h"
@@ -27,78 +29,42 @@ namespace gameplay {
 
 using namespace detail;
 
+namespace {
+
+// 戦闘の画面の文字の形と文（レビュー2回目の R6）。
+constexpr const char* kCombatTextPath = "resources/configs/combatText.json";
+
+/// @brief kCombatTextPath の labels から id の文字を読み、TextLabel を作る。
+/// @note 読めないときはログに書き、空の文と既定の形で作る（後で使う所が nullptr を踏まないように）。
+std::unique_ptr<myEngine::TextLabel> MakeCombatTextLabel(const std::string& id)
+{
+    auto label = std::make_unique<myEngine::TextLabel>();
+    if (!label->InitializeFromJson(myEngine::SpriteCommon::GetInstance(), kCombatTextPath, id)) {
+        myEngine::LogWrite().Log("[CombatTutorial] Missing text label '" + id + "' in " + kCombatTextPath + "\n");
+        label->Initialize(myEngine::SpriteCommon::GetInstance(), "", myEngine::TextStyle{});
+    }
+    return label;
+}
+
+} // namespace
+
 void CombatTutorial::InitializeSubmissionUi()
 {
-    myEngine::TextStyle bannerStyle{};
-    bannerStyle.fontFamily = "Meiryo";
-    bannerStyle.fontSize = 58.0f;
-    bannerStyle.color = {0.78f, 1.0f, 0.96f, 1.0f};
-    bannerStyle.outlineColor = {0.0f, 0.03f, 0.08f, 0.98f};
-    bannerStyle.outlineThickness = 5.0f;
-    bannerStyle.padding = 10.0f;
-    world_.combat.flowBannerText_ = std::make_unique<myEngine::TextLabel>();
-    world_.combat.flowBannerText_->Initialize(myEngine::SpriteCommon::GetInstance(), "STAGE CLEAR", bannerStyle);
-    world_.combat.flowBannerText_->SetAnchorPoint({0.5f, 0.5f});
-    world_.combat.flowBannerText_->SetPosition({myEngine::WinApp::kClientWidth * 0.5f, 170.0f});
+    world_.combat.flowBannerText_ = MakeCombatTextLabel("flowBanner");
 
     for (auto* bar : {&world_.combat.cinematicBarTop_, &world_.combat.cinematicBarBottom_}) {
         *bar = std::make_unique<myEngine::Sprite>();
         (*bar)->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/white512x512.png");
         (*bar)->SetColor({0.0f, 0.0f, 0.0f, 1.0f});
     }
-    myEngine::TextStyle cinematicTitleStyle = bannerStyle;
-    cinematicTitleStyle.fontWeight = 700;
-    cinematicTitleStyle.fontSize = 66.0f;
-    cinematicTitleStyle.color = {1.0f, 0.62f, 0.92f, 1.0f};
-    cinematicTitleStyle.outlineColor = {0.10f, 0.0f, 0.08f, 0.95f};
-    cinematicTitleStyle.outlineThickness = 4.0f;
-    world_.combat.cinematicTitle_ = std::make_unique<myEngine::TextLabel>();
-    world_.combat.cinematicTitle_->Initialize(myEngine::SpriteCommon::GetInstance(), "最終決戦", cinematicTitleStyle);
-    world_.combat.cinematicTitle_->SetAnchorPoint({0.5f, 0.5f});
-    myEngine::TextStyle cinematicSubtitleStyle = cinematicTitleStyle;
-    cinematicSubtitleStyle.fontWeight = 400;
-    cinematicSubtitleStyle.fontSize = 22.0f;
-    cinematicSubtitleStyle.color = {0.86f, 0.92f, 1.0f, 1.0f};
-    cinematicSubtitleStyle.outlineThickness = 2.0f;
-    world_.combat.cinematicSubtitle_ = std::make_unique<myEngine::TextLabel>();
-    world_.combat.cinematicSubtitle_->Initialize(myEngine::SpriteCommon::GetInstance(), "最深部の投影体があらわれた  /  Enterでスキップ",
-                                                 cinematicSubtitleStyle);
-    world_.combat.cinematicSubtitle_->SetAnchorPoint({0.5f, 0.5f});
+    world_.combat.cinematicTitle_ = MakeCombatTextLabel("cinematicTitle");
+    world_.combat.cinematicSubtitle_ = MakeCombatTextLabel("cinematicSubtitle");
     world_.combat.cinematicTitleMode_ = 1;
 
-    myEngine::TextStyle bloomViewStyle = bannerStyle;
-    bloomViewStyle.fontSize = 22.0f;
-    bloomViewStyle.color = {1.0f, 0.95f, 0.70f, 1.0f};
-    bloomViewStyle.outlineThickness = 3.0f;
-    world_.combat.bloomViewText_ = std::make_unique<myEngine::TextLabel>();
-    world_.combat.bloomViewText_->Initialize(myEngine::SpriteCommon::GetInstance(), " ", bloomViewStyle);
-    world_.combat.bloomViewText_->SetAnchorPoint({0.5f, 0.5f});
-
-    myEngine::TextStyle eventStyle = bannerStyle;
-    eventStyle.fontSize = 30.0f;
-    eventStyle.color = {0.55f, 1.0f, 0.72f, 1.0f};
-    eventStyle.outlineThickness = 3.0f;
-    world_.combat.eventCalloutText_ = std::make_unique<myEngine::TextLabel>();
-    world_.combat.eventCalloutText_->Initialize(myEngine::SpriteCommon::GetInstance(), "ジャスト回避", eventStyle);
-    world_.combat.eventCalloutText_->SetAnchorPoint({0.5f, 0.5f});
-    world_.combat.eventCalloutText_->SetPosition({myEngine::WinApp::kClientWidth * 0.5f, 112.0f});
-
-    myEngine::TextStyle resultStyle = bannerStyle;
-    resultStyle.fontSize = 25.0f;
-    resultStyle.color = {0.90f, 0.96f, 1.0f, 1.0f};
-    resultStyle.outlineThickness = 3.0f;
-    world_.combat.resultSummaryText_ = std::make_unique<myEngine::TextLabel>();
-    world_.combat.resultSummaryText_->Initialize(myEngine::SpriteCommon::GetInstance(), "", resultStyle);
-    world_.combat.resultSummaryText_->SetAnchorPoint({0.5f, 0.5f});
-    world_.combat.resultSummaryText_->SetPosition({myEngine::WinApp::kClientWidth * 0.5f, 365.0f});
-
-    myEngine::TextStyle menuStyle = resultStyle;
-    menuStyle.fontSize = 28.0f;
-    menuStyle.color = {0.48f, 1.0f, 0.66f, 1.0f};
-    world_.combat.resultMenuText_ = std::make_unique<myEngine::TextLabel>();
-    world_.combat.resultMenuText_->Initialize(myEngine::SpriteCommon::GetInstance(), "", menuStyle);
-    world_.combat.resultMenuText_->SetAnchorPoint({0.5f, 0.5f});
-    world_.combat.resultMenuText_->SetPosition({myEngine::WinApp::kClientWidth * 0.5f, 555.0f});
+    world_.combat.bloomViewText_ = MakeCombatTextLabel("bloomView");
+    world_.combat.eventCalloutText_ = MakeCombatTextLabel("eventCallout");
+    world_.combat.resultSummaryText_ = MakeCombatTextLabel("resultSummary");
+    world_.combat.resultMenuText_ = MakeCombatTextLabel("resultMenu");
 }
 
 bool CombatTutorial::LoadTutorialConfig(const std::string& filePath)
