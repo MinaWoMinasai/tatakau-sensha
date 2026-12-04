@@ -427,10 +427,6 @@ void NeonSkinnedRenderer::CreatePipeline()
     outlinePixelShader = dxCommon_->CompileShader(ResourcePaths::EngineShader(L"NeonSkinnedOutline.PS.hlsl"), L"ps_6_0");
     stencilClearVertexShader = dxCommon_->CompileShader(ResourcePaths::EngineShader(L"NeonSkinnedStencilClear.VS.hlsl"), L"vs_6_0");
     stencilClearPixelShader = dxCommon_->CompileShader(ResourcePaths::EngineShader(L"NeonSkinnedStencilClear.PS.hlsl"), L"ps_6_0");
-    if (!vertexShader || !pixelShader || !outlineVertexShader || !outlinePixelShader || !stencilClearVertexShader ||
-        !stencilClearPixelShader) {
-        throw std::runtime_error("Failed to compile NeonSkinnedRenderer shaders.");
-    }
 
     // InputDescの既存Skinning用レイアウトをそのまま共有する。
     InputDesc inputDesc;
@@ -481,10 +477,6 @@ void NeonSkinnedRenderer::CreatePipeline()
     if (geometryLinesSupported_) {
         ComPtr<IDxcBlob> geometryPixelShader;
         geometryPixelShader = dxCommon_->CompileShader(ResourcePaths::EngineShader(L"NeonSkinnedGeometry.PS.hlsl"), L"ps_6_1");
-        if (!geometryPixelShader) {
-            throw std::runtime_error(
-                "Native barycentrics are supported, but NeonSkinnedGeometry.PS.hlsl (ps_6_1) compilation failed. Check DXC diagnostics.");
-        }
         // VS/Input/Depth/Stencil/MRTはBodyと同一。SOLIDのPS内で発光を加える。
         desc.PS = {geometryPixelShader->GetBufferPointer(), geometryPixelShader->GetBufferSize()};
         desc.RasterizerState.CullMode = D3D12_CULL_MODE_BACK;

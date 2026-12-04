@@ -13,8 +13,10 @@ public:
     /// @brief DXCのユーティリティ・コンパイラ・#includeの解決を用意する。
     void Initialize();
     /// @brief シェーダーをコンパイルする。同じファイルとプロファイルの2回目以降は、メモリかディスクのキャッシュを返す。
-    /// @return 失敗したときは空のComPtr。
+    /// @return 失敗したときは空のComPtr。理由は、同じスレッドで LastError() から読める。
     Microsoft::WRL::ComPtr<IDxcBlob> Compile(const std::wstring& filePath, const wchar_t* profile);
+    /// @brief このスレッドで最後に失敗した Compile の理由（DXC のエラーの文など）を返す。
+    static const std::string& LastError();
     /// @brief キャッシュとDXCのオブジェクトを手放す。
     void Release();
 

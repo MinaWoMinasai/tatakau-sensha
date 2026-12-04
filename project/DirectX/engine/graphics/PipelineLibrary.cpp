@@ -298,13 +298,12 @@ void PipelineLibrary::CreateShaderCommon(PSO& pso, BlendMode blendMode, bool dou
     }
 
     // 3. シェーダーコンパイル
+    // 失敗したときは CompileShader の中で、理由を出して終える。
     pso.vertexShaderBlob_ = dxCommon_->CompileShader(pso.vsFilePath_, L"vs_6_0");
-    assert(pso.vertexShaderBlob_ != nullptr);
 
     pso.pixelShaderBlob_.Reset();
     if (pso.shaderType_ != Shadow && pso.shaderType_ != SkinningShadow && !pso.psFilePath_.empty()) {
         pso.pixelShaderBlob_ = dxCommon_->CompileShader(pso.psFilePath_, L"ps_6_0");
-        assert(pso.pixelShaderBlob_ != nullptr);
     }
 
     // 4. グラフィックスパイプライン記述子の初期化
@@ -470,7 +469,6 @@ void PipelineLibrary::CreateComputeShaderCommon(PSO& pso, const std::wstring& sh
     pso.root_.InitializeForComputeParticle();
     pso.root_.Create(device_);
     pso.computeShaderBlob_ = dxCommon_->CompileShader(shaderPath, L"cs_6_0");
-    assert(pso.computeShaderBlob_ != nullptr);
 
     ZeroMemory(&pso.computeDesc_, sizeof(pso.computeDesc_));
     pso.computeDesc_.pRootSignature = pso.root_.GetSignature().Get();

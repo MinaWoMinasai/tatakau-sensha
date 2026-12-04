@@ -102,10 +102,6 @@ bool UiBatch::CreatePipeline()
     Microsoft::WRL::ComPtr<IDxcBlob> pixelShader;
     vertexShader = dxCommon_->CompileShader(ResourcePaths::EngineShader(L"Ui.VS.hlsl"), L"vs_6_0");
     pixelShader = dxCommon_->CompileShader(ResourcePaths::EngineShader(L"Ui.PS.hlsl"), L"ps_6_0");
-    if (!vertexShader || !pixelShader) {
-        LogWrite().Log("[UiBatch] Failed to compile the UI shaders.\n");
-        return false;
-    }
 
     const D3D12_INPUT_ELEMENT_DESC inputElements[] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(UiVertex, position), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},

@@ -8,6 +8,16 @@
 
 namespace myEngine {
 
+namespace {
+// 失敗の理由。シェーダーは別のスレッドでも作るので、スレッドごとに持つ。
+thread_local std::string tLastError;
+} // namespace
+
+const std::string& ShaderCompiler::LastError()
+{
+    return tLastError;
+}
+
 void ShaderCompiler::Initialize()
 {
     // dxcompilerを初期化
@@ -36,7 +46,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderCompiler::Compile(const std::wstring& fil
     HRESULT hr = dxcUtils_->LoadFile(filePath.c_str(), nullptr, &shaderSource);
     if (FAILED(hr) || !shaderSource) {
         OutputDebugStringW((L"Shader source could not be read: " + filePath + L"\n").c_str());
-        assert(false);
+        tLastError = "ファイルを読めない（HRESULT " + std::to_string(static_cast<long>(hr)) + "）";
         return nullptr;
     }
     DxcBuffer shaderSourceBuffer{};
@@ -81,24 +91,26 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderCompiler::Compile(const std::wstring& fil
                                    IID_PPV_ARGS(&shaderResult));
     }
     if (FAILED(hr) || !shaderResult) {
-        assert(false);
+        tLastError = "DXC を呼べない（HRESULT " + std::to_string(static_cast<long>(hr)) + "）";
         return nullptr;
     }
+    // 警告も同じ所に出るので、ここでは書き出すだけにし、失敗かどうかは状態で決める。
     Microsoft::WRL::ComPtr<IDxcBlobUtf8> shaderError;
     shaderResult->GetOutput(DXC_OUT_ERRORS, IID_PPV_ARGS(&shaderError), nullptr);
-    if (shaderError && shaderError->GetStringLength() != 0) {
+    const bool hasMessages = shaderError && shaderError->GetStringLength() != 0;
+    if (hasMessages) {
         OutputDebugStringA(shaderError->GetStringPointer());
-        assert(false);
     }
     HRESULT compileStatus = E_FAIL;
     shaderResult->GetStatus(&compileStatus);
     if (FAILED(compileStatus)) {
+        tLastError = hasMessages ? std::string(shaderError->GetStringPointer(), shaderError->GetStringLength()) : "コンパイルに失敗した";
         return nullptr;
     }
     Microsoft::WRL::ComPtr<IDxcBlob> shaderBlob;
     hr = shaderResult->GetOutput(DXC_OUT_OBJECT, IID_PPV_ARGS(&shaderBlob), nullptr);
     if (FAILED(hr) || !shaderBlob) {
-        assert(false);
+        tLastError = "コンパイルの結果を取り出せない（HRESULT " + std::to_string(static_cast<long>(hr)) + "）";
         return nullptr;
     }
     if (includes) {
