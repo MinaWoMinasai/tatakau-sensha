@@ -597,7 +597,9 @@ void HeroAbilityCore::UpdateHeroPerks(float dt)
     using survivor::PerkId;
     auto& player = *heroWorld_.resources.player_;
     Player::SurvivorPerkEffects effects;
-    effects.critChance = HasPerk(PerkId::Crit) ? (std::min)(0.9f, PerkValue(PerkId::Crit)) : 0.0f;
+    // 会心率は、機体の土台（計画書 p13 の A1）＋パーク「会心の照準」。
+    const float perkCrit = HasPerk(PerkId::Crit) ? PerkValue(PerkId::Crit) : 0.0f;
+    effects.critChance = (std::min)(0.9f, Hero().critChance + perkCrit);
     effects.critScale = survivor::kCritScale;
     effects.areaScale = HeroAreaScale();
     player.SetSurvivorPerkEffects(effects);

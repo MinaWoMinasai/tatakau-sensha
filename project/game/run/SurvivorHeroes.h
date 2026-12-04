@@ -116,6 +116,13 @@ struct HeroDefinition {
     float ultimateCharge = 600.0f;
     /// @brief 最大HP（0 なら自機の値のまま）。
     int maxHp = 0;
+    /// @brief 歩きの最高速度（毎秒。0 なら全機体共通の heroes.walkSpeed。計画書 p13 の A1）。
+    float walkSpeed = 0.0f;
+    /// @brief 会心率の土台（パーク「会心の照準」の値に足す。合計の上限は 0.9）。
+    float critChance = 0.0f;
+    /// @brief 固有パッシブ：最初から持っているパークの鍵（空なら無し）と段。その機体では、パークの段にこの段を足す。
+    std::string innatePerk;
+    int innatePerkTier = 1;
     /// @brief 解放に要る解放ポイント（0 なら最初から使える。計画書 p4 の K6）。
     int unlockCost = 0;
     /// @brief 最初に解放する機体か（まだなら、次に解放できるのはこの機体だけ）。

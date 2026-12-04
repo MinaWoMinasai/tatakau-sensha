@@ -23,7 +23,8 @@ void SurvivorRunController::StartHero()
     }
     int found = survivor::FindHero(config_.heroes.heroes, config_.heroes.start);
     // まだ解放していない機体は選べない（K6）。使える最初の機体にする。
-    if (found < 0 || !survivor::IsHeroUnlocked(heroSave_, config_.heroes.heroes[static_cast<size_t>(found)])) {
+    // 試す場（計画書 p13 の A3）では、まだ解放していない機体も選べる。
+    if (found < 0 || (!practiceOn_ && !survivor::IsHeroUnlocked(heroSave_, config_.heroes.heroes[static_cast<size_t>(found)]))) {
         found = -1;
         for (size_t i = 0; i < config_.heroes.heroes.size() && found < 0; ++i) {
             if (survivor::IsHeroUnlocked(heroSave_, config_.heroes.heroes[i])) {

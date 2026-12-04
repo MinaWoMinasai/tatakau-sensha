@@ -371,6 +371,7 @@
     <ClCompile Include="game\editor\ExpeditionRoomEditor.cpp" />
     <ClCompile Include="game\editor\ExpeditionMapEditor.cpp" />
     <ClCompile Include="game\editor\SurvivorTuningPanel.cpp" />
+    <ClCompile Include="game\editor\SurvivorHeroTable.cpp" />
     <ClCompile Include="game\editor\ExpeditionContentEditor.cpp" />
     <ClInclude Include="game\run\TankExpeditionMap.h" />
     <ClInclude Include="game\run\TankExpeditionTransition.h" />
@@ -398,6 +399,7 @@
     <ClInclude Include="game\editor\ExpeditionRoomEditor.h" />
     <ClInclude Include="game\editor\ExpeditionMapEditor.h" />
     <ClInclude Include="game\editor\SurvivorTuningPanel.h" />
+    <ClInclude Include="game\editor\SurvivorHeroTable.h" />
     <ClInclude Include="game\editor\ExpeditionContentEditor.h" />
   </ItemGroup>
   <ItemGroup>
@@ -570,6 +572,7 @@
     <ClCompile Include="game\run\hero\HeroBarrier.cpp" />
     <ClCompile Include="game\run\hero\ExpeditionHeroAbilities.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunHero.cpp" />
+    <ClCompile Include="game\run\session\SurvivorRunPractice.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunWaves.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunShop.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunUnlock.cpp" />

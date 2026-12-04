@@ -146,7 +146,7 @@ void SurvivorRunController::UpdateAudio(float dt)
         track = IsBossStage() ? "boss" : stage_ == 0 ? "stage1" : "stage2";
     }
     audio_.SetMusic(track);
-    audio_.Update(dt, inventoryOpen_ || (tuningOpen_ && tuningPause_));
+    audio_.Update(dt, inventoryOpen_ || ((tuningOpen_ || heroTableOpen_) && tuningPause_));
 }
 
 } // namespace gameplay

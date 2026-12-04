@@ -1093,6 +1093,17 @@ bool DrawEndless(SpawnConfig& config, const TuningSnapshot& snapshot, bool& time
 } // namespace
 #endif
 
+bool DrawAbilityEditor(const char* label, AbilityDefinition& ability)
+{
+#if defined(USE_IMGUI)
+    return DrawAbility(label, ability);
+#else
+    (void)label;
+    (void)ability;
+    return false;
+#endif
+}
+
 TuningPanelResult DrawTuningPanel(SpawnConfig& config, bool& open, bool& pauseWhileOpen, const std::string& status,
                                   const TuningSnapshot& snapshot)
 {

@@ -18,12 +18,17 @@
 #include "game/ui/session/SurvivorItemScreen.h"
 #include "game/ui/session/SurvivorWeaponHud.h"
 #include <chrono>
+#include <deque>
 #include <map>
 #include <optional>
 #include <random>
 #include <sstream>
 #include <unordered_map>
 #include <nlohmann/json_fwd.hpp>
+
+namespace survivor {
+struct TuningPanelResult;
+}
 
 namespace gameplay {
 /// @brief 育つ戦車の試作（RunMode::Survivor）の進行を担当し、同じプレイの共有状態を借用する。
@@ -79,7 +84,7 @@ public:
     /// @note 止めている間も、スロー演出ではないので画面の色は残す（GameplayQueries・CombatFramePipeline）。
     bool IsPaused() const
     {
-        return pauseOpen_ || IsFormChoiceOpen() || inventoryOpen_ || baseScreenOpen_ || restRoomOpen_ || heroLevelUpOpen_ || (tuningOpen_ && tuningPause_) ||
+        return pauseOpen_ || IsFormChoiceOpen() || inventoryOpen_ || baseScreenOpen_ || restRoomOpen_ || heroLevelUpOpen_ || ((tuningOpen_ || heroTableOpen_) && tuningPause_) ||
                cineMode_ == CineMode::RivalIntro ||
                cineMode_ == CineMode::Evolve;
     }
@@ -235,6 +240,22 @@ private:
     void ConfigurePickups();
     /// @brief F2 で調整パネルを開閉して描き、変えた値を自機と欠片に反映する。保存と再読込もここで行う。
     void UpdateTuningPanel();
+    /// @brief 調整パネル・機体の表で押されたこと（再読込・変更・保存）を、今のランに反映する。
+    void ApplyTuningResult(const survivor::TuningPanelResult& result);
+    /// @brief 試す場（F4。計画書 p13 の A3）の窓を描き、選んだ機体・強化・副武器・パークを入れる。
+    void DrawPracticePanel();
+    /// @brief 試す場に入る・出る。入ると今の敵を報酬なしで消し、的を置き、自機を当たらないようにする。
+    void SetPracticeOn(bool on);
+    /// @brief 試す場の的を、自機の上へ扇に並べる。
+    void PlacePracticeTargets();
+    /// @brief 試す場の的（敵）を1つ置く。
+    void PlacePracticeEnemy(const myEngine::Vector3& at);
+    /// @brief 残っている敵を全部、報酬なしで消す。
+    void ClearPracticeEnemies();
+    /// @brief 1秒あたりの威力を数え直す。
+    void ResetPracticeMeter();
+    /// @brief 試す場の的を満タンに戻し、与えた威力を控える。
+    void UpdatePractice(float dt);
     /// @brief 結果画面が出ているか（クリアか、倒れた演出の後）。
     bool IsResultVisible() const;
     /// @brief 取った部品を「名前 Lv」の並びにする。perLine 個ごとに改行する。
@@ -706,9 +727,11 @@ private:
     float HeroBaseMoveScale() const override
     {
         // 歩きの最高速度（毎秒）が決まっていれば、自機の土台の速さで割って倍率にする。
+        // 機体の歩き（計画書 p13 の A1）が 0 なら、全機体共通の値。
         const float base = world_.resources.player_->GetStats().moveSpeed * myEngine::kFixedStepsPerSecond;
-        if (config_.heroes.walkSpeed > 0.0f && base > 0.001f) {
-            return config_.heroes.walkSpeed / base;
+        const float walk = heroDef_.walkSpeed > 0.0f ? heroDef_.walkSpeed : config_.heroes.walkSpeed;
+        if (walk > 0.0f && base > 0.001f) {
+            return walk / base;
         }
         return config_.heroes.moveScale;
     }
@@ -1143,14 +1166,23 @@ private:
     {
         return upgradeTiers_[static_cast<size_t>(target)];
     }
+    /// @brief 効いているパークの段。買った段に、機体の固有パッシブの段を足す（計画書 p13 の A1）。
+    int PerkTier(survivor::PerkId perk) const
+    {
+        int tier = perks_[static_cast<size_t>(perk)];
+        if (!heroDef_.innatePerk.empty() && heroDef_.innatePerk == survivor::GetPerkInfo(perk).key) {
+            tier += heroDef_.innatePerkTier;
+        }
+        return tier;
+    }
     bool HasPerk(survivor::PerkId perk) const override
     {
-        return HeroMode() && perks_[static_cast<size_t>(perk)] > 0;
+        return HeroMode() && PerkTier(perk) > 0;
     }
     /// @brief パークの強さ。段があれば（計画書 p8 の F1）、1段ぶんの強さ×段。
     float PerkValue(survivor::PerkId perk) const override
     {
-        return config_.shop.perkValues[static_cast<size_t>(perk)] * static_cast<float>((std::max)(1, perks_[static_cast<size_t>(perk)]));
+        return config_.shop.perkValues[static_cast<size_t>(perk)] * static_cast<float>((std::max)(1, PerkTier(perk)));
     }
     /// @brief パークの段の上限（設定の perkMaxTier。予備の動力のような1回きりの物は、パークの maxTier まで。計画書 p8 の F4）。
     int PerkMaxTierOf(size_t perk) const
@@ -1319,6 +1351,24 @@ private:
 
     // 調整パネル（F2）。
     bool tuningOpen_ = false;
+    /// @brief 機体の表（F3。計画書 p13 の A2）を開いているか。止めるかは tuningPause_ と同じ。
+    bool heroTableOpen_ = false;
+    /// @brief 試す場（計画書 p13 の A3）。窓を開いているか・試す場にしているか・入る前の「当たらない」。
+    bool practiceOpen_ = false;
+    bool practiceOn_ = false;
+    bool practiceNoDamageBefore_ = false;
+    /// @brief 置く的の形（SurvivorRunPractice.cpp の並び）・寄ってくるか・倒れないか・HP・数・距離・広がり（度）。
+    int practicePrefab_ = 0;
+    bool practiceMoving_ = false;
+    bool practiceImmortal_ = true;
+    int practiceHp_ = 200;
+    int practiceTargets_ = 3;
+    float practiceDistance_ = 9.0f;
+    float practiceSpread_ = 60.0f;
+    /// @brief 数え始めてからの秒と、そのときの与えた威力。直近の（秒, 与えた威力の合計）。
+    float practiceTime_ = 0.0f;
+    uint64_t practiceStartDamage_ = 0;
+    std::deque<std::pair<float, uint64_t>> practiceSamples_;
     bool tuningPause_ = true;
     std::string tuningStatus_;
 

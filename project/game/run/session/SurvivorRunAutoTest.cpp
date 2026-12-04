@@ -1526,6 +1526,20 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                             same(offLoaded.separation.radiusScale, 1.0f) && same(offLoaded.separation.strength, 0.5f) &&
                             offLoaded.heroes.healDropHeal == 0.0f && offLoaded.heroes.fillerHeal == 0.0f && offLoaded.timeline.empty();
             }
+            // 機体ごとの歩き・会心率・固有パッシブ（計画書 p13 の A1）が、保存して読み直しても残るか。
+            if (roundTrip && !config_.heroes.heroes.empty()) {
+                survivor::SpawnConfig own = ConfigForSaving();
+                auto& hero = own.heroes.heroes[0];
+                hero.walkSpeed = 3.5f;
+                hero.critChance = 0.2f;
+                hero.innatePerk = "crit";
+                hero.innatePerkTier = 2;
+                survivor::SpawnConfig ownLoaded;
+                roundTrip = survivor::SaveSpawnConfig(path, own, error) && survivor::LoadSpawnConfig(path, ownLoaded, error) &&
+                            std::abs(ownLoaded.heroes.heroes[0].walkSpeed - 3.5f) < 0.001f &&
+                            std::abs(ownLoaded.heroes.heroes[0].critChance - 0.2f) < 0.001f && ownLoaded.heroes.heroes[0].innatePerk == "crit" &&
+                            ownLoaded.heroes.heroes[0].innatePerkTier == 2;
+            }
         }
         // 拠点：結果画面で持ち帰ってセーブした物を読み直し、同じになるかを見る。
         CommitRunToBase();

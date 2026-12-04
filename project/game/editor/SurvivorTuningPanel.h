@@ -38,6 +38,9 @@ struct TuningPanelResult {
     bool timelineChanged = false;
 };
 
+/// @brief 技1つの数値を、折りたためる木で描く（部品が「なし」なら描かない）。変えたら true。機体の表（計画書 p13 の A2）からも使う。
+bool DrawAbilityEditor(const char* label, AbilityDefinition& ability);
+
 /// @brief 育つ戦車の試作の調整パネル（ImGui）を描く。熱・シールド・湧き方・経験値の曲線・部品の数値・スローの倍率を、その場で変える。
 /// @param config 書き換える設定。変えた値はすぐに config に入る。
 /// @param open 閉じるボタンで false になる。

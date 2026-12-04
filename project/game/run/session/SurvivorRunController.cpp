@@ -1,4 +1,5 @@
 #include "game/run/session/SurvivorRunController.h"
+#include "game/editor/SurvivorHeroTable.h"
 #include "game/editor/SurvivorTuningPanel.h"
 #include "game/run/session/SurvivorRunShared.h"
 #include "game/session/GameplaySystems.h"
@@ -529,6 +530,7 @@ void SurvivorRunController::Update(float dt)
         UpdateTitleDemoBot();
     } else {
         UpdateTuningPanel();
+        DrawPracticePanel();
     }
     UpdateCinematic(dt);
     SampleFps();
@@ -590,7 +592,8 @@ void SurvivorRunController::Update(float dt)
     const float gameDt = IsPaused() ? 0.0f : dt * GetTimeScale();
     if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing && !cleared_) {
         // はじめての説明の間は、時間を進めず、敵も湧かせない。
-        const bool guiding = tutorialStep_ >= 0;
+        // 試す場（計画書 p13 の A3）も、時計と湧きと欠片を止める。
+        const bool guiding = tutorialStep_ >= 0 || practiceOn_;
         elapsed_ += guiding ? 0.0f : gameDt;
         if (WeaponMode()) {
             UpdateWeaponTimers(gameDt);
@@ -599,9 +602,10 @@ void SurvivorRunController::Update(float dt)
             UpdateHeroAbilities(gameDt);
             runSeconds_ += guiding ? 0.0f : gameDt;
         }
-        if (guiding && gameDt > 0.0f) {
+        if (tutorialStep_ >= 0 && gameDt > 0.0f) {
             UpdateTutorial(gameDt);
         }
+        UpdatePractice(gameDt);
         const PlayerHeat& heat = world_.resources.player_->GetHeat();
         if (heat.GetHeat() >= heat.GetMaxHeat() * 0.7f) {
             heatHighSeconds_ += gameDt;
@@ -820,7 +824,7 @@ void SurvivorRunController::ApplyNeonLook(float dt)
     out.playerHpArc = !CompactHud();
     out.playerUltimateArc = !CompactHud();
     out.playerStaminaArcs = !(CompactHud() && config_.heroes.onlyUltimate);
-    out.hideDevWindows = CompactHud() && !tuningOpen_;
+    out.hideDevWindows = CompactHud() && !tuningOpen_ && !heroTableOpen_ && !practiceOpen_;
     out.hurtText = !HurtNumbers();
     out.hurtShake = HurtNumbers() ? config_.hud.hurtShake : 1.0f;
     out.playerTank = look.enabled && config_.glow.tank.enabled;
@@ -1203,6 +1207,14 @@ void SurvivorRunController::UpdateTuningPanel()
         tuningOpen_ = !tuningOpen_;
         tuningStatus_.clear();
     }
+    // 機体の表（計画書 p13 の A2）。保存・再読込は F2 と同じ。
+    if (autoTest_ == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_F3)) {
+        heroTableOpen_ = !heroTableOpen_;
+        tuningStatus_.clear();
+    }
+    if (heroTableOpen_) {
+        ApplyTuningResult(survivor::DrawHeroTable(config_, heroTableOpen_, tuningStatus_));
+    }
     if (!tuningOpen_) {
         return;
     }
@@ -1229,7 +1241,13 @@ void SurvivorRunController::UpdateTuningPanel()
     snapshot.pendingLevelUps = heroPendingLevelUps_;
     snapshot.moveSpeed = myEngine::Length(playerVelocity_);
     snapshot.spawnSectors = spawnSectors_;
-    const survivor::TuningPanelResult result = survivor::DrawTuningPanel(config_, tuningOpen_, tuningPause_, tuningStatus_, snapshot);
+    ApplyTuningResult(survivor::DrawTuningPanel(config_, tuningOpen_, tuningPause_, tuningStatus_, snapshot));
+#endif
+}
+
+void SurvivorRunController::ApplyTuningResult(const survivor::TuningPanelResult& result)
+{
+#if defined(USE_IMGUI)
     if (result.reloadRequested) {
         survivor::SpawnConfig loaded;
         std::string error;
@@ -1278,6 +1296,8 @@ void SurvivorRunController::UpdateTuningPanel()
         std::string error;
         tuningStatus_ = survivor::SaveSpawnConfig(ConfigPath(), ConfigForSaving(), error) ? std::string("保存しました") : error;
     }
+#else
+    (void)result;
 #endif
 }
 

@@ -1121,6 +1121,15 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
             number(value, "primaryHeatScale", hero.primaryHeatScale);
             number(value, "maxHp", hero.maxHp);
             number(value, "unlockCost", hero.unlockCost);
+            number(value, "walkSpeed", hero.walkSpeed);
+            number(value, "critChance", hero.critChance);
+            if (value.contains("innatePerk") && value.at("innatePerk").is_string()) {
+                hero.innatePerk = value.at("innatePerk").get<std::string>();
+            }
+            number(value, "innatePerkTier", hero.innatePerkTier);
+            hero.walkSpeed = (std::clamp)(hero.walkSpeed, 0.0f, 40.0f);
+            hero.critChance = (std::clamp)(hero.critChance, 0.0f, 0.9f);
+            hero.innatePerkTier = (std::clamp)(hero.innatePerkTier, 1, 10);
             if (value.contains("unlockFirst") && value.at("unlockFirst").is_boolean()) {
                 hero.unlockFirst = value.at("unlockFirst").get<bool>();
             }
@@ -2004,6 +2013,17 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
         item["maxHp"] = hero.maxHp;
         item["unlockCost"] = hero.unlockCost;
         item["unlockFirst"] = hero.unlockFirst;
+        // 機体ごとの速さ・会心率・固有パッシブ（計画書 p13 の A1）。既定のままなら書かない。
+        if (hero.walkSpeed > 0.0f || item.contains("walkSpeed")) {
+            item["walkSpeed"] = round(hero.walkSpeed);
+        }
+        if (hero.critChance > 0.0f || item.contains("critChance")) {
+            item["critChance"] = round(hero.critChance);
+        }
+        if (!hero.innatePerk.empty() || item.contains("innatePerk")) {
+            item["innatePerk"] = hero.innatePerk;
+            item["innatePerkTier"] = hero.innatePerkTier;
+        }
         auto writeAbility = [&](const AbilityDefinition& ability, nlohmann::json& abilityItem) {
             abilityItem["kind"] = AbilityKindKey(ability.kind);
             abilityItem["name"] = ability.name;

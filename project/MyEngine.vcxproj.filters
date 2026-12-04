@@ -228,6 +228,9 @@
     <ClCompile Include="game\editor\session\GameplaySettings.cpp">
       <Filter>game\editor\session</Filter>
     </ClCompile>
+    <ClCompile Include="game\editor\SurvivorHeroTable.cpp">
+      <Filter>game\editor</Filter>
+    </ClCompile>
     <ClCompile Include="game\editor\SurvivorTuningPanel.cpp">
       <Filter>game\editor</Filter>
     </ClCompile>
@@ -433,6 +436,9 @@
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorRunMortalTest.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorRunPractice.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorRunRest.cpp">
@@ -697,6 +703,9 @@
     </ClInclude>
     <ClInclude Include="game\editor\session\GameplaySettings.h">
       <Filter>game\editor\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\editor\SurvivorHeroTable.h">
+      <Filter>game\editor</Filter>
     </ClInclude>
     <ClInclude Include="game\editor\SurvivorTuningPanel.h">
       <Filter>game\editor</Filter>
