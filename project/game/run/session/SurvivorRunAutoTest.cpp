@@ -1801,7 +1801,7 @@ void SurvivorRunController::UpdateTourAutoTest(float dt)
             << arenacamera::HalfViewHeight() * arenacamera::kAspect << "," << arenacamera::HalfViewHeight() << "],\"waypoints\":["
             << autoTestLog_.str() << "],\"enemies\":" << world_.resources.enemyManager_->GetEnemyCount()
             << ",\"rivalActive\":" << (world_.gameplayQueries->IsRunRivalActive() ? "true" : "false")
-            << ",\"menuOpen\":" << (world_.arenaRunController->IsTankRunMenuOpen() ? "true" : "false")
+            << ",\"menuOpen\":" << (IsPaused() ? "true" : "false")
             << ",\"playerDead\":" << (player.IsDead() ? "true" : "false") << ",\"seconds\":" << autoTestTime_ << "}\n";
         autoTest_ = AutoTest::None;
         PostQuitMessage(0);

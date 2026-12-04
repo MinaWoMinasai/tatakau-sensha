@@ -64,14 +64,7 @@ void GameplayHud::DrawGameTextBloom()
     std::vector<myEngine::TextLabel*> labels;
     // 強化段数バー表示中は、項目名と +/- のネオン源も追加される。
     labels.reserve(32);
-    if (world_.run.expeditionMapEnabled_ && world_.run.tankExpedition_.IsCombat() && !world_.run.tankRunPaused_ &&
-        world_.run.tankRunObjectiveText_) {
-        labels.push_back(world_.run.tankRunObjectiveText_.get());
-    }
     if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing) {
-        if (world_.run.IsLegacyArenaRun()) {
-            world_.resources.player_->AppendGameplayNeonTextLabels(labels);
-        }
         if (world_.combat.tutorialConfig_.enabled && world_.combat.tutorialUiVisible_) {
             if (world_.combat.tutorialTitleText_) {
                 labels.push_back(world_.combat.tutorialTitleText_.get());
@@ -97,14 +90,6 @@ void GameplayHud::DrawGameTextBloom()
     const bool showResult =
         world_.combat.combatFlow_.GetState() == GameFlowState::StageClear ||
         (world_.combat.combatFlow_.GetState() == GameFlowState::GameOver && world_.combat.combatFlow_.GetTimer() <= 0.0f);
-    if (showResult && !world_.run.UsesTankRunDirector() && !world_.run.IsSurvivorRun()) {
-        if (world_.combat.resultSummaryText_) {
-            labels.push_back(world_.combat.resultSummaryText_.get());
-        }
-        if (world_.combat.resultMenuText_) {
-            labels.push_back(world_.combat.resultMenuText_.get());
-        }
-    }
     auto glow = world_.combat.gameTextNeonStyle_;
     if (world_.combat.eventCalloutTimer_ > 0 && world_.combat.eventCalloutText_ &&
         (world_.combat.eventCalloutText_->GetText() == "ダメージ" || world_.combat.eventCalloutText_->GetText() == "戦闘不能")) {
@@ -162,7 +147,6 @@ void GameplayHud::DrawSprite()
     if (world_.gameplayQueries->IsNeonShowcaseActive()) {
         return;
     }
-    world_.run.expeditionPointerCursor_ = 0;
     world_.combat.followHpBarIndex_ = 0;
     for (auto& vertices : world_.combat.hpBarBackgroundVertices_) {
         vertices.clear();
@@ -176,9 +160,8 @@ void GameplayHud::DrawSprite()
     }
     if (world_.combat.showFollowHpBars_) {
         // ネオン表示のプレイヤーは、代わりにHP/スタミナを本体を囲む分割された弧で描く。
-        const bool playerArcs = world_.run.UsesPrototypeRules() && world_.presentation.playerNeonRenderMode_ == 1;
-        if (!playerArcs && !world_.resources.player_->IsDead() &&
-            (!world_.run.IsExpeditionRun() || world_.run.tankExpedition_.IsCombat())) {
+        const bool playerArcs = world_.presentation.playerNeonRenderMode_ == 1;
+        if (!playerArcs && !world_.resources.player_->IsDead()) {
             DrawFollowHpBar(world_.resources.player_.get(), world_.resources.player_->GetWorldPosition(), world_.resources.player_->GetHp(),
                             world_.resources.player_->GetMaxHp(), 58.0f, -1.65f);
             if (world_.combat.showPlayerStaminaBar_) {
@@ -207,19 +190,10 @@ void GameplayHud::DrawSprite()
     DrawHpBarBatches();
     myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
     DrawBossCinematic();
-    if (world_.run.IsLegacyArenaRun()) {
-        world_.resources.player_->DrawSprite();
-    }
     if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing) {
         world_.resources.player_->DrawEncyclopedia();
     }
 
-    if (world_.combat.controlGuideText_ && !world_.run.UsesPrototypeRules() && !world_.combat.tutorialConfig_.enabled &&
-        world_.combat.combatFlow_.GetState() == GameFlowState::Playing && !world_.resources.player_->IsChangeMode()) {
-        world_.combat.controlGuideText_->SetPosition(world_.combat.showControlGuide_ ? myEngine::Vector2{22.0f, 636.0f}
-                                                                                     : myEngine::Vector2{22.0f, 690.0f});
-        world_.combat.controlGuideText_->Draw();
-    }
     world_.combatTutorial->DrawTutorialUi();
     const auto& presentation = world_.presentation;
     if (world_.combat.bloomViewText_ &&
@@ -228,9 +202,6 @@ void GameplayHud::DrawSprite()
         world_.combat.bloomViewText_->Draw();
     }
 #if defined(USE_IMGUI) && !defined(NDEBUG)
-    if (world_.combat.fpsText_ && !world_.run.UsesPrototypeRules()) {
-        world_.combat.fpsText_->Draw();
-    }
     if (world_.presentation.showPostProfileOverlay_ && world_.combat.postProfileText_) {
         world_.combat.postProfileText_->Draw();
     }
@@ -238,39 +209,18 @@ void GameplayHud::DrawSprite()
 #endif // defined(USE_IMGUI) && !defined(NDEBUG)
     if (world_.combat.eventCalloutTimer_ > 0.0f && world_.combat.eventCalloutText_) {
         world_.combat.eventCalloutText_->SetPosition(
-            {myEngine::WinApp::kClientWidth * 0.5f, world_.run.expeditionMapEnabled_ ? 155.0f : 112.0f});
+            {myEngine::WinApp::kClientWidth * 0.5f, 112.0f});
         world_.combat.eventCalloutText_->Draw();
     }
     const bool showResult =
         world_.combat.combatFlow_.GetState() == GameFlowState::StageClear ||
         (world_.combat.combatFlow_.GetState() == GameFlowState::GameOver && world_.combat.combatFlow_.GetTimer() <= 0.0f);
     const bool cinematicTitle = world_.resources.neonDepthCameraScoped_ && world_.presentation.bossCinematic_.defeatTime >= 0.0f;
-    if (world_.combat.flowBannerText_ && world_.combat.combatFlow_.GetState() != GameFlowState::Playing &&
-        !(world_.run.UsesTankRunDirector() && showResult) && !cinematicTitle &&
-        !(world_.run.IsSurvivorRun() && world_.survivorRunController->UsesResultScreen())) {
+    if (world_.combat.flowBannerText_ && world_.combat.combatFlow_.GetState() != GameFlowState::Playing && !cinematicTitle && !(world_.survivorRunController->UsesResultScreen())) {
         world_.combat.flowBannerText_->Draw();
     }
-    if (showResult && !world_.run.UsesTankRunDirector() && !world_.run.IsSurvivorRun()) {
-        if (world_.combat.resultSummaryText_) {
-            world_.combat.resultSummaryText_->Draw();
-        }
-        if (world_.combat.resultMenuText_) {
-            world_.combat.resultMenuText_->Draw();
-        }
-    }
     if (world_.combat.phase_ != Phase::kFadeIn) {
-        if (world_.run.IsSurvivorRun()) {
-            world_.survivorRunController->DrawUi();
-        } else if (world_.run.UsesPrototypeRules()) {
-            world_.arenaRunController->DrawTankRunUi();
-        }
-        if (world_.run.expeditionMapEnabled_) {
-            world_.expeditionExperience->DrawExpeditionCredits();
-            world_.expeditionExperience->DrawGuidedExpedition();
-        }
-        if (world_.run.expeditionMapEnabled_) {
-            world_.expeditionMapController->DrawExpeditionPresentation();
-        }
+        world_.survivorRunController->DrawUi();
         world_.combat.fade_->Draw();
     }
 }

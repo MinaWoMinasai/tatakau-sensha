@@ -250,7 +250,7 @@ void SurvivorRunController::UpdateTitleDemoBot()
             aim = enemy->GetWorldPosition();
         }
     }
-    const float time = world_.demo.titleDemoStatus_.totalSeconds;
+    const float time = world_.demo.titleDemoSeconds_;
     myEngine::Vector2 move{std::cos(time * 0.7f), std::sin(time * 1.2f) * 0.8f};
     // 場の端へ寄りすぎたら、真ん中へ戻る。
     const myEngine::Vector3 home = kPlayerStart - self;

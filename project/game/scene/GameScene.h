@@ -2,8 +2,6 @@
 #include "IScene.h"
 #include <memory>
 #include <nlohmann/json.hpp>
-#include "game/session/RunMode.h"
-#include "game/session/TitleDemoStatus.h"
 
 namespace gameplay {
 class GameSession;
@@ -12,9 +10,8 @@ class GameSession;
 /// @brief シーン管理の呼び出しをゲームセッションへ渡す。
 class GameScene : public IScene {
 public:
-    using TitleDemoStatus = gameplay::TitleDemoStatus;
     /// @brief プレイするモードを設定する。
-    explicit GameScene(gameplay::RunMode runMode = gameplay::RunMode::Classic);
+    GameScene();
     /// @brief ゲームセッションを終了する。
     ~GameScene() override;
     void Initialize() override;
@@ -76,12 +73,6 @@ public:
     /// @brief タイトルデモであるか判定する。
     bool IsTitleDemo() const;
 
-    /// @brief タイトルデモ状態を返す。
-    const TitleDemoStatus& GetTitleDemoStatus() const;
-
-    /// @brief タイトルデモのフェードの量を返す。
-    float GetTitleDemoFade() const;
-
     /// @brief タイトルデモの画面を、指定した名前でPNGに保存するよう予約する。
     void RequestTitleDemoCapture(const std::string& name);
 
@@ -90,9 +81,6 @@ public:
 
     /// @brief 予約していたタイトルデモの画面を、PNGに書き出す。
     void FlushTitleDemoCapture();
-
-    /// @brief タイトルデモ強化ビルドを返す。
-    nlohmann::json GetTitleDemoBuild() const;
 
     /// @brief 次のシーン名前を返す。
     std::string GetNextSceneName() const override;

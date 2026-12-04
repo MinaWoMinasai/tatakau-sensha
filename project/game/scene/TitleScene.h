@@ -65,8 +65,8 @@ public:
     /// @brief 後処理ガウシアン強度を返す。
     float GetPostGaussianIntensity() const override
     {
-        // 遠征の見本は後ろをぼかす。無限の場の見本は、本番のまま見せる。
-        return expeditionDemo_ ? 0.88f : 0.0f;
+        // 後ろの無限の場は、本番のまま見せる。
+        return 0.0f;
     }
 
     /// @brief 画面演出状態を返す。
@@ -92,15 +92,13 @@ private:
     /// @brief 指定したシーンが使えるなら、そこへの遷移を始める。始めたらtrueを返す。
     bool StartTransitionIfAvailable(std::string_view name, float duration);
     /// @brief タイトルの項目（計画書 p11 の R1）。
-    enum class MenuAction { Start, Settings, Quit, Expedition, TutorialYes, TutorialNo };
+    enum class MenuAction { Start, Settings, Quit, TutorialYes, TutorialNo };
     /// @brief 項目を並べる。
     void OpenMenu();
     /// @brief 入力を受けて、決めた項目を動かす。
     void UpdateMenu(float dt);
     /// @brief 項目と操作の案内を積む。
     void QueueMenu();
-    /// @brief デモ検証を書き込む。
-    void WriteDemoValidation(bool fadeComplete);
     /// @return 先読み待ち以外で処理が進んだ場合true。
     bool InitializeDemoStep();
     /// @brief デモと同じ字形の設定を先に適用し、タイトル文字を生成する。
@@ -130,25 +128,9 @@ private:
     myEngine::Vector2 menuMouse_{};
     bool padPrompt_ = false;
 
-    /// @brief タイトルデモの1時点の状態と表示用の計測値を表す。
-    struct DemoSample {
-        std::string build;
-        int shots = 0, kills = 0, dashes = 0;
-        float maxHomingTurnRate = 0;
-        uint32_t maxDashExplosionsEmitted = 0;
-        uint64_t wallBouncesObserved = 0, actorPiercesObserved = 0, splitChildrenObserved = 0;
-    };
-
-    std::array<DemoSample, 4> stageSamples_{};
     std::unique_ptr<NeonTextEffect> titleTextNeonEffect_;
     Phase phase_ = Phase::kFadeIn;
     std::string nextSceneName_;
-    bool finished_ = false, demoFrozen_ = false, autoTest_ = false, startupAutoTest_ = false, startupAutoTestEarly_ = false;
-    bool submissionCaptured_ = false;
-    bool capturedSceneFadeOut_ = false, capturedSceneFadeIn_ = false;
-    float maxObservedBurstAge_ = 0;
-    uint32_t capturedStages_ = 0;
-    float frozenAt_ = 0, blinkTimer_ = 0;
-    // 後ろで動かす場面が、遠征の見本か（遠征の自動確認のときだけ）。ふだんは無限の場を戦車が自動で戦う。
-    bool expeditionDemo_ = false;
+    bool finished_ = false, demoFrozen_ = false, startupAutoTest_ = false, startupAutoTestEarly_ = false;
+    float blinkTimer_ = 0;
 };

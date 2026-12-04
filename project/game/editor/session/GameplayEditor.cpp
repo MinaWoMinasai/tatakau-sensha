@@ -42,12 +42,6 @@ void GameplayEditor::DrawGameplayDebugUi()
 
     if (ImGui::BeginTabBar("GameDebugTabs")) {
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-        if (ImGui::BeginTabItem("Neon Boss", nullptr,
-                                world_.resources.selectNeonBossTab_ ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None)) {
-            world_.resources.selectNeonBossTab_ = false;
-            world_.bossPresentation->DrawNeonBossDeveloperTools();
-            ImGui::EndTabItem();
-        }
         const ImGuiTabItemFlags previewTabFlags =
             world_.resources.selectNeonSkinnedPreviewTab_ ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
         world_.resources.selectNeonSkinnedPreviewTab_ = false;
@@ -165,7 +159,7 @@ void GameplayEditor::DrawGameplayDebugUi()
                 world_.resources.player_->DrawEvolutionUiStyleEditor();
                 ImGui::Separator();
             }
-            if (world_.run.UsesPrototypeRules() && ImGui::CollapsingHeader("Phase 1.5 / 床・連続壁", ImGuiTreeNodeFlags_DefaultOpen)) {
+            if (ImGui::CollapsingHeader("Phase 1.5 / 床・連続壁", ImGuiTreeNodeFlags_DefaultOpen)) {
                 auto& surface = world_.presentation.stageSurface_;
                 ImGui::Checkbox("新しいステージ表現を使用", &surface.enabled);
                 if (ImGui::Button("従来表示へ戻す")) {

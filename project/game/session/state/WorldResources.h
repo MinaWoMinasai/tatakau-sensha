@@ -36,10 +36,6 @@ struct WorldResources {
     bool neonDepthSavedDebugCamera_ = false;
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    bool normalRouteReplayActive_ = false;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
     bool neonDepthFixtureTriggered_ = false, neonDepthPhaseTwoInjected_ = false, neonDepthForcedHpThisFrame_ = false;
 #endif
 
@@ -68,94 +64,8 @@ struct WorldResources {
 #endif
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    NeonShowcaseCapture gameplayScenarioCapture_;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    gameplaytest::Snapshot gameplayScenarioCaptureSnapshot_;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    std::string gameplayScenarioCaptureName_;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    bool gameplayScenarioInitialized_ = false, gameplayScenarioCapturePending_ = false;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    bool gameplayScenarioEventApplied_ = false, gameplayScenarioRestartRequested_ = false;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    bool gameplayScenarioFinishDeferred_ = false;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    bool gameplayScenarioCaptureRecording_ = false;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    unsigned gameplayScenarioRecordingSequence_ = 0;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    float gameplayScenarioCombatDt_ = 0.0f, gameplayScenarioPresentationDt_ = 0.0f;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    unsigned gameplayScenarioTransitionStep_ = 0;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
     std::unique_ptr<NeonSkinnedPreview> neonSkinnedPreview_;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
     bool selectNeonSkinnedPreviewTab_ = false;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    bool selectNeonBossTab_ = false;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    NeonShowcaseCapture neonBossCapture_;
-#endif
-
-    // ボス戦への移動（F7）は講評会の Release でも使うので、どの構成でも持つ。
-    bool neonBossAutoTest_ = false, neonBossDeveloperStartPending_ = false;
-
-    bool neonBossDeveloperFreeze_ = false;
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    int neonBossProbe_ = 0, neonBossCaptureStep_ = 0;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    int neonBossProfileStep_ = 0;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    float neonBossValidationAge_ = 0;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    std::string neonBossCaptureName_;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    nlohmann::json neonBossValidationCaptures_ = nlohmann::json::array();
-#endif
-
-    std::vector<std::string> neonBossValidationErrors_;
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    unsigned neonBossDeadShots_ = 0, neonBossDeadDashCount_ = 0;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    myEngine::Vector3 neonBossDeadPosition_{};
 #endif
 
     std::unique_ptr<myEngine::Object3d> enemyObject_;

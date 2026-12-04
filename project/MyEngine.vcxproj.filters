@@ -162,9 +162,6 @@
     <ClCompile Include="game\collision\CombatCollisionRules.cpp">
       <Filter>game\collision</Filter>
     </ClCompile>
-    <ClCompile Include="game\debug\GameplayScenarioSession.cpp">
-      <Filter>game\debug</Filter>
-    </ClCompile>
     <ClCompile Include="game\debug\MenuFlow.cpp">
       <Filter>game\debug</Filter>
     </ClCompile>
@@ -180,46 +177,13 @@
     <ClCompile Include="game\debug\NeonSkinnedPreview.cpp">
       <Filter>game\debug</Filter>
     </ClCompile>
-    <ClCompile Include="game\debug\session\CombatValidation.cpp">
-      <Filter>game\debug\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\debug\session\DepthValidation.cpp">
-      <Filter>game\debug\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\debug\session\ExperienceValidation.cpp">
-      <Filter>game\debug\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\debug\session\GameplayScenarioRunner.cpp">
-      <Filter>game\debug\session</Filter>
-    </ClCompile>
     <ClCompile Include="game\debug\session\PerformanceMonitor.cpp">
-      <Filter>game\debug\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\debug\session\RouteReplay.cpp">
-      <Filter>game\debug\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\debug\session\SpecialValidation.cpp">
       <Filter>game\debug\session</Filter>
     </ClCompile>
     <ClCompile Include="game\demo\TitleDemoController.cpp">
       <Filter>game\demo</Filter>
     </ClCompile>
-    <ClCompile Include="game\editor\ExpeditionContentEditor.cpp">
-      <Filter>game\editor</Filter>
-    </ClCompile>
-    <ClCompile Include="game\editor\ExpeditionMapEditor.cpp">
-      <Filter>game\editor</Filter>
-    </ClCompile>
-    <ClCompile Include="game\editor\ExpeditionRoomEditor.cpp">
-      <Filter>game\editor</Filter>
-    </ClCompile>
     <ClCompile Include="game\editor\session\ClassConfigWatcher.cpp">
-      <Filter>game\editor\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\editor\session\ExpeditionAuthoring.cpp">
-      <Filter>game\editor\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\editor\session\ExpeditionBalanceEditor.cpp">
       <Filter>game\editor\session</Filter>
     </ClCompile>
     <ClCompile Include="game\editor\session\GameplayEditor.cpp">
@@ -357,9 +321,6 @@
     <ClCompile Include="game\render\settings\RunVisualSettings.cpp">
       <Filter>game\render\settings</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\hero\ExpeditionHeroAbilities.cpp">
-      <Filter>game\run\hero</Filter>
-    </ClCompile>
     <ClCompile Include="game\run\hero\HeroAbilityCore.cpp">
       <Filter>game\run\hero</Filter>
     </ClCompile>
@@ -369,25 +330,7 @@
     <ClCompile Include="game\run\hero\HeroSubWeapons.cpp">
       <Filter>game\run\hero</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\ArenaRunController.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\ExpeditionBossDirector.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\ExpeditionBuildSelection.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\ExpeditionController.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\ExpeditionExperience.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\ExpeditionMapController.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\ExpeditionOverdrive.cpp">
+    <ClCompile Include="game\run\session\RunCapture.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorAudio.cpp">
@@ -546,12 +489,6 @@
     <ClCompile Include="game\ui\TankButtonUI.cpp">
       <Filter>game\ui</Filter>
     </ClCompile>
-    <ClCompile Include="game\ui\TankRewardCard.cpp">
-      <Filter>game\ui</Filter>
-    </ClCompile>
-    <ClCompile Include="game\ui\TankRewardPreviewRenderer.cpp">
-      <Filter>game\ui</Filter>
-    </ClCompile>
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -635,12 +572,6 @@
     <ClInclude Include="game\collision\CombatCollisionRules.h">
       <Filter>game\collision</Filter>
     </ClInclude>
-    <ClInclude Include="game\debug\GameplayScenario.h">
-      <Filter>game\debug</Filter>
-    </ClInclude>
-    <ClInclude Include="game\debug\GameplayScenarioSession.h">
-      <Filter>game\debug</Filter>
-    </ClInclude>
     <ClInclude Include="game\debug\MenuFlow.h">
       <Filter>game\debug</Filter>
     </ClInclude>
@@ -656,46 +587,13 @@
     <ClInclude Include="game\debug\NeonSkinnedPreview.h">
       <Filter>game\debug</Filter>
     </ClInclude>
-    <ClInclude Include="game\debug\session\CombatValidation.h">
-      <Filter>game\debug\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\debug\session\DepthValidation.h">
-      <Filter>game\debug\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\debug\session\ExperienceValidation.h">
-      <Filter>game\debug\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\debug\session\GameplayScenarioRunner.h">
-      <Filter>game\debug\session</Filter>
-    </ClInclude>
     <ClInclude Include="game\debug\session\PerformanceMonitor.h">
-      <Filter>game\debug\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\debug\session\RouteReplay.h">
-      <Filter>game\debug\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\debug\session\SpecialValidation.h">
       <Filter>game\debug\session</Filter>
     </ClInclude>
     <ClInclude Include="game\demo\TitleDemoController.h">
       <Filter>game\demo</Filter>
     </ClInclude>
-    <ClInclude Include="game\editor\ExpeditionContentEditor.h">
-      <Filter>game\editor</Filter>
-    </ClInclude>
-    <ClInclude Include="game\editor\ExpeditionMapEditor.h">
-      <Filter>game\editor</Filter>
-    </ClInclude>
-    <ClInclude Include="game\editor\ExpeditionRoomEditor.h">
-      <Filter>game\editor</Filter>
-    </ClInclude>
     <ClInclude Include="game\editor\session\ClassConfigWatcher.h">
-      <Filter>game\editor\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\editor\session\ExpeditionAuthoring.h">
-      <Filter>game\editor\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\editor\session\ExpeditionBalanceEditor.h">
       <Filter>game\editor\session</Filter>
     </ClInclude>
     <ClInclude Include="game\editor\session\GameplayEditor.h">
@@ -947,31 +845,10 @@
     <ClInclude Include="game\render\StageSurfaceGeometry.h">
       <Filter>game\render</Filter>
     </ClInclude>
-    <ClInclude Include="game\run\hero\ExpeditionHeroAbilities.h">
-      <Filter>game\run\hero</Filter>
-    </ClInclude>
     <ClInclude Include="game\run\hero\HeroAbilityCore.h">
       <Filter>game\run\hero</Filter>
     </ClInclude>
-    <ClInclude Include="game\run\session\ArenaRunController.h">
-      <Filter>game\run\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\session\ExpeditionBossDirector.h">
-      <Filter>game\run\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\session\ExpeditionBuildSelection.h">
-      <Filter>game\run\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\session\ExpeditionController.h">
-      <Filter>game\run\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\session\ExpeditionExperience.h">
-      <Filter>game\run\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\session\ExpeditionMapController.h">
-      <Filter>game\run\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\session\ExpeditionOverdrive.h">
+    <ClInclude Include="game\run\session\RunCapture.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\SurvivorAudio.h">
@@ -1037,46 +914,10 @@
     <ClInclude Include="game\run\TankCardId.h">
       <Filter>game\run</Filter>
     </ClInclude>
-    <ClInclude Include="game\run\TankExpeditionAudio.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankExpeditionBalance.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
     <ClInclude Include="game\run\TankExpeditionContent.h">
       <Filter>game\run</Filter>
     </ClInclude>
-    <ClInclude Include="game\run\TankExpeditionDirector.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankExpeditionEncounters.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankExpeditionMap.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankExpeditionRooms.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankExpeditionTransition.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankExpeditionTutorial.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankGuidedCombatTutorial.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankRunCopy.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
     <ClInclude Include="game\run\TankRunDirector.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankSubmissionValidation.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankTutorialCopy.h">
       <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\scene\Fade.h">
@@ -1115,9 +956,6 @@
     <ClInclude Include="game\session\GameWorld.h">
       <Filter>game\session</Filter>
     </ClInclude>
-    <ClInclude Include="game\session\RunMode.h">
-      <Filter>game\session</Filter>
-    </ClInclude>
     <ClInclude Include="game\session\SessionBootstrap.h">
       <Filter>game\session</Filter>
     </ClInclude>
@@ -1138,9 +976,6 @@
     </ClInclude>
     <ClInclude Include="game\session\state\WorldResources.h">
       <Filter>game\session\state</Filter>
-    </ClInclude>
-    <ClInclude Include="game\session\TitleDemoStatus.h">
-      <Filter>game\session</Filter>
     </ClInclude>
     <ClInclude Include="game\settings\UserSettings.h">
       <Filter>game\settings</Filter>
@@ -1200,15 +1035,6 @@
       <Filter>game\ui</Filter>
     </ClInclude>
     <ClInclude Include="game\ui\TankCombatNeonGeometry.h">
-      <Filter>game\ui</Filter>
-    </ClInclude>
-    <ClInclude Include="game\ui\TankRewardCard.h">
-      <Filter>game\ui</Filter>
-    </ClInclude>
-    <ClInclude Include="game\ui\TankRewardCardDemo.h">
-      <Filter>game\ui</Filter>
-    </ClInclude>
-    <ClInclude Include="game\ui\TankRewardPreviewRenderer.h">
       <Filter>game\ui</Filter>
     </ClInclude>
     <ClInclude Include="game\weapon\CombatTypes.h">

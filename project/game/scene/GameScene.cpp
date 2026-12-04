@@ -2,7 +2,7 @@
 #include "game/render/settings/ArenaLookConfig.h"
 #include "game/session/GameSession.h"
 
-GameScene::GameScene(gameplay::RunMode runMode) : session_(std::make_unique<gameplay::GameSession>(runMode)) {}
+GameScene::GameScene() : session_(std::make_unique<gameplay::GameSession>()) {}
 
 GameScene::~GameScene() = default;
 
@@ -120,16 +120,6 @@ bool GameScene::IsTitleDemo() const
     return session_->IsTitleDemo();
 }
 
-const GameScene::TitleDemoStatus& GameScene::GetTitleDemoStatus() const
-{
-    return session_->GetTitleDemoStatus();
-}
-
-float GameScene::GetTitleDemoFade() const
-{
-    return session_->GetTitleDemoFade();
-}
-
 void GameScene::RequestTitleDemoCapture(const std::string& name)
 {
     session_->RequestTitleDemoCapture(name);
@@ -143,11 +133,6 @@ void GameScene::CopyTitleDemoCapture()
 void GameScene::FlushTitleDemoCapture()
 {
     session_->FlushTitleDemoCapture();
-}
-
-nlohmann::json GameScene::GetTitleDemoBuild() const
-{
-    return session_->GetTitleDemoBuild();
 }
 
 std::string GameScene::GetNextSceneName() const

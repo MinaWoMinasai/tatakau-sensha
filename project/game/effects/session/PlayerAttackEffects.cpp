@@ -346,9 +346,6 @@ void PlayerAttackEffects::SpawnPlayerMeleeSlash(const Player::MeleeSlashEvent& e
     slash.damage = event.damage;
     slash.knockback = event.knockback;
     slash.finisher = event.comboStep % 3 == 2;
-    if (world_.run.IsExpeditionRun()) {
-        world_.run.tankExpeditionAudio_.Slash();
-    }
     slash.life = slash.windupDuration + slash.swingDuration + slash.recoveryDuration;
     slash.color = event.color;
     if (!world_.presentation.playerMeleeComboVisuals_.empty()) {
@@ -424,11 +421,7 @@ void PlayerAttackEffects::UpdatePlayerMeleeSlashes(float deltaTime)
                 slash.hitTargets.push_back(world_.resources.enemy_.get());
                 world_.resources.enemy_->ApplyKnockback(slash.direction, slash.knockback);
                 world_.resources.enemy_->TakeDamage(slash.damage);
-                if (!slash.hitApplied) {
-                    world_.expeditionExperience->QueueExpeditionImpact(world_.resources.enemy_->GetWorldPosition(), slash.direction,
-                                                                       slash.finisher);
-                    slash.hitApplied = true;
-                }
+                slash.hitApplied = true;
                 myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(world_.resources.enemy_->GetWorldPosition(),
                                                                                slash.direction * -1.0f, slash.color, 10);
             }
@@ -442,11 +435,7 @@ void PlayerAttackEffects::UpdatePlayerMeleeSlashes(float deltaTime)
                         // ノックバック速度を設定した後、後続更新の壁衝突を追跡できるようダメージ適用前に対象を登録する。
                         world_.resources.player_->ArmWallSmash(expEnemy);
                         expEnemy->TakeDirectionalDamage(slash.damage, slash.origin, true);
-                        if (!slash.hitApplied) {
-                            world_.expeditionExperience->QueueExpeditionImpact(expEnemy->GetWorldPosition(), slash.direction,
-                                                                               slash.finisher);
-                            slash.hitApplied = true;
-                        }
+                        slash.hitApplied = true;
                         myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(expEnemy->GetWorldPosition(),
                                                                                        slash.direction * -1.0f, slash.color, 8);
                     }
@@ -508,9 +497,6 @@ void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
         if (world_.run.buildCombatFlashes_.size() < 64) {
             world_.run.buildCombatFlashes_.push_back({event, 0});
         }
-        if (world_.run.IsExpeditionRun()) {
-            world_.run.tankExpeditionAudio_.Hit();
-        }
     }
     for (const auto& event : world_.resources.player_->ConsumeSpecialCombatEvents()) {
         myEngine::Vector3 end = event.origin;
@@ -526,34 +512,14 @@ void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
             world_.presentation.cameraShakeDuration_ = .10f;
             world_.presentation.cameraShakeTimer_ = .10f;
             world_.presentation.cameraShakePower_ = (std::max)(world_.presentation.cameraShakePower_, .09f);
-            if (world_.run.IsExpeditionRun()) {
-                world_.run.tankExpeditionAudio_.RailShot();
-            }
         } else if (event.kind == Player::SpecialEventKind::PerfectParry) {
             // 完全パリィで停止用タイマーを最低0.035秒に設定する。減速の適用は次回Updateで行う。
-            world_.run.expeditionImpactHold_ = (std::max)(world_.run.expeditionImpactHold_, .035f);
             world_.combatFlow->SetEventCallout("パリィ成功！", .42f);
-            if (world_.run.IsExpeditionRun()) {
-                world_.run.tankExpeditionAudio_.Parry(true);
-            }
         } else if (event.kind == Player::SpecialEventKind::Parry) {
-            if (world_.run.IsExpeditionRun()) {
-                world_.run.tankExpeditionAudio_.Parry(false);
-            }
-        } else if (event.kind == Player::SpecialEventKind::LinkHit && world_.run.IsExpeditionRun()) {
-            world_.run.tankExpeditionAudio_.Hit();
         } else if (event.kind == Player::SpecialEventKind::WallSmash || event.kind == Player::SpecialEventKind::DroneBomb) {
-            if (world_.run.IsExpeditionRun()) {
-                world_.run.tankExpeditionAudio_.ArmorBreak();
-            }
             world_.presentation.cameraShakeDuration_ = world_.presentation.cameraShakeTimer_ = .09f;
             world_.presentation.cameraShakePower_ = (std::max)(world_.presentation.cameraShakePower_, .07f);
         } else if (event.kind == Player::SpecialEventKind::DashSlash || event.kind == Player::SpecialEventKind::SpinBlade) {
-            if (world_.run.IsExpeditionRun()) {
-                world_.run.tankExpeditionAudio_.Slash();
-            }
-        } else if (world_.run.IsExpeditionRun()) {
-            world_.run.tankExpeditionAudio_.Hit();
         }
         if (world_.run.specialCombatFlashes_.size() < 64) {
             world_.run.specialCombatFlashes_.push_back({event, 0, end});
@@ -567,17 +533,11 @@ void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
         if (world_.run.specialCombatFlashes_.size() < 64) {
             world_.run.specialCombatFlashes_.push_back({event, 0, hit.position});
         }
-        if (hit.bulletCut && world_.run.IsExpeditionRun()) {
-            world_.run.tankExpeditionAudio_.Parry(false);
-        }
     }
     // 名前はRatioだが、取得値は蓄積秒。現在の最大1秒を前提に音の段階を判定する。
     const float charge = world_.resources.player_->GetRailChargeRatio();
     world_.run.railChargeAudioAge_ += dt;
-    if (charge > 0 && world_.run.railChargeAudioAge_ > .30f && !world_.arenaRunController->IsTankRunMenuOpen()) {
-        if (world_.run.IsExpeditionRun()) {
-            world_.run.tankExpeditionAudio_.RailCharge(charge >= .999f);
-        }
+    if (charge > 0 && world_.run.railChargeAudioAge_ > .30f && !world_.survivorRunController->IsPaused()) {
         world_.run.railChargeAudioAge_ = 0;
     }
     // 借用弾はこの走査で位置・方向・半径を値へ写す。後の描画へ弾ポインターを持ち越さない。
@@ -596,7 +556,7 @@ void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
 
 void PlayerAttackEffects::QueueSpecialCombatPresentation()
 {
-    if (!world_.resources.neonGridRenderer_ || !world_.resources.player_ || world_.arenaRunController->IsTankRunMenuOpen()) {
+    if (!world_.resources.neonGridRenderer_ || !world_.resources.player_ || world_.survivorRunController->IsPaused()) {
         return;
     }
     tankspecialfx::Charge(*world_.resources.neonGridRenderer_, world_.resources.player_->GetRailChargeMuzzle(),

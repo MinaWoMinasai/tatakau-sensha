@@ -1,8 +1,9 @@
 #pragma once
 #include "game/session/GameWorld.h"
+#include <string>
 
 namespace gameplay {
-/// @brief TitleDemoControllerの処理を担当し、同じプレイの共有状態を借用する。
+/// @brief タイトルの後ろで動かす見本の始め・時計・画面の写真を担当する。戦車の動きは SurvivorRunController が決める。
 class TitleDemoController {
 public:
     explicit TitleDemoController(GameWorld& world) : world_(world) {}
@@ -13,12 +14,6 @@ public:
     /// @brief タイトルデモであるか判定する。
     bool IsTitleDemo() const;
 
-    /// @brief タイトルデモ状態を返す。
-    const TitleDemoStatus& GetTitleDemoStatus() const;
-
-    /// @brief タイトルデモのフェードの量を返す。
-    float GetTitleDemoFade() const;
-
     /// @brief タイトルデモの画面を、指定した名前でPNGに保存するよう予約する。
     void RequestTitleDemoCapture(const std::string& name);
 
@@ -28,22 +23,12 @@ public:
     /// @brief 予約していたタイトルデモの画面を、PNGに書き出す。
     void FlushTitleDemoCapture();
 
-    /// @brief タイトルデモ強化ビルドを返す。
-    nlohmann::json GetTitleDemoBuild() const;
-
-    /// @brief タイトルデモを初期化する。
+    /// @brief タイトルデモを初期化する（自機は倒れない）。
     void InitializeTitleDemo();
 
-    /// @brief タイトルデモを更新する。
+    /// @brief タイトルデモの時計を進める。
     /// @param dt この処理で進める経過時間（秒）。
     void UpdateTitleDemo(float dt);
-
-    /// @brief タイトルデモステージを初期状態へ戻す。
-    void ResetTitleDemoStage(int stage);
-
-    /// @brief タイトル背景デモの遷移結果を検証する。
-    /// @param dt この処理で進める経過時間（秒）。
-    void VerifyTitleDemoTransition(float dt);
 
 private:
     GameWorld& world_;

@@ -4,7 +4,6 @@
 #define NOMINMAX
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
 #include "game/debug/NeonSkinnedPreview.h"
-#include "game/debug/GameplayScenarioSession.h"
 #endif
 #include <algorithm>
 #include <array>
@@ -47,21 +46,9 @@
 #include "game/enemy/visual/NeonDepthEffects.h"
 #include "game/flow/CombatFlowController.h"
 #include "game/ui/NeonTextEffect.h"
-#include "game/ui/TankRewardCard.h"
 #include "game/run/TankRunDirector.h"
-#include "game/run/TankExpeditionDirector.h"
-#include "game/run/TankExpeditionAudio.h"
-#include "game/run/TankExpeditionTutorial.h"
-#include "game/run/TankGuidedCombatTutorial.h"
-#include "game/run/TankExpeditionMap.h"
-#include "game/run/TankExpeditionTransition.h"
-#include "game/run/TankExpeditionRooms.h"
 #include "game/run/TankExpeditionContent.h"
-#include "game/editor/ExpeditionRoomEditor.h"
-#include "game/editor/ExpeditionMapEditor.h"
-#include "game/editor/ExpeditionContentEditor.h"
 
-#include "game/session/TitleDemoStatus.h"
 
 namespace gameplay {
 using GameFlowState = CombatFlowState;
@@ -70,62 +57,6 @@ using PostEffectPulse = IScene::PostEffectPulse;
 using ScreenEffectState = IScene::ScreenEffectState;
 using DeveloperShowcaseState = IScene::DeveloperShowcaseState;
 using RenderProfile = IScene::RenderProfile;
-
-/// @brief 戦闘検証時の開始条件と観測結果を保持する。
-struct CombatValidationProbe {
-    std::string id;
-    float age = 0, pathLength = 0, maxStep = 0, reloadSeconds = 0, sampleAge = 0;
-    myEngine::Vector3 previousPosition{};
-    bool hasPrevious = false, previousReload = false, phase2 = false;
-    unsigned shots = 0, dashes = 0, reloads = 0, phases = 0, patterns = 0;
-    int previousAmmo = 0, reloadViolations = 0, wallIntersections = 0, tunnelingViolations = 0, playerBulletSamples = 0;
-    size_t projectileSamples = 0, maxProjectiles = 0;
-    nlohmann::json trace = nlohmann::json::array();
-};
-
-/// @brief 遠征の命中火花の位置・色・残り時間を保持する。
-struct ExpeditionHitSpark {
-    myEngine::Vector3 position{}, direction{};
-    float age = 0;
-};
-
-/// @brief 遠征ルートの1ノードの描画資源と表示状態を保持する。
-struct MapNodeVisual {
-    myEngine::Vector2 center{};
-    float focus = 0;
-    std::unique_ptr<myEngine::Sprite> halo, rim, fill;
-    std::unique_ptr<myEngine::TextLabel> icon, label, state;
-};
-
-/// @brief 遠征ルートの1接続の描画資源と表示状態を保持する。
-struct MapEdgeVisual {
-    std::string from, to;
-    std::unique_ptr<myEngine::Sprite> glow, line, pulse;
-};
-
-/// @brief 遠征で回収する通貨の位置・移動・回収状態を保持する。
-struct ExpeditionCreditOrb {
-    myEngine::Vector3 position{}, velocity{};
-    myEngine::Vector2 launch{};
-    float age = 0, flight = 0;
-    int value = 0;
-    bool flying = false;
-    std::unique_ptr<myEngine::Sprite> sprite;
-};
-
-/// @brief 遠征中に配置する回収資源の位置と種類を表す。
-struct RunResource {
-    myEngine::Vector3 position{};
-    float respawn = 0;
-    bool active = false;
-};
-
-/// @brief 遠征の破裂演出の位置と進行状態を保持する。
-struct RunBurst {
-    myEngine::Vector3 position{};
-    float age = 0;
-    bool resource = false;
-};
 
 /// @brief 対象を追従するHPバーの描画資源と表示状態を保持する。
 struct FollowHpBar {

@@ -800,7 +800,7 @@ void SurvivorRunController::SpawnRival()
     rivalSpawned_ = true;
     rivalSpawnedAt_ = elapsed_;
     auto& rival = *world_.resources.enemy_;
-    world_.run.tankExpeditionRivalActive_ = true;
+    world_.run.rivalActive_ = true;
     rival.ResetRunEncounter(position, (std::max)(1, config_.rival.hp), 1, true);
     rival.EnableExpeditionRival(true);
     auto progress = rival.GetEnemyProgressConfig();
@@ -828,7 +828,7 @@ void SurvivorRunController::OnRivalDefeated()
     auto& rival = *world_.resources.enemy_;
     const myEngine::Vector3 position = rival.GetWorldPosition();
     rival.SetRunEncounterEnabled(false);
-    world_.run.tankExpeditionRivalActive_ = false;
+    world_.run.rivalActive_ = false;
     rivalDefeated_ = true;
     rivalDefeatedAt_ = elapsed_;
     cineMode_ = CineMode::RivalDefeat;

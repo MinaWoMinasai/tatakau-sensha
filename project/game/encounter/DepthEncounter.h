@@ -12,9 +12,6 @@ public:
 
     bool IsNeonDepthEncounterActive() const;
 
-    /// @brief Depthボス戦を設定する。
-    void ConfigureNeonDepthEncounter(bool completedFixtureRoomReset = false);
-
     /// @brief Depthボス戦用のカメラを更新する。ボス戦カメラを使った場合はtrueを返す。
     bool UpdateNeonDepthCamera(float baseDeltaTime);
 

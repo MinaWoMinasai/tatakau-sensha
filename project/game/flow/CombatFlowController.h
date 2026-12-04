@@ -18,23 +18,17 @@ enum class CombatDeathOutcome {
 
 /// @brief 死亡判定に使う戦闘側の値。
 struct CombatDeathInput {
-    bool expedition = false;
     bool playerDead = false;
     bool playerDeathHandled = false;
     bool bossActive = false;
     bool bossDead = false;
     bool bossDefeatHandled = false;
-    bool bossRoom = false;
 };
 
-// 遠征ではプレイヤーとの同時死亡時にプレイヤーの死亡を優先し、旧来の戦闘では
-// ボス撃破を優先する。描画やアニメーションがこの判断をすることはない。
+// 自機とボスが同時に倒れたときは、ボス撃破を優先する。描画やアニメーションがこの判断をすることはない。
 inline CombatDeathOutcome SelectCombatDeathOutcome(const CombatDeathInput& input)
 {
-    if (input.expedition && input.playerDead && !input.playerDeathHandled) {
-        return CombatDeathOutcome::PlayerDeath;
-    }
-    if (input.bossActive && input.bossDead && !input.bossDefeatHandled && (!input.expedition || input.bossRoom)) {
+    if (input.bossActive && input.bossDead && !input.bossDefeatHandled) {
         return CombatDeathOutcome::BossDefeat;
     }
     if (input.playerDead && !input.playerDeathHandled) {
