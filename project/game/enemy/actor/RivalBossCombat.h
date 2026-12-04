@@ -21,7 +21,23 @@ public:
     enum class Pattern {
         AimedBurst,
         FanBurst,
-        Sweep
+        Sweep,
+        /// 遅く、ゆっくり曲がって追う弾（計画書 p12 の E3）。Tuning の homingCount が 0 より大きいときだけ、今の撃ち方と交互に出る。
+        Homing
+    };
+
+    /// @brief 遊び方ごとの調整（計画書 p12 の E3）。既定のままなら今までと同じ動き。
+    struct Tuning {
+        /// 誘導弾の1回の数。0 なら誘導弾を撃たない。
+        int homingCount = 0;
+        /// ふつうの弾の速さに対する倍率。
+        float homingSpeed = 0.5f;
+        /// 1秒に曲がる角度（度）。
+        float homingTurn = 50.0f;
+        /// 消えるまでの秒。
+        float homingSeconds = 4.5f;
+        /// 突進の予告の秒。0 なら今まで（0.28～0.38秒）。
+        float dashWarningSeconds = 0.0f;
     };
 
     /// @brief 発射の有無、パターン、固定照準角（ラジアン）、弾倉内の発射回番号を保持する。位置や弾性能は含まない。
@@ -35,7 +51,21 @@ public:
     /// @brief 状態と集計値を初期状態へ戻す。
     void Reset()
     {
+        const Tuning tuning = tuning_;
         *this = RivalBossCombat{};
+        tuning_ = tuning;
+    }
+
+    /// @brief 調整を設定する。Resetでは消えない。
+    void SetTuning(const Tuning& tuning)
+    {
+        tuning_ = tuning;
+    }
+
+    /// @brief 調整を返す。
+    const Tuning& GetTuning() const
+    {
+        return tuning_;
     }
 
     /// @brief 段階を返す。
@@ -154,6 +184,7 @@ public:
     }
 
     /// @brief 攻撃1回に使う投射物の数を返す。
+    /// @note Homing の数は Tuning の homingCount で決まり、ここでは既定の3を返す。
     static int ProjectileCount(Pattern pattern)
     {
         return pattern == Pattern::AimedBurst ? 2 : 3;
@@ -166,6 +197,9 @@ public:
         if (pattern == Pattern::AimedBurst) {
             return projectile == 0 ? -3.0f : 3.0f;
         }
+        if (pattern == Pattern::Homing) {
+            return -40.0f + 40.0f * static_cast<float>(projectile);
+        }
         if (pattern == Pattern::FanBurst) {
             // 3本の角度を20度間隔にし、発射回ごとに全体を左右5度ずらす。
             return -20.0f + 20.0f * static_cast<float>(projectile) + (round % 2 == 0 ? -5.0f : 5.0f);
@@ -177,7 +211,7 @@ public:
     /// @brief 攻撃予告の扇形の半角（度）を返す。
     static float WarningHalfAngle(Pattern pattern)
     {
-        return pattern == Pattern::AimedBurst ? 5.0f : (pattern == Pattern::FanBurst ? 27.0f : 39.0f);
+        return pattern == Pattern::AimedBurst ? 5.0f : (pattern == Pattern::FanBurst ? 27.0f : (pattern == Pattern::Homing ? 45.0f : 39.0f));
     }
 
     /// @brief 相対位置と速度から、27基準フレーム以内の最近接点が半径内に入る弾かを判定する。
@@ -219,9 +253,13 @@ private:
             } else if (boss.elapsed_ >= boss.Duration() && visible) {
                 // 第2段階への移行は新しい弾倉の開始時に反映し、連射途中では残弾を増やさない。
                 boss.phaseTwo_ = boss.phaseTwoPending_;
-                boss.capacity_ = boss.phaseTwo_ ? 5 : 4;
+                // 誘導弾があるときは、奇数の周期で誘導弾を1回だけ撃ち、偶数の周期で今までの撃ち方を順に使う（計画書 p12 の E3）。
+                const bool homing = boss.tuning_.homingCount > 0 && boss.cycle_ % 2 == 1;
+                const int turn = boss.tuning_.homingCount > 0 ? boss.cycle_ / 2 : boss.cycle_;
+                boss.capacity_ = homing ? 1 : (boss.phaseTwo_ ? 5 : 4);
                 boss.ammo_ = boss.capacity_;
-                boss.pattern_ = boss.cycle_ % 3 == 1 ? Pattern::FanBurst : (boss.cycle_ % 3 == 2 ? Pattern::Sweep : Pattern::AimedBurst);
+                boss.pattern_ = homing ? Pattern::Homing
+                                       : (turn % 3 == 1 ? Pattern::FanBurst : (turn % 3 == 2 ? Pattern::Sweep : Pattern::AimedBurst));
                 boss.aimAngle_ = aim;
                 boss.Enter(Phase::Tracking);
             }
@@ -361,6 +399,9 @@ private:
         case Phase::Volley:
             return pattern_ == Pattern::FanBurst ? 0.29f : 0.23f;
         case Phase::DashWarning:
+            if (tuning_.dashWarningSeconds > 0.0f) {
+                return tuning_.dashWarningSeconds;
+            }
             return reactiveDash_ ? 0.28f : 0.38f;
         case Phase::Dash:
             return GetDashDuration();
@@ -392,4 +433,5 @@ private:
     bool reactiveDash_ = false;
     bool phaseTwoPending_ = false;
     bool phaseTwo_ = false;
+    Tuning tuning_{};
 };

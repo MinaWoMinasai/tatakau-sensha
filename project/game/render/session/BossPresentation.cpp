@@ -73,6 +73,11 @@ bool BossPresentation::UseNeonBossVisual() const
            (world_.resources.neonBossVisual_->HasResources() || world_.resources.neonBossVisual_->IsFinished());
 }
 
+bool BossPresentation::UsesBossTank() const
+{
+    return world_.run.IsSurvivorRun() && world_.presentation.runNeonLook_.bossTank;
+}
+
 void BossPresentation::DrawNeonBossVisual()
 {
     if (!UseNeonBossVisual() || world_.gameplayQueries->IsTutorialCombatSuppressed()) {

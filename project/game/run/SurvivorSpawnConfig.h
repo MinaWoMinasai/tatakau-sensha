@@ -175,6 +175,21 @@ struct SpawnConfig {
         bool enabled = true;
         int hp = 1500;
         int exp = 600;
+        /// @brief 宿敵が出ている間の湧き（計画書 p12 の E2b）：一度に足す数と、生きている図形の上限に掛ける倍率。1 で今まで。
+        /// 宿敵が出ている間は、時間割の出来事（壁・包囲・大群）も出さない（倍率が両方 1 のときは今までどおり出す）。
+        float spawnCountScale = 1.0f;
+        float spawnMaxScale = 1.0f;
+        /// @brief 誘導弾（計画書 p12 の E3）：1回の数（0 で撃たない）、ふつうの弾に対する速さの倍、1秒に曲がる角度（度）、消えるまでの秒。
+        /// 今の撃ち方と交互に撃つ。
+        int homingCount = 0;
+        float homingSpeed = 0.5f;
+        float homingTurn = 50.0f;
+        float homingSeconds = 4.5f;
+        /// @brief 突進（計画書 p12 の E3）：予告の秒（0 で今まで。そのときは予告の線も出さない）、予告の線の太さ、
+        /// 突進している間のカメラのゆれの強さ（0 で無し。ユーザー設定のゆれの倍率が掛かる）。
+        float dashWarning = 0.0f;
+        float dashLine = 0.16f;
+        float dashShake = 0.0f;
     } rival;
 
     /// @brief 経過秒での脅威の段階（1から）を返す。
@@ -267,6 +282,8 @@ struct SpawnConfig {
         float hurtShake = 1.0f;
         /// @brief 主武器の当たった所の爆発と印の起爆（よく起きる爆発）のカメラのゆれの倍率（計画書 p11 の B3）。1 で今まで。光と画面の脈打ちには掛けない。
         float blastShake = 1.0f;
+        /// @brief 演出（宿敵の登場・戦闘・撃破・自機が倒れた・進化）のカメラの傾きの倍率（計画書 p12 の E2）。0 で真上から、1 で前の傾き。
+        float cinematicTilt = 0.0f;
     } hud;
 
     /// @brief 排熱砲（Q）。熱が minHeat 未満なら使えない。威力の倍率は 熱 × damagePerHeat × 効果の強さ（Lv）。使うと cooldown 秒待つ。
@@ -717,6 +734,25 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
         const auto& rival = data.at("rival");
         number(rival, "hp", config.rival.hp);
         number(rival, "exp", config.rival.exp);
+        number(rival, "spawnCountScale", config.rival.spawnCountScale);
+        number(rival, "spawnMaxScale", config.rival.spawnMaxScale);
+        config.rival.spawnCountScale = (std::clamp)(config.rival.spawnCountScale, 0.0f, 2.0f);
+        config.rival.spawnMaxScale = (std::clamp)(config.rival.spawnMaxScale, 0.0f, 2.0f);
+        auto& r = config.rival;
+        number(rival, "homingCount", r.homingCount);
+        number(rival, "homingSpeed", r.homingSpeed);
+        number(rival, "homingTurn", r.homingTurn);
+        number(rival, "homingSeconds", r.homingSeconds);
+        number(rival, "dashWarning", r.dashWarning);
+        number(rival, "dashLine", r.dashLine);
+        number(rival, "dashShake", r.dashShake);
+        r.homingCount = (std::clamp)(r.homingCount, 0, 6);
+        r.homingSpeed = (std::clamp)(r.homingSpeed, 0.1f, 2.0f);
+        r.homingTurn = (std::clamp)(r.homingTurn, 0.0f, 360.0f);
+        r.homingSeconds = (std::clamp)(r.homingSeconds, 0.5f, 10.0f);
+        r.dashWarning = (std::clamp)(r.dashWarning, 0.0f, 3.0f);
+        r.dashLine = (std::clamp)(r.dashLine, 0.02f, 1.0f);
+        r.dashShake = (std::clamp)(r.dashShake, 0.0f, 1.0f);
         if (rival.is_object() && rival.contains("enabled") && rival.at("enabled").is_boolean()) {
             config.rival.enabled = rival.at("enabled").get<bool>();
         }
@@ -799,6 +835,8 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
         number(hud, "hurtEdge", config.hud.hurtEdge);
         number(hud, "hurtShake", config.hud.hurtShake);
         number(hud, "blastShake", config.hud.blastShake);
+        number(hud, "cinematicTilt", config.hud.cinematicTilt);
+        config.hud.cinematicTilt = (std::clamp)(config.hud.cinematicTilt, 0.0f, 2.0f);
         config.hud.blastShake = (std::clamp)(config.hud.blastShake, 0.0f, 3.0f);
         config.hud.hurtScale = (std::clamp)(config.hud.hurtScale, 0.4f, 3.0f);
         config.hud.hurtEdge = (std::clamp)(config.hud.hurtEdge, 0.0f, 1.0f);
@@ -1483,6 +1521,27 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
             look.turn = (std::clamp)(look.turn, 0.5f, 60.0f);
             look.flow = (std::clamp)(look.flow, 0.0f, 4.0f);
         }
+        if (glow.contains("bossTank") && glow.at("bossTank").is_object()) {
+            const auto& boss = glow.at("bossTank");
+            auto& look = out.bossTank;
+            if (boss.contains("enabled") && boss.at("enabled").is_boolean()) {
+                look.enabled = boss.at("enabled").get<bool>();
+            }
+            number(boss, "scale", look.scale);
+            number(boss, "brightness", look.brightness);
+            number(boss, "red", look.color[0]);
+            number(boss, "green", look.color[1]);
+            number(boss, "blue", look.color[2]);
+            number(boss, "bulletScale", look.bulletScale);
+            number(boss, "bulletSpeed", look.bulletSpeed);
+            number(boss, "bulletRed", look.bulletColor[0]);
+            number(boss, "bulletGreen", look.bulletColor[1]);
+            number(boss, "bulletBlue", look.bulletColor[2]);
+            look.scale = (std::clamp)(look.scale, 0.5f, 4.0f);
+            look.brightness = (std::clamp)(look.brightness, 0.0f, 4.0f);
+            look.bulletScale = (std::clamp)(look.bulletScale, 0.5f, 4.0f);
+            look.bulletSpeed = (std::clamp)(look.bulletSpeed, 0.2f, 2.0f);
+        }
     }
     if (data.contains("elites") && data.at("elites").is_object()) {
         const auto& elites = data.at("elites");
@@ -1774,6 +1833,7 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
         hud["hurtEdge"] = round(config.hud.hurtEdge);
         hud["hurtShake"] = round(config.hud.hurtShake);
         hud["blastShake"] = round(config.hud.blastShake);
+        hud["cinematicTilt"] = round(config.hud.cinematicTilt);
     }
     auto& fusions = section("fusions");
     fusions["thunderExtraTargets"] = config.fusions.thunderExtraTargets;
@@ -2212,6 +2272,21 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
         tank["green"] = round(look.color[1]);
         tank["blue"] = round(look.color[2]);
     }
+    if (config.glow.bossTank.enabled || glow.contains("bossTank")) {
+        const auto& look = config.glow.bossTank;
+        auto& boss = glow["bossTank"];
+        boss["enabled"] = look.enabled;
+        boss["scale"] = round(look.scale);
+        boss["brightness"] = round(look.brightness);
+        boss["red"] = round(look.color[0]);
+        boss["green"] = round(look.color[1]);
+        boss["blue"] = round(look.color[2]);
+        boss["bulletScale"] = round(look.bulletScale);
+        boss["bulletSpeed"] = round(look.bulletSpeed);
+        boss["bulletRed"] = round(look.bulletColor[0]);
+        boss["bulletGreen"] = round(look.bulletColor[1]);
+        boss["bulletBlue"] = round(look.bulletColor[2]);
+    }
     auto& elites = section("elites");
     elites["fromStage"] = config.elites.fromStage;
     elites["erraticRatio"] = round(config.elites.erraticRatio);
@@ -2312,6 +2387,15 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
     rival["enabled"] = config.rival.enabled;
     rival["hp"] = config.rival.hp;
     rival["exp"] = config.rival.exp;
+    rival["spawnCountScale"] = round(config.rival.spawnCountScale);
+    rival["spawnMaxScale"] = round(config.rival.spawnMaxScale);
+    rival["homingCount"] = config.rival.homingCount;
+    rival["homingSpeed"] = round(config.rival.homingSpeed);
+    rival["homingTurn"] = round(config.rival.homingTurn);
+    rival["homingSeconds"] = round(config.rival.homingSeconds);
+    rival["dashWarning"] = round(config.rival.dashWarning);
+    rival["dashLine"] = round(config.rival.dashLine);
+    rival["dashShake"] = round(config.rival.dashShake);
 
     // 上の段は決まった順に、2段目は1行ずつ（comment を先に）書く。それより深いものは1行にまとめる。
     static constexpr std::array<const char*, 43> kOrder{

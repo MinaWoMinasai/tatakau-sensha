@@ -169,6 +169,11 @@ survivor::SpawnConfig::SpawnGrowth::Point SurvivorRunController::CurrentGrowth()
             point.maxAlive += static_cast<float>(surge.maxAliveAdd);
         }
     }
+    // 宿敵が出ている間は、湧きを減らす（止めはしない。計画書 p12 の E2b）。
+    if (IsRivalActive()) {
+        point.count *= config_.rival.spawnCountScale;
+        point.maxAlive *= config_.rival.spawnMaxScale;
+    }
     return point;
 }
 
@@ -233,15 +238,21 @@ void SurvivorRunController::QueueRingWarning(myEngine::NeonGridRenderer& rendere
 
 void SurvivorRunController::UpdateTimeline()
 {
+    // 宿敵が出ている間は、壁・包囲・大群を出さない（湧きを減らす設定のとき。計画書 p12 の E2b）。
+    const bool quiet = IsRivalActive() && (config_.rival.spawnCountScale < 1.0f || config_.rival.spawnMaxScale < 1.0f);
     // 切れ目のある輪は、warn 秒前に切れ目の向きを決めて知らせる。
-    for (size_t i = timelineNext_; i < config_.timeline.size() && ringWarning_.at < 0.0f; ++i) {
+    for (size_t i = timelineNext_; i < config_.timeline.size() && ringWarning_.at < 0.0f && !quiet; ++i) {
         const auto& event = config_.timeline[i];
         if (event.kind == "ring" && event.gap > 0.0f && event.warn > 0.0f && elapsed_ < event.at && elapsed_ >= event.at - event.warn) {
             ringWarning_ = {event.at, event.warn, PickRingGap(event.radius), event.gap, event.radius};
         }
     }
     while (timelineNext_ < config_.timeline.size() && elapsed_ >= config_.timeline[timelineNext_].at) {
-        RunTimelineEvent(config_.timeline[timelineNext_++]);
+        const auto& event = config_.timeline[timelineNext_++];
+        if (quiet && (event.kind == "wall" || event.kind == "ring" || event.kind == "surge")) {
+            continue;
+        }
+        RunTimelineEvent(event);
     }
     // 中ボスが倒れたら（いなくなったら）、レベルアップの3択を rewards 回ぶん渡す。
     for (auto it = midBosses_.begin(); it != midBosses_.end();) {
@@ -836,6 +847,11 @@ void SurvivorRunController::FinishRivalDefeat()
     const myEngine::Vector3 position = cineAnchor_;
     pickups_.Drop(position, static_cast<uint32_t>((std::max)(0, config_.rival.exp)), random_);
     expDropped_ += (std::max)(0, config_.rival.exp);
+    // 倒れる自動確認は、宿敵を倒したところで結果を書いて終える（計画書 p12 の E2）。
+    if (autoMortal_ && autoTest_ == AutoTest::Sector) {
+        FinishMortalTest("boss", std::chrono::duration<double>(std::chrono::steady_clock::now() - mortal_.start).count());
+        return;
+    }
     // 機体の遊び方のボス：レベルポイントを入れて、出撃を終える（K3）。
     if (HeroMode()) {
         AddExperience((std::max)(0, config_.waves.boss));

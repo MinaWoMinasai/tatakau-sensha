@@ -68,6 +68,13 @@ void AttackController::FireInternal(const myEngine::Vector3& origin, const myEng
                            param.bulletPenetration > 0.0f ? param.bulletPenetration : static_cast<float>((std::max)(1u, param.damage)));
 
         bullet->SetCanClaimRunResource(param.canClaimRunResource);
+        bullet->MarkBossBullet(param.bossBullet);
+        if (param.bulletRadius > 0.0f) {
+            bullet->SetHitRadius(param.bulletRadius);
+        }
+        if (param.homingTarget || param.bulletLifetime > 0.0f) {
+            bullet->ConfigureHoming(param.homingTarget, param.homingTurnDeg, param.bulletLifetime);
+        }
         bullet->ConfigureGrowth(param.maxWallBounces, param.actorPierceCount, param.impactSplitCount, param.impactSplitDamageScale);
         // 射撃強化とドローンの命中元は自機弾だけに設定する。敵側の基本生成条件は維持する。
         if (owner == kPlayer) {

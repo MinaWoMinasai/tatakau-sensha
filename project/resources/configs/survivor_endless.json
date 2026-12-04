@@ -23,7 +23,7 @@
   "shapes": {
     "comment": "生存数の目標（時間, 数）を直線でつなぐ。最後の点より後は overtimePerMinute ずつ増える。",
     "chase": {"pentagon":[5.0,3.6],"square":[5.5,3.7],"triangle":[7.0,3.8]},
-    "growth": {"comment":"湧きを足し続ける形（計画書 p8 の G1）。enabled なら targetAlive は使わず、points の [秒, 足す間隔の秒, 一度に足す数, 生きている図形の上限] を直線でつないだ値で、間隔ごとに図形を足し続ける（上限に届いている間は待つ。倒しきれないと溜まる）。敵の HP は 経過分ごとに hpPerMinute 倍（指数。中ボスや大五角にも効く）、寄る速さは 1 + speedPerMinute × 経過分（speedMax まで。湧いたときに決まる）。時間割の surge で、しばらく間隔と数と上限を変えられる。","enabled":true,"hpPerMinute":1.1,"points":[[0.0,0.8,1.0,60.0],[60.0,0.75,1.0,85.0],[120.0,0.75,1.4,105.0],[180.0,0.7,1.7,120.0],[240.0,0.55,2.2,130.0],[300.0,0.45,2.8,150.0],[420.0,0.38,3.5,165.0],[540.0,0.32,4.0,175.0]],"speedMax":1.25,"speedPerMinute":0.01},
+    "growth": {"comment":"湧きを足し続ける形（計画書 p8 の G1）。enabled なら targetAlive は使わず、points の [秒, 足す間隔の秒, 一度に足す数, 生きている図形の上限] を直線でつないだ値で、間隔ごとに図形を足し続ける（上限に届いている間は待つ。倒しきれないと溜まる）。敵の HP は 経過分ごとに hpPerMinute 倍（指数。中ボスや大五角にも効く）、寄る速さは 1 + speedPerMinute × 経過分（speedMax まで。湧いたときに決まる）。時間割の surge で、しばらく間隔と数と上限を変えられる。","enabled":true,"hpPerMinute":1.17,"points":[[0.0,0.8,1.0,60.0],[30.0,0.75,1.0,85.0],[60.0,0.75,1.4,105.0],[90.0,0.7,1.7,120.0],[120.0,0.55,2.2,130.0],[150.0,0.52,2.3,132.0],[195.0,0.48,2.35,134.0],[240.0,0.45,2.4,135.0]],"speedMax":1.25,"speedPerMinute":0.01},
     "overtimePerMinute": 15.0,
     "targetAlive": [[0.0,30.0],[60.0,50.0],[180.0,80.0],[300.0,110.0],[420.0,140.0],[540.0,180.0]],
     "weights": [{"from":0.0,"pentagon":1.0,"square":6.0,"triangle":3.0},{"from":120.0,"pentagon":2.0,"square":5.0,"triangle":3.0}]
@@ -52,7 +52,7 @@
     "ringFromStage": 99,
     "ringInterval": 30.0,
     "ringRadius": 17.0,
-    "stageSeconds": 60.0,
+    "stageSeconds": 25.0,
     "swarmCountPerStage": 0,
     "swarmIntervalScalePerStage": 0.9,
     "swarmSpeedPerStage": 0.6,
@@ -85,15 +85,24 @@
     "windup": 0.5
   },
   "rival": {
-    "comment": "宿敵。exitOpenSeconds に出口の代わりに現れ、倒すと出口が開く。倒すと exp 分の欠片を落とし、宝箱の選択を1つ貯める。enabled が false なら時間で出口が開く。",
+    "comment": "宿敵。exitOpenSeconds に出口の代わりに現れ、倒すと出口が開く。倒すと exp 分の欠片を落とし、宝箱の選択を1つ貯める。enabled が false なら時間で出口が開く。spawnCountScale・spawnMaxScale は、宿敵がいる間の湧く数と上限の倍率（計画書 p12 の E2b）。1 より小さいときは、宿敵がいる間の壁・包囲・大群も出さない。homing* は誘導弾（計画書 p12 の E3。今の撃ち方と交互）：1回の数（0 で無し）・ふつうの弾に対する速さの倍・1秒に曲がる角度（度）・消えるまでの秒。dash* は突進：予告の秒（0 で今まで、予告の線も無し）・予告の線の太さ・突進している間のカメラのゆれ（0 で無し。ユーザー設定のゆれの倍率が掛かる）。宿敵の弾は図形をすり抜ける。",
+    "dashLine": 0.16,
+    "dashShake": 0.2,
+    "dashWarning": 0.8,
     "enabled": true,
     "exp": 600,
-    "hp": 4000
+    "homingCount": 3,
+    "homingSeconds": 4.5,
+    "homingSpeed": 0.5,
+    "homingTurn": 50.0,
+    "hp": 670,
+    "spawnCountScale": 0.5,
+    "spawnMaxScale": 0.5
   },
   "experience": {
     "comment": "経験値の欠片とレベル。次のレベルまでの経験値は base + growth × (レベル-1)^power。",
     "collectRadius": 1.2,
-    "levelCurve": {"base":20.0,"growth":14.0,"power":1.5},
+    "levelCurve": {"base":12.0,"growth":8.5,"power":1.5},
     "magnetRadius": 5.0,
     "maxLevel": 45,
     "maxShards": 600,
@@ -220,7 +229,7 @@
   },
   "waves": {
     "comment": "機体の遊び方の出撃の流れ（計画書 p4 の H1）。seconds 秒の波を count 回、そのあとボスの波。波が終わると敵と弾を片付け、落ちている欠片は拾ったことにして、波の間の画面を開く。ボスの波では bossDelay 秒でボスが出て、倒すと出撃を終える。threatOffset と enemyHp は波ごと（最後がボスの波）の脅威の段階の上乗せと敵のHPの倍率（足りなければ最後の値）。points は倒した敵の種類ごとのレベルポイント（H2）：triangle 三角・square 四角・pentagon 五角・heavySquare 重い四角・bigPentagon 大五角・tank 敵戦車・boss ボス。score は結果画面のスコア＝解放ポイント（K6）：進んだ波1つごと perWave・稼いだポイント1ごと perPoint・ボス撃破 boss、その機体で初めてボスを倒すと firstClear を足す。",
-    "bossDelay": 600.0,
+    "bossDelay": 240.0,
     "count": 0,
     "enemyHp": [1.0],
     "points": {"bigPentagon":40,"boss":250,"heavySquare":20,"pentagon":12,"square":5,"tank":40,"triangle":2},
@@ -302,7 +311,7 @@
     "musicVolume": 0.5
   },
   "glow": {
-    "comment": "光り方（武器の枠を使う遊び方だけ）。trailBloom* は弾の軌跡のにじみ（強さ・明るさ・広がり 0〜0.9・半径 0.25〜2）。trailTailBrightness は先端に対する尾の明るさ（1 で同じ色合い）、trailFadeCurve は色の薄れ方（大きいほど尾の近くまで先端の色を保つ）、trailTailWidth は先端に対する尾の太さ、trailSeconds は軌跡が残る秒。lootRing* は拾い物を囲む輪の半径と太さ（敵と見分ける印、0 で無し）。lootTrail* は吸い込まれる物の光の尾の秒と太さ。collectFlash* は拾ったところに広がる輪の秒と半径。neon（計画書 p9 の H1。無限の場）はネオン管の見た目：enabled のときだけ、敵の輪郭の芯の白さ・芯の明るさ・にじみの明るさと幅・色の明るさ、敵の中を陰影の無い黒い平面にするか（flatBody）、敵の線の太さ（enemyLine、倍）、背景の雲（nebula、倍）、画面の端の色ずれ（colorShift、倍）、画面全体の残像（persistence、倍。0 で無し）と走査線（scanline、倍）、前のコマと混ぜてなじませるか（temporal。動く線が二重に見えるので切る）、敵の線のまわりの近いにじみの強さ（nearGlow、0 で無し）と広さ（nearGlowRadius）、敵のまわりの格子（enemyGrid、localGrid にさらに掛ける倍。0 で無し）、（tank は自機の履帯戦車：線・明るさ・近いにじみ・大きさの倍率、車体が回る速さ turn、履帯の流れ flow、色。形は player_tank_shape.json。effects は爆発・破片・副武器の管の線：線の太さ・明るさ・破片と火花の数・倒したときの輪・自機のまわりを薄くする半径と残す濃さ・自機を光の上に重ねるか topMost、近いにじみ glow（敵に対する倍）、生まれた瞬間の明るさ birth、撃破の閃光 flash、管の辺が割れて飛ぶか edges、敵が多いときの数 crowd、自機の黒い面の濃さ plate と縁のぼかし plateFeather。edge* は倒した敵の割れて飛ぶ辺：速さ・ばらつき・光っている秒・ちかちかの回数と間・消える時刻のずれ・明るさ・減速・大きい敵で伸ばす上限。calmBlink で点滅を弱める。soft・softLife は輪・欠け・火花の明るさと寿命、overlap は重なった撃破の割り引き。needle は自機の弾の細い針：太さ・先の後ろと前・尾の長さと明るさ・色の明るさ・近いにじみ・ブルームの倍率）、床の格子・自機と敵のまわりの格子・壁の線・床の明かりの明るさ（倍）、ブルームの強さ（倍）と、敵が crowdCount 体いるときに crowdBloom 倍まで弱める自動の露出合わせ。",
+    "comment": "光り方（武器の枠を使う遊び方だけ）。trailBloom* は弾の軌跡のにじみ（強さ・明るさ・広がり 0〜0.9・半径 0.25〜2）。trailTailBrightness は先端に対する尾の明るさ（1 で同じ色合い）、trailFadeCurve は色の薄れ方（大きいほど尾の近くまで先端の色を保つ）、trailTailWidth は先端に対する尾の太さ、trailSeconds は軌跡が残る秒。lootRing* は拾い物を囲む輪の半径と太さ（敵と見分ける印、0 で無し）。lootTrail* は吸い込まれる物の光の尾の秒と太さ。collectFlash* は拾ったところに広がる輪の秒と半径。neon（計画書 p9 の H1。無限の場）はネオン管の見た目：enabled のときだけ、敵の輪郭の芯の白さ・芯の明るさ・にじみの明るさと幅・色の明るさ、敵の中を陰影の無い黒い平面にするか（flatBody）、敵の線の太さ（enemyLine、倍）、背景の雲（nebula、倍）、画面の端の色ずれ（colorShift、倍）、画面全体の残像（persistence、倍。0 で無し）と走査線（scanline、倍）、前のコマと混ぜてなじませるか（temporal。動く線が二重に見えるので切る）、敵の線のまわりの近いにじみの強さ（nearGlow、0 で無し）と広さ（nearGlowRadius）、敵のまわりの格子（enemyGrid、localGrid にさらに掛ける倍。0 で無し）、（tank は自機の履帯戦車：線・明るさ・近いにじみ・大きさの倍率、車体が回る速さ turn、履帯の流れ flow、色。形は player_tank_shape.json。effects は爆発・破片・副武器の管の線：線の太さ・明るさ・破片と火花の数・倒したときの輪・自機のまわりを薄くする半径と残す濃さ・自機を光の上に重ねるか topMost、近いにじみ glow（敵に対する倍）、生まれた瞬間の明るさ birth、撃破の閃光 flash、管の辺が割れて飛ぶか edges、敵が多いときの数 crowd、自機の黒い面の濃さ plate と縁のぼかし plateFeather。edge* は倒した敵の割れて飛ぶ辺：速さ・ばらつき・光っている秒・ちかちかの回数と間・消える時刻のずれ・明るさ・減速・大きい敵で伸ばす上限。calmBlink で点滅を弱める。soft・softLife は輪・欠け・火花の明るさと寿命、overlap は重なった撃破の割り引き。needle は自機の弾の細い針：太さ・先の後ろと前・尾の長さと明るさ・色の明るさ・近いにじみ・ブルームの倍率）、床の格子・自機と敵のまわりの格子・壁の線・床の明かりの明るさ（倍）、ブルームの強さ（倍）と、敵が crowdCount 体いるときに crowdBloom 倍まで弱める自動の露出合わせ。bossTank（計画書 p12 の E1）は、宿敵を自機と同じ履帯戦車の形で描く：scale は自機の見た目に対する大きさ、red・green・blue は色、bulletScale・bulletSpeed・bulletRed など は弾（自機と同じ針）の大きさ・速さ・色。弾の当たりは針の先の長さ（needle.front × bulletScale）に合わせる。enabled が false なら 3D のボス。",
     "collectFlashRadius": 1.3,
     "collectFlashSeconds": 0.25,
     "lootRingRadius": 0.5,
@@ -312,6 +321,7 @@
     "neon": {"enabled":true,"enemyCoreWhite":0.06,"enemyCoreIntensity":1.6,"enemyHaloIntensity":0.6,"enemyHaloWidth":4.3,"enemyColor":0.9,"flatBody":true,"enemyLine":0.6,"nearGlow":0.045,"nearGlowRadius":0.4,"persistence":0.0,"scanline":0.2,"temporal":false,"colorShift":0.0,"nebula":0.22,"worldGrid":0.18,"localGrid":0.08,"enemyGrid":0.0,"walls":0.4,"floorLight":0.1,"bloom":1.0,"crowdBloom":0.9,"crowdCount":100},
     "effects": {"enabled":true,"line":1.5,"brightness":1.25,"debris":1.0,"sparks":1.0,"ring":1.0,"clearRadius":1.4,"clearAlpha":0.3,"topMost":true,"glow":1.25,"birth":2.5,"flash":0.7,"edges":true,"crowd":0.5,"plate":0.95,"plateFeather":0.1,"edgeSpeed":9.0,"edgeVary":0.6,"edgeHold":0.42,"edgeBlink":2,"edgeGap":0.07,"edgeShift":0.18,"edgeBright":1.15,"edgeDrag":3.2,"edgeLong":1.3,"calmBlink":false,"soft":0.7,"softLife":0.75,"overlap":0.6},
     "needle": {"enabled":true,"line":1.1,"back":1.5,"front":0.3,"tail":1.5,"tailAlpha":0.9,"brightness":1.25,"nearGlow":1.2,"bloom":0.3},
+    "bossTank": {"enabled":true,"scale":1.8,"brightness":1.0,"red":2.0,"green":0.25,"blue":0.2,"bulletScale":1.3,"bulletSpeed":0.6,"bulletRed":2.2,"bulletGreen":0.35,"bulletBlue":0.25},
     "tank": {"enabled":true,"line":0.9,"brightness":1.0,"nearGlow":0.85,"scale":1.0,"turn":10.0,"flow":0.55,"red":0.25,"green":1.0,"blue":0.55},
     "trailBloomGain": 1.9,
     "trailBloomIntensity": 2.4,
@@ -386,7 +396,7 @@
   "bigPentagon": {
     "comment": "五角を大きく硬くしたもの。",
     "exp": 160,
-    "from": 200.0,
+    "from": 80.0,
     "hp": 140,
     "interval": 18.0,
     "maxAlive": 3,
@@ -410,6 +420,7 @@
   "hud": {
     "comment": "文字を減らした HUD（計画書 p9 の H4。機体の遊び方だけ）：自機の下に HP・経験値・Lv・Q、上の真ん中に残り時間とボスの印。compact が false なら前の HUD。scale は大きさ、offset は自機からバーまでの縦の間（1280×720 の座標）。hurtNumbers（計画書 p9 の H3）は、被弾・回復・立ち直りを自機の上の数字で出し、「ダメージ」などの文字を出さない。hurtScale は数字の大きさ、hurtEdge は画面の縁の赤の強さ（0 で無し）、hurtShake は被弾の揺れの倍率。levelUpScreen（計画書 p9 の L1）は強化の画面を、右に縦3段の札・左に動くプレビュー・左下に持ち物の形にする（Tab の持ち物の画面も）。levelUpEffect（計画書 p9 の L2）はレベルアップの瞬間に光の輪で敵を押し返し、levelUpSlow 秒ゆっくりにしてから画面を開き、選んだ札を自機へ吸い込ませる。blastShake（計画書 p11 の B3）：主武器の当たった所の爆発と印の起爆のカメラのゆれの倍率。撃破の光と画面の脈打ちには掛けない。1 で今まで。B4 で 0（命中したときの爆発ではゆらさない。被弾のゆれと画面のゆがみはそのまま）。",
     "blastShake": 0.0,
+    "cinematicTilt": 0.0,
     "compact": true,
     "hurtEdge": 0.3,
     "hurtNumbers": true,
@@ -421,5 +432,5 @@
     "offset": 52.0,
     "scale": 1.0
   },
-  "timeline": [{"at":90.0,"count":12,"exp":0,"hp":0,"kind":"wall","radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"leftRight","speed":4.0,"text":"左右から壁が迫る"},{"at":180.0,"count":20,"exp":0,"gap":80.0,"hp":0,"kind":"ring","radius":16.0,"rewards":0,"scale":1.0,"shape":"Triangle","side":"leftRight","speed":4.2,"text":"包囲","warn":1.5},{"at":240.0,"count":0,"countScale":1.1,"duration":25.0,"exp":0,"hp":0,"intervalScale":0.7,"kind":"surge","maxAliveAdd":20,"radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"leftRight","speed":3.0,"text":"大群が来る"},{"at":300.0,"count":0,"exp":300,"hp":1500,"kind":"midBoss","radius":16.0,"rewards":2,"scale":3.2,"shape":"Pentagon","side":"leftRight","speed":2.0,"text":"中ボス出現"},{"at":390.0,"count":16,"exp":0,"hp":0,"kind":"wall","radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"topBottom","speed":4.0,"text":"上下から壁が迫る"},{"at":450.0,"count":0,"countScale":1.1,"duration":30.0,"exp":0,"hp":0,"intervalScale":0.7,"kind":"surge","maxAliveAdd":20,"radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"leftRight","speed":3.0,"text":"大群が来る"},{"at":480.0,"count":28,"exp":0,"gap":80.0,"hp":0,"kind":"ring","radius":16.0,"rewards":0,"scale":1.0,"shape":"Triangle","side":"leftRight","speed":4.2,"text":"包囲","warn":1.5},{"at":540.0,"count":18,"exp":0,"hp":0,"kind":"wall","radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"leftRight","speed":4.0,"text":"左右から壁が迫る"}]
+  "timeline": [{"at":40.0,"count":12,"exp":0,"hp":0,"kind":"wall","radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"leftRight","speed":4.0,"text":"左右から壁が迫る"},{"at":80.0,"count":20,"exp":0,"gap":80.0,"hp":0,"kind":"ring","radius":16.0,"rewards":0,"scale":1.0,"shape":"Triangle","side":"leftRight","speed":4.2,"text":"包囲","warn":1.5},{"at":100.0,"count":0,"countScale":1.1,"duration":15.0,"exp":0,"hp":0,"intervalScale":0.7,"kind":"surge","maxAliveAdd":20,"radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"leftRight","speed":3.0,"text":"大群が来る"},{"at":120.0,"count":0,"exp":300,"hp":1500,"kind":"midBoss","radius":16.0,"rewards":2,"scale":3.2,"shape":"Pentagon","side":"leftRight","speed":2.0,"text":"中ボス出現"},{"at":160.0,"count":16,"exp":0,"hp":0,"kind":"wall","radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"topBottom","speed":4.0,"text":"上下から壁が迫る"},{"at":185.0,"count":0,"countScale":1.1,"duration":15.0,"exp":0,"hp":0,"intervalScale":0.7,"kind":"surge","maxAliveAdd":20,"radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"leftRight","speed":3.0,"text":"大群が来る"},{"at":205.0,"count":28,"exp":0,"gap":80.0,"hp":0,"kind":"ring","radius":16.0,"rewards":0,"scale":1.0,"shape":"Triangle","side":"leftRight","speed":4.2,"text":"包囲","warn":1.5},{"at":225.0,"count":18,"exp":0,"hp":0,"kind":"wall","radius":16.0,"rewards":0,"scale":1.0,"shape":"Square","side":"leftRight","speed":4.0,"text":"左右から壁が迫る"}]
 }

@@ -340,6 +340,32 @@ public:
         return canClaimRunResource_;
     }
 
+    /// @brief ボス（宿敵）が撃った弾か（見た目と、図形をすり抜けることに使う。計画書 p12 の E1・E3）。
+    void MarkBossBullet(bool boss)
+    {
+        bossBullet_ = boss;
+    }
+    bool IsBossBullet() const
+    {
+        return bossBullet_;
+    }
+
+    /// @brief 当たりの半径を設定する。0.1～2.5に制限する。
+    void SetHitRadius(float radius)
+    {
+        radius_ = (std::clamp)(radius, .1f, 2.5f);
+    }
+
+    /// @brief 誘導弾にする（計画書 p12 の E3）。速さは変えず、向きだけを1秒に turnDeg 度まで相手の方へ曲げる。
+    /// @param target 追う相手（借用。nullptr なら曲げない）。弾が生きている間は有効に保つ。
+    /// @param lifetime 0 より大きければ残り秒数にする（0.05～10）。
+    void ConfigureHoming(const Collider* target, float turnDeg, float lifetime);
+    /// @brief 誘導弾か。
+    bool IsHoming() const
+    {
+        return homingTarget_ != nullptr && homingTurn_ > 0.0f;
+    }
+
     /// @brief 命中時に遠征の資源取得へ算入するかを設定する。
     void SetCanClaimRunResource(bool enabled)
     {
@@ -440,6 +466,10 @@ private:
     float bulletHp_ = 1.0f;
     float bulletPenetration_ = 1.0f;
     bool canClaimRunResource_ = true;
+    bool bossBullet_ = false;
+    const Collider* homingTarget_ = nullptr;
+    // 1秒に曲がる角度（ラジアン）。
+    float homingTurn_ = 0.0f;
     bool usesRunProjectileRules_ = false;
     int remainingWallBounces_ = -1;
     int remainingActorPierces_ = 0;

@@ -12,6 +12,8 @@ public:
 
     /// @brief ネオン表示のボスを使うかを返す。
     bool UseNeonBossVisual() const;
+    /// @brief 無限の場で、宿敵を履帯戦車の形で描くか（計画書 p12 の E1）。真なら、3D のボスと前の丸いボス・モデルは描かない。
+    bool UsesBossTank() const;
 
     /// @brief ネオン表示のボスを描画する。
     void DrawNeonBossVisual();

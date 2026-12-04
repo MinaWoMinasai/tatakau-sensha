@@ -252,6 +252,24 @@ public:
         return bossAttackConfig_;
     }
 
+    /// @brief 宿敵の弾の速さの倍率（計画書 p12 の E1。1 で今まで）。次に撃つ弾から効く。
+    void SetRivalBulletSpeedScale(float scale)
+    {
+        rivalBulletSpeedScale_ = scale;
+    }
+
+    /// @brief 宿敵の弾の当たりの半径（計画書 p12 の E3。0 で今まで）。次に撃つ弾から効く。
+    void SetRivalBulletRadius(float radius)
+    {
+        rivalBulletRadius_ = radius;
+    }
+
+    /// @brief 宿敵の誘導弾と突進の予告の調整（計画書 p12 の E3）。
+    void SetRivalTuning(const RivalBossCombat::Tuning& tuning)
+    {
+        rivalCombat_.SetTuning(tuning);
+    }
+
     /// @brief 捕食・成長設定をコピーして距離・時間などを制限し、通常敵への衝突マスクも切り替える。
     void SetEnemyProgressConfig(const EnemyProgressConfig& config);
 
@@ -672,4 +690,7 @@ private:
     /// @brief 死亡演出の時計を進め、時間切れでisExploding_を解除する。粒子自体はParticleManagerが更新する。
     /// @param deltaTime この処理で進める経過時間（秒）。
     void UpdateParticles(float deltaTime = myEngine::kFixedStepSeconds);
+
+    float rivalBulletSpeedScale_ = 1.0f;
+    float rivalBulletRadius_ = 0.0f;
 };

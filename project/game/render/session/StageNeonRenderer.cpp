@@ -211,7 +211,9 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
         const myEngine::Matrix4x4 view = myEngine::Inverse(myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
                                                                ? world_.resources.debugCamera->GetViewMatrix()
                                                                : world_.resources.camera->GetViewMatrix());
-        world_.actorNeonRenderer->DrawPlayerTank(myEngine::Normalize({view.m[2][0], view.m[2][1], view.m[2][2]}), vp, noDepth);
+        const myEngine::Vector3 forward = myEngine::Normalize({view.m[2][0], view.m[2][1], view.m[2][2]});
+        world_.actorNeonRenderer->DrawBossTank(forward, vp, noDepth);
+        world_.actorNeonRenderer->DrawPlayerTank(forward, vp, noDepth);
     }
 }
 

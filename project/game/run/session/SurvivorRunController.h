@@ -36,6 +36,8 @@ public:
 
     /// @brief 試作の見た目と自機の設定を整え、試作用の部屋と湧き方の設定を読み込み、敵のいないアリーナから始める。
     void Initialize();
+    /// @brief 宿敵を履帯戦車で描くか（計画書 p12 の E1）。Initialize で設定を読んだ後に使える。
+    bool BossTankLook() const;
     /// @brief 区画の時間を進め、敵を湧かせ、出口を開き、出口に入ったら区画をクリアにする。
     /// @param dt 基準時間（秒）。演出の減速を含まない。
     void Update(float dt);
@@ -97,6 +99,10 @@ public:
     };
     /// @brief 今の演出のカメラ（なめらかにした値）を返す。
     CameraDirective GetCameraDirective() const;
+    /// @brief 宿敵の撃破の演出の進み（0〜1）。演出の外なら負（計画書 p12 の E1。赤い戦車を光らせて消すのに使う）。
+    float RivalDefeatProgress() const;
+    /// @brief 宿敵の登場の演出の進み（0〜1）。演出の外なら負（赤い戦車を白から赤へ戻して現すのに使う）。
+    float RivalIntroProgress() const;
     /// @brief 演出のカメラがあれば、追従カメラの後にカメラの位置と傾きを上書きする。CombatFramePipeline が毎フレーム呼ぶ。
     /// @note 傾けている間は、自機の照準を床の平面とのレイで求める。演出が終わると元の向きに戻す。
     void ApplyCinematicCamera();
@@ -263,6 +269,14 @@ private:
         std::unordered_map<uint64_t, myEngine::Vector2> positions;
         // 囲まれた時間（計画書 p11 の B4）：自機の周り 2.5 以内に敵が6体以上いた、ゲームの秒の合計。
         float surroundedSeconds = 0.0f;
+        // 宿敵が出たときのレベル・当たった回数・主武器の段・副武器の数（計画書 p12 の E2）。出る前は -1。
+        int levelAtBoss = -1;
+        // 宿敵の前に見た位置（速さを測る）。
+        myEngine::Vector2 bossLast{};
+        bool bossSeen = false;
+        int hitsAtBoss = -1;
+        int mainAtBoss = -1;
+        int subsAtBoss = -1;
         int maxCrowd = 0;
         float lastElapsed = 0.0f;
     };
@@ -270,6 +284,7 @@ private:
     bool autoMortal_ = false;
     // MYENGINE_SURVIVOR_MORTAL_PICK=nomain：強化で主武器を選ばない。
     bool autoMortalNoMain_ = false;
+    bool autoMortalBossAim_ = false;
     /// @brief 今の組み立て（主武器の段・副武器・パーク・専用スキル・主武器の札が出た回数）。記録に書く。
     nlohmann::json BuildRecord() const;
     /// @brief 画面のゆれ（計画書 p11 の B3）：ゆれが始まった・強まった回数、そのときの強さ（設定の「画面のゆれ」を掛けた後）、ゆれていた秒。
@@ -510,6 +525,10 @@ private:
     myEngine::Vector3 TutorialMark() const;
     /// @brief 操作の絵・進み具合・飛ばす案内を積む。
     void QueueTutorial();
+    /// @brief 説明の1行（真ん中に、暗い板の上に）を積む。
+    void QueueTutorialLine(NeonMenuKit& kit, const std::string& text, float y, float size, float alpha);
+    // 説明の後に、ゲームの目的を出す残りの秒。
+    float tutorialGoalTimer_ = 0.0f;
     /// @brief 初めての強化の画面に添える、キーの絵を積む。
     void QueueCardHints();
     /// @brief タイトルの後ろで、戦車が自動で戦う動き。
@@ -555,6 +574,12 @@ private:
     float autoLookDemoHitAt_ = 0.0f;
     /// @brief 自機の弾を細い針で描くか（計画書 p10 の16章の M2）。
     bool NeedleShots() const;
+    /// @brief 宿敵の車体の向きと履帯を、動いた向きから決める。
+    void UpdateBossTankPose(float dt);
+    /// @brief 宿敵の誘導弾と突進の調整を渡し、突進している間のゆれと火花を出す（計画書 p12 の E3）。
+    void UpdateBossAttacks(float dt);
+    /// @brief 宿敵の突進の道筋に、点滅する赤い警告の線を積む（計画書 p12 の E3）。
+    void QueueBossDashWarning(myEngine::NeonGridRenderer& renderer) const;
     /// @brief 針の弾の見た目を、弾の描画へ渡す。
     void ApplyNeedleLook();
     /// @brief 自機の履帯戦車の、車体の向きと履帯の流れを進める（計画書 p10 の16章の M1）。
@@ -565,6 +590,12 @@ private:
     float tankTreadLeft_ = 0.0f;
     float tankTreadRight_ = 0.0f;
     float tankSpeed_ = 0.0f;
+    myEngine::Vector3 bossLastPosition_{};
+    bool bossPoseReady_ = false;
+    float bossHullAngle_ = -1.5707963f;
+    float bossTreadLeft_ = 0.0f;
+    float bossTreadRight_ = 0.0f;
+    float bossSpeed_ = 0.0f;
     uint64_t autoLookDemoFrames_ = 0;
     float autoLookDemoHull_ = 0.0f;
     float autoLookDemoKillAt_ = -1.0f;
@@ -1397,6 +1428,9 @@ private:
     // 倒れる確認の時刻（MYENGINE_SURVIVOR_DEATH）。-1 はまだ読んでいない。
     float autoDeathAt_ = -1.0f;
     bool autoRivalCaptured_ = false;
+    bool autoRivalShotsCaptured_ = false;
+    bool autoRivalDashCaptured_ = false;
+    bool autoRivalHomingCaptured_ = false;
     // 200体の fps の確認。場面ごとに1秒ずつの fps・敵の数・画面の中の数を足し込む。
     struct PerfPhase {
         int samples = 0;
