@@ -1,7 +1,7 @@
 ﻿# sync_vcxproj_filters.ps1
 # .vcxproj に登録されたファイルの置き場所（フォルダ）から、.vcxproj.filters を作り直す。
 # ソリューションエクスプローラーの並びが、物理フォルダと同じになる。
-#   - フィルターは、ファイルのあるフォルダと、その上のフォルダ全部（例：DirectX\engine\3d\Model.cpp → DirectX・DirectX\engine・DirectX\engine\3d）。
+#   - フィルターは、ファイルのあるフォルダと、その上のフォルダ全部（例：engine\3d\Model.cpp → engine・engine\3d）。
 #   - フィルターの UniqueIdentifier は、プロジェクト名とフォルダのパスから決まる値にする（何回動かしても同じ）。
 #   - .vcxproj は読むだけで、書き換えない。
 # 使い方：powershell -NoProfile -ExecutionPolicy Bypass -File build\sync_vcxproj_filters.ps1 [-Projects 名前.vcxproj,...] [-Check]

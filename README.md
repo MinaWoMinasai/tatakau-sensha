@@ -110,7 +110,7 @@ try {
 | `project/game/run/` | ルート、部屋、強化候補、チュートリアル |
 | `project/game/player/`・`enemy/`・`exp/` | 攻撃・移動、敵・ボス |
 | `project/game/ui/`・`editor/` | 強化カード、制作ツール |
-| `project/DirectX/engine/` | 描画、入力、音声、シーン管理 |
+| `project/engine/` | 描画、入力、音声、シーン管理 |
 | `project/resources/` | シェーダー、設定、モデル、画像、音声、フォント |
 | `project/externals/` | 第三者ライブラリ |
 | `project/build/` | クローン後のビルドに必要な依存準備 |

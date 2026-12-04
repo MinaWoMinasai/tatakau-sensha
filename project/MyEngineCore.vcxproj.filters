@@ -1,62 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="DirectX">
-      <UniqueIdentifier>{4b6f72ca-d52c-6ec1-2710-42750fe2b365}</UniqueIdentifier>
+    <Filter Include="engine">
+      <UniqueIdentifier>{108ae712-0035-12d3-6247-228f39ad0bde}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DirectX\engine">
-      <UniqueIdentifier>{a096a25a-7c4a-8b65-ca8f-0504378e829b}</UniqueIdentifier>
+    <Filter Include="engine\2d">
+      <UniqueIdentifier>{2a60018a-e565-df8a-fcc7-c34ced3a784a}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DirectX\engine\2d">
-      <UniqueIdentifier>{d7ac9a2a-99ba-7a15-bd93-fd192c331599}</UniqueIdentifier>
+    <Filter Include="engine\3d">
+      <UniqueIdentifier>{7666af6b-2905-ed07-b752-f5ed047bda41}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DirectX\engine\3d">
-      <UniqueIdentifier>{339246ab-68e8-8d15-eb55-3befca8e64fb}</UniqueIdentifier>
+    <Filter Include="engine\audio">
+      <UniqueIdentifier>{ab475ff6-0989-048c-3187-6f01bca360e4}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DirectX\engine\audio">
-      <UniqueIdentifier>{b138d75c-fe1f-948a-6695-93395227a654}</UniqueIdentifier>
+    <Filter Include="engine\calc">
+      <UniqueIdentifier>{6b3ebbf8-a11d-2dad-dea6-aa01024bc312}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DirectX\engine\calc">
-      <UniqueIdentifier>{7b4d0a73-539a-c7fd-a345-9d55aba58e18}</UniqueIdentifier>
+    <Filter Include="engine\common">
+      <UniqueIdentifier>{a1cb3803-4220-ef28-0a7b-68b5c511ebed}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DirectX\engine\common">
-      <UniqueIdentifier>{36c2caf7-d647-d363-eb21-ff51c94da555}</UniqueIdentifier>
+    <Filter Include="engine\debugCamera">
+      <UniqueIdentifier>{5eb84724-db0f-896e-17da-1605dc9b99e0}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DirectX\engine\debugCamera">
-      <UniqueIdentifier>{ad6a30c2-cefe-d682-8f83-5440b7369a5f}</UniqueIdentifier>
+    <Filter Include="engine\dumpClass">
+      <UniqueIdentifier>{f246ca3b-9cd7-681d-d0bd-c5f1b15b2c41}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DirectX\engine\dumpClass">
-      <UniqueIdentifier>{4565447b-38ab-c5d1-aa2d-34ea2a36975a}</UniqueIdentifier>
+    <Filter Include="engine\easing">
+      <UniqueIdentifier>{141ce9e1-3e57-11e6-ada0-53596f739ccd}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DirectX\engine\easing">
-      <UniqueIdentifier>{85a29062-f996-3801-d96e-55a406e4056b}</UniqueIdentifier>
+    <Filter Include="engine\ecs">
+      <UniqueIdentifier>{06d2a8e5-039b-a767-d289-c4c9cf06ca79}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DirectX\engine\ecs">
-      <UniqueIdentifier>{d9b3dbba-3a46-8b39-3062-07d1a1de8d3b}</UniqueIdentifier>
+    <Filter Include="engine\graphics">
+      <UniqueIdentifier>{114510a4-dbe1-3d40-59dd-49e725fc41ce}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DirectX\engine\graphics">
-      <UniqueIdentifier>{d8714d55-b7e7-c386-9438-026351b4893b}</UniqueIdentifier>
+    <Filter Include="engine\input">
+      <UniqueIdentifier>{11691725-ccaa-95cf-e427-a62d7d84472b}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DirectX\engine\input">
-      <UniqueIdentifier>{ed65ebd5-6397-ed1c-7922-9ead0c42f729}</UniqueIdentifier>
+    <Filter Include="engine\particle">
+      <UniqueIdentifier>{ad7acead-ee51-c455-4405-f1e02e2c17f9}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DirectX\engine\particle">
-      <UniqueIdentifier>{28347030-1027-b2af-0757-a1af50b0d7c2}</UniqueIdentifier>
+    <Filter Include="engine\platform">
+      <UniqueIdentifier>{6b877cb3-6f25-4a2b-65cc-323189dffefb}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DirectX\engine\platform">
-      <UniqueIdentifier>{f4ef9147-e9f7-3aa6-eb72-75eeafad55b6}</UniqueIdentifier>
+    <Filter Include="engine\postEffect">
+      <UniqueIdentifier>{ca177bf3-5e5d-790d-905d-e308648d25f4}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DirectX\engine\postEffect">
-      <UniqueIdentifier>{1cc8a733-76ad-b645-dd14-d912083e5370}</UniqueIdentifier>
+    <Filter Include="engine\struct">
+      <UniqueIdentifier>{83b84469-d9cf-3473-fbe1-10cdc2f5eb7c}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DirectX\engine\struct">
-      <UniqueIdentifier>{4d28e938-9ce2-e534-5cb1-bda88a932e1b}</UniqueIdentifier>
+    <Filter Include="engine\trail">
+      <UniqueIdentifier>{2182467b-2635-0b09-0842-59a8c548709d}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DirectX\engine\trail">
-      <UniqueIdentifier>{9c9390eb-c74f-ab8d-838d-39979cf74286}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="DirectX\engine\ui">
-      <UniqueIdentifier>{3eea89a6-e9f9-79d8-d89c-17b44b9692bf}</UniqueIdentifier>
+    <Filter Include="engine\ui">
+      <UniqueIdentifier>{36501e79-1416-08e0-82f3-f1a7c32911ab}</UniqueIdentifier>
     </Filter>
     <Filter Include="externals">
       <UniqueIdentifier>{f0c77624-3e16-aa91-a0ae-69ee089ed0d1}</UniqueIdentifier>
@@ -81,185 +78,185 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="DirectX\engine\2d\DynamicTexture.cpp">
-      <Filter>DirectX\engine\2d</Filter>
+    <ClCompile Include="engine\2d\DynamicTexture.cpp">
+      <Filter>engine\2d</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\2d\Sprite.cpp">
-      <Filter>DirectX\engine\2d</Filter>
+    <ClCompile Include="engine\2d\Sprite.cpp">
+      <Filter>engine\2d</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\2d\SpriteCommon.cpp">
-      <Filter>DirectX\engine\2d</Filter>
+    <ClCompile Include="engine\2d\SpriteCommon.cpp">
+      <Filter>engine\2d</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\2d\TextLabel.cpp">
-      <Filter>DirectX\engine\2d</Filter>
+    <ClCompile Include="engine\2d\TextLabel.cpp">
+      <Filter>engine\2d</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\2d\TextRenderer.cpp">
-      <Filter>DirectX\engine\2d</Filter>
+    <ClCompile Include="engine\2d\TextRenderer.cpp">
+      <Filter>engine\2d</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\2d\TextureManager.cpp">
-      <Filter>DirectX\engine\2d</Filter>
+    <ClCompile Include="engine\2d\TextureManager.cpp">
+      <Filter>engine\2d</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\3d\Animation.cpp">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClCompile Include="engine\3d\Animation.cpp">
+      <Filter>engine\3d</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\3d\Model.cpp">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClCompile Include="engine\3d\Model.cpp">
+      <Filter>engine\3d</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\3d\ModelLoader.cpp">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClCompile Include="engine\3d\ModelLoader.cpp">
+      <Filter>engine\3d</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\3d\ModelManager.cpp">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClCompile Include="engine\3d\ModelManager.cpp">
+      <Filter>engine\3d</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\3d\ModelPrimitives.cpp">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClCompile Include="engine\3d\ModelPrimitives.cpp">
+      <Filter>engine\3d</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\3d\ModelTangents.cpp">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClCompile Include="engine\3d\ModelTangents.cpp">
+      <Filter>engine\3d</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\3d\Object3d.cpp">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClCompile Include="engine\3d\Object3d.cpp">
+      <Filter>engine\3d</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\3d\Object3dCommon.cpp">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClCompile Include="engine\3d\Object3dCommon.cpp">
+      <Filter>engine\3d</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\3d\Skeleton.cpp">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClCompile Include="engine\3d\Skeleton.cpp">
+      <Filter>engine\3d</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\3d\SkinCluster.cpp">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClCompile Include="engine\3d\SkinCluster.cpp">
+      <Filter>engine\3d</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\3d\Skybox.cpp">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClCompile Include="engine\3d\Skybox.cpp">
+      <Filter>engine\3d</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\audio\Audio.cpp">
-      <Filter>DirectX\engine\audio</Filter>
+    <ClCompile Include="engine\audio\Audio.cpp">
+      <Filter>engine\audio</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\calc\Calculation.cpp">
-      <Filter>DirectX\engine\calc</Filter>
+    <ClCompile Include="engine\calc\Calculation.cpp">
+      <Filter>engine\calc</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\common\LogWrite.cpp">
-      <Filter>DirectX\engine\common</Filter>
+    <ClCompile Include="engine\common\LogWrite.cpp">
+      <Filter>engine\common</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\common\ResourcePaths.cpp">
-      <Filter>DirectX\engine\common</Filter>
+    <ClCompile Include="engine\common\ResourcePaths.cpp">
+      <Filter>engine\common</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\common\RuntimeProfiler.cpp">
-      <Filter>DirectX\engine\common</Filter>
+    <ClCompile Include="engine\common\RuntimeProfiler.cpp">
+      <Filter>engine\common</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\debugCamera\Camera.cpp">
-      <Filter>DirectX\engine\debugCamera</Filter>
+    <ClCompile Include="engine\debugCamera\Camera.cpp">
+      <Filter>engine\debugCamera</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\debugCamera\DebugCamera.cpp">
-      <Filter>DirectX\engine\debugCamera</Filter>
+    <ClCompile Include="engine\debugCamera\DebugCamera.cpp">
+      <Filter>engine\debugCamera</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\debugCamera\MapCamera.cpp">
-      <Filter>DirectX\engine\debugCamera</Filter>
+    <ClCompile Include="engine\debugCamera\MapCamera.cpp">
+      <Filter>engine\debugCamera</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\dumpClass\Dump.cpp">
-      <Filter>DirectX\engine\dumpClass</Filter>
+    <ClCompile Include="engine\dumpClass\Dump.cpp">
+      <Filter>engine\dumpClass</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\easing\Easing.cpp">
-      <Filter>DirectX\engine\easing</Filter>
+    <ClCompile Include="engine\easing\Easing.cpp">
+      <Filter>engine\easing</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\ecs\ComponentRegistry.cpp">
-      <Filter>DirectX\engine\ecs</Filter>
+    <ClCompile Include="engine\ecs\ComponentRegistry.cpp">
+      <Filter>engine\ecs</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\ecs\EcsComponents.cpp">
-      <Filter>DirectX\engine\ecs</Filter>
+    <ClCompile Include="engine\ecs\EcsComponents.cpp">
+      <Filter>engine\ecs</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\ecs\EditorCamera.cpp">
-      <Filter>DirectX\engine\ecs</Filter>
+    <ClCompile Include="engine\ecs\EditorCamera.cpp">
+      <Filter>engine\ecs</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\ecs\EditorHistory.cpp">
-      <Filter>DirectX\engine\ecs</Filter>
+    <ClCompile Include="engine\ecs\EditorHistory.cpp">
+      <Filter>engine\ecs</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\ecs\EntityEditor.cpp">
-      <Filter>DirectX\engine\ecs</Filter>
+    <ClCompile Include="engine\ecs\EntityEditor.cpp">
+      <Filter>engine\ecs</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\ecs\RenderSync.cpp">
-      <Filter>DirectX\engine\ecs</Filter>
+    <ClCompile Include="engine\ecs\RenderSync.cpp">
+      <Filter>engine\ecs</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\ecs\SceneSerializer.cpp">
-      <Filter>DirectX\engine\ecs</Filter>
+    <ClCompile Include="engine\ecs\SceneSerializer.cpp">
+      <Filter>engine\ecs</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\graphics\DirectXCommon.cpp">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClCompile Include="engine\graphics\DirectXCommon.cpp">
+      <Filter>engine\graphics</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\graphics\InputDesc.cpp">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClCompile Include="engine\graphics\InputDesc.cpp">
+      <Filter>engine\graphics</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\graphics\PipelineLibrary.cpp">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClCompile Include="engine\graphics\PipelineLibrary.cpp">
+      <Filter>engine\graphics</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\graphics\Resource.cpp">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClCompile Include="engine\graphics\Resource.cpp">
+      <Filter>engine\graphics</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\graphics\Root.cpp">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClCompile Include="engine\graphics\Root.cpp">
+      <Filter>engine\graphics</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\graphics\RtvManager.cpp">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClCompile Include="engine\graphics\RtvManager.cpp">
+      <Filter>engine\graphics</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\graphics\ShaderCompiler.cpp">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClCompile Include="engine\graphics\ShaderCompiler.cpp">
+      <Filter>engine\graphics</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\graphics\ShadowMap.cpp">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClCompile Include="engine\graphics\ShadowMap.cpp">
+      <Filter>engine\graphics</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\graphics\SrvManager.cpp">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClCompile Include="engine\graphics\SrvManager.cpp">
+      <Filter>engine\graphics</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\graphics\Texture.cpp">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClCompile Include="engine\graphics\Texture.cpp">
+      <Filter>engine\graphics</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\input\Input.cpp">
-      <Filter>DirectX\engine\input</Filter>
+    <ClCompile Include="engine\input\Input.cpp">
+      <Filter>engine\input</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\particle\ParticleManager.cpp">
-      <Filter>DirectX\engine\particle</Filter>
+    <ClCompile Include="engine\particle\ParticleManager.cpp">
+      <Filter>engine\particle</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\platform\WinApp.cpp">
-      <Filter>DirectX\engine\platform</Filter>
+    <ClCompile Include="engine\platform\WinApp.cpp">
+      <Filter>engine\platform</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\postEffect\Bloom.cpp">
-      <Filter>DirectX\engine\postEffect</Filter>
+    <ClCompile Include="engine\postEffect\Bloom.cpp">
+      <Filter>engine\postEffect</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\postEffect\BloomConstantBuffer.cpp">
-      <Filter>DirectX\engine\postEffect</Filter>
+    <ClCompile Include="engine\postEffect\BloomConstantBuffer.cpp">
+      <Filter>engine\postEffect</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\postEffect\BloomPyramid.cpp">
-      <Filter>DirectX\engine\postEffect</Filter>
+    <ClCompile Include="engine\postEffect\BloomPyramid.cpp">
+      <Filter>engine\postEffect</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\postEffect\ObjectPostEffect.cpp">
-      <Filter>DirectX\engine\postEffect</Filter>
+    <ClCompile Include="engine\postEffect\ObjectPostEffect.cpp">
+      <Filter>engine\postEffect</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\postEffect\PostEffect.cpp">
-      <Filter>DirectX\engine\postEffect</Filter>
+    <ClCompile Include="engine\postEffect\PostEffect.cpp">
+      <Filter>engine\postEffect</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\postEffect\RenderTexture.cpp">
-      <Filter>DirectX\engine\postEffect</Filter>
+    <ClCompile Include="engine\postEffect\RenderTexture.cpp">
+      <Filter>engine\postEffect</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\postEffect\Shadow.cpp">
-      <Filter>DirectX\engine\postEffect</Filter>
+    <ClCompile Include="engine\postEffect\Shadow.cpp">
+      <Filter>engine\postEffect</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\trail\RingManager.cpp">
-      <Filter>DirectX\engine\trail</Filter>
+    <ClCompile Include="engine\trail\RingManager.cpp">
+      <Filter>engine\trail</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\trail\TrailInstance.cpp">
-      <Filter>DirectX\engine\trail</Filter>
+    <ClCompile Include="engine\trail\TrailInstance.cpp">
+      <Filter>engine\trail</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\trail\TrailManager.cpp">
-      <Filter>DirectX\engine\trail</Filter>
+    <ClCompile Include="engine\trail\TrailManager.cpp">
+      <Filter>engine\trail</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\ui\GlyphAtlas.cpp">
-      <Filter>DirectX\engine\ui</Filter>
+    <ClCompile Include="engine\ui\GlyphAtlas.cpp">
+      <Filter>engine\ui</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\ui\UiBatch.cpp">
-      <Filter>DirectX\engine\ui</Filter>
+    <ClCompile Include="engine\ui\UiBatch.cpp">
+      <Filter>engine\ui</Filter>
     </ClCompile>
-    <ClCompile Include="DirectX\engine\ui\UiContext.cpp">
-      <Filter>DirectX\engine\ui</Filter>
+    <ClCompile Include="engine\ui\UiContext.cpp">
+      <Filter>engine\ui</Filter>
     </ClCompile>
     <ClCompile Include="externals\flecs\flecs.c">
       <Filter>externals\flecs</Filter>
@@ -314,251 +311,251 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="DirectX\engine\2d\DynamicTexture.h">
-      <Filter>DirectX\engine\2d</Filter>
+    <ClInclude Include="engine\2d\DynamicTexture.h">
+      <Filter>engine\2d</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\2d\GeneratedTextureCache.h">
-      <Filter>DirectX\engine\2d</Filter>
+    <ClInclude Include="engine\2d\GeneratedTextureCache.h">
+      <Filter>engine\2d</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\2d\Sprite.h">
-      <Filter>DirectX\engine\2d</Filter>
+    <ClInclude Include="engine\2d\Sprite.h">
+      <Filter>engine\2d</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\2d\SpriteCommon.h">
-      <Filter>DirectX\engine\2d</Filter>
+    <ClInclude Include="engine\2d\SpriteCommon.h">
+      <Filter>engine\2d</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\2d\TextLabel.h">
-      <Filter>DirectX\engine\2d</Filter>
+    <ClInclude Include="engine\2d\TextLabel.h">
+      <Filter>engine\2d</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\2d\TextRenderer.h">
-      <Filter>DirectX\engine\2d</Filter>
+    <ClInclude Include="engine\2d\TextRenderer.h">
+      <Filter>engine\2d</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\2d\TextureManager.h">
-      <Filter>DirectX\engine\2d</Filter>
+    <ClInclude Include="engine\2d\TextureManager.h">
+      <Filter>engine\2d</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\3d\Animation.h">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClInclude Include="engine\3d\Animation.h">
+      <Filter>engine\3d</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\3d\Model.h">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClInclude Include="engine\3d\Model.h">
+      <Filter>engine\3d</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\3d\ModelInternal.h">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClInclude Include="engine\3d\ModelInternal.h">
+      <Filter>engine\3d</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\3d\ModelManager.h">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClInclude Include="engine\3d\ModelManager.h">
+      <Filter>engine\3d</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\3d\Object3d.h">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClInclude Include="engine\3d\Object3d.h">
+      <Filter>engine\3d</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\3d\Object3dCommon.h">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClInclude Include="engine\3d\Object3dCommon.h">
+      <Filter>engine\3d</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\3d\Skeleton.h">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClInclude Include="engine\3d\Skeleton.h">
+      <Filter>engine\3d</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\3d\SkinCluster.h">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClInclude Include="engine\3d\SkinCluster.h">
+      <Filter>engine\3d</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\3d\Skybox.h">
-      <Filter>DirectX\engine\3d</Filter>
+    <ClInclude Include="engine\3d\Skybox.h">
+      <Filter>engine\3d</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\audio\Audio.h">
-      <Filter>DirectX\engine\audio</Filter>
+    <ClInclude Include="engine\audio\Audio.h">
+      <Filter>engine\audio</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\calc\Calculation.h">
-      <Filter>DirectX\engine\calc</Filter>
+    <ClInclude Include="engine\calc\Calculation.h">
+      <Filter>engine\calc</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\common\BackgroundLoader.h">
-      <Filter>DirectX\engine\common</Filter>
+    <ClInclude Include="engine\common\BackgroundLoader.h">
+      <Filter>engine\common</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\common\FixedTimestep.h">
-      <Filter>DirectX\engine\common</Filter>
+    <ClInclude Include="engine\common\FixedTimestep.h">
+      <Filter>engine\common</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\common\FramePacer.h">
-      <Filter>DirectX\engine\common</Filter>
+    <ClInclude Include="engine\common\FramePacer.h">
+      <Filter>engine\common</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\common\InitializationTask.h">
-      <Filter>DirectX\engine\common</Filter>
+    <ClInclude Include="engine\common\InitializationTask.h">
+      <Filter>engine\common</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\common\LogWrite.h">
-      <Filter>DirectX\engine\common</Filter>
+    <ClInclude Include="engine\common\LogWrite.h">
+      <Filter>engine\common</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\common\ResourcePaths.h">
-      <Filter>DirectX\engine\common</Filter>
+    <ClInclude Include="engine\common\ResourcePaths.h">
+      <Filter>engine\common</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\common\RuntimeProfiler.h">
-      <Filter>DirectX\engine\common</Filter>
+    <ClInclude Include="engine\common\RuntimeProfiler.h">
+      <Filter>engine\common</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\common\StartupTrace.h">
-      <Filter>DirectX\engine\common</Filter>
+    <ClInclude Include="engine\common\StartupTrace.h">
+      <Filter>engine\common</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\common\StringUtils.h">
-      <Filter>DirectX\engine\common</Filter>
+    <ClInclude Include="engine\common\StringUtils.h">
+      <Filter>engine\common</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\common\Utf8Path.h">
-      <Filter>DirectX\engine\common</Filter>
+    <ClInclude Include="engine\common\Utf8Path.h">
+      <Filter>engine\common</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\debugCamera\Camera.h">
-      <Filter>DirectX\engine\debugCamera</Filter>
+    <ClInclude Include="engine\debugCamera\Camera.h">
+      <Filter>engine\debugCamera</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\debugCamera\DebugCamera.h">
-      <Filter>DirectX\engine\debugCamera</Filter>
+    <ClInclude Include="engine\debugCamera\DebugCamera.h">
+      <Filter>engine\debugCamera</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\debugCamera\MapCamera.h">
-      <Filter>DirectX\engine\debugCamera</Filter>
+    <ClInclude Include="engine\debugCamera\MapCamera.h">
+      <Filter>engine\debugCamera</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\dumpClass\Dump.h">
-      <Filter>DirectX\engine\dumpClass</Filter>
+    <ClInclude Include="engine\dumpClass\Dump.h">
+      <Filter>engine\dumpClass</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\easing\Easing.h">
-      <Filter>DirectX\engine\easing</Filter>
+    <ClInclude Include="engine\easing\Easing.h">
+      <Filter>engine\easing</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\ecs\ComponentRegistry.h">
-      <Filter>DirectX\engine\ecs</Filter>
+    <ClInclude Include="engine\ecs\ComponentRegistry.h">
+      <Filter>engine\ecs</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\ecs\EcsComponents.h">
-      <Filter>DirectX\engine\ecs</Filter>
+    <ClInclude Include="engine\ecs\EcsComponents.h">
+      <Filter>engine\ecs</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\ecs\EcsFlecs.h">
-      <Filter>DirectX\engine\ecs</Filter>
+    <ClInclude Include="engine\ecs\EcsFlecs.h">
+      <Filter>engine\ecs</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\ecs\EditorCamera.h">
-      <Filter>DirectX\engine\ecs</Filter>
+    <ClInclude Include="engine\ecs\EditorCamera.h">
+      <Filter>engine\ecs</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\ecs\EditorHistory.h">
-      <Filter>DirectX\engine\ecs</Filter>
+    <ClInclude Include="engine\ecs\EditorHistory.h">
+      <Filter>engine\ecs</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\ecs\EntityEditor.h">
-      <Filter>DirectX\engine\ecs</Filter>
+    <ClInclude Include="engine\ecs\EntityEditor.h">
+      <Filter>engine\ecs</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\ecs\RenderSync.h">
-      <Filter>DirectX\engine\ecs</Filter>
+    <ClInclude Include="engine\ecs\RenderSync.h">
+      <Filter>engine\ecs</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\ecs\SceneSerializer.h">
-      <Filter>DirectX\engine\ecs</Filter>
+    <ClInclude Include="engine\ecs\SceneSerializer.h">
+      <Filter>engine\ecs</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\graphics\DirectXCommon.h">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClInclude Include="engine\graphics\DirectXCommon.h">
+      <Filter>engine\graphics</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\graphics\InputDesc.h">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClInclude Include="engine\graphics\InputDesc.h">
+      <Filter>engine\graphics</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\graphics\PipelineLibrary.h">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClInclude Include="engine\graphics\PipelineLibrary.h">
+      <Filter>engine\graphics</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\graphics\RenderTargetFormats.h">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClInclude Include="engine\graphics\RenderTargetFormats.h">
+      <Filter>engine\graphics</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\graphics\Resource.h">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClInclude Include="engine\graphics\Resource.h">
+      <Filter>engine\graphics</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\graphics\Root.h">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClInclude Include="engine\graphics\Root.h">
+      <Filter>engine\graphics</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\graphics\RtvManager.h">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClInclude Include="engine\graphics\RtvManager.h">
+      <Filter>engine\graphics</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\graphics\ShaderCompiler.h">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClInclude Include="engine\graphics\ShaderCompiler.h">
+      <Filter>engine\graphics</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\graphics\ShaderDiskCache.h">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClInclude Include="engine\graphics\ShaderDiskCache.h">
+      <Filter>engine\graphics</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\graphics\ShadowMap.h">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClInclude Include="engine\graphics\ShadowMap.h">
+      <Filter>engine\graphics</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\graphics\SrvManager.h">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClInclude Include="engine\graphics\SrvManager.h">
+      <Filter>engine\graphics</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\graphics\Texture.h">
-      <Filter>DirectX\engine\graphics</Filter>
+    <ClInclude Include="engine\graphics\Texture.h">
+      <Filter>engine\graphics</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\input\Input.h">
-      <Filter>DirectX\engine\input</Filter>
+    <ClInclude Include="engine\input\Input.h">
+      <Filter>engine\input</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\particle\ParticleManager.h">
-      <Filter>DirectX\engine\particle</Filter>
+    <ClInclude Include="engine\particle\ParticleManager.h">
+      <Filter>engine\particle</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\platform\ScopedComApartment.h">
-      <Filter>DirectX\engine\platform</Filter>
+    <ClInclude Include="engine\platform\ScopedComApartment.h">
+      <Filter>engine\platform</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\platform\WinApp.h">
-      <Filter>DirectX\engine\platform</Filter>
+    <ClInclude Include="engine\platform\WinApp.h">
+      <Filter>engine\platform</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\postEffect\Bloom.h">
-      <Filter>DirectX\engine\postEffect</Filter>
+    <ClInclude Include="engine\postEffect\Bloom.h">
+      <Filter>engine\postEffect</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\postEffect\BloomConstantBuffer.h">
-      <Filter>DirectX\engine\postEffect</Filter>
+    <ClInclude Include="engine\postEffect\BloomConstantBuffer.h">
+      <Filter>engine\postEffect</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\postEffect\BloomPyramid.h">
-      <Filter>DirectX\engine\postEffect</Filter>
+    <ClInclude Include="engine\postEffect\BloomPyramid.h">
+      <Filter>engine\postEffect</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\postEffect\ObjectPostEffect.h">
-      <Filter>DirectX\engine\postEffect</Filter>
+    <ClInclude Include="engine\postEffect\ObjectPostEffect.h">
+      <Filter>engine\postEffect</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\postEffect\PostEffect.h">
-      <Filter>DirectX\engine\postEffect</Filter>
+    <ClInclude Include="engine\postEffect\PostEffect.h">
+      <Filter>engine\postEffect</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\postEffect\PostEffectSettings.h">
-      <Filter>DirectX\engine\postEffect</Filter>
+    <ClInclude Include="engine\postEffect\PostEffectSettings.h">
+      <Filter>engine\postEffect</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\postEffect\RenderTexture.h">
-      <Filter>DirectX\engine\postEffect</Filter>
+    <ClInclude Include="engine\postEffect\RenderTexture.h">
+      <Filter>engine\postEffect</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\postEffect\Shadow.h">
-      <Filter>DirectX\engine\postEffect</Filter>
+    <ClInclude Include="engine\postEffect\Shadow.h">
+      <Filter>engine\postEffect</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\struct\BlendMode.h">
-      <Filter>DirectX\engine\struct</Filter>
+    <ClInclude Include="engine\struct\BlendMode.h">
+      <Filter>engine\struct</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\struct\BloomParam.h">
-      <Filter>DirectX\engine\struct</Filter>
+    <ClInclude Include="engine\struct\BloomParam.h">
+      <Filter>engine\struct</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\struct\GeometryTypes.h">
-      <Filter>DirectX\engine\struct</Filter>
+    <ClInclude Include="engine\struct\GeometryTypes.h">
+      <Filter>engine\struct</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\struct\GpuBufferTypes.h">
-      <Filter>DirectX\engine\struct</Filter>
+    <ClInclude Include="engine\struct\GpuBufferTypes.h">
+      <Filter>engine\struct</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\struct\MaterialTypes.h">
-      <Filter>DirectX\engine\struct</Filter>
+    <ClInclude Include="engine\struct\MaterialTypes.h">
+      <Filter>engine\struct</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\struct\MathTypes.h">
-      <Filter>DirectX\engine\struct</Filter>
+    <ClInclude Include="engine\struct\MathTypes.h">
+      <Filter>engine\struct</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\struct\ModelTypes.h">
-      <Filter>DirectX\engine\struct</Filter>
+    <ClInclude Include="engine\struct\ModelTypes.h">
+      <Filter>engine\struct</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\struct\ParticleTypes.h">
-      <Filter>DirectX\engine\struct</Filter>
+    <ClInclude Include="engine\struct\ParticleTypes.h">
+      <Filter>engine\struct</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\struct\Struct.h">
-      <Filter>DirectX\engine\struct</Filter>
+    <ClInclude Include="engine\struct\Struct.h">
+      <Filter>engine\struct</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\struct\WaveFileTypes.h">
-      <Filter>DirectX\engine\struct</Filter>
+    <ClInclude Include="engine\struct\WaveFileTypes.h">
+      <Filter>engine\struct</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\trail\RingManager.h">
-      <Filter>DirectX\engine\trail</Filter>
+    <ClInclude Include="engine\trail\RingManager.h">
+      <Filter>engine\trail</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\trail\TrailInstance.h">
-      <Filter>DirectX\engine\trail</Filter>
+    <ClInclude Include="engine\trail\TrailInstance.h">
+      <Filter>engine\trail</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\trail\TrailManager.h">
-      <Filter>DirectX\engine\trail</Filter>
+    <ClInclude Include="engine\trail\TrailManager.h">
+      <Filter>engine\trail</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\trail\TrailStressFixture.h">
-      <Filter>DirectX\engine\trail</Filter>
+    <ClInclude Include="engine\trail\TrailStressFixture.h">
+      <Filter>engine\trail</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\ui\GlyphAtlas.h">
-      <Filter>DirectX\engine\ui</Filter>
+    <ClInclude Include="engine\ui\GlyphAtlas.h">
+      <Filter>engine\ui</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\ui\UiBatch.h">
-      <Filter>DirectX\engine\ui</Filter>
+    <ClInclude Include="engine\ui\UiBatch.h">
+      <Filter>engine\ui</Filter>
     </ClInclude>
-    <ClInclude Include="DirectX\engine\ui\UiContext.h">
-      <Filter>DirectX\engine\ui</Filter>
+    <ClInclude Include="engine\ui\UiContext.h">
+      <Filter>engine\ui</Filter>
     </ClInclude>
     <ClInclude Include="externals\flecs\flecs.h">
       <Filter>externals\flecs</Filter>
