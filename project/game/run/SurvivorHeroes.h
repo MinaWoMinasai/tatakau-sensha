@@ -81,16 +81,6 @@ struct HeroDefinition {
     bool unlockFirst = false;
 };
 
-/// @brief 古い機体の鍵を今の鍵へ読み替える（2026-11 に、標準型を "standard" に替えた）。
-/// 古いセーブ・設定・環境変数 MYENGINE_SURVIVOR_HERO も読めるように、読む所で通す。
-inline std::string CanonicalHeroKey(const std::string& key)
-{
-    if (key == "soldier") {
-        return "standard";
-    }
-    return key;
-}
-
 /// @brief 機体の設定。enabled なら、武器の枠の遊び方の上で機体を使う（枠は主武器1つ、ホイールとリロードなし）。
 struct HeroesConfig {
     bool enabled = true;

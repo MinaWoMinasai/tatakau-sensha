@@ -1047,7 +1047,7 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
             config.heroes.enabled = heroes.at("enabled").get<bool>();
         }
         if (heroes.contains("start") && heroes.at("start").is_string()) {
-            config.heroes.start = CanonicalHeroKey(heroes.at("start").get<std::string>());
+            config.heroes.start = heroes.at("start").get<std::string>();
         }
         if (heroes.contains("moveScale") && heroes.at("moveScale").is_number()) {
             config.heroes.moveScale = (std::clamp)(heroes.at("moveScale").get<float>(), 0.2f, 2.0f);
@@ -1097,8 +1097,7 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
             if (!item.value().is_object()) {
                 continue;
             }
-            // 古い鍵で書いた設定も、今の機体に読む（CanonicalHeroKey）。
-            const std::string key = CanonicalHeroKey(item.key());
+            const std::string key = item.key();
             int index = FindHero(config.heroes.heroes, key);
             if (index < 0) {
                 HeroDefinition added{};
