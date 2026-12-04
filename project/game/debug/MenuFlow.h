@@ -1,6 +1,6 @@
 #pragma once
 #include <string>
-#include "DirectX/engine/common/DeveloperTools.h"
+#include "engine/common/DeveloperTools.h"
 
 namespace myEngine {
 class Input;

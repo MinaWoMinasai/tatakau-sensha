@@ -140,7 +140,7 @@ public:
     }
 
     /// @brief シェーダーをコンパイルする。同じファイルとプロファイルの2回目以降は、メモリかディスクのキャッシュを返す。
-    /// @return 失敗したときは空のComPtr。
+    /// @return 必ず空でない。失敗したときは ExitOnShaderFailure で終えるので、呼び出し側で確かめなくてよい。
     Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(const std::wstring& filePath, const wchar_t* profile);
 
     /// @brief 所有する資源を解放する。

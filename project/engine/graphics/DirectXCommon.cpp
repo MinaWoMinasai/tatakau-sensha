@@ -2,6 +2,10 @@
 #include "ResourcePaths.h"
 
 #include <cassert>
+#include <filesystem>
+#include <fstream>
+#include <mutex>
+#include "LogWrite.h"
 #include "Bloom.h"
 #include "StartupTrace.h"
 #include "Utf8Path.h"
@@ -442,9 +446,40 @@ void DirectXCommon::ExecuteCommandListAndWait()
     assert(SUCCEEDED(hr));
 }
 
+namespace {
+
+/// @brief シェーダーを作れなかったときの、ただ1つの確かめる所。ファイル名と理由をログに書き、メッセージの箱を出してプロセスを終える。
+/// @note Release でも同じに動く（assert には頼らない）。シェーダーは別のスレッドでも作るので、例外ではなくここで終える。
+[[noreturn]] void ExitOnShaderFailure(const std::wstring& filePath, const wchar_t* profile, const std::string& reason)
+{
+    // 2つのスレッドが同時に失敗しても、箱は1つだけ出す。
+    static std::once_flag once;
+    std::call_once(once, [&] {
+        LogWrite converter;
+        const std::string file = converter.ConvertString(filePath);
+        const std::string text = "シェーダーを作れませんでした。\nファイル: " + file + "\nプロファイル: " +
+                                 converter.ConvertString(std::wstring(profile)) + "\n理由: " + reason + "\n";
+        converter.Log("[ShaderCompiler] " + text);
+        std::error_code error;
+        std::filesystem::create_directories("logs", error);
+        std::ofstream("logs/shader_error.log", std::ios::app) << text << std::endl;
+        MessageBoxW(nullptr, (converter.ConvertString(text) + L"\nゲームを終了します。").c_str(), L"シェーダーの読み込みに失敗",
+                    MB_OK | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND);
+        ExitProcess(1);
+    });
+    // call_once の中で終わるので、ここへは来ない（ほかのスレッドは、終わるまで call_once で待つ）。
+    ExitProcess(1);
+}
+
+} // namespace
+
 Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShader(const std::wstring& filePath, const wchar_t* profile)
 {
-    return shaderCompiler_.Compile(filePath, profile);
+    Microsoft::WRL::ComPtr<IDxcBlob> blob = shaderCompiler_.Compile(filePath, profile);
+    if (!blob) {
+        ExitOnShaderFailure(filePath, profile, ShaderCompiler::LastError());
+    }
+    return blob;
 }
 
 Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> DirectXCommon::CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE heapType, UINT numDescriptors,

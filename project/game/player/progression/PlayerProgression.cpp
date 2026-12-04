@@ -288,9 +288,12 @@ void PlayerProgression::ApplyCombatStyleBalance(const TankCombatStyleBalances& p
 
 float PlayerProgression::GetRunBaseReloadFrames() const
 {
-    return (std::max)(0.05f, player_.expeditionCombatStyleSelected_
-                                 ? player_.GetCombatStyleProfile(player_.expeditionCombatStyle_).attackIntervalSeconds * 60.0f
-                                 : player_.baseStats_.reloadSpeed);
+    // 遠征で戦い方を選んでいれば、その戦い方の攻撃の間隔（秒）を60FPSのフレームへ直した値を使う。
+    float frames = player_.baseStats_.reloadSpeed;
+    if (player_.expeditionCombatStyleSelected_) {
+        frames = player_.GetCombatStyleProfile(player_.expeditionCombatStyle_).attackIntervalSeconds * 60.0f;
+    }
+    return (std::max)(0.05f, frames);
 }
 
 bool PlayerProgression::SetExpeditionCombatStyle(tankbuild::Style style)
@@ -361,9 +364,13 @@ int PlayerProgression::GetExpeditionDroneLimit() const
         return 0;
     }
     const auto* config = GetCurrentClassConfig();
-    return TankCombatStyleDroneCount(player_.GetCombatStyleProfile(tankbuild::Style::Drone).droneCount, config ? config->maxDrones : 3,
-                                     player_.runEvolutionActive_,
-                                     player_.runModifiers_.drones ? TankEffectCount(player_.runModifiers_, tankrun::CardId::Drones, 2) : 0);
+    const int classDrones = config ? config->maxDrones : 3;
+    int cardDrones = 0;
+    if (player_.runModifiers_.drones) {
+        cardDrones = TankEffectCount(player_.runModifiers_, tankrun::CardId::Drones, 2);
+    }
+    return TankCombatStyleDroneCount(player_.GetCombatStyleProfile(tankbuild::Style::Drone).droneCount, classDrones,
+                                     player_.runEvolutionActive_, cardDrones);
 }
 
 void PlayerProgression::EnsureExpeditionDrones()
@@ -798,12 +805,12 @@ Player::RunCombatSnapshot PlayerProgression::GetRunCombatSnapshot() const
                            player_.GetRunFireIntervalScale() * (player_.isBuffActive_ ? 0.7f : 1.0f);
     if (player_.IsDroneBuild()) {
         const auto tuning = MakeTankDroneTuning(player_.runModifiers_, true);
-        result.shotDamage =
-            (std::max)(1.0f,
-                       player_.stats_.bulletDamage * config->bulletDamageScale * tuning.damageScale *
-                           (player_.runModifiers_.autonomousSpread
-                                ? (std::max)(.2f, 1.0f - .18f * TankEffectPower(player_.runModifiers_, tankrun::CardId::AutonomousSpread))
-                                : 1.0f));
+        // 自律の拡散の札は、1つにつき威力を18%下げる（2割より下げない）。
+        float spreadScale = 1.0f;
+        if (player_.runModifiers_.autonomousSpread) {
+            spreadScale = (std::max)(.2f, 1.0f - .18f * TankEffectPower(player_.runModifiers_, tankrun::CardId::AutonomousSpread));
+        }
+        result.shotDamage = (std::max)(1.0f, player_.stats_.bulletDamage * config->bulletDamageScale * tuning.damageScale * spreadScale);
         result.reloadSeconds =
             (std::max)(.05f, player_.GetCombatStyleProfile(tankbuild::Style::Drone).attackIntervalSeconds * tuning.reloadSeconds / .5f *
                                  player_.stats_.reloadSpeed / GetRunBaseReloadFrames() * config->reloadScale *
@@ -813,12 +820,14 @@ Player::RunCombatSnapshot PlayerProgression::GetRunCombatSnapshot() const
     } else if (player_.IsMeleeBuild()) {
         const auto combo = MakeTankMeleeCombo(0, player_.runModifiers_);
         result.shotDamage = (std::max)(1.0f, std::round(player_.stats_.bulletDamage * config->bulletDamageScale * 3.8f * combo.damage));
+        // 遠征で戦い方を選んでいれば、近接の攻撃の間隔を基準の0.33秒に対する倍で掛ける。
+        float styleScale = 1.0f;
+        if (player_.expeditionCombatStyleSelected_) {
+            styleScale = player_.GetCombatStyleProfile(tankbuild::Style::Melee).attackIntervalSeconds / .33f;
+        }
         result.reloadSeconds =
             (std::max)(.05f, (combo.windup + combo.duration + combo.recovery) * player_.stats_.reloadSpeed / GetRunBaseReloadFrames() *
-                                 config->reloadScale * player_.GetRunFireIntervalScale() *
-                                 (player_.expeditionCombatStyleSelected_
-                                      ? player_.GetCombatStyleProfile(tankbuild::Style::Melee).attackIntervalSeconds / .33f
-                                      : 1.0f));
+                                 config->reloadScale * player_.GetRunFireIntervalScale() * styleScale);
     }
     return result;
 }

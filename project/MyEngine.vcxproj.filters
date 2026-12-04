@@ -156,9 +156,6 @@
     <ClCompile Include="game\collision\Collider.cpp">
       <Filter>game\collision</Filter>
     </ClCompile>
-    <ClCompile Include="game\collision\CollisionConfig.cpp">
-      <Filter>game\collision</Filter>
-    </ClCompile>
     <ClCompile Include="game\collision\CollisionManager.cpp">
       <Filter>game\collision</Filter>
     </ClCompile>

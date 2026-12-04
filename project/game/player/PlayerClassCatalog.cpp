@@ -6,6 +6,8 @@
 #include <iostream>
 #include <utility>
 #include <nlohmann/json.hpp>
+#include <string_view>
+#include "magic_enum/magic_enum.hpp"
 
 namespace {
 /// @brief ベクトル3を読み取る。
@@ -38,149 +40,20 @@ myEngine::Vector4 ReadVector4(const nlohmann::json& json, const myEngine::Vector
     return {json[0].get<float>(), json[1].get<float>(), json[2].get<float>(), json[3].get<float>()};
 }
 
-/// @brief JSONの機体識別子を従来の機体種類へ変換する。
-ClassType ClassTypeFromString(const std::string& id)
+/// @brief JSON の文字列を enum の値へ変換する。名前が enum と同じでなければ fallback を返す（大文字と小文字を区別する）。
+template <class Enum>
+Enum EnumFromString(const std::string& id, Enum fallback)
 {
-    if (id == "Twin") {
-        return ClassType::Twin;
-    }
-    if (id == "MachineGun") {
-        return ClassType::MachineGun;
-    }
-    if (id == "Overseer") {
-        return ClassType::Overseer;
-    }
-    if (id == "Triple") {
-        return ClassType::Triple;
-    }
-    if (id == "Assassin") {
-        return ClassType::Assassin;
-    }
-    if (id == "Bounder") {
-        return ClassType::Bounder;
-    }
-    if (id == "Ninja") {
-        return ClassType::Ninja;
-    }
-    if (id == "Smasher") {
-        return ClassType::Smasher;
-    }
-    if (id == "Summoner") {
-        return ClassType::Summoner;
-    }
-    return ClassType::Basic;
+    return magic_enum::enum_cast<Enum>(id).value_or(fallback);
 }
 
-/// @brief 編集画面で選べる機体種類の一覧を返す。
-const std::array<ClassType, 10>& EditableClassTypes()
+/// @brief enum の値を、保存する文字列（enum の名前）へ変換する。名前の無い値なら fallback を返す。
+/// @note magic_enum の名前は終端の 0 付きで静的に持たれるので、data() をそのまま返してよい。
+template <class Enum>
+const char* EnumToString(Enum value, const char* fallback)
 {
-    static const std::array<ClassType, 10> types = {ClassType::Basic,   ClassType::Twin,     ClassType::MachineGun, ClassType::Overseer,
-                                                    ClassType::Triple,  ClassType::Assassin, ClassType::Bounder,    ClassType::Ninja,
-                                                    ClassType::Smasher, ClassType::Summoner};
-    return types;
-}
-
-/// @brief 武器種類を文字列から変換する。
-WeaponType WeaponTypeFromString(const std::string& id)
-{
-    if (id == "Laser") {
-        return WeaponType::Laser;
-    }
-    if (id == "Mine") {
-        return WeaponType::Mine;
-    }
-    if (id == "Drone") {
-        return WeaponType::Drone;
-    }
-    if (id == "Melee") {
-        return WeaponType::Melee;
-    }
-    return WeaponType::Projectile;
-}
-
-/// @brief 武器種類を文字列へ変換して返す。
-const char* WeaponTypeToString(WeaponType type)
-{
-    switch (type) {
-    case WeaponType::Projectile:
-        return "Projectile";
-    case WeaponType::Laser:
-        return "Laser";
-    case WeaponType::Mine:
-        return "Mine";
-    case WeaponType::Drone:
-        return "Drone";
-    case WeaponType::Melee:
-        return "Melee";
-    }
-    return "Projectile";
-}
-
-/// @brief 砲塔形状を文字列から変換する。
-BarrelShape BarrelShapeFromString(const std::string& id)
-{
-    if (id == "Heavy") {
-        return BarrelShape::Heavy;
-    }
-    if (id == "Short") {
-        return BarrelShape::Short;
-    }
-    if (id == "Wide") {
-        return BarrelShape::Wide;
-    }
-    if (id == "Trapezoid") {
-        return BarrelShape::Trapezoid;
-    }
-    return BarrelShape::Box;
-}
-
-/// @brief 砲塔形状を文字列へ変換して返す。
-const char* BarrelShapeToString(BarrelShape shape)
-{
-    switch (shape) {
-    case BarrelShape::Box:
-        return "Box";
-    case BarrelShape::Heavy:
-        return "Heavy";
-    case BarrelShape::Short:
-        return "Short";
-    case BarrelShape::Wide:
-        return "Wide";
-    case BarrelShape::Trapezoid:
-        return "Trapezoid";
-    }
-    return "Box";
-}
-
-/// @brief 機体形状を文字列から変換する。
-PlayerBodyShape BodyShapeFromString(const std::string& id)
-{
-    if (id == "Box") {
-        return PlayerBodyShape::Box;
-    }
-    if (id == "Triangle") {
-        return PlayerBodyShape::Triangle;
-    }
-    if (id == "Pentagon") {
-        return PlayerBodyShape::Pentagon;
-    }
-    return PlayerBodyShape::Circle;
-}
-
-/// @brief 機体形状を文字列へ変換して返す。
-const char* BodyShapeToString(PlayerBodyShape shape)
-{
-    switch (shape) {
-    case PlayerBodyShape::Circle:
-        return "Circle";
-    case PlayerBodyShape::Box:
-        return "Box";
-    case PlayerBodyShape::Triangle:
-        return "Triangle";
-    case PlayerBodyShape::Pentagon:
-        return "Pentagon";
-    }
-    return "Circle";
+    const std::string_view name = magic_enum::enum_name(value);
+    return name.empty() ? fallback : name.data();
 }
 
 /// @brief ベクトル3を保存用のJSONへ変換する。
@@ -198,29 +71,7 @@ nlohmann::json Vector4ToJson(const myEngine::Vector4& value)
 
 const char* ClassTypeToString(ClassType type)
 {
-    switch (type) {
-    case ClassType::Basic:
-        return "Basic";
-    case ClassType::Twin:
-        return "Twin";
-    case ClassType::MachineGun:
-        return "MachineGun";
-    case ClassType::Overseer:
-        return "Overseer";
-    case ClassType::Triple:
-        return "Triple";
-    case ClassType::Assassin:
-        return "Assassin";
-    case ClassType::Bounder:
-        return "Bounder";
-    case ClassType::Ninja:
-        return "Ninja";
-    case ClassType::Smasher:
-        return "Smasher";
-    case ClassType::Summoner:
-        return "Summoner";
-    }
-    return "Unknown";
+    return EnumToString(type, "Unknown");
 }
 
 bool PlayerClassCatalog::Load(const std::string& path)
@@ -257,9 +108,9 @@ bool PlayerClassCatalog::Load(const std::string& path)
             if (id.empty()) {
                 return reportFailure("class id must not be empty");
             }
-            PlayerClassConfig config = CreateDefaultConfig(ClassTypeFromString(id));
+            PlayerClassConfig config = CreateDefaultConfig(EnumFromString(id, ClassType::Basic));
             config.id = id;
-            config.type = ClassTypeFromString(id);
+            config.type = EnumFromString(id, ClassType::Basic);
             config.displayName = item.value("displayName", config.displayName);
             config.requiredRank = item.value("requiredRank", config.requiredRank);
             config.usesDrone = item.value("usesDrone", config.usesDrone);
@@ -284,7 +135,7 @@ bool PlayerClassCatalog::Load(const std::string& path)
             config.saberCounterWindow = (std::max)(0.01f, item.value("saberCounterWindow", config.saberCounterWindow));
             config.saberCounterDamageScale = (std::max)(0.0f, item.value("saberCounterDamageScale", config.saberCounterDamageScale));
             config.saberCounterRangeScale = (std::max)(0.1f, item.value("saberCounterRangeScale", config.saberCounterRangeScale));
-            config.bodyShape = BodyShapeFromString(item.value("bodyShape", std::string(BodyShapeToString(config.bodyShape))));
+            config.bodyShape = EnumFromString(item.value("bodyShape", std::string(EnumToString(config.bodyShape, "Circle"))), PlayerBodyShape::Circle);
             if (item.contains("bodyScale")) {
                 config.bodyScale = ReadVector2(item["bodyScale"], config.bodyScale);
             }
@@ -313,13 +164,13 @@ bool PlayerClassCatalog::Load(const std::string& path)
                         return reportFailure("weapon model not found: " + barrel.model);
                     }
                     barrel.barrelShape =
-                        BarrelShapeFromString(barrelJson.value("barrelShape", std::string(BarrelShapeToString(barrel.barrelShape))));
+                        EnumFromString(barrelJson.value("barrelShape", std::string(EnumToString(barrel.barrelShape, "Box"))), BarrelShape::Box);
                     barrel.offset = ReadVector3(barrelJson.value("offset", nlohmann::json::array()), barrel.offset);
                     barrel.scale = ReadVector3(barrelJson.value("scale", nlohmann::json::array()), barrel.scale);
                     barrel.angleDeg = barrelJson.value("angleDeg", barrel.angleDeg);
                     barrel.muzzleForward = barrelJson.value("muzzleForward", barrel.muzzleForward);
                     barrel.fires = barrelJson.value("fires", barrel.fires);
-                    barrel.weaponType = WeaponTypeFromString(barrelJson.value("weaponType", std::string("Projectile")));
+                    barrel.weaponType = EnumFromString(barrelJson.value("weaponType", std::string("Projectile")), WeaponType::Projectile);
                     barrel.damageScale = (std::max)(0.0f, barrelJson.value("damageScale", barrel.damageScale));
                     barrel.projectileSpeedScale = (std::max)(0.01f, barrelJson.value("projectileSpeedScale", barrel.projectileSpeedScale));
                     barrel.fireGroup = (std::max)(0, barrelJson.value("fireGroup", barrel.fireGroup));
@@ -500,7 +351,7 @@ void PlayerClassCatalog::Save(const std::string& path) const
         item["saberCounterWindow"] = config->saberCounterWindow;
         item["saberCounterDamageScale"] = config->saberCounterDamageScale;
         item["saberCounterRangeScale"] = config->saberCounterRangeScale;
-        item["bodyShape"] = BodyShapeToString(config->bodyShape);
+        item["bodyShape"] = EnumToString(config->bodyShape, "Circle");
         item["bodyScale"] = nlohmann::json::array({config->bodyScale.x, config->bodyScale.y});
         item["bodyFillColor"] = Vector4ToJson(config->bodyFillColor);
         item["bodyOutlineColor"] = Vector4ToJson(config->bodyOutlineColor);
@@ -508,13 +359,13 @@ void PlayerClassCatalog::Save(const std::string& path) const
         for (const WeaponMountConfig& barrel : config->barrels) {
             nlohmann::json barrelJson;
             barrelJson["model"] = barrel.model;
-            barrelJson["barrelShape"] = BarrelShapeToString(barrel.barrelShape);
+            barrelJson["barrelShape"] = EnumToString(barrel.barrelShape, "Box");
             barrelJson["offset"] = Vector3ToJson(barrel.offset);
             barrelJson["scale"] = Vector3ToJson(barrel.scale);
             barrelJson["angleDeg"] = barrel.angleDeg;
             barrelJson["muzzleForward"] = barrel.muzzleForward;
             barrelJson["fires"] = barrel.fires;
-            barrelJson["weaponType"] = WeaponTypeToString(barrel.weaponType);
+            barrelJson["weaponType"] = EnumToString(barrel.weaponType, "Projectile");
             barrelJson["damageScale"] = barrel.damageScale;
             barrelJson["projectileSpeedScale"] = barrel.projectileSpeedScale;
             barrelJson["fireGroup"] = barrel.fireGroup;
@@ -588,7 +439,7 @@ void PlayerClassCatalog::ResetToDefaults()
 {
     classConfigs_.clear();
     classOrder_.clear();
-    for (ClassType type : EditableClassTypes()) {
+    for (ClassType type : magic_enum::enum_values<ClassType>()) {
         PlayerClassConfig config = CreateDefaultConfig(type);
         classOrder_.push_back(config.id);
         classConfigs_[config.id] = std::move(config);

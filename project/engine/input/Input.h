@@ -10,7 +10,7 @@
 #include <cassert>
 #include <Xinput.h>
 #include "Struct.h"
-#include "DirectX/engine/common/DeveloperTools.h"
+#include "engine/common/DeveloperTools.h"
 
 namespace myEngine {
 

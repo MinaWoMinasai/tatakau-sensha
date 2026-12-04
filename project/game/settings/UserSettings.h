@@ -1,6 +1,6 @@
 #pragma once
 #include "game/scene/IScene.h"
-#include "DirectX/engine/common/DeveloperTools.h"
+#include "engine/common/DeveloperTools.h"
 
 /// @brief 遊ぶ人が変えられる設定（計画書 p11 の R2）。save/settings.json に残る。
 /// @note 自動確認（MYENGINE_HIDDEN_WINDOW=1）では、読みも書きもせずに初めの値を使う。MYENGINE_SETTINGS_FILE で場所を替えられる。

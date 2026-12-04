@@ -1,0 +1,81 @@
+{
+  "comment": "戦闘の画面の文字（CombatTutorial::InitializeSubmissionUi）。text は初めに出す文、ほかは文字の形と置き場所（1280×720 の座標）。position の無い物は、出すときに場所を決める。",
+  "labels": {
+    "flowBanner": {
+      "text": "STAGE CLEAR",
+      "fontFamily": "Meiryo",
+      "fontSize": 58,
+      "color": [0.78, 1.0, 0.96, 1.0],
+      "outlineColor": [0.0, 0.03, 0.08, 0.98],
+      "outlineThickness": 5,
+      "padding": 10,
+      "position": [640, 170],
+      "anchorPoint": [0.5, 0.5]
+    },
+    "cinematicTitle": {
+      "text": "最終決戦",
+      "fontFamily": "Meiryo",
+      "fontSize": 66,
+      "color": [1.0, 0.62, 0.92, 1.0],
+      "outlineColor": [0.1, 0.0, 0.08, 0.95],
+      "outlineThickness": 4,
+      "padding": 10,
+      "fontWeight": 700,
+      "anchorPoint": [0.5, 0.5]
+    },
+    "cinematicSubtitle": {
+      "text": "最深部の投影体があらわれた  /  Enterでスキップ",
+      "fontFamily": "Meiryo",
+      "fontSize": 22,
+      "color": [0.86, 0.92, 1.0, 1.0],
+      "outlineColor": [0.1, 0.0, 0.08, 0.95],
+      "outlineThickness": 2,
+      "padding": 10,
+      "fontWeight": 400,
+      "anchorPoint": [0.5, 0.5]
+    },
+    "bloomView": {
+      "text": " ",
+      "fontFamily": "Meiryo",
+      "fontSize": 22,
+      "color": [1.0, 0.95, 0.7, 1.0],
+      "outlineColor": [0.0, 0.03, 0.08, 0.98],
+      "outlineThickness": 3,
+      "padding": 10,
+      "anchorPoint": [0.5, 0.5]
+    },
+    "eventCallout": {
+      "text": "ジャスト回避",
+      "fontFamily": "Meiryo",
+      "fontSize": 30,
+      "color": [0.55, 1.0, 0.72, 1.0],
+      "outlineColor": [0.0, 0.03, 0.08, 0.98],
+      "outlineThickness": 3,
+      "padding": 10,
+      "position": [640, 112],
+      "anchorPoint": [0.5, 0.5]
+    },
+    "resultSummary": {
+      "text": "",
+      "fontFamily": "Meiryo",
+      "fontSize": 25,
+      "color": [0.9, 0.96, 1.0, 1.0],
+      "outlineColor": [0.0, 0.03, 0.08, 0.98],
+      "outlineThickness": 3,
+      "padding": 10,
+      "position": [640, 365],
+      "anchorPoint": [0.5, 0.5]
+    },
+    "resultMenu": {
+      "text": "",
+      "fontFamily": "Meiryo",
+      "fontSize": 28,
+      "color": [0.48, 1.0, 0.66, 1.0],
+      "outlineColor": [0.0, 0.03, 0.08, 0.98],
+      "outlineThickness": 3,
+      "padding": 10,
+      "position": [640, 555],
+      "anchorPoint": [0.5, 0.5]
+    }
+  }
+}
