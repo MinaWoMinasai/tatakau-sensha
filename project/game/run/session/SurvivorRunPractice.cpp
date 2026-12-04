@@ -194,7 +194,7 @@ void SurvivorRunController::DrawPracticePanel()
     }
     bool rebuild = false;
     if (ImGui::TreeNode("技の強化")) {
-        static constexpr std::array<const char*, survivor::kUpgradeTargets> kTargets{"主武器", "右クリック", "Shift", "E", "Q"};
+        static constexpr std::array<const char*, survivor::kUpgradeTargets> kTargets{"主武器", "Q"};
         for (size_t i = 0; i < survivor::kUpgradeTargets; ++i) {
             const int max = survivor::MaxUpgradeTier(Hero(), static_cast<int>(i));
             if (max > 0) {

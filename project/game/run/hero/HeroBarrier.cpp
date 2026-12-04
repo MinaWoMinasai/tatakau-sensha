@@ -9,7 +9,7 @@
 #include <vector>
 
 // バリアとスタミナ（計画書 p3 の X3、p5 の H1 で SurvivorRunBarrier.cpp から移した）。右クリックを押している間、自機の前に扇形のバリアを張り、
-// 敵の弾と寄ってくる敵を止める。育つ戦車の試作の武器の遊び方と、機体（タンク型）の右クリックで使う。
+// 敵の弾と寄ってくる敵を止める。育つ戦車の試作の、機体を使わない武器の遊び方で使う。
 
 namespace gameplay {
 namespace {
@@ -119,8 +119,7 @@ void HeroAbilityCore::UpdateBarrier(float dt, bool wanted)
     barrierOn_ = wanted && !barrierAwaitRelease_ && barrierExhausted_ <= 0.0f && barrierStamina_ > 0.0f;
 
     // 機体の技の強化（K7）：バリアの強さ（power）でスタミナの減り方を割る。3段目は弾を止めると Q のゲージが溜まる。
-    const survivor::AbilityDefinition* heroBarrier = HeroActive() ? FindAbility(survivor::AbilityKind::Barrier) : nullptr;
-    const float staminaScale = heroBarrier ? 1.0f / (std::max)(0.1f, heroBarrier->power) : 1.0f;
+    const float staminaScale = 1.0f;
     if (barrierOn_) {
         barrierRegenWait_ = barrier.regenDelay;
         barrierStamina_ -= barrier.drainPerSecond * staminaScale * dt;
@@ -136,13 +135,6 @@ void HeroAbilityCore::UpdateBarrier(float dt, bool wanted)
             barrierStamina_ -= barrier.hitCost * staminaScale;
             barrierFlash_ = 1.0f;
             ++barrierBlocked_;
-            if (heroBarrier && UpgradeTier(1) >= 3) {
-                AddUltimateCharge(HeroDamageUnit(3.0f));
-            }
-            // パーク「盾の手当て」：弾を止めるたびに少し回復する。
-            if (HasPerk(survivor::PerkId::BarrierHeal)) {
-                player.HealRunPlayer(static_cast<int>(PerkValue(survivor::PerkId::BarrierHeal)));
-            }
         }
         // 敵：バリアの外の縁まで押し返す。触れている数だけ、スタミナが少しずつ減る。
         for (ExpEnemy* enemy : heroWorld_.resources.enemyManager_->GetEnemyPtrs()) {

@@ -331,12 +331,11 @@ bool DrawAbility(const char* label, AbilityDefinition& ability)
     ImGui::PushID(label);
     if (ImGui::TreeNode((std::string(label) + "：" + ability.name + "（" + AbilityKindKey(ability.kind) + "）").c_str())) {
         changed |= ImGui::DragFloat("待ち時間（秒）", &ability.cooldown, 0.05f, 0.0f, 60.0f, "%.2f");
-        changed |= ImGui::DragFloat("効く時間（秒）", &ability.duration, 0.02f, 0.0f, 30.0f, "%.2f");
-        changed |= ImGui::DragFloat("強さ（power）", &ability.power, 0.01f, 0.0f, 50.0f, "%.3f");
-        changed |= ImGui::DragFloat("半径・長さ（radius）", &ability.radius, 0.05f, 0.0f, 40.0f, "%.2f");
-        changed |= ImGui::DragFloat("毎秒・速さ・押す強さ（rate）", &ability.rate, 0.01f, 0.0f, 60.0f, "%.2f");
-        changed |= ImGui::DragFloat("太さ・大きさ（size）", &ability.size, 0.01f, 0.0f, 10.0f, "%.2f");
-        changed |= ImGui::DragFloat("吸収ゲージの溜まり方（gain）", &ability.gain, 0.0005f, 0.0f, 1.0f, "%.4f");
+        changed |= ImGui::DragFloat("効く時間（秒）・弾の数", &ability.duration, 0.02f, 0.0f, 30.0f, "%.2f");
+        changed |= ImGui::DragFloat("威力の倍率（power）", &ability.power, 0.01f, 0.0f, 50.0f, "%.3f");
+        changed |= ImGui::DragFloat("狙う範囲・ばらけ（radius）", &ability.radius, 0.05f, 0.0f, 40.0f, "%.2f");
+        changed |= ImGui::DragFloat("毎秒の発射数（rate）", &ability.rate, 0.01f, 0.0f, 60.0f, "%.2f");
+        changed |= ImGui::DragFloat("弾の大きさ（size）", &ability.size, 0.01f, 0.0f, 10.0f, "%.2f");
         ImGui::TreePop();
     }
     ImGui::PopID();
@@ -351,7 +350,6 @@ bool DrawHeroes(SpawnConfig& config)
         return false;
     }
     ImGui::TextDisabled("出撃している機体にすぐ効く。最大HPは満タンに戻さない。");
-    static constexpr std::array<const char*, kAbilitySlotCount> kSlots{"右クリック", "Shift", "E", "Q"};
     for (auto& hero : config.heroes.heroes) {
         ImGui::PushID(hero.key.c_str());
         if (ImGui::TreeNode(hero.name.c_str())) {
@@ -360,9 +358,7 @@ bool DrawHeroes(SpawnConfig& config)
             changed |= ImGui::DragFloat("主武器の熱の倍率（0は武器の値）", &hero.primaryHeatScale, 0.01f, 0.0f, 8.0f, "%.2f");
             changed |= ImGui::DragInt("解放の値段（0は最初から）", &hero.unlockCost, 10.0f, 0, 100000);
             changed |= DrawAbility("左クリック", hero.primaryAbility);
-            for (size_t i = 0; i < kAbilitySlotCount; ++i) {
-                changed |= DrawAbility(kSlots[i], hero.abilities[i]);
-            }
+            changed |= DrawAbility("Q", hero.ultimate);
             ImGui::TreePop();
         }
         ImGui::PopID();
@@ -414,7 +410,7 @@ bool DrawWavesAndShop(SpawnConfig& config)
         for (size_t i = 0; i < kPerkCount; ++i) {
             const PerkInfo& info = GetPerkInfo(static_cast<PerkId>(i));
             ImGui::PushID(info.key);
-            ImGui::TextUnformatted((std::string(info.name) + (info.hero[0] != '\0' ? std::string("（") + info.hero + "）" : std::string())).c_str());
+            ImGui::TextUnformatted(info.name);
             changed |= ImGui::DragInt("値段", &config.shop.perkPrices[i], 1.0f, 0, 10000);
             changed |= ImGui::DragFloat("強さ", &config.shop.perkValues[i], 0.01f, 0.0f, 100.0f, "%.3f");
             ImGui::PopID();

@@ -31,10 +31,9 @@ SurvivorRunController::AudioCounters SurvivorRunController::ReadAudioCounters() 
     counters.cleared = cleared_;
     counters.bossSpawned = rivalSpawned_;
     counters.bossDefeated = rivalDefeated_;
-    counters.abilityUses = abilityUses_;
+    counters.ultimateUses = ultimateUses_;
     counters.ultimateFills = ultimateFills_;
     counters.barrageShots = barrageShots_;
-    counters.rocketBlasts = rocketBlasts_;
     return counters;
 }
 
@@ -70,21 +69,14 @@ void SurvivorRunController::UpdateAudio(float dt)
         if (now.swapping && !before.swapping) {
             audio_.Play("swap");
         }
-        // 機体の技：技の種類ごとの音（ability_走る の種類の名前）が無ければ、共通の ability を鳴らす。
-        for (size_t i = 0; i < now.abilityUses.size() && HeroMode(); ++i) {
-            if (now.abilityUses[i] > before.abilityUses[i]) {
-                const survivor::AbilityKind kind = Hero().abilities[i].kind;
-                if (!audio_.Play(std::string("ability_") + survivor::AbilityKindKey(kind))) {
-                    audio_.Play("ability");
-                }
-            }
+        // Q：技の種類ごとの音（ability_barrage など）が無ければ、共通の ability を鳴らす。
+        if (HeroMode() && now.ultimateUses > before.ultimateUses &&
+            !audio_.Play(std::string("ability_") + survivor::AbilityKindKey(Ultimate().kind))) {
+            audio_.Play("ability");
         }
-        // 弾幕の発射（無ければふつうの発射の音）とロケットの爆発。
+        // 弾幕の発射（無ければふつうの発射の音）。
         if (now.barrageShots > before.barrageShots && !audio_.Play("fire_barrage")) {
             audio_.Play("fire");
-        }
-        if (now.rocketBlasts > before.rocketBlasts) {
-            audio_.Play("explosion");
         }
         if (now.ultimateFills > before.ultimateFills) {
             audio_.Play("ultimate_ready");

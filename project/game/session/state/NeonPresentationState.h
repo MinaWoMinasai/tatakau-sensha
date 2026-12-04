@@ -256,8 +256,7 @@ struct NeonPresentationState {
     // 育つ戦車の試作のスタミナの割合（負なら出さない）と、尽きて張れない間か。
     float playerStaminaRatio_ = -1.0f;
     bool playerStaminaExhausted_ = false;
-    // 機体の技の表示（計画書 p4 の K0）。右クリック・Shift・E の使えるまでの進み（1 で使える、負なら出さない）と、Q のゲージ（負なら出さない）。
-    std::array<float, 3> heroAbilityReady_{-1.0f, -1.0f, -1.0f};
+    // 機体の Q のゲージの表示（計画書 p4 の K0。負なら出さない）。
     float heroUltimateRatio_ = -1.0f;
     // Q のゲージが満タンの間の明るさ（脈打つ。進行側が毎フレーム決める）。
     float heroUltimateGlow_ = 1.0f;

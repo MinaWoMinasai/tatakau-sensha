@@ -83,7 +83,7 @@ void EdgeArrow(NeonMenuKit& kit, const myEngine::Vector2& self, const myEngine::
 void SurvivorRunController::StartTutorialIfNeeded()
 {
     const bool requested = GameStartSession::ConsumeTutorialRequest();
-    if (!HeroMode() || !config_.heroes.single || !config_.heroes.onlyUltimate || !LevelUpScreenOn() || autoTest_ != AutoTest::None || speedTest_ ||
+    if (!HeroMode() || !config_.heroes.single || !LevelUpScreenOn() || autoTest_ != AutoTest::None || speedTest_ ||
         world_.demo.titleDemo_ || !requested) {
         return;
     }

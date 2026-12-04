@@ -6,40 +6,28 @@
 #include <string>
 
 namespace survivor {
-/// @brief 波の間のショップで買えるパーク（計画書 p4 の K4）。共通の6つと、機体ごとの3つ。挙動が変わる物を中心にする。
+/// @brief パーク（計画書 p4 の K4、p8 の F4）。どの機体でも出る。機体ごとの物は計画書 p14 の C2 で消した。
 enum class PerkId {
-    Lifesteal,    // 共通：与えたダメージの value 倍を回復する
-    KillCooldown, // 共通：倒すたびに、技の待ち時間を value 秒縮める
-    Armor,        // 共通：最大HPを value 増やす
-    Speed,        // 共通：移動の速さを value 倍だけ上げる（0.12 なら +12%）
-    Magnet,       // 共通：欠片を引き寄せる範囲を value 倍だけ広げる
-    UltCharge,    // 共通：Q のゲージの溜まり方を value 倍だけ増やす
-    Coolant,      // 標準型：主武器の1発の熱を value 倍にする
-    RocketRefund, // 標準型：小型ロケットで倒すたびに、ロケットの待ち時間を value 秒縮める
-    FieldMedic,   // 標準型：回復の場で回復した量の value 倍だけ、傷も治る
-    BeamKill,     // 吸収型：吸収ビームで倒すたびに、吸収ゲージを value 秒ぶん溜める
-    PhaseHeal,    // 吸収型：消える移動の終わりに、最大HPの value 倍を回復する
-    OrbAbsorb,    // 吸収型：跳ねる球の与えた威力でも、吸収ビームの value 倍だけ吸収ゲージが溜まる
-    ChargeShock,  // タンク型：突進の終わりに、半径 value の小さな衝撃波を出す
-    BarrierHeal,  // タンク型：バリアで弾を止めるたびに、HP を value 回復する
-    Quake,        // タンク型：衝撃波で押し返した数だけ、衝撃波の待ち時間を value 秒縮める
-    // 計画書 p8 の F4 で足した共通のパーク。
-    Crit,    // 共通：弾・爆発・直接の削りが、value の確率で2倍になる（会心）
-    Area,    // 共通：弾・爆発・炎・衝撃の輪の大きさを value 倍だけ広げる
-    ExpGain, // 共通：レベルの経験値を value 倍だけ多く入れる（ポイントは増えない）
-    Guard,   // 共通：(kGuardBaseCooldown - value) 秒ごとに1回、当たりを防ぐ
-    Revive,  // 共通：1回だけ、倒れる当たりで HP を最大の value 倍にして立ち直る
-    HealDrop, // 共通：敵がスパナ（回復。計画書 p8 の F5）を落とす確率を value 倍だけ上げる
+    Lifesteal, // 与えたダメージの value 倍を回復する
+    Armor,     // 最大HPを value 増やす
+    Speed,     // 移動の速さを value 倍だけ上げる（0.12 なら +12%）
+    Magnet,    // 欠片を引き寄せる範囲を value 倍だけ広げる
+    UltCharge, // Q のゲージの溜まり方を value 倍だけ増やす
+    Crit,     // 弾・爆発・直接の削りが、value の確率で2倍になる（会心）
+    Area,     // 弾・爆発・炎・衝撃の輪の大きさを value 倍だけ広げる
+    ExpGain,  // レベルの経験値を value 倍だけ多く入れる（ポイントは増えない）
+    Guard,    // (kGuardBaseCooldown - value) 秒ごとに1回、当たりを防ぐ
+    Revive,   // 1回だけ、倒れる当たりで HP を最大の value 倍にして立ち直る
+    HealDrop, // 敵がスパナ（回復。計画書 p8 の F5）を落とす確率を value 倍だけ上げる
     Count
 };
 inline constexpr size_t kPerkCount = static_cast<size_t>(PerkId::Count);
 
-/// @brief パークの名前・説明・使える機体（空なら全機体）と、最初の値段と強さ。値段と強さは設定の shop.perks で変えられる。
+/// @brief パークの名前・説明と、最初の値段と強さ。値段と強さは設定の shop.perks で変えられる。
 struct PerkInfo {
     const char* key;
     const char* name;
     const char* text;
-    const char* hero;
     int price;
     float value;
     /// @brief 段の上限（0 なら設定の perkMaxTier。予備の動力のような1回きりの物は1）。
@@ -49,27 +37,17 @@ struct PerkInfo {
 inline const PerkInfo& GetPerkInfo(PerkId id)
 {
     static const std::array<PerkInfo, kPerkCount> kPerks{{
-        {"lifesteal", "吸い取る装甲", "与えたダメージの一部で回復する", "", 250, 0.02f},
-        {"killCooldown", "連鎖の冷却", "倒すたびに、技の待ち時間が縮む", "", 200, 0.25f},
-        {"armor", "厚い装甲", "最大HPが増える", "", 150, 20.0f},
-        {"speed", "軽い足回り", "移動が速くなる", "", 150, 0.12f},
-        {"magnet", "欠片の磁石", "欠片を遠くから引き寄せる", "", 150, 1.0f},
-        {"ultCharge", "見せ場の予感", "Q のゲージが早く溜まる", "", 200, 0.25f},
-        {"coolant", "冷却材", "連射砲の熱が溜まりにくい", "standard", 300, 0.75f},
-        {"rocketRefund", "ロケットの再装填", "小型ロケットで倒すたびに、ロケットの待ち時間が縮む", "standard", 300, 1.0f},
-        {"fieldMedic", "野戦の手当て", "回復の場で回復すると、傷も治る", "standard", 300, 0.5f},
-        {"beamKill", "吸い尽くす", "吸収ビームで倒すと、吸収ゲージが溜まる", "drainer", 300, 0.5f},
-        {"phaseHeal", "消える癒し", "消える移動の終わりに回復する", "drainer", 300, 0.08f},
-        {"orbAbsorb", "跳ねる吸収", "跳ねる球の威力でも吸収ゲージが溜まる", "drainer", 300, 0.5f},
-        {"chargeShock", "突進の衝撃", "突進の終わりに、小さな衝撃波を出す", "tank", 300, 3.5f},
-        {"barrierHeal", "盾の手当て", "バリアで弾を止めるたびに、HP が少し戻る", "tank", 300, 1.0f},
-        {"quake", "地鳴り", "衝撃波で押し返した数だけ、衝撃波の待ち時間が縮む", "tank", 300, 0.3f},
-        {"crit", "会心の照準", "弾や爆発が、ときどき2倍の威力になる", "", 200, 0.15f},
-        {"area", "大きな弾頭", "弾・爆発・炎・衝撃の輪が大きくなる", "", 200, 0.2f},
-        {"expGain", "学習装置", "レベルの経験値が多く入る", "", 150, 0.2f},
-        {"guard", "反応装甲", "数秒ごとに1回だけ、当たりを防ぐ", "", 250, 6.0f},
-        {"revive", "予備の動力", "倒れたとき1回だけ立ち直り、まわりを押し返す", "", 400, 0.5f, 1},
-        {"healDrop", "整備の手配", "敵がスパナ（回復）を落としやすくなる", "", 150, 1.0f},
+        {"lifesteal", "吸い取る装甲", "与えたダメージの一部で回復する", 250, 0.02f},
+        {"armor", "厚い装甲", "最大HPが増える", 150, 20.0f},
+        {"speed", "軽い足回り", "移動が速くなる", 150, 0.12f},
+        {"magnet", "欠片の磁石", "欠片を遠くから引き寄せる", 150, 1.0f},
+        {"ultCharge", "見せ場の予感", "Q のゲージが早く溜まる", 200, 0.25f},
+        {"crit", "会心の照準", "弾や爆発が、ときどき2倍の威力になる", 200, 0.15f},
+        {"area", "大きな弾頭", "弾・爆発・炎・衝撃の輪が大きくなる", 200, 0.2f},
+        {"expGain", "学習装置", "レベルの経験値が多く入る", 150, 0.2f},
+        {"guard", "反応装甲", "数秒ごとに1回だけ、当たりを防ぐ", 250, 6.0f},
+        {"revive", "予備の動力", "倒れたとき1回だけ立ち直り、まわりを押し返す", 400, 0.5f, 1},
+        {"healDrop", "整備の手配", "敵がスパナ（回復）を落としやすくなる", 150, 1.0f},
     }};
     return kPerks[static_cast<size_t>(id)];
 }
@@ -95,8 +73,9 @@ inline float GuardCooldown(float value)
 /// @brief 会心の威力の倍率。
 inline constexpr float kCritScale = 2.0f;
 
-/// @brief 技の強化の対象：主武器と4つの技の枠（0 が主武器、1〜4 が右クリック・Shift・E・Q）。
-inline constexpr size_t kUpgradeTargets = 5;
+/// @brief 技の強化の対象：0 が主武器、1 が Q。
+inline constexpr size_t kUpgradeTargets = 2;
+inline constexpr int kUltimateTarget = 1;
 /// @brief パークの段（計画書 p8 の F1）での効き目の説明。value は1段ぶんの強さ、tier は上げた後の段（合計の値を出す）。
 inline std::string PerkTierText(PerkId id, float value, int tier)
 {
@@ -108,8 +87,6 @@ inline std::string PerkTierText(PerkId id, float value, int tier)
     case PerkId::Lifesteal:
         return "与えたダメージの " + std::to_string(static_cast<int>(std::round(total * 1000.0f)) / 10) + "." +
                std::to_string(static_cast<int>(std::round(total * 1000.0f)) % 10) + "% で回復";
-    case PerkId::KillCooldown:
-        return "倒すたびに技の待ち時間 -" + std::to_string(total).substr(0, 4) + "秒";
     case PerkId::Armor:
         return "最大HP +" + std::to_string(static_cast<int>(std::round(total)));
     case PerkId::Speed:
@@ -159,13 +136,13 @@ struct ShopConfig {
         return values;
     }();
 };
-// 技の強化（計画書 p4 の K4。p5 の後で遠征の工房でも使う）。1段目は威力、2段目は待ち時間（待ち時間の無い技は効く秒）、
-// 3段目で挙動が変わる（挙動は HeroAbilityCore が UpgradeTier を見て変える）。試作のショップと遠征の工房で同じ計算を使う。
+// 技の強化（計画書 p4 の K4）。1段目は威力、2段目は待ち時間（待ち時間の無い技は効く秒）、
+// 3段目で挙動が変わる（挙動は HeroAbilityCore が UpgradeTier を見て変える）。
 
-/// @brief 強化の対象の技（0 は主武器の技、1〜4 は右クリック・Shift・E・Q）。
+/// @brief 強化の対象の技（0 は主武器の技、1 は Q）。
 inline const AbilityDefinition& UpgradeTargetAbility(const HeroDefinition& hero, int target)
 {
-    return target == 0 ? hero.primaryAbility : hero.abilities[static_cast<size_t>(target - 1)];
+    return target == 0 ? hero.primaryAbility : hero.ultimate;
 }
 
 /// @brief 拡散連射（主武器の部品 BurstGun。計画書 p7 の E5）の強化の段の上限。Lv1〜7（段0〜6）で、最後が覚醒。
@@ -263,9 +240,7 @@ inline void ApplyUpgradeTiers(HeroDefinition& hero, const std::array<int, kUpgra
     if (hero.primaryAbility.kind != AbilityKind::BurstGun) {
         apply(hero.primaryAbility, tiers[0]);
     }
-    for (size_t i = 0; i < kAbilitySlotCount; ++i) {
-        apply(hero.abilities[i], tiers[i + 1]);
-    }
+    apply(hero.ultimate, tiers[kUltimateTarget]);
 }
 
 /// @brief 主武器が武器のときの威力の倍率（1段ごとに ×1.15、2段まで）。
@@ -286,32 +261,8 @@ inline std::string TierThreeText(AbilityKind kind)
     switch (kind) {
     case AbilityKind::None:
         return "弾が当たった所で小さく爆発する";
-    case AbilityKind::DrainBeam:
-        return "光線が近くのもう1体へ跳ねる（威力は半分）";
-    case AbilityKind::Rocket:
-        return "ロケットを2発、少し開いて撃つ";
-    case AbilityKind::Sprint:
-        return "走り出すと熱が0に戻る";
-    case AbilityKind::HealZone:
-        return "回復の場が自機について来る";
     case AbilityKind::Barrage:
         return "弾幕の弾が2体を貫く";
-    case AbilityKind::SelfHeal:
-        return "回復した量の半分だけ、傷も治る";
-    case AbilityKind::Phase:
-        return "使うと吸収ゲージが1.5秒ぶん溜まる";
-    case AbilityKind::BounceOrb:
-        return "跳ねるたびに球が大きくなる";
-    case AbilityKind::Lance:
-        return "太い光線の間、移動が速くなる";
-    case AbilityKind::Barrier:
-        return "バリアで弾を止めると Q のゲージが溜まる";
-    case AbilityKind::Charge:
-        return "突進の間は無敵になり、敵や弾をすり抜ける";
-    case AbilityKind::Shockwave:
-        return "衝撃波が敵の弾も消す";
-    case AbilityKind::Fortress:
-        return "大きな盾の間、HP が少しずつ戻る";
     default:
         return "挙動が変わる";
     }
@@ -334,7 +285,7 @@ inline std::string UpgradeOfferText(const HeroDefinition& hero, int target, int 
 {
     const int next = tier + 1;
     const AbilityDefinition& ability = UpgradeTargetAbility(hero, target);
-    const std::string button = target == 0 ? std::string("左クリック") : AbilitySlotButton(static_cast<AbilitySlot>(target - 1));
+    const std::string button = target == 0 ? std::string("左クリック") : std::string("Q");
     if (target == 0 && ability.kind == AbilityKind::BurstGun) {
         return std::string("主武器を強くする。\n") + BurstGunTierText(next);
     }

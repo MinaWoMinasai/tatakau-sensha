@@ -593,7 +593,7 @@ SurvivorItemScreen::View SurvivorRunController::HeroBuildView() const
     view.header[0].body = "敵を倒すと入る。ショップで技の強化・パーク・修理・引き直しに使う。";
     view.showEmptyCells = false;
     // 左の3枚：今の組み立て（技の段とパーク）。
-    static constexpr std::array<const char*, 3> kCardTitles{"主武器・右クリック", "Shift・E", "Q・パーク"};
+    static constexpr std::array<const char*, 3> kCardTitles{"主武器", "副武器", "Q・パーク"};
     for (size_t c = 0; c < view.cards.size(); ++c) {
         auto& card = view.cards[c];
         card.empty = false;
@@ -607,7 +607,7 @@ SurvivorItemScreen::View SurvivorRunController::HeroBuildView() const
             return name + "　段" + std::to_string(UpgradeTier(target));
         };
         if (c == 0) {
-            card.stats = line(0) + "\n" + line(1);
+            card.stats = line(0);
             // 専用スキル（計画書 p8 の F2）：持っている物を名前と段で。
             std::string skills;
             for (size_t i = 0; i < survivor::kHeroSkillCount; ++i) {
@@ -620,7 +620,7 @@ SurvivorItemScreen::View SurvivorRunController::HeroBuildView() const
                 card.stats += "\n" + skills;
             }
         } else if (c == 1) {
-            card.stats = line(2) + "\n" + line(3);
+            card.stats.clear();
             // 副武器（計画書 p7 の E4）：持っている物を短い名前と段で。
             std::string subs;
             for (size_t i = 0; i < survivor::kSubWeaponCount; ++i) {
@@ -633,9 +633,7 @@ SurvivorItemScreen::View SurvivorRunController::HeroBuildView() const
                             std::to_string(subWeaponTiers_[i]);
                 }
             }
-            if (!subs.empty()) {
-                card.stats += "\n" + subs;
-            }
+            card.stats = subs.empty() ? std::string("副武器なし") : subs;
         } else {
             // パークは3つごとに改行する（札の右端からはみ出さないように）。
             std::string perks;
@@ -652,7 +650,7 @@ SurvivorItemScreen::View SurvivorRunController::HeroBuildView() const
             const std::string perkTitle = config_.heroes.perkSlots > 0
                                               ? "パーク" + std::to_string(OwnedPerks()) + "/" + std::to_string(config_.heroes.perkSlots) + "\n"
                                               : std::string();
-            card.stats = line(4) + "\n" + perkTitle + (perks.empty() ? std::string("パークなし") : perks);
+            card.stats = line(survivor::kUltimateTarget) + "\n" + perkTitle + (perks.empty() ? std::string("パークなし") : perks);
             if (fillersTaken_ > 0) {
                 card.stats += "\n埋め草 HP+" + std::to_string(fillerMaxHp_) + "・威力+" + std::to_string(static_cast<int>(std::round(fillerPower_ * 100.0f))) + "%";
             }
@@ -669,7 +667,7 @@ SurvivorItemScreen::View SurvivorRunController::HeroBuildView() const
     view.support.color = {1.0f, 0.85f, 0.35f, 1.0f};
     view.support.dim = false;
     view.support.title = "Q " + std::to_string(static_cast<int>((std::min)(1.0f, ultimateCharge_ / Hero().ultimateCharge) * 100.0f)) + "%";
-    view.support.body = "Q のゲージは、与えたダメージと回復した量で溜まる。満タンで " + Hero().abilities[3].name + " を使える。";
+    view.support.body = "Q のゲージは、与えたダメージと回復した量で溜まる。満タンで " + Ultimate().name + " を使える。";
     return view;
 }
 
@@ -685,8 +683,7 @@ void SurvivorRunController::RefreshHeroLevelUp()
     view.help = "クリック（または 1〜3）で選ぶ　／　技の強化は3段目で覚醒（挙動が変わる）" +
                 (heroPendingLevelUps_ > 1 ? "　／　あと " + std::to_string(heroPendingLevelUps_ - 1) + " 回選べる" : std::string());
     view.gridTitle = "選べる強化";
-    static constexpr std::array<const char*, survivor::kUpgradeTargets> kUpgradeIcons{"chip_warhead", "chip_heavyWarhead", "chip_thruster",
-                                                                                      "chip_collector", "chip_chainLightning"};
+    static constexpr std::array<const char*, survivor::kUpgradeTargets> kUpgradeIcons{"chip_warhead", "chip_chainLightning"};
     for (size_t i = 0; i < heroLevelUpOffers_.size(); ++i) {
         const ShopOffer& offer = heroLevelUpOffers_[i];
         const bool awaken = OfferAwakens(offer);
@@ -724,8 +721,7 @@ void SurvivorRunController::RefreshShop()
     view.help = "HP " + std::to_string(player.GetHp()) + "/" + std::to_string(player.GetMaxHp()) + "（傷 " +
                 std::to_string(player.GetSurvivorWound()) + "）　／　クリックで買う　／　HP は波の間に戻らない。修理で傷を全部と HP を治す";
     view.gridTitle = "並んでいる物";
-    static constexpr std::array<const char*, survivor::kUpgradeTargets> kUpgradeIcons{"chip_warhead", "chip_heavyWarhead", "chip_thruster",
-                                                                                      "chip_collector", "chip_chainLightning"};
+    static constexpr std::array<const char*, survivor::kUpgradeTargets> kUpgradeIcons{"chip_warhead", "chip_chainLightning"};
     for (size_t i = 0; i < shopOffers_.size(); ++i) {
         const ShopOffer& offer = shopOffers_[i];
         const int price = OfferPrice(offer);
@@ -783,12 +779,7 @@ void SurvivorRunController::RefreshHeroSelect()
         card.empty = false;
         card.active = static_cast<int>(c) == heroCard_;
         card.name = hero.name + (index == hero_ && unlocked ? "　（出撃する）" : "");
-        std::string skills;
-        for (size_t i = 0; i < survivor::kAbilitySlotCount; ++i) {
-            if (hero.abilities[i].kind != survivor::AbilityKind::None) {
-                skills += std::string(skills.empty() ? "" : "・") + hero.abilities[i].name;
-            }
-        }
+        const std::string skills = hero.ultimate.kind != survivor::AbilityKind::None ? "Q " + hero.ultimate.name : std::string();
         card.stats = (unlocked    ? std::string("使える")
                       : candidate ? "解放 " + std::to_string(hero.unlockCost) + " ポイント"
                                   : std::string("まだ解放できない")) +

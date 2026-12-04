@@ -27,7 +27,7 @@ constexpr myEngine::Vector4 kFillerColor{0.82f, 0.80f, 0.92f, 1.0f};
 
 std::string UpgradeIcon(int target)
 {
-    return target == 0 ? "main" : target == 4 ? "ultimate" : "ability";
+    return target == 0 ? "main" : target == survivor::kUltimateTarget ? "ultimate" : "ability";
 }
 std::string LevelChange(int before)
 {

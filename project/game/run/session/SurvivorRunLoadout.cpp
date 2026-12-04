@@ -842,7 +842,7 @@ void SurvivorRunController::UpdateWeaponTimers(float dt)
             StartReload();
         }
     }
-    // 主武器が技の部品（吸い付く光線・拡散連射）の機体は、主武器の武器の弾を撃たない（UpdateDrainBeam・UpdateBurstGun が出す）。
+    // 主武器が技の部品（拡散連射）の機体は、主武器の武器の弾を撃たない（UpdateBurstGun が出す）。
     player.SetSurvivorFireLocked(swapTarget_ >= 0 || reloadTimer_ >= 0.0f || HeroPrimaryLocked());
 }
 

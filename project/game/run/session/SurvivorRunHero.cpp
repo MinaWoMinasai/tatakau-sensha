@@ -13,7 +13,6 @@
 namespace gameplay {
 
 using survivor::AbilityKind;
-using survivor::AbilitySlot;
 
 void SurvivorRunController::StartHero()
 {
@@ -40,7 +39,6 @@ void SurvivorRunController::StartHero()
     }
     hero_ = static_cast<int>(index);
     heroDef_ = config_.heroes.heroes[index];
-    StripLockedAbilities();
     heroAutoFire_ = config_.heroes.autoFire;
     upgradeTiers_.fill(0);
     perks_.fill(0);
@@ -118,9 +116,6 @@ void SurvivorRunController::UpdateHeroInput()
 {
     auto& input = *world_.resources.input_;
     const bool bot = autoTest_ != AutoTest::None;
-    auto pressed = [&](AbilitySlot slot, bool keyTriggered) {
-        return bot ? autoHeroPress_[static_cast<size_t>(slot)] : keyTriggered;
-    };
     // 自動で撃つ（計画書 p7）：押さなくても向いている方へ撃ち続ける（向きはマウスか右スティック）。切り替えは設定の画面（計画書 p11 の R2）。
     if (!bot && !speedTest_) {
         heroAutoFire_ = config_.heroes.autoFire && usersettings::Get().autoFire;
@@ -128,51 +123,22 @@ void SurvivorRunController::UpdateHeroInput()
     // 説明の1段目（動く）では撃たない。
     const bool firing = heroAutoFire_ && tutorialStep_ != 0;
     world_.resources.player_->SetAutoFire(firing && !bot);
-    // 左クリック・右クリックを押しているか（押している間の技：吸い付く光線・自分を回復）。
+    // 左クリックを押しているか（押している間の技：拡散連射）。
     // 速さの確認（speedTest_）では、ボットは撃たない（走らせている図形を押さないように）。
     primaryHeld_ = bot ? !speedTest_ : firing || input.IsPress(input.GetMouseState().rgbButtons[0]);
-    secondaryHeld_ = bot ? autoSecondaryHold_ : input.IsPress(input.GetMouseState().rgbButtons[1]);
-    // 右クリック：押している間の技（バリア）は UpdateBarrier で見る。押した瞬間の技（ロケット）はここで使う。
-    if (!survivor::IsHeldAbility(Ability(AbilitySlot::Secondary).kind) &&
-        pressed(AbilitySlot::Secondary, input.IsTrigger(input.GetMouseState().rgbButtons[1], input.GetPreMouseState().rgbButtons[1]))) {
-        UseAbility(AbilitySlot::Secondary);
-    }
-    if (pressed(AbilitySlot::Mobility, input.IsKeyTriggered(DIK_LSHIFT) || input.IsKeyTriggered(DIK_RSHIFT))) {
-        UseAbility(AbilitySlot::Mobility);
-    }
-    if (pressed(AbilitySlot::Skill, input.IsKeyTriggered(DIK_E))) {
-        UseAbility(AbilitySlot::Skill);
-    }
     // Q（コントローラーは B）：必殺技。
-    if (pressed(AbilitySlot::Ultimate, input.IsKeyTriggered(DIK_Q) || input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_B))) {
-        UseAbility(AbilitySlot::Ultimate);
+    if (bot ? autoUltimatePress_ : input.IsKeyTriggered(DIK_Q) || input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_B)) {
+        UseUltimate();
     }
-    autoHeroPress_.fill(false);
-}
-
-bool SurvivorRunController::HeroBarrierWanted() const
-{
-    if (Ability(AbilitySlot::Secondary).kind != AbilityKind::Barrier) {
-        return false;
-    }
-    if (autoTest_ != AutoTest::None) {
-        return autoBarrierWanted_;
-    }
-    return world_.resources.input_->IsPress(world_.resources.input_->GetMouseState().rgbButtons[1]);
+    autoUltimatePress_ = false;
 }
 
 std::string SurvivorRunController::HeroControlsText() const
 {
     std::string text =
         "WASD 移動 ／ 左クリック " + (Hero().primaryAbility.kind != AbilityKind::None ? Hero().primaryAbility.name : std::string("撃つ"));
-    for (size_t i = 0; i < survivor::kAbilitySlotCount; ++i) {
-        const survivor::AbilityDefinition& ability = Hero().abilities[i];
-        if (ability.kind != AbilityKind::None) {
-            text += std::string(" ／ ") + survivor::AbilitySlotButton(static_cast<AbilitySlot>(i)) + " " + ability.name;
-        }
-    }
-    if (config_.heroes.onlyUltimate) {
-        text += "（コントローラーは B）";
+    if (Ultimate().kind != AbilityKind::None) {
+        text += " ／ Q " + Ultimate().name + "（コントローラーは B）";
     }
     return text + " ／ Tab 組み立て";
 }

@@ -89,8 +89,7 @@ void SurvivorRunController::RefreshResult(int selection)
              << (score.boss ? "　ボス撃破" : "") << "　　時間 " << Clock(elapsed_) << "\n"
              << (cleared_ ? std::string() : "死因　　　　　" + (player.GetSurvivorLastHit().empty() ? std::string("不明") : player.GetSurvivorLastHit()) + "\n")
              << "撃破　　　　　" << world_.combat.defeatedEnemies_ << "　　受けたダメージ " << player.GetSurvivorDamageTaken() << "　　修理 " << repairs_ << " 回\n"
-             << "強化の段　　　主武器 " << UpgradeTier(0) << "・右クリック " << UpgradeTier(1) << "・Shift " << UpgradeTier(2) << "・E " << UpgradeTier(3)
-             << "・Q " << UpgradeTier(4) << "\n"
+             << "強化の段　　　主武器 " << UpgradeTier(0) << "・Q " << UpgradeTier(survivor::kUltimateTarget) << "\n"
              << "パーク　　　　" << [&] {
                     std::string names;
                     int owned = 0;
@@ -225,15 +224,11 @@ void SurvivorRunController::WriteRunLog()
                << ",\"dead\":" << (player.IsDead() ? "true" : "false") << ",\"runSeconds\":" << runSeconds_
                << ",\"damageDealt\":" << damageDealt_ << ",\"dps\":" << (runSeconds_ > 0.0f ? static_cast<float>(damageDealt_) / runSeconds_ : 0.0f)
                << ",\"damageTaken\":" << player.GetSurvivorDamageTaken() << ",\"healed\":" << player.GetSurvivorHealed()
-               << ",\"deathCause\":\"" << (player.IsDead() ? player.GetSurvivorLastHit() : std::string()) << "\",\"ultimates\":" << abilityUses_[3]
-               << ",\"abilityUses\":[" << abilityUses_[0] << "," << abilityUses_[1] << "," << abilityUses_[2] << "," << abilityUses_[3] << "]"
+               << ",\"deathCause\":\"" << (player.IsDead() ? player.GetSurvivorLastHit() : std::string()) << "\",\"ultimates\":" << ultimateUses_
                << ",\"pointsEarned\":" << pointsEarned_ << ",\"score\":" << score.total << ",\"repairs\":" << repairs_
-               << ",\"damageBy\":{\"drain\":" << drainDamage_ << ",\"orb\":" << orbDamage_ << ",\"lance\":" << lanceDamage_
-               << ",\"shockwave\":" << shockwaveDamage_ << ",\"charge\":" << chargeDamage_ << ",\"fortress\":" << fortressDamage_
-               << ",\"rocketKills\":" << rocketKills_ << ",\"barrageShots\":" << barrageShots_ << ",\"primaryShots\":" << player.GetPrimaryAttackCount() << "}"
+               << ",\"damageBy\":{\"shockwave\":" << shockwaveDamage_ << ",\"barrageShots\":" << barrageShots_ << ",\"primaryShots\":" << player.GetPrimaryAttackCount() << "}"
                << ",\"bossAt\":" << (score.boss ? rivalDefeatedAt_ : -1.0f) << ",\"kills\":" << world_.combat.defeatedEnemies_
-               << ",\"repairSpent\":" << repairSpent_ << ",\"shopSpent\":" << shopSpent_ << ",\"tiers\":[" << upgradeTiers_[0] << "," << upgradeTiers_[1]
-               << "," << upgradeTiers_[2] << "," << upgradeTiers_[3] << "," << upgradeTiers_[4] << "],\"bought\":[";
+               << ",\"repairSpent\":" << repairSpent_ << ",\"shopSpent\":" << shopSpent_ << ",\"tiers\":[" << upgradeTiers_[0] << "," << upgradeTiers_[1] << "],\"bought\":[";
         for (size_t i = 0; i < shopLog_.size(); ++i) {
             output << (i ? "," : "") << "\"" << shopLog_[i] << "\"";
         }

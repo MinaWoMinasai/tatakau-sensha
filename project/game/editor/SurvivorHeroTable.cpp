@@ -13,8 +13,9 @@ namespace survivor {
 namespace {
 /// @brief 技の部品の、表に出す名前（AbilityKind の順）。
 constexpr std::array<const char*, static_cast<size_t>(AbilityKind::Count)> kKindNames{
-    "なし",     "走る",   "バリア", "爆発する弾", "回復の場", "自動で狙う弾幕", "吸い付く光線", "吸収で回復",
-    "消える移動", "跳ねる球", "突進",   "衝撃波",     "大きな盾", "太い光線",       "拡散連射",
+    "なし",
+    "自動で狙う弾幕",
+    "拡散連射",
 };
 
 const char* KindName(AbilityKind kind)
@@ -145,10 +146,7 @@ bool DrawTable(SpawnConfig& config)
         return ImGui::DragFloat("##v", &hero.primaryHeatScale, 0.01f, 0.0f, 8.0f, hero.primaryHeatScale > 0.0f ? "%.2f" : "武器の値");
     });
     changed |= Row("左クリック（部品）", config, [](HeroDefinition& hero) { return KindCombo("##kind", hero.primaryAbility); });
-    static constexpr std::array<const char*, kAbilitySlotCount> kSlots{"右クリック", "Shift", "E", "Q（必殺技）"};
-    for (size_t slot = 0; slot < kAbilitySlotCount; ++slot) {
-        changed |= Row(kSlots[slot], config, [slot](HeroDefinition& hero) { return KindCombo("##kind", hero.abilities[slot]); });
-    }
+    changed |= Row("Q（必殺技）", config, [](HeroDefinition& hero) { return KindCombo("##kind", hero.ultimate); });
     changed |= Row("Q のゲージの量", config, [](HeroDefinition& hero) { return ImGui::DragFloat("##v", &hero.ultimateCharge, 5.0f, 1.0f, 20000.0f, "%.0f"); });
     changed |= Row("固有パッシブ", config, [](HeroDefinition& hero) { return PerkCombo(hero); });
     changed |= Row("固有パッシブの段", config, [](HeroDefinition& hero) {
@@ -188,10 +186,7 @@ bool DrawAbilities(SpawnConfig& config, int& selected)
         changed = true;
     }
     changed |= DrawAbilityEditor("左クリック", hero.primaryAbility);
-    static constexpr std::array<const char*, kAbilitySlotCount> kSlots{"右クリック", "Shift", "E", "Q"};
-    for (size_t slot = 0; slot < kAbilitySlotCount; ++slot) {
-        changed |= DrawAbilityEditor(kSlots[slot], hero.abilities[slot]);
-    }
+    changed |= DrawAbilityEditor("Q", hero.ultimate);
     ImGui::PopID();
     return changed;
 }
@@ -227,7 +222,7 @@ TuningPanelResult DrawHeroTable(SpawnConfig& config, bool& open, const std::stri
         ImGui::TextDisabled("この設定では機体を使いません。");
     } else {
         result.changed |= DrawTable(config);
-        ImGui::TextDisabled("主武器の部品は「吸い付く光線」「拡散連射」。なしなら主武器の欄の武器で撃つ。");
+        ImGui::TextDisabled("左クリックの部品は「拡散連射」、Q の部品は「自動で狙う弾幕」。左クリックがなしなら主武器の欄の武器で撃つ。");
         static int selected = 0;
         result.changed |= DrawAbilities(config, selected);
     }

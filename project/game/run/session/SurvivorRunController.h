@@ -701,7 +701,7 @@ private:
     }
 
     // 機体（計画書 p4 の K0）。SurvivorRunHero.cpp。武器の枠の遊び方の上で、枠を主武器1つにし、
-    // ホイール・リロード・拠点の画面・落とす物（お金以外）を止め、右クリック・Shift・E・Q を機体の技にする。
+    // ホイール・リロード・拠点の画面・落とす物（お金以外）を止め、Q を機体の必殺技にする。
     /// @brief 機体の遊び方か。
     bool HeroMode() const
     {
@@ -740,30 +740,17 @@ private:
     // 技を使う・進める・当てる・見た目・バリアは土台の HeroAbilityCore（game/run/hero）。ここは試作に固有の所だけ持つ。
     /// @brief 設定の start の機体を選び、主武器を1つ目の枠に入れて構える（弾は数えない）。見つからなければ機体を使わない。
     void StartHero();
-    /// @brief Shift・E・Q を押した瞬間で技を使う。右クリック（押している間の技）は UpdateHeroAbilities で見る。
+    /// @brief 左クリック（押している間）と Q（押した瞬間）を読む。
     void UpdateHeroInput();
-    /// @brief 右クリックの技がバリアで、バリアを張りたいか（自動確認ではボットの指示）。
-    bool HeroBarrierWanted() const;
     /// @brief 操作の案内の一行（機体の技の名前から作る）。
     std::string HeroControlsText() const;
     int hero_ = -1;
-    bool autoChargeCaptured_ = false;
-    bool autoShockCaptured_ = false;
-    bool autoFortressCaptured_ = false;
-    // 自動確認のボットが、このフレームに押したことにする技の枠。
-    std::array<bool, survivor::kAbilitySlotCount> autoHeroPress_{};
-    // 自動確認のボットが、右クリック（押している間の技）を押し続けているか。
-    bool autoSecondaryHold_ = false;
-    bool autoOrbCaptured_ = false;
-    bool autoLanceCaptured_ = false;
-    bool autoBeamCaptured_ = false;
-    bool autoPhaseCaptured_ = false;
-    // 走っている間の画面を保存したか。走っている間とそうでない間に動いた距離と秒（平均の速さを出す。ワールド単位）。
-    bool autoHeroCaptured_ = false;
-    bool autoHealCaptured_ = false;
+    // 自動確認のボットが、このフレームに Q を押したことにするか。
+    bool autoUltimatePress_ = false;
+    // 弾幕の画面を保存したか。動いた距離と秒（平均の速さを出す。ワールド単位）。
     bool autoBarrageCaptured_ = false;
-    std::array<float, 2> autoMoveDistance_{};
-    std::array<float, 2> autoMoveSeconds_{};
+    float autoMoveDistance_ = 0.0f;
+    float autoMoveSeconds_ = 0.0f;
     myEngine::Vector3 autoLastPosition_{};
     // 速さを測る（計画書 p7 の E6）：図形の種類ごと（四角・三角・五角）の毎フレームの速さと、自機の毎フレームの速さ（動こうとしている間）。
     std::unordered_map<uint64_t, myEngine::Vector3> autoEnemyLast_;
@@ -1037,7 +1024,7 @@ private:
     int repairSpent_ = 0;
 
     // 波の間のショップ（計画書 p4 の K4）。SurvivorRunShop.cpp。
-    /// @brief 並んでいる物1つ。upgrade なら index は強化の対象（0 主武器、1〜4 技の枠）、sub なら survivor::SubWeapon
+    /// @brief 並んでいる物1つ。upgrade なら index は強化の対象（0 主武器、1 Q）、sub なら survivor::SubWeapon
     /// （副武器。レベルアップの3択だけ。計画書 p7 の E4）、どちらでもなければ survivor::PerkId。
     /// @brief 選ぶ物が無くなったときの埋め草（計画書 p8 の F1）。
     enum class Filler { None, Heal, MaxHp, Power };
@@ -1057,8 +1044,6 @@ private:
     SurvivorLevelUpScreen::Card OfferCard(const ShopOffer& offer) const;
     /// @brief 設定の機体に、技の強化の段とパークを効かせて Hero() を作り直し、主武器・最大HPに入れ直す。heal なら HP を満タンにする。
     void RebuildHero(bool heal);
-    /// @brief 設定の heroes.onlyUltimate なら、右クリック・Shift・E の技を空きにする（計画書 p7 の E5。Q と主武器は残す）。
-    void StripLockedAbilities();
     /// @brief 持っている副武器・パークの数（枠と比べる。計画書 p8 の F1）。
     int OwnedSubWeapons() const;
     int OwnedPerks() const;
@@ -1269,10 +1254,9 @@ private:
         bool cleared = false;
         bool bossSpawned = false;
         bool bossDefeated = false;
-        std::array<int, survivor::kAbilitySlotCount> abilityUses{};
+        int ultimateUses = 0;
         int ultimateFills = 0;
         int barrageShots = 0;
-        uint64_t rocketBlasts = 0;
     };
     AudioCounters ReadAudioCounters() const;
     /// @brief 回数の増え方から効果音を鳴らし、場面の曲を流す。dt は実時間（止めている間も曲を合わせる）。

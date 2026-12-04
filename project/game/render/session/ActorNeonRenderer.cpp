@@ -346,17 +346,7 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
                                                                                                     : myEngine::Vector4{0.85f, 1.8f, 0.55f, 1.0f};
                 queueSegmentedArc(radius * 1.82f, 0.0f, 2.05f, 12, world_.presentation.playerStaminaRatio_, staminaColor, radius * 0.13f);
             }
-            // 機体の技（計画書 p4 の K0）：本体の上側に、左から右クリック・Shift・E の短い弧（使えると水色で全部光る）と、
-            // その外側に Q のゲージの弧（満タンで金色に脈打つ）。
-            static constexpr std::array<float, 3> kAbilityAngles{3.14159265f + 0.78f, 3.14159265f, 3.14159265f - 0.78f};
-            for (size_t i = 0; i < kAbilityAngles.size(); ++i) {
-                const float ready = world_.presentation.heroAbilityReady_[i];
-                if (ready < 0.0f) {
-                    continue;
-                }
-                const myEngine::Vector4 lit = ready >= 1.0f ? myEngine::Vector4{0.45f, 1.55f, 2.0f, 1.0f} : myEngine::Vector4{0.95f, 0.95f, 1.05f, 0.85f};
-                queueSegmentedArc(radius * 1.55f, kAbilityAngles[i], 0.62f, 4, ready, lit, radius * 0.22f);
-            }
+            // 機体の Q のゲージの弧（計画書 p4 の K0。満タンで金色に脈打つ）。
             const float ultimate = world_.presentation.heroUltimateRatio_;
             if (ultimate >= 0.0f && world_.presentation.runNeonLook_.playerUltimateArc) {
                 const float glow = ultimate >= 1.0f ? world_.presentation.heroUltimateGlow_ : 0.75f;

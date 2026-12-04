@@ -80,14 +80,8 @@ void SurvivorRunController::StartNextStage()
     world_.resources.camera->Update();
     weaponEquipped_ = false;
     EquipWeapon(activeSlot_);
-    // 機体の技の待ち時間と走るは戻す（Q のゲージは持ち越す）。
+    // 機体の移動の速さは戻す（Q のゲージは持ち越す）。
     if (HeroMode()) {
-        abilityCooldown_.fill(0.0f);
-        sprintTimer_ = 0.0f;
-        phaseTimer_ = 0.0f;
-        orbTimer_ = 0.0f;
-        lanceTimer_ = 0.0f;
-        beamTarget_ = 0;
         player.SetSurvivorMoveScale(1.0f);
     }
     const std::string name = HeroMode() ? (IsBossStage() ? std::string("ボスの波") : "波 " + std::to_string(stage_ + 1))

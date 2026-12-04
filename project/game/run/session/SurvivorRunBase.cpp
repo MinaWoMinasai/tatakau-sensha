@@ -104,9 +104,6 @@ void SurvivorRunController::SyncSlotWeapons()
             slotDefs_[0].blastCenter = 1.0f;
             slotDefs_[0].blastSplash = 0.5f;
         }
-        if (HasPerk(survivor::PerkId::Coolant)) {
-            slotDefs_[0].heatScale *= PerkValue(survivor::PerkId::Coolant);
-        }
     }
 }
 

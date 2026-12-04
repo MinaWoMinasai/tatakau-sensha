@@ -64,7 +64,6 @@ void SurvivorRunController::Initialize()
         config_.heroes.start = survivor::CanonicalHeroKey(config_.heroes.start);
         heroStartFromEnv_ = true;
     }
-    world_.presentation.heroAbilityReady_.fill(-1.0f);
     world_.presentation.heroUltimateRatio_ = -1.0f;
     // 武器の枠を使う遊び方では、ステージ1の宿敵は出さず、exitOpenSeconds 耐えたら出口を開く（計画書 p3 の G3）。
     if (config_.weaponsEnabled) {
@@ -115,12 +114,6 @@ void SurvivorRunController::Initialize()
         if (HeroMode()) {
             value = static_cast<uint32_t>((std::max)(0, WavePoints(enemy)));
             OnHeroKill();
-            // パーク「連鎖の冷却」：倒すたびに、技の待ち時間を縮める。
-            if (HasPerk(survivor::PerkId::KillCooldown)) {
-                for (float& cooldown : abilityCooldown_) {
-                    cooldown = (std::max)(0.0f, cooldown - PerkValue(survivor::PerkId::KillCooldown));
-                }
-            }
         }
         pickups_.Drop(enemy.GetWorldPosition(), value, random_);
         expDropped_ += static_cast<int>(value);
@@ -681,7 +674,7 @@ void SurvivorRunController::Update(float dt)
         }
         // 右クリックを押している間、バリアを張る（敵どうしの押し離しの後で押し返す）。
         if (gameDt > 0.0f && WeaponMode() && !world_.demo.titleDemo_) {
-            const bool wanted = HeroMode()                    ? HeroBarrierWanted()
+            const bool wanted = HeroMode()                    ? false
                                 : autoTest_ != AutoTest::None ? autoBarrierWanted_
                                                               : world_.resources.input_->IsPress(world_.resources.input_->GetMouseState().rgbButtons[1]);
             UpdateBarrier(gameDt, wanted);
@@ -823,7 +816,7 @@ void SurvivorRunController::ApplyNeonLook(float dt)
     // 文字を減らした HUD（計画書 p9 の H4）：弧の代わりに自機の下のバー。開発用の小さな窓は、調整パネルを開いている間だけ出す。
     out.playerHpArc = !CompactHud();
     out.playerUltimateArc = !CompactHud();
-    out.playerStaminaArcs = !(CompactHud() && config_.heroes.onlyUltimate);
+    out.playerStaminaArcs = !CompactHud();
     out.hideDevWindows = CompactHud() && !tuningOpen_ && !heroTableOpen_ && !practiceOpen_;
     out.hurtText = !HurtNumbers();
     out.hurtShake = HurtNumbers() ? config_.hud.hurtShake : 1.0f;
@@ -1502,7 +1495,7 @@ void SurvivorRunController::DrawUi()
     if (exitOpen_ && exitText_) {
         exitText_->Draw();
     }
-    if (qText_ && !(compact && config_.heroes.onlyUltimate) && (HeroMode() || survivor::OwnedQSkill(config_.parts, partLevels_) != survivor::PartId::Count)) {
+    if (qText_ && !compact && (HeroMode() || survivor::OwnedQSkill(config_.parts, partLevels_) != survivor::PartId::Count)) {
         qText_->Draw();
     }
     // レリックは Q の部品が無くても出す。

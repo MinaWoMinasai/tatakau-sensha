@@ -200,7 +200,7 @@ bool SurvivorRunController::UpdateLookDemo()
         aim = self + myEngine::Vector3{8.0f, 4.0f, 0.0f};
         if (ready) {
             ultimateCharge_ = Hero().ultimateCharge;
-            autoHeroPress_[static_cast<size_t>(survivor::AbilitySlot::Ultimate)] = true;
+            autoUltimatePress_ = true;
             autoLookDemoAt_ = elapsed_;
             ++autoLookDemoState_;
         }
@@ -821,24 +821,12 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
     }
     // バリア：20秒のうち10秒押し続ける（途中でスタミナが尽きるかも見る）。弾を止めた瞬間の画面を1回保存する。
     autoBarrierWanted_ = WeaponMode() && std::fmod(autoTestTime_, 20.0f) < 10.0f;
-    // 機体（計画書 p4 の K0）：Shift と E は使えるたびに、Q はゲージが満タンになったら押す（次の更新で使う）。
-    // 走っている間とそうでない間の、実際の移動の速さの一番大きい値を控え、走っている間の画面を1回保存する。
+    // 機体（計画書 p4 の K0）：Q はゲージが満タンになったら押す（次の更新で使う）。
     if (HeroMode()) {
-        using survivor::AbilitySlot;
-        autoHeroPress_[static_cast<size_t>(AbilitySlot::Mobility)] = abilityCooldown_[static_cast<size_t>(AbilitySlot::Mobility)] <= 0.0f;
-        autoHeroPress_[static_cast<size_t>(AbilitySlot::Skill)] = abilityCooldown_[static_cast<size_t>(AbilitySlot::Skill)] <= 0.0f;
-        autoHeroPress_[static_cast<size_t>(AbilitySlot::Ultimate)] = ultimateCharge_ >= Hero().ultimateCharge;
-        // 右クリック（押した瞬間の技）：使えて、近くに敵がいれば撃つ。
-        autoHeroPress_[static_cast<size_t>(AbilitySlot::Secondary)] = abilityCooldown_[static_cast<size_t>(AbilitySlot::Secondary)] <= 0.0f &&
-                                                                       world_.resources.enemyManager_->FindNearestEnemy(position, 15.0f) != nullptr;
-        // 回復の場の確認：初めて置く前に HP を半分にする（自動確認は無敵なので、そのままでは回復する分が無い）。
-        if (FindAbility(survivor::AbilityKind::HealZone) && abilityUses_[static_cast<size_t>(AbilitySlot::Skill)] == 0 &&
-            autoHeroPress_[static_cast<size_t>(AbilitySlot::Skill)] && player.GetHp() == player.GetMaxHp() && player.IsDebugNoDamage()) {
-            player.SpendRunHealth(player.GetMaxHp() / 2);
-        }
+        autoUltimatePress_ = ultimateCharge_ >= Hero().ultimateCharge;
         // 体力の決まり（H6・H7）：5秒で一度だけ無敵を外し、同じ相手から2回・別の相手から2回当てて、1回の上限・同じ相手の間隔・
-        // 1秒の上限で削られるか、傷の分だけ HP が戻らないかを見る（消える移動の間は待つ）。
-        if (!autoHealthChecked_ && autoTestTime_ >= 5.0f && !player.IsSurvivorPhased()) {
+        // 1秒の上限で削られるか、傷の分だけ HP が戻らないかを見る。
+        if (!autoHealthChecked_ && autoTestTime_ >= 5.0f) {
             autoHealthChecked_ = true;
             ApplyHeroHealthRules();
             const int maxHp = player.GetMaxHp();
@@ -857,61 +845,18 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             autoHealthCheck_ << "{\"maxHp\":" << maxHp << ",\"taken\":[" << taken[0] << "," << taken[1] << "," << taken[2] << ","
                              << taken[3] << "],\"wound\":" << wound << ",\"hpAfterHeal\":" << player.GetHp() << "}";
         }
-        // 自分を回復（吸収型）：吸収ゲージがほぼ満タンで HP も満タンなら HP を半分にし（自動確認は無敵なので）、
-        // HP が減っていてゲージがあれば押し続ける。
-        if (const survivor::AbilityDefinition* heal = FindAbility(survivor::AbilityKind::SelfHeal)) {
-            if (absorb_ >= heal->duration * 0.95f && player.GetHp() == player.GetMaxHp() && player.IsDebugNoDamage()) {
-                player.SpendRunHealth(player.GetMaxHp() / 2);
-            }
-            autoSecondaryHold_ = absorb_ > 0.0f && player.GetHp() < player.GetMaxHp();
+        // 技の画面：弾幕を、効いている途中で1回保存する。
+        if (world_.run.tankRunCapturePath_.empty() && !autoBarrageCaptured_ && barrageTimer_ > 0.0f && barrageTimer_ < 3.0f) {
+            RequestCapture("hero_barrage");
+            autoBarrageCaptured_ = true;
         }
-        // 技の画面（タンク型）：突進・衝撃波・大きな盾を、それぞれ1回ずつ保存する。
-        if (world_.run.tankRunCapturePath_.empty() && FindAbility(survivor::AbilityKind::Fortress)) {
-            if (!autoChargeCaptured_ && chargeTimer_ > 0.1f && elapsed_ >= 10.0f) {
-                RequestCapture("hero_charge");
-                autoChargeCaptured_ = true;
-            } else if (!autoShockCaptured_ && shockAge_ > 0.05f && shockAge_ < 0.25f && elapsed_ >= 10.0f) {
-                RequestCapture("hero_shockwave");
-                autoShockCaptured_ = true;
-            } else if (!autoFortressCaptured_ && fortressTimer_ > 1.0f && fortressTimer_ < 4.0f) {
-                RequestCapture("hero_fortress");
-                autoFortressCaptured_ = true;
-            }
-        }
-        // 技の画面（吸収型）：吸い付いた光線・跳ねる球・太い光線・消える移動を、それぞれ1回ずつ保存する。
-        if (world_.run.tankRunCapturePath_.empty() && HeroBeamPrimary()) {
-            if (!autoBeamCaptured_ && beamTarget_ != 0 && elapsed_ >= 6.0f) {
-                RequestCapture("hero_beam");
-                autoBeamCaptured_ = true;
-            } else if (!autoOrbCaptured_ && orbTimer_ > 0.0f && orbTimer_ < 2.5f) {
-                RequestCapture("hero_orb");
-                autoOrbCaptured_ = true;
-            } else if (!autoLanceCaptured_ && lanceTimer_ > 0.0f && lanceTimer_ < 2.5f) {
-                RequestCapture("hero_lance");
-                autoLanceCaptured_ = true;
-            } else if (!autoPhaseCaptured_ && phaseTimer_ > 0.3f && elapsed_ >= 10.0f) {
-                RequestCapture("hero_phase");
-                autoPhaseCaptured_ = true;
-            }
-        }
-        // 技の画面：回復の場と弾幕を、それぞれ効いている途中で1回ずつ保存する。
-        if (world_.run.tankRunCapturePath_.empty()) {
-            if (!autoHealCaptured_ && healZoneTimer_ > 0.0f && healZoneTimer_ < 3.5f) {
-                RequestCapture("hero_heal");
-                autoHealCaptured_ = true;
-            } else if (!autoBarrageCaptured_ && barrageTimer_ > 0.0f && barrageTimer_ < 3.0f) {
-                RequestCapture("hero_barrage");
-                autoBarrageCaptured_ = true;
-            }
-        }
-        // 動こうとしている間（目標が遠い）だけ、動いた距離を走っている間とそうでない間に分けて足す。
+        // 動こうとしている間（目標が遠い）だけ、動いた距離を足す。
         if (dt > 0.0f && autoTestTime_ > 1.0f && length > 2.0f) {
             const float distance = myEngine::Length(myEngine::Vector3{position.x - autoLastPosition_.x, position.y - autoLastPosition_.y, 0.0f});
             // 部屋を移ったときの飛びは数えない。
             if (distance < dt * 100.0f) {
-                const size_t index = sprintTimer_ > 0.0f ? 1 : 0;
-                autoMoveDistance_[index] += distance;
-                autoMoveSeconds_[index] += dt;
+                autoMoveDistance_ += distance;
+                autoMoveSeconds_ += dt;
                 if (autoPlayerSpeeds_.size() < 100000) {
                     autoPlayerSpeeds_.push_back(distance / dt);
                 }
@@ -938,10 +883,6 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                 seen[enemy->GetCollisionId()] = p;
             }
             autoEnemyLast_ = std::move(seen);
-        }
-        if (!autoHeroCaptured_ && sprintTimer_ > 1.0f && elapsed_ >= 10.0f && world_.run.tankRunCapturePath_.empty()) {
-            RequestCapture("hero_sprint");
-            autoHeroCaptured_ = true;
         }
     }
     // 新しい敵：それぞれが自機の近くにいる画面を1回ずつ保存する（ワープする敵は消えている途中、ばらばらな三角は役割なしで見分ける）。
@@ -971,9 +912,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         }
     }
     // 不動砲台を持っていれば、6秒のうち2秒は止まって撃つ（止まっている間の威力の確認）。
-    // 機体の回復の場を置いている間も、場の中で止まって撃つ（回復の確認）。
-    const bool standStill = (relics_[static_cast<size_t>(survivor::RelicId::FixedTurret)] && std::fmod(autoTestTime_, 6.0f) < 2.0f) ||
-                            (HeroMode() && healZoneTimer_ > 0.0f && !exitOpen_);
+    const bool standStill = relics_[static_cast<size_t>(survivor::RelicId::FixedTurret)] && std::fmod(autoTestTime_, 6.0f) < 2.0f;
     player.SetDemoInput(true, standStill ? myEngine::Vector2{} : myEngine::Vector2{move.x, move.y}, aim, true, dash);
     autoMaxHeat_ = (std::max)(autoMaxHeat_, player.GetHeat().GetHeat());
 
@@ -1457,11 +1396,12 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                             loaded.crafting.branches.size() == config_.crafting.branches.size() && loaded.exitOpenSeconds == fileExitOpenSeconds_ &&
                             loaded.rival.enabled == fileRivalEnabled_ && loaded.heroes.start == fileHeroStart_ &&
                             loaded.heroes.heroes.size() == config_.heroes.heroes.size() && !config_.heroes.heroes.empty() &&
-                            loaded.heroes.heroes[0].abilities[1].cooldown == config_.heroes.heroes[0].abilities[1].cooldown &&
-                            loaded.heroes.heroes[0].abilities[1].kind == config_.heroes.heroes[0].abilities[1].kind &&
+                            loaded.heroes.heroes[0].primaryAbility.cooldown == config_.heroes.heroes[0].primaryAbility.cooldown &&
+                            loaded.heroes.heroes[0].primaryAbility.kind == config_.heroes.heroes[0].primaryAbility.kind &&
                             loaded.heroes.heroes[0].ultimateCharge == config_.heroes.heroes[0].ultimateCharge &&
-                            loaded.heroes.heroes.back().abilities[3].rate == config_.heroes.heroes.back().abilities[3].rate &&
-                            loaded.heroes.heroes.back().abilities[2].radius == config_.heroes.heroes.back().abilities[2].radius;
+                            loaded.heroes.heroes.back().ultimate.rate == config_.heroes.heroes.back().ultimate.rate &&
+                            loaded.heroes.heroes.back().ultimate.kind == config_.heroes.heroes.back().ultimate.kind &&
+                            loaded.heroes.heroes.back().ultimate.radius == config_.heroes.heroes.back().ultimate.radius;
             }
             // 無限の場の値（計画書 p8・p9）の読み戻しと、切って保存しても前のファイルの値が残らないか（H4 で見つけた不具合）。
             if (roundTrip) {
@@ -1630,10 +1570,8 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             << ",\"damageNumbers\":" << damageNumbers_.GetSpawnedCount() << ",\"fusedSeconds\":" << autoFusedSeconds_ << ",\"chainHits\":" << autoChainHits_ << ",\"criticalBlasts\":" << criticalBlasts_
             << ",\"partsAtEnd\":\"" << DescribeParts(99) << "\""
             << ",\"hero\":{\"enabled\":" << (HeroMode() ? "true" : "false") << ",\"key\":\"" << (HeroMode() ? Hero().key : std::string())
-            << "\",\"primary\":\"" << formKey_ << "\",\"uses\":[" << abilityUses_[0] << "," << abilityUses_[1] << "," << abilityUses_[2] << ","
-            << abilityUses_[3] << "],\"cooldownSeen\":[" << abilityCooldownSeen_[0] << "," << abilityCooldownSeen_[1] << ","
-            << abilityCooldownSeen_[2] << "," << abilityCooldownSeen_[3] << "],\"sprintSeconds\":" << sprintSeconds_
-            << ",\"walkSpeed\":" << autoMoveDistance_[0] / (std::max)(0.001f, autoMoveSeconds_[0]) << ",\"speeds\":" << [&] {
+            << "\",\"primary\":\"" << formKey_ << "\",\"ultimateUses\":" << ultimateUses_
+            << ",\"walkSpeed\":" << autoMoveDistance_ / (std::max)(0.001f, autoMoveSeconds_) << ",\"speeds\":" << [&] {
                    // 速さの分布（真ん中・9割・一番速い）：自機と、四角・三角・五角。
                    auto describe = [](std::vector<float> values) {
                        std::ostringstream text;
@@ -1676,19 +1614,11 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             << ",\"orbitBulletsCleared\":" << orbitBulletsCleared_ << ",\"turretShots\":" << turretShots_ << ",\"mineBlasts\":" << mineBlasts_ << ",\"timelineEvents\":" << timelineEvents_ << ",\"spawnSectors\":[" << spawnSectors_[0] << "," << spawnSectors_[1] << "," << spawnSectors_[2] << "," << spawnSectors_[3]
             << "],\"separationDeepPairsAvg\":" << (separationCalls_ > 0 ? static_cast<double>(separationDeepPairs_) / static_cast<double>(separationCalls_) : 0.0)
             << ",\"separationDeepPairsMax\":" << separationDeepPairsMax_ << ",\"midBossKills\":" << midBossKills_ << ",\"burstShots\":" << burstShots_ << ",\"burstVolleys\":" << burstVolleys_
-            << ",\"sprintSpeed\":" << autoMoveDistance_[1] / (std::max)(0.001f, autoMoveSeconds_[1]) << ",\"ultimateCharge\":" << ultimateCharge_
-            << ",\"ultimateFullAt\":" << ultimateFullAt_ << ",\"ultimateFills\":" << ultimateFills_ << ",\"rocketBlasts\":" << rocketBlasts_
-            << ",\"rocketKills\":" << rocketKills_ << ",\"healed\":" << healedByZone_ << ",\"healInsideSeconds\":" << healZoneInsideSeconds_
+            << ",\"ultimateCharge\":" << ultimateCharge_
+            << ",\"ultimateFullAt\":" << ultimateFullAt_ << ",\"ultimateFills\":" << ultimateFills_
             << ",\"barrageShots\":" << barrageShots_ << ",\"barrageSeconds\":" << barrageSeconds_ << ",\"overheats\":" << player.GetHeat().GetOverheatCount()
             << ",\"roundsCounted\":" << (player.GetSurvivorRounds() >= 0 ? "true" : "false")
-            << ",\"bulletDamage\":" << player.GetStats().bulletDamage << ",\"drainDamage\":" << drainDamage_
-            << ",\"beamLockedSeconds\":" << beamLockedSeconds_ << ",\"absorbGained\":" << absorbGained_ << ",\"absorb\":" << absorb_
-            << ",\"selfHealed\":" << selfHealed_ << ",\"selfHealSeconds\":" << selfHealSeconds_
-            << ",\"phaseAvoided\":" << player.GetSurvivorPhaseAvoided() << ",\"orbDamage\":" << orbDamage_
-            << ",\"orbBounces\":" << orbBounces_ << ",\"lanceDamage\":" << lanceDamage_ << ",\"lanceMaxHits\":" << lanceMaxHits_
-            << ",\"primaryShots\":" << player.GetPrimaryAttackCount() << ",\"barrierBlocked\":" << barrierBlocked_
-            << ",\"barrierPushes\":" << barrierPushes_ << ",\"chargePushes\":" << chargePushes_ << ",\"shockwavePushes\":" << shockwavePushes_
-            << ",\"fortressBlocked\":" << fortressBlocked_ << ",\"fortressBlasts\":" << fortressBlasts_ << ",\"fortressDamage\":" << fortressDamage_
+            << ",\"bulletDamage\":" << player.GetStats().bulletDamage << ",\"primaryShots\":" << player.GetPrimaryAttackCount()
             << "}"
             << ",\"waves\":{\"count\":" << config_.waves.count << ",\"seconds\":" << config_.waves.seconds << ",\"maxHp\":" << player.GetMaxHp()
             << ",\"damageTaken\":" << player.GetSurvivorDamageTaken() << ",\"damageCapped\":" << player.GetSurvivorDamageCapped()
@@ -1705,7 +1635,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                    return records.str();
                }() << "]}"
             << ",\"shop\":{\"spent\":" << shopSpent_ << ",\"rerolls\":" << shopRerollsTotal_ << ",\"tiers\":[" << upgradeTiers_[0] << ","
-            << upgradeTiers_[1] << "," << upgradeTiers_[2] << "," << upgradeTiers_[3] << "," << upgradeTiers_[4] << "],\"perks\":\"" << [&] {
+            << upgradeTiers_[1] << "],\"perks\":\"" << [&] {
                    std::string names;
                    for (size_t i = 0; i < survivor::kPerkCount; ++i) {
                        if (perks_[i]) {

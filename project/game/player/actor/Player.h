@@ -740,7 +740,7 @@ public:
     }
     /// @brief 最大HPを hp にする（機体の最大HP。0 なら元の値に戻す）。heal なら満タンにし、そうでなければ今の HP を保つ。
     void SetSurvivorMaxHp(int hp, bool heal = true);
-    /// @brief 傷を amount だけ治す（回復の場のパークや、自分を回復の3段目）。
+    /// @brief 傷を amount だけ治す（修理など）。
     void ReduceSurvivorWound(float amount)
     {
         survivorWound_ = (std::max)(0.0f, survivorWound_ - amount);

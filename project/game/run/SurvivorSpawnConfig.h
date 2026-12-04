@@ -338,7 +338,7 @@ struct SpawnConfig {
     std::array<std::string, kWeaponSlots> startWeapons{"cannon", "grenade", "beam"};
     /// @brief 区画の始めに持っている予備の弾（ライト・ヘビー・エネルギー）。
     std::array<int, kAmmoTypeCount> startReserve{600, 40, 300};
-    // 機体（計画書 p4）。heroes.enabled なら、武器の枠の遊び方の上で機体を使う（枠は主武器1つ、右クリック・Shift・E・Q は機体の技）。
+    // 機体（計画書 p4）。heroes.enabled なら、武器の枠の遊び方の上で機体を使う（枠は主武器1つ、Q は機体の必殺技）。
     HeroesConfig heroes{true, "standard", DefaultHeroes()};
     /// @brief 敵が落とす物（お金・素材・弾・チップ・武器）の確率と量（W3）。
     LootConfig loot{};
@@ -1066,9 +1066,6 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
         if (heroes.contains("subWeapons") && heroes.at("subWeapons").is_boolean()) {
             config.heroes.subWeapons = heroes.at("subWeapons").get<bool>();
         }
-        if (heroes.contains("onlyUltimate") && heroes.at("onlyUltimate").is_boolean()) {
-            config.heroes.onlyUltimate = heroes.at("onlyUltimate").get<bool>();
-        }
         number(heroes, "perkMaxTier", config.heroes.perkMaxTier);
         if (heroes.contains("heroSkills") && heroes.at("heroSkills").is_boolean()) {
             config.heroes.heroSkills = heroes.at("heroSkills").get<bool>();
@@ -1137,7 +1134,7 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
             hero.maxHp = (std::max)(0, hero.maxHp);
             hero.primaryHeatScale = (std::max)(0.0f, hero.primaryHeatScale);
             hero.ultimateCharge = (std::max)(1.0f, hero.ultimateCharge);
-            // 技を1つ読む（主武器の部品 primaryAbility と、4つの枠で同じ書き方）。
+            // 技を1つ読む（主武器の部品 primaryAbility と、Q の ultimate で同じ書き方）。
             auto readAbility = [&](const nlohmann::json& abilityValue, AbilityDefinition& ability) {
                 if (abilityValue.contains("kind") && abilityValue.at("kind").is_string()) {
                     ability.kind = FindAbilityKind(abilityValue.at("kind").get<std::string>());
@@ -1151,20 +1148,15 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
                 number(abilityValue, "radius", ability.radius);
                 number(abilityValue, "rate", ability.rate);
                 number(abilityValue, "size", ability.size);
-                number(abilityValue, "gain", ability.gain);
                 ability.cooldown = (std::max)(0.0f, ability.cooldown);
                 ability.duration = (std::max)(0.0f, ability.duration);
                 ability.size = (std::max)(0.0f, ability.size);
-                ability.gain = (std::max)(0.0f, ability.gain);
             };
             if (value.contains("primaryAbility") && value.at("primaryAbility").is_object()) {
                 readAbility(value.at("primaryAbility"), hero.primaryAbility);
             }
-            for (size_t slot = 0; slot < kAbilitySlotCount; ++slot) {
-                const char* slotKey = AbilitySlotKey(static_cast<AbilitySlot>(slot));
-                if (value.contains(slotKey) && value.at(slotKey).is_object()) {
-                    readAbility(value.at(slotKey), hero.abilities[slot]);
-                }
+            if (value.contains("ultimate") && value.at("ultimate").is_object()) {
+                readAbility(value.at("ultimate"), hero.ultimate);
             }
         }
     }
@@ -1973,7 +1965,6 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
         heroes["walkSpeed"] = config.heroes.walkSpeed;
     }
     heroes["subWeapons"] = config.heroes.subWeapons;
-    heroes["onlyUltimate"] = config.heroes.onlyUltimate;
     if (config.heroes.heroSkills) {
         heroes["heroSkills"] = true;
     }
@@ -2033,14 +2024,11 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
             abilityItem["radius"] = round(ability.radius);
             abilityItem["rate"] = round(ability.rate);
             abilityItem["size"] = round(ability.size);
-            abilityItem["gain"] = round(ability.gain);
         };
         if (hero.primaryAbility.kind != AbilityKind::None || item.contains("primaryAbility")) {
             writeAbility(hero.primaryAbility, item["primaryAbility"]);
         }
-        for (size_t slot = 0; slot < kAbilitySlotCount; ++slot) {
-            writeAbility(hero.abilities[slot], item[AbilitySlotKey(static_cast<AbilitySlot>(slot))]);
-        }
+        writeAbility(hero.ultimate, item["ultimate"]);
     }
     auto& parts = section("parts");
     for (const auto& part : config.parts) {

@@ -314,7 +314,7 @@ void SurvivorRunController::ThinkMortal(const myEngine::Vector3& self)
     m.nextMove = bestMove;
     // Q：満タンで、近くに敵が8体以上いるか、HP が半分を切って囲まれかけているときに使う。
     if (ultimateCharge_ >= Hero().ultimateCharge && (close >= 8 || (hpRatio < 0.5f && close >= 4))) {
-        autoHeroPress_[static_cast<size_t>(survivor::AbilitySlot::Ultimate)] = true;
+        autoUltimatePress_ = true;
     }
 }
 
@@ -359,7 +359,7 @@ void SurvivorRunController::FinishMortalTest(const char* outcome, double wall)
                         {"maxHp", player.GetMaxHp()},
                         {"healed", player.GetSurvivorHealed()},
                         {"healsCollected", healsCollected_},
-                        {"ultimates", abilityUses_[3]},
+                        {"ultimates", ultimateUses_},
                         {"levelTimes", levelTimes_},
                         {"picks", heroLevelUpLog_},
                         {"noDamageSeen", m.noDamageSeen},
