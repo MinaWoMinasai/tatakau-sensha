@@ -115,7 +115,6 @@
     <ClCompile Include="game\modules\GameModuleBootstrap.cpp" />
     <ClCompile Include="game\scene\Game.cpp" />
     <ClCompile Include="game\collision\Collider.cpp" />
-    <ClCompile Include="game\collision\CollisionConfig.cpp" />
     <ClCompile Include="game\collision\CollisionManager.cpp" />
     <ClCompile Include="game\collision\CombatCollisionRules.cpp" />
     <ClCompile Include="game\effects\ScreenEffectDirector.cpp" />
