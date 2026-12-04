@@ -16,7 +16,7 @@ struct AudioCue {
     int voices = 3;
 };
 
-/// @brief 育つ戦車の試作の BGM と効果音（survivor_proto.json の audio）。
+/// @brief 育つ戦車の試作の BGM と効果音（survivor_endless.json の audio）。
 /// @note music は場面ごとの曲（base 拠点・stage1・stage2・boss・rest 休憩部屋）。cues は場面ごとの効果音。
 /// 音源を差し替えるときは、resources/audio/ の下にファイルを置き、file を書き換える。
 struct AudioConfig {

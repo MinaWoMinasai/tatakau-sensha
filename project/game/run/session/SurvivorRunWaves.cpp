@@ -11,20 +11,14 @@ namespace gameplay {
 
 int SurvivorRunController::StageThreatOffset() const
 {
-    if (HeroMode()) {
-        const auto& offsets = config_.waves.threatOffset;
-        return offsets.empty() ? 0 : offsets[(std::min)(static_cast<size_t>((std::max)(0, stage_)), offsets.size() - 1)];
-    }
-    return config_.stages.threatOffset[static_cast<size_t>((std::clamp)(stage_, 0, 2))];
+    const auto& offsets = config_.waves.threatOffset;
+    return offsets.empty() ? 0 : offsets[(std::min)(static_cast<size_t>((std::max)(0, stage_)), offsets.size() - 1)];
 }
 
 float SurvivorRunController::StageEnemyHp() const
 {
-    if (HeroMode()) {
-        const auto& scales = config_.waves.enemyHp;
-        return scales.empty() ? 1.0f : scales[(std::min)(static_cast<size_t>((std::max)(0, stage_)), scales.size() - 1)];
-    }
-    return config_.stages.enemyHp[static_cast<size_t>((std::clamp)(stage_, 0, 2))];
+    const auto& scales = config_.waves.enemyHp;
+    return scales.empty() ? 1.0f : scales[(std::min)(static_cast<size_t>((std::max)(0, stage_)), scales.size() - 1)];
 }
 
 int SurvivorRunController::WavePoints(const ExpEnemy& enemy) const
@@ -63,9 +57,7 @@ void SurvivorRunController::FinishWave()
     levelUpDelay_ = 0.0f;
     cleared_ = true;
     world_.presentation.playerSwapDissolve_ = 0.0f;
-    CloseChoices();
     pickups_.Clear();
-    lootField_.Clear();
     damageNumbers_.Clear();
     world_.resources.enemyManager_->ClearRunActors();
     world_.resources.bulletManager_->ClearAll();
@@ -96,7 +88,7 @@ SurvivorRunController::HeroScore SurvivorRunController::ComputeHeroScore() const
 bool SurvivorRunController::RepairHero()
 {
     auto& player = *world_.resources.player_;
-    if (!HeroMode() || bag_.money < config_.health.repairCost || (player.GetSurvivorWound() <= 0 && player.GetHp() >= player.GetMaxHp())) {
+    if (bag_.money < config_.health.repairCost || player.GetSurvivorWound() <= 0 && player.GetHp() >= player.GetMaxHp()) {
         return false;
     }
     bag_.money -= config_.health.repairCost;

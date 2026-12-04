@@ -22,7 +22,7 @@ struct GameWorld;
 /// @brief 機体（ヒーロー）の技を動かす土台（計画書 p5 の H1）。技を使う・進める・敵に当てる・見た目を積む・バリアとスタミナを持つ。
 /// @note 育つ戦車の試作（SurvivorRunController）がこれを受け継いで使う。遠征でも同じ処理を使えるよう、モードごとに違う所
 /// （機体で遊んでいるか・ボスを狙ってよいか・時計・バリアの設定・ショップの強化の段とパーク）は仮想関数で受ける。
-/// 機体を選ぶ・入力を読む・記録を書き出すのは、受け継いだ側が行う。実装は HeroAbilityCore.cpp（技）と HeroBarrier.cpp（バリア）。
+/// 機体を選ぶ・入力を読む・記録を書き出すのは、受け継いだ側が行う。実装は HeroAbilityCore.cpp（技）。
 class HeroAbilityCore {
 public:
     explicit HeroAbilityCore(GameWorld& world) : heroWorld_(world) {}
@@ -39,8 +39,6 @@ protected:
     virtual bool HeroBossTargetActive() const = 0;
     /// @brief 記録に使う時計（秒）。Q のゲージが初めて満タンになった時刻に使う。
     virtual float HeroClock() const = 0;
-    /// @brief 右クリックのバリアとスタミナの設定。
-    virtual const survivor::SpawnConfig::BarrierConfig& HeroBarrierSettings() const = 0;
 
     /// @brief ショップの技の強化の段（0 主武器、1 Q。SurvivorShop.h の kUpgradeTargets）。強化の無いモードでは0。
     virtual int UpgradeTier(int target) const
@@ -254,27 +252,6 @@ protected:
     uint64_t flameDamage_ = 0;
     int pulses_ = 0;
 
-    // バリアとスタミナ（計画書 p3 の X3）。HeroBarrier.cpp。武器の枠の遊び方（機体なし）でも使う。
-    /// @brief スタミナを増減し、wanted で張っている間は敵の弾と敵を止める。dt は区画の時間。
-    void UpdateBarrier(float dt, bool wanted);
-    /// @brief 位置が（margin の分だけ広げた）扇の中か。
-    bool IsInsideBarrier(const myEngine::Vector3& position, float margin) const;
-    /// @brief 張っている間、サッカーボールの網目の扇を積む。
-    void QueueBarrier(myEngine::NeonGridRenderer& renderer, const myEngine::Vector3& cameraForward) const;
-    /// @brief 網目の線の数（自動確認）。
-    size_t BarrierNetSegmentCount() const;
-    float barrierStamina_ = 0.0f;
-    float barrierRegenWait_ = 0.0f;
-    float barrierExhausted_ = 0.0f;
-    float barrierFlash_ = 0.0f;
-    float barrierAge_ = 0.0f;
-    bool barrierOn_ = false;
-    bool barrierAwaitRelease_ = false;
-    // 張った秒・止めた弾・押し返した回数・尽きた回数（自動確認と記録）。
-    float barrierSeconds_ = 0.0f;
-    int barrierBlocked_ = 0;
-    int barrierPushes_ = 0;
-    int barrierBreaks_ = 0;
 
     /// @brief 同じプレイの共有状態（自機・敵・弾・画面の表示）。受け継いだ側の world_ と同じもの。
     GameWorld& heroWorld_;

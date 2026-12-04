@@ -155,7 +155,6 @@ void SurvivorRunController::UpdateMortalAutoTest(float dt)
     const float turn = std::remainder(m.wantedAim - m.aim, 2.0f * kPi);
     m.aim += (std::clamp)(turn, -kAimTurnPerSecond * dt, kAimTurnPerSecond * dt);
     player.SetDemoInput(true, m.move, self + myEngine::Vector3{std::cos(m.aim) * 8.0f, std::sin(m.aim) * 8.0f, 0.0f}, true, false);
-    autoBarrierWanted_ = false;
 }
 
 void SurvivorRunController::ThinkMortal(const myEngine::Vector3& self)
@@ -433,8 +432,7 @@ nlohmann::json SurvivorRunController::ShakeRecord() const
 void SurvivorRunController::AppendPlayLog(const char* outcome)
 {
     // 人が遊んだ回だけ：自動確認・説明・タイトルの後ろ・画面の出入りの確認・隠した窓では書かない。
-    if (playLogWritten_ || !HeroMode() || autoTest_ != AutoTest::None || autoMortal_ || speedTest_ || world_.demo.titleDemo_ || tutorialStep_ >= 0 ||
-        elapsed_ <= 0.0f) {
+    if (playLogWritten_ || autoTest_ != AutoTest::None || autoMortal_ || speedTest_ || world_.demo.titleDemo_ || tutorialStep_ >= 0 || elapsed_ <= 0.0f) {
         return;
     }
     playLogWritten_ = true;

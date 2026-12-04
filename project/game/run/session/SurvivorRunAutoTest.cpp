@@ -424,7 +424,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         return;
     }
     // MYENGINE_SURVIVOR_HEALDEMO=1：出撃して5秒で、自機の左上に小さいスパナ、右上に中ボスのスパナを置く（まだ敵の少ない所で見た目を確かめる）。
-    if (HeroMode() && !autoHealDemoDone_ && !baseScreenOpen_ && elapsed_ >= 5.0f) {
+    if (!autoHealDemoDone_ && !baseScreenOpen_ && elapsed_ >= 5.0f) {
         autoHealDemoDone_ = true;
         if (GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_HEALDEMO", nullptr, 0) > 0) {
             const myEngine::Vector3 self = world_.resources.player_->GetWorldPosition();
@@ -433,8 +433,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         }
     }
     // MYENGINE_SURVIVOR_LOOKDEMO=1：見た目を測るための写真（計画書 p10 の13章）。
-    if (HeroMode() && autoLookDemoState_ < 22 && !baseScreenOpen_ && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_LOOKDEMO", nullptr, 0) > 0 &&
-        UpdateLookDemo()) {
+    if (autoLookDemoState_ < 22 && !baseScreenOpen_ && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_LOOKDEMO", nullptr, 0) > 0 && UpdateLookDemo()) {
         return;
     }
     // 自機の上の数字（計画書 p9 の H3）：被弾・回復・立ち直りが初めて出たら、少し後に一度ずつ画面を保存する。
@@ -475,148 +474,40 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         }
         // 機体の遊び方の拠点（K6）：画面を保存し、解放ポイントを足して最初の候補の機体を解放してみてから、
         // 決めた機体（設定の start か MYENGINE_SURVIVOR_HERO）を選び直して画面を保存し、出撃する。
-        if (HeroMode()) {
-            auto click = [this](const SurvivorItemScreen::Hit& hit) {
-                const myEngine::Vector2 at = itemScreen_.CenterOf(hit);
-                DriveScreenPointer(at, false, false, 0);
-                DriveScreenPointer(at, true, false, 0);
-                DriveScreenPointer(at, false, false, 0);
-            };
-            const std::string start = config_.heroes.start;
-            if (autoHeroBaseState_ == 0) {
-                RequestCapture("hero_select");
-                autoHeroBaseState_ = 1;
-            } else if (autoHeroBaseState_ == 1) {
-                const std::vector<int> candidates = survivor::HeroUnlockCandidates(heroSave_, config_.heroes.heroes);
-                if (!candidates.empty()) {
-                    const survivor::HeroDefinition& target = config_.heroes.heroes[static_cast<size_t>(candidates.front())];
-                    heroSave_.points = (std::max)(heroSave_.points, target.unlockCost);
-                    const std::vector<int> order = HeroCardOrder();
-                    const auto card = std::find(order.begin(), order.end(), candidates.front());
-                    if (card != order.end()) {
-                        click({SurvivorItemScreen::Zone::Card, static_cast<int>(card - order.begin())});
-                        click({SurvivorItemScreen::Zone::Button, 1});
-                    }
-                    autoUnlockOk_ = survivor::IsHeroUnlocked(heroSave_, target) && heroSave_.points == 0;
-                }
-                // 決めた機体を選び直す（解放で選び替わったので）。
+        auto click = [this](const SurvivorItemScreen::Hit& hit) {
+            const myEngine::Vector2 at = itemScreen_.CenterOf(hit);
+            DriveScreenPointer(at, false, false, 0);
+            DriveScreenPointer(at, true, false, 0);
+            DriveScreenPointer(at, false, false, 0);
+        };
+        const std::string start = config_.heroes.start;
+        if (autoHeroBaseState_ == 0) {
+            RequestCapture("hero_select");
+            autoHeroBaseState_ = 1;
+        } else if (autoHeroBaseState_ == 1) {
+            const std::vector<int> candidates = survivor::HeroUnlockCandidates(heroSave_, config_.heroes.heroes);
+            if (!candidates.empty()) {
+                const survivor::HeroDefinition& target = config_.heroes.heroes[static_cast<size_t>(candidates.front())];
+                heroSave_.points = (std::max)(heroSave_.points, target.unlockCost);
                 const std::vector<int> order = HeroCardOrder();
-                const int wanted = survivor::FindHero(config_.heroes.heroes, start);
-                const auto card = std::find(order.begin(), order.end(), wanted);
+                const auto card = std::find(order.begin(), order.end(), candidates.front());
                 if (card != order.end()) {
                     click({SurvivorItemScreen::Zone::Card, static_cast<int>(card - order.begin())});
+                    click({SurvivorItemScreen::Zone::Button, 1});
                 }
-                RequestCapture("hero_select_after");
-                autoHeroBaseState_ = 2;
-            } else {
-                click({SurvivorItemScreen::Zone::Button, 0});
+                autoUnlockOk_ = survivor::IsHeroUnlocked(heroSave_, target) && heroSave_.points == 0;
             }
-            return;
-        }
-        if (autoBaseState_ == 0) {
-            RequestCapture("base");
-            autoBaseState_ = 1;
-        } else if (autoBaseState_ == 1) {
-            // マウスの操作を実際の道筋で試す。drag は押して動かして放す、click はその場で押して放す。
-            auto drag = [this](const SurvivorItemScreen::Hit& from, const SurvivorItemScreen::Hit& to) {
-                const myEngine::Vector2 a = itemScreen_.CenterOf(from), b = itemScreen_.CenterOf(to);
-                DriveScreenPointer(a, false, false, 0);
-                DriveScreenPointer(a, true, false, 0);
-                DriveScreenPointer(b, true, false, 0);
-                DriveScreenPointer(b, false, false, 0);
-            };
-            auto click = [this](const SurvivorItemScreen::Hit& hit) {
-                const myEngine::Vector2 a = itemScreen_.CenterOf(hit);
-                DriveScreenPointer(a, false, false, 0);
-                DriveScreenPointer(a, true, false, 0);
-                DriveScreenPointer(a, false, false, 0);
-            };
-            using Zone = SurvivorItemScreen::Zone;
-            const std::array<int, survivor::kWeaponSlots> before = base_.equipped;
-            // 4つ目の武器を3つ目の枠へドラッグし、元の武器を戻す（入れ替えの確認）。
-            drag({Zone::Grid, 3}, {Zone::Card, 2});
-            const bool swapped = base_.equipped[2] == 3;
-            drag({Zone::Grid, before[2]}, {Zone::Card, 2});
-            autoBaseEquipOk_ = swapped && base_.equipped == before;
-            // 作る・進化：試しに素材とお金を足し（自動確認だけ。出撃の前に0へ戻す）、作る欄で榴弾砲をクリックし、武器の欄で作った物をクリックして
-            // 派生の木を開き、次の段をクリックする。払った分だけ減り、レア度が上がり、威力が上がるかを見る。
-            base_.materials = {100, 100, 100, 20};
-            base_.money = 5000;
-            click({Zone::Tab, 1});
-            size_t recipe = 0;
-            for (size_t i = 0; i < config_.crafting.recipes.size(); ++i) {
-                if (config_.crafting.recipes[i].key == "grenade") {
-                    recipe = i;
-                }
+            // 決めた機体を選び直す（解放で選び替わったので）。
+            const std::vector<int> order = HeroCardOrder();
+            const int wanted = survivor::FindHero(config_.heroes.heroes, start);
+            const auto card = std::find(order.begin(), order.end(), wanted);
+            if (card != order.end()) {
+                click({SurvivorItemScreen::Zone::Card, static_cast<int>(card - order.begin())});
             }
-            const size_t owned = base_.weapons.size();
-            const survivor::CraftCost craftCost = config_.crafting.recipes[recipe].cost;
-            click({Zone::Grid, static_cast<int>(recipe)});
-            const bool crafted = base_.weapons.size() == owned + 1 && base_.materials[0] == 100 - craftCost.materials[0] &&
-                                 base_.materials[2] == 100 - craftCost.materials[2];
-            const std::array<int, survivor::kMaterialCount> materials = base_.materials;
-            const int money = base_.money;
-            const int crafted_index = static_cast<int>(base_.weapons.size()) - 1;
-            const survivor::CraftCost evolveCost = survivor::EvolveCost(config_.crafting, "grenade", survivor::Rarity::Uncommon);
-            click({Zone::Tab, 0});
-            click({Zone::Grid, crafted_index});
-            click({Zone::Grid, 1});
-            bool evolved = base_.weapons.back().rarity == survivor::Rarity::Uncommon && base_.money == money - evolveCost.money;
-            for (size_t i = 0; i < survivor::kMaterialCount; ++i) {
-                evolved = evolved && base_.materials[i] == materials[i] - evolveCost.materials[i];
-            }
-            const int grenade = survivor::FindWeapon(config_.weapons, "grenade");
-            const bool stronger = grenade >= 0 && survivor::ApplyRarity(config_.weapons[static_cast<size_t>(grenade)], survivor::Rarity::Uncommon,
-                                                                         config_.crafting)
-                                                          .damageScale > config_.weapons[static_cast<size_t>(grenade)].damageScale;
-            autoCraftOk_ = crafted && evolved && stronger;
-            // 枝：機関砲を作ってアンコモンへ進化させ、散弾砲へ分かれる。枝の絵のマスは2段目の先頭（10番）。
-            click({Zone::Tab, 1});
-            size_t gunRecipe = 0;
-            for (size_t i = 0; i < config_.crafting.recipes.size(); ++i) {
-                if (config_.crafting.recipes[i].key == "machineGun") {
-                    gunRecipe = i;
-                }
-            }
-            click({Zone::Grid, static_cast<int>(gunRecipe)});
-            const int gunIndex = static_cast<int>(base_.weapons.size()) - 1;
-            click({Zone::Tab, 0});
-            click({Zone::Grid, gunIndex});
-            click({Zone::Grid, 1});
-            click({Zone::Grid, static_cast<int>(SurvivorItemScreen::kColumns)});
-            autoBranchOk_ = base_.weapons[static_cast<size_t>(gunIndex)].key == "shotgun" && base_.weapons[static_cast<size_t>(gunIndex)].rarity == survivor::Rarity::Uncommon;
-            // 枝のある武器（最初の単発の砲か機関砲）の木を開き直して保存する。説明の札は枝のマスに合わせる。
-            click({Zone::Tab, 0});
-            for (int i = 0; i < static_cast<int>(base_.weapons.size()); ++i) {
-                if (base_.weapons[static_cast<size_t>(i)].key == "cannon" || base_.weapons[static_cast<size_t>(i)].key == "machineGun") {
-                    click({Zone::Grid, i});
-                    break;
-                }
-            }
-            // 枝のマスに合わせて説明の札を出した画面を保存する。
-            DriveScreenPointer(itemScreen_.CenterOf({Zone::Grid, static_cast<int>(SurvivorItemScreen::kColumns)}), false, false, 0);
-            RequestCapture("base_tree");
-            autoBaseState_ = 2;
-        } else if (autoBaseState_ == 2) {
-            base_.materials = {};
-            base_.money = 0;
-            basePage_ = 0;
-            RefreshBaseScreen();
-            // 3ステージを通す確認は、強い持ち物（装備の3つをレジェンド）で始める。
-            if (autoFullRun_) {
-                for (int index : base_.equipped) {
-                    if (index >= 0 && static_cast<size_t>(index) < base_.weapons.size()) {
-                        base_.weapons[static_cast<size_t>(index)].rarity = survivor::Rarity::Legendary;
-                    }
-                }
-            }
-            {
-                const myEngine::Vector2 button = itemScreen_.CenterOf({SurvivorItemScreen::Zone::Button, 0});
-                DriveScreenPointer(button, false, false, 0);
-                DriveScreenPointer(button, true, false, 0);
-                DriveScreenPointer(button, false, false, 0);
-            }
-            autoBaseState_ = 3;
+            RequestCapture("hero_select_after");
+            autoHeroBaseState_ = 2;
+        } else {
+            click({SurvivorItemScreen::Zone::Button, 0});
         }
         return;
     }
@@ -627,9 +518,9 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             return;
         }
         if (autoRestState_ == 0) {
-            RequestCapture(HeroMode() ? "wave_break" : "rest_room");
+            RequestCapture("wave_break");
             autoRestState_ = 1;
-        } else if ((autoRestState_ == 1 || autoRestState_ == 4) && HeroMode()) {
+        } else if ((autoRestState_ == 1 || autoRestState_ == 4)) {
             // 機体の遊び方の波の間（ショップ）：修理を押せれば押し（体力の決まりの確認で傷が付いている）、
             // 買える物を安い順に買い、残りが多ければ3回まで引き直してまた買う。画面を保存する（波の間ごとに毎回）。
             auto click = [this](const SurvivorItemScreen::Hit& hit) {
@@ -661,75 +552,6 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             }
             RequestCapture("wave_break_after");
             autoRestState_ = 2;
-        } else if (autoRestState_ == 1) {
-            using Zone = SurvivorItemScreen::Zone;
-            auto drag = [this](const SurvivorItemScreen::Hit& from, const SurvivorItemScreen::Hit& to) {
-                const myEngine::Vector2 a = itemScreen_.CenterOf(from), b = itemScreen_.CenterOf(to);
-                DriveScreenPointer(a, false, false, 0);
-                DriveScreenPointer(a, true, false, 0);
-                DriveScreenPointer(b, true, false, 0);
-                DriveScreenPointer(b, false, false, 0);
-            };
-            auto rightClick = [this](const SurvivorItemScreen::Hit& hit) {
-                const myEngine::Vector2 a = itemScreen_.CenterOf(hit);
-                DriveScreenPointer(a, false, false, 0);
-                DriveScreenPointer(a, false, true, 0);
-            };
-            // 右の欄から、種類の合う最初のマスを探す（条件は Item を見る）。
-            auto find = [this](ScreenItem kind, auto condition) {
-                for (int i = 0;; ++i) {
-                    const SurvivorItemScreen::Item* item = itemScreen_.ItemAt({SurvivorItemScreen::Zone::Grid, i});
-                    if (!item) {
-                        return -1;
-                    }
-                    if (item->kind == static_cast<int>(kind) && condition(*item)) {
-                        return i;
-                    }
-                }
-            };
-            auto any = [](const SurvivorItemScreen::Item&) {
-                return true;
-            };
-            // チップ枠のある武器を3つ目の枠へドラッグする（レア度の高い順に並んでいるので最初の物。コモンならチップは付かない）。
-            const int weaponCell = find(ScreenItem::BagWeapon, any);
-            if (weaponCell >= 0) {
-                drag({Zone::Grid, weaponCell}, {Zone::Card, 2});
-            }
-            // チップを付ける → 右クリックで外す → もう一度付ける。
-            int chipCell = find(ScreenItem::BagChip, any);
-            if (chipCell >= 0) {
-                const int attaches = restAttaches_;
-                drag({Zone::Grid, chipCell}, {Zone::Card, 2});
-                if (restAttaches_ > attaches) {
-                    rightClick({Zone::Socket, 2, static_cast<int>(runSlots_[2].weapon.chips.size()) - 1});
-                    chipCell = find(ScreenItem::BagChip, any);
-                    drag({Zone::Grid, chipCell}, {Zone::Card, 2});
-                    // 3つ目の枠を構えて、チップが部品の段として効くかを見る。
-                    EquipWeapon(2);
-                    for (int level : partLevels_) {
-                        autoRestChipLevels_ += level;
-                    }
-                    RefreshRestRoom();
-                }
-            }
-            // チップを1つ売り、素材を1種類売り、袋の武器を1つ Z で捨てる。
-            chipCell = find(ScreenItem::BagChip, any);
-            if (chipCell >= 0) {
-                rightClick({Zone::Grid, chipCell});
-            }
-            const int materialCell = find(ScreenItem::Material, any);
-            if (materialCell >= 0) {
-                rightClick({Zone::Grid, materialCell});
-            }
-            const int discardCell = find(ScreenItem::BagWeapon, any);
-            if (discardCell >= 0) {
-                DriveScreenPointer(itemScreen_.CenterOf({Zone::Grid, discardCell}), false, false, 0);
-                DiscardHoveredItem();
-            }
-            // 最初のマスに合わせて、説明の札を出した画面を保存する。
-            DriveScreenPointer(itemScreen_.CenterOf({Zone::Grid, 0}), false, false, 0);
-            RequestCapture("rest_room_after");
-            autoRestState_ = 2;
         } else if (autoRestState_ == 2 || autoRestState_ == 4) {
             // 3ステージを通す確認では、ボスステージまで「次へ進む」、ボスを倒した後の休憩部屋で帰る。ボタンを押して進む。
             const bool next = autoFullRun_ && !IsBossStage();
@@ -756,18 +578,13 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
     }
     myEngine::Vector3 goal{};
     myEngine::Vector3 shard{};
-    if (exitOpen_ && (autoFullRun_ || elapsed_ >= kSectorAutoTestExitSeconds)) {
-        goal = exitPosition_;
-    } else if (IsRivalActive()) {
+    if (IsRivalActive()) {
         // 宿敵がいる間は、宿敵から8ほど離れた位置へ寄る。
         const myEngine::Vector3 rival = world_.resources.enemy_->GetWorldPosition();
         myEngine::Vector3 away{position.x - rival.x, position.y - rival.y, 0.0f};
         const float distance = myEngine::Length(away);
         goal = distance > 0.1f ? rival + away * (8.0f / distance) : rival;
-    } else if (WeaponMode() && lootField_.FindNearest(position, 14.0f, shard)) {
-        // 落ちた物（弾・素材・チップ・武器）を、欠片より先に拾いに行く。
-        goal = shard;
-    } else if (HeroMode() && FindNearestHeal(position, 14.0f, shard)) {
+    } else if (FindNearestHeal(position, 14.0f, shard)) {
         // スパナ（計画書 p8 の F5）は欠片より先に拾いに行く。
         goal = shard;
     } else if (pickups_.FindNearest(position, 12.0f, shard)) {
@@ -792,9 +609,9 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         }
     }
     // 3秒ごとに1回ダッシュする（衝撃放電・推進器の確認）。
-    const bool dash = !WeaponMode() && static_cast<int>(autoTestTime_ / 3.0f) != static_cast<int>((autoTestTime_ - dt) / 3.0f);
+    const bool dash = false;
     // 誘導：誘導の武器を構えている間、自機の弾の向きが飛んでいる途中で変わった回数を数える。
-    if (const survivor::WeaponDefinition* weapon = WeaponMode() ? ActiveWeapon() : nullptr; weapon && weapon->homingPower > 0.0f) {
+    if (const survivor::WeaponDefinition* weapon = ActiveWeapon(); weapon && weapon->homingPower > 0.0f) {
         for (const Bullet* bullet : world_.resources.bulletManager_->GetBulletPtrs()) {
             if (!bullet || bullet->IsDead() || bullet->GetOwner() != kPlayer || myEngine::Length(bullet->GetMove()) < 0.001f) {
                 continue;
@@ -810,7 +627,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         autoHomingDirections_.clear();
     }
     // 調整パネル：ステージ1の8秒から1秒だけ開いて、画面を保存する（止めない）。
-    if (WeaponMode() && stage_ == 0) {
+    if (stage_ == 0) {
         const bool show = elapsed_ >= 8.0f && elapsed_ < 9.0f;
         tuningPause_ = false;
         tuningOpen_ = show;
@@ -819,71 +636,67 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             autoTuningCaptured_ = true;
         }
     }
-    // バリア：20秒のうち10秒押し続ける（途中でスタミナが尽きるかも見る）。弾を止めた瞬間の画面を1回保存する。
-    autoBarrierWanted_ = WeaponMode() && std::fmod(autoTestTime_, 20.0f) < 10.0f;
     // 機体（計画書 p4 の K0）：Q はゲージが満タンになったら押す（次の更新で使う）。
-    if (HeroMode()) {
-        autoUltimatePress_ = ultimateCharge_ >= Hero().ultimateCharge;
-        // 体力の決まり（H6・H7）：5秒で一度だけ無敵を外し、同じ相手から2回・別の相手から2回当てて、1回の上限・同じ相手の間隔・
-        // 1秒の上限で削られるか、傷の分だけ HP が戻らないかを見る。
-        if (!autoHealthChecked_ && autoTestTime_ >= 5.0f) {
-            autoHealthChecked_ = true;
-            ApplyHeroHealthRules();
-            const int maxHp = player.GetMaxHp();
-            player.HealRunPlayer(maxHp);
-            player.SetDebugNoDamage(false);
-            std::array<int, 4> taken{};
-            const std::array<std::pair<uint64_t, uint32_t>, 4> hits{{{0xA1, 1000}, {0xA1, 5}, {0xA2, 1000}, {0xA3, 5}}};
-            for (size_t i = 0; i < hits.size(); ++i) {
-                const int before = player.GetHp();
-                player.TakeSurvivorHit(hits[i].first, hits[i].second);
-                taken[i] = before - player.GetHp();
-            }
-            player.SetDebugNoDamage(true);
-            const int wound = player.GetSurvivorWound();
-            player.HealRunPlayer(maxHp);
-            autoHealthCheck_ << "{\"maxHp\":" << maxHp << ",\"taken\":[" << taken[0] << "," << taken[1] << "," << taken[2] << ","
-                             << taken[3] << "],\"wound\":" << wound << ",\"hpAfterHeal\":" << player.GetHp() << "}";
+    autoUltimatePress_ = ultimateCharge_ >= Hero().ultimateCharge;
+    // 体力の決まり（H6・H7）：5秒で一度だけ無敵を外し、同じ相手から2回・別の相手から2回当てて、1回の上限・同じ相手の間隔・
+    // 1秒の上限で削られるか、傷の分だけ HP が戻らないかを見る。
+    if (!autoHealthChecked_ && autoTestTime_ >= 5.0f) {
+        autoHealthChecked_ = true;
+        ApplyHeroHealthRules();
+        const int maxHp = player.GetMaxHp();
+        player.HealRunPlayer(maxHp);
+        player.SetDebugNoDamage(false);
+        std::array<int, 4> taken{};
+        const std::array<std::pair<uint64_t, uint32_t>, 4> hits{{{0xA1, 1000}, {0xA1, 5}, {0xA2, 1000}, {0xA3, 5}}};
+        for (size_t i = 0; i < hits.size(); ++i) {
+            const int before = player.GetHp();
+            player.TakeSurvivorHit(hits[i].first, hits[i].second);
+            taken[i] = before - player.GetHp();
         }
-        // 技の画面：弾幕を、効いている途中で1回保存する。
-        if (world_.run.tankRunCapturePath_.empty() && !autoBarrageCaptured_ && barrageTimer_ > 0.0f && barrageTimer_ < 3.0f) {
-            RequestCapture("hero_barrage");
-            autoBarrageCaptured_ = true;
-        }
-        // 動こうとしている間（目標が遠い）だけ、動いた距離を足す。
-        if (dt > 0.0f && autoTestTime_ > 1.0f && length > 2.0f) {
-            const float distance = myEngine::Length(myEngine::Vector3{position.x - autoLastPosition_.x, position.y - autoLastPosition_.y, 0.0f});
-            // 部屋を移ったときの飛びは数えない。
-            if (distance < dt * 100.0f) {
-                autoMoveDistance_ += distance;
-                autoMoveSeconds_ += dt;
-                if (autoPlayerSpeeds_.size() < 100000) {
-                    autoPlayerSpeeds_.push_back(distance / dt);
-                }
+        player.SetDebugNoDamage(true);
+        const int wound = player.GetSurvivorWound();
+        player.HealRunPlayer(maxHp);
+        autoHealthCheck_ << "{\"maxHp\":" << maxHp << ",\"taken\":[" << taken[0] << "," << taken[1] << "," << taken[2] << ","
+                         << taken[3] << "],\"wound\":" << wound << ",\"hpAfterHeal\":" << player.GetHp() << "}";
+    }
+    // 技の画面：弾幕を、効いている途中で1回保存する。
+    if (world_.run.tankRunCapturePath_.empty() && !autoBarrageCaptured_ && barrageTimer_ > 0.0f && barrageTimer_ < 3.0f) {
+        RequestCapture("hero_barrage");
+        autoBarrageCaptured_ = true;
+    }
+    // 動こうとしている間（目標が遠い）だけ、動いた距離を足す。
+    if (dt > 0.0f && autoTestTime_ > 1.0f && length > 2.0f) {
+        const float distance = myEngine::Length(myEngine::Vector3{position.x - autoLastPosition_.x, position.y - autoLastPosition_.y, 0.0f});
+        // 部屋を移ったときの飛びは数えない。
+        if (distance < dt * 100.0f) {
+            autoMoveDistance_ += distance;
+            autoMoveSeconds_ += dt;
+            if (autoPlayerSpeeds_.size() < 100000) {
+                autoPlayerSpeeds_.push_back(distance / dt);
             }
         }
-        autoLastPosition_ = position;
-        // 図形の速さ（寄ってくる四角・三角・五角）。資源・大きな跳び（押し飛ばし）は除く。
-        if (dt > 0.0f) {
-            std::unordered_map<uint64_t, myEngine::Vector3> seen;
-            for (const ExpEnemy* enemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
-                if (!enemy || enemy->IsDead() || enemy->IsRunResource()) {
-                    continue;
-                }
-                const ExpEnemyType type = enemy->GetType();
-                const int kind = type == ExpEnemyType::Square ? 0 : type == ExpEnemyType::Triangle ? 1 : type == ExpEnemyType::Pentagon ? 2 : -1;
-                const myEngine::Vector3 p = enemy->GetWorldPosition();
-                if (const auto last = autoEnemyLast_.find(enemy->GetCollisionId()); kind >= 0 && last != autoEnemyLast_.end()) {
-                    const float speed = myEngine::Length(myEngine::Vector3{p.x - last->second.x, p.y - last->second.y, 0.0f}) / dt;
-                    auto& list = autoShapeSpeeds_[static_cast<size_t>(kind)];
-                    if (speed < 60.0f && list.size() < 200000) {
-                        list.push_back(speed);
-                    }
-                }
-                seen[enemy->GetCollisionId()] = p;
+    }
+    autoLastPosition_ = position;
+    // 図形の速さ（寄ってくる四角・三角・五角）。資源・大きな跳び（押し飛ばし）は除く。
+    if (dt > 0.0f) {
+        std::unordered_map<uint64_t, myEngine::Vector3> seen;
+        for (const ExpEnemy* enemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
+            if (!enemy || enemy->IsDead() || enemy->IsRunResource()) {
+                continue;
             }
-            autoEnemyLast_ = std::move(seen);
+            const ExpEnemyType type = enemy->GetType();
+            const int kind = type == ExpEnemyType::Square ? 0 : type == ExpEnemyType::Triangle ? 1 : type == ExpEnemyType::Pentagon ? 2 : -1;
+            const myEngine::Vector3 p = enemy->GetWorldPosition();
+            if (const auto last = autoEnemyLast_.find(enemy->GetCollisionId()); kind >= 0 && last != autoEnemyLast_.end()) {
+                const float speed = myEngine::Length(myEngine::Vector3{p.x - last->second.x, p.y - last->second.y, 0.0f}) / dt;
+                auto& list = autoShapeSpeeds_[static_cast<size_t>(kind)];
+                if (speed < 60.0f && list.size() < 200000) {
+                    list.push_back(speed);
+                }
+            }
+            seen[enemy->GetCollisionId()] = p;
         }
+        autoEnemyLast_ = std::move(seen);
     }
     // 新しい敵：それぞれが自機の近くにいる画面を1回ずつ保存する（ワープする敵は消えている途中、ばらばらな三角は役割なしで見分ける）。
     if (ElitesActive() && world_.run.tankRunCapturePath_.empty()) {
@@ -904,22 +717,13 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             }
         }
     }
-    if (WeaponMode()) {
-        autoStaminaMin_ = (std::min)(autoStaminaMin_, barrierStamina_);
-        if (!autoBarrierCaptured_ && barrierOn_ && barrierFlash_ > 0.5f && world_.run.tankRunCapturePath_.empty()) {
-            RequestCapture("barrier");
-            autoBarrierCaptured_ = true;
-        }
-    }
-    // 不動砲台を持っていれば、6秒のうち2秒は止まって撃つ（止まっている間の威力の確認）。
-    const bool standStill = relics_[static_cast<size_t>(survivor::RelicId::FixedTurret)] && std::fmod(autoTestTime_, 6.0f) < 2.0f;
-    player.SetDemoInput(true, standStill ? myEngine::Vector2{} : myEngine::Vector2{move.x, move.y}, aim, true, dash);
+    player.SetDemoInput(true, myEngine::Vector2{move.x, move.y}, aim, true, dash);
     autoMaxHeat_ = (std::max)(autoMaxHeat_, player.GetHeat().GetHeat());
 
     // 武器の枠：15秒ごとに次の枠へ切り替え、枠ごとに使った秒・撃った回数を足す。構えて0.5秒後に砲門の数・威力と発射間隔の倍率を控え、
     // 1.5秒後にその武器の画面を保存する（枠ごとに最初の1回）。
     // 持ち物の画面：2:30 に1回開き、画面を保存して1秒後に閉じる。開いている間に区画の時計が進まないかを見る。
-    if (WeaponMode() && autoInventoryState_ == 0 && elapsed_ >= 150.0f && swapTarget_ < 0) {
+    if (autoInventoryState_ == 0 && elapsed_ >= 150.0f && swapTarget_ < 0) {
         OpenInventory();
         autoInventoryElapsed_ = elapsed_;
         autoInventoryTimer_ = 0.0f;
@@ -937,7 +741,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             autoInventoryState_ = 3;
         }
     }
-    if (WeaponMode() && !inventoryOpen_) {
+    if (!inventoryOpen_) {
         // 15秒ごとに、ホイールを1刻み回したのと同じ切り替えで次の枠へ。切り替えの途中の画面を1回保存する。
         // このフレームの射撃は、切り替えや（自動の）リロードが始まる前に済んでいるので、撃てない間かは前のフレームの終わりの状態で見る。
         const bool lockedBefore = autoWasLocked_;
@@ -1009,123 +813,6 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             stat.captured = true;
         }
     }
-    // 特性：2択が開いたら0.3秒（実時間）で画面を保存し、0.6秒で選ぶ（既定は冷却炉）。
-    if (traitChoiceOpen_) {
-        autoTraitTimer_ += dt;
-        if (!autoTraitCaptured_ && autoTraitTimer_ > 0.3f && world_.run.tankRunCapturePath_.empty()) {
-            RequestCapture("trait_open");
-            autoTraitCaptured_ = true;
-        }
-        if (autoTraitCaptured_ && autoTraitTimer_ > 0.6f) {
-            ChooseTrait(autoTraitIndex_);
-        }
-        return;
-    }
-    // レリック：2択が開いたら0.3秒（実時間）で画面を保存し、0.6秒で1枚目を選ぶ。選ぶ前後の主砲の威力・連射・ダッシュを記録する。
-    if (relicChoiceOpen_) {
-        autoRelicTimer_ += dt;
-        if (!autoRelicCaptured_ && autoRelicTimer_ > 0.3f && world_.run.tankRunCapturePath_.empty()) {
-            RequestCapture("relic_open");
-            autoRelicCaptured_ = true;
-        }
-        if (autoRelicTimer_ > 0.6f) {
-            const auto before = player.GetStats();
-            const survivor::RelicId id = relicOffers_.front();
-            ChooseRelic(0);
-            autoRelicTimer_ = 0.0f;
-            autoRelicLog_ << (autoRelicLog_.tellp() > 0 ? "," : "") << "{\"t\":" << std::lround(elapsed_) << ",\"relic\":\""
-                          << (id == survivor::RelicId::Count ? "premium" : survivor::RelicKey(id)) << "\",\"bulletDamage\":["
-                          << before.bulletDamage << "," << player.GetStats().bulletDamage << "],\"reloadSpeed\":[" << before.reloadSpeed
-                          << "," << player.GetStats().reloadSpeed << "]}";
-        }
-        return;
-    }
-    // 形態：2択が開いたら0.3秒（実時間）で画面を保存し、0.6秒で選ぶ。選んで2秒後に、変わった自機の画面を保存する。
-    if (formChoiceOpen_) {
-        autoFormTimer_ += dt;
-        if (!autoFormCaptured_ && autoFormTimer_ > 0.3f && world_.run.tankRunCapturePath_.empty()) {
-            RequestCapture(formStage_ == 0 ? "form_open" : "evolve_open");
-            autoFormCaptured_ = true;
-        }
-        if (autoFormCaptured_ && autoFormTimer_ > 0.6f) {
-            // 第1段は連装か長砲身（MYENGINE_SURVIVOR_FORM）、第2段は MYENGINE_SURVIVOR_FORM2 の形態（無ければ1枚目）。
-            size_t index = formStage_ == 0 ? autoFormIndex_ : 0;
-            for (size_t i = 0; formStage_ >= 1 && i < formOffers_.size(); ++i) {
-                if (autoForm2Key_ == config_.forms[static_cast<size_t>(formOffers_[i])].key) {
-                    index = i;
-                }
-            }
-            if (formStage_ >= 1) {
-                autoEvolveOffers_ = static_cast<int>(formOffers_.size());
-            }
-            ChooseForm(index);
-            if (formStage_ >= 2) {
-                autoEvolvedAt_ = elapsed_;
-            } else {
-                autoFormChosenAt_ = elapsed_;
-            }
-            autoFormCaptureAt_ = autoTestTime_ + 2.0f;
-            autoFormCaptured_ = false;
-            autoFormTimer_ = 0.0f;
-        }
-        return;
-    }
-    // 進化の演出の途中（光が広がった頃）の画面を保存する（段ごとに1回）。
-    if (cineMode_ == CineMode::Evolve && cineTime_ >= 0.8f && autoEvolveCineStage_ < formStage_ && world_.run.tankRunCapturePath_.empty()) {
-        RequestCapture(formStage_ >= 2 ? "evolve_cine" : "form_cine");
-        autoEvolveCineStage_ = formStage_;
-    }
-    if (autoFormCaptureAt_ > 0.0f && autoTestTime_ >= autoFormCaptureAt_ && world_.run.tankRunCapturePath_.empty()) {
-        RequestCapture("form_" + formKey_);
-        autoFormCaptureAt_ = -1.0f;
-    }
-    // Q の入れ替え（MYENGINE_SURVIVOR_Q_SWAP=1）：10秒で一度、排熱砲を積んでいれば、緊急放出の札だけの3択を作って選び、
-    // 排熱砲が外れて緊急放出に替わるかを見る。
-    if (autoQSwapProbe_ == 0 && autoTestTime_ >= 10.0f && !choiceOpen_ &&
-        survivor::OwnedQSkill(config_.parts, partLevels_) == survivor::PartId::HeatVent) {
-        wchar_t swap[4]{};
-        if (GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_Q_SWAP", swap, 4) > 0 && swap[0] == L'1') {
-            ++pendingChoices_;
-            pendingSince_.push_back(elapsed_);
-            choiceOpen_ = true;
-            offers_ = {{survivor::PartId::EmergencyPurge, 1}};
-            ChooseOffer(0);
-            autoQSwapProbe_ = survivor::OwnedQSkill(config_.parts, partLevels_) == survivor::PartId::EmergencyPurge &&
-                                      survivor::LevelOf(partLevels_, survivor::PartId::HeatVent) == 0
-                                  ? 2
-                                  : 3;
-        } else {
-            autoQSwapProbe_ = -1;
-        }
-    }
-    // Q：排熱砲は、熱が上限の2割（使える下限より低ければ下限）を超え、待ち時間が無ければ使う。
-    // 緊急放出は、0:20 を過ぎて部品を3つ以上積んでいれば使う。使った0.15秒後の画面を保存する（それぞれ最初の1回）。
-    const survivor::PartId qSkill = survivor::OwnedQSkill(config_.parts, partLevels_);
-    bool qReady = false;
-    if (qSkill == survivor::PartId::HeatVent) {
-        qReady = player.GetHeat().GetHeat() >= (std::max)(config_.heatVent.minHeat, player.GetHeat().GetMaxHeat() * 0.2f);
-    } else if (qSkill == survivor::PartId::EmergencyPurge) {
-        int owned = 0;
-        for (int level : partLevels_) {
-            owned += level > 0 ? 1 : 0;
-        }
-        // 部品を指定して始めた確認（START_PARTS）では、確かめたい部品を壊さないよう使わない。
-        qReady = elapsed_ >= 20.0f && owned >= 3 && !autoKeepParts_;
-    }
-    if (!choiceOpen_ && qCooldown_ <= 0.0f && qReady && UseQ()) {
-        if (qSkill == survivor::PartId::HeatVent && autoQCaptureAt_ < 0.0f) {
-            autoQCaptureAt_ = autoTestTime_ + 0.15f;
-            autoQCaptureName_ = "q_vent";
-        } else if (qSkill == survivor::PartId::EmergencyPurge && autoPurgeCaptured_ == false) {
-            autoQCaptureAt_ = autoTestTime_ + 0.15f;
-            autoQCaptureName_ = "q_purge";
-            autoPurgeCaptured_ = true;
-        }
-    }
-    if (autoQCaptureAt_ > 0.0f && autoTestTime_ >= autoQCaptureAt_ && world_.run.tankRunCapturePath_.empty()) {
-        RequestCapture(autoQCaptureName_);
-        autoQCaptureAt_ = 0.0f;
-    }
     // 長砲身：5秒ごとに0.7秒、右クリックを押してため撃ちする。
     player.SetDemoSpecialHold(player.HasRailChargeForm() && std::fmod(autoTestTime_, 5.0f) < 0.7f);
 
@@ -1151,69 +838,6 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             record(autoShieldStep_ == 1 ? "wait2.5" : autoShieldStep_ == 2 ? "wait4" : "wait8");
         }
         ++autoShieldStep_;
-    }
-
-    // 3択：選択が2つ以上貯まるか、1つを3秒持ったら開き、0.6秒（実時間）見てから札を順番に選ぶ。
-    if (choiceOpen_) {
-        autoMinTimeScale_ = (std::min)(autoMinTimeScale_, world_.combat.finalDeltaTime / myEngine::kFixedStepSeconds);
-        autoChoiceTimer_ += dt;
-        if (!autoChoiceCaptured_ && autoChoiceTimer_ > 0.3f) {
-            RequestCapture("choice_open");
-            autoChoiceCaptured_ = true;
-        }
-        // 積載を超えて外す画面が開いたら、0.3秒で画面を保存し、0.6秒で一番 Lv の低い部品を外す。
-        if (removalOpen_) {
-            if (!autoRemovalCaptured_ && autoChoiceTimer_ > 0.3f && world_.run.tankRunCapturePath_.empty()) {
-                RequestCapture("removal_open");
-                autoRemovalCaptured_ = true;
-            }
-            if (autoChoiceTimer_ > 0.6f && loadoutHud_.RowCount() > 0) {
-                size_t lowest = 0;
-                for (size_t row = 1; row < loadoutHud_.RowCount(); ++row) {
-                    if (partLevels_[static_cast<size_t>(loadoutHud_.RowPart(row))] <
-                        partLevels_[static_cast<size_t>(loadoutHud_.RowPart(lowest))]) {
-                        lowest = row;
-                    }
-                }
-                RemovePart(loadoutHud_.RowPart(lowest));
-                autoChoiceTimer_ = 0.0f;
-            }
-            return;
-        }
-        // 合体の札が出たら、0.3秒で画面を保存してから、ほかの札より先に選ぶ。
-        const auto fusion = std::find_if(offers_.begin(), offers_.end(), [&](const survivor::PartOffer& item) {
-            return item.part != survivor::PartId::Count && survivor::IsFusion(config_.parts[static_cast<size_t>(item.part)]);
-        });
-        if (fusion != offers_.end() && !autoFusionCaptured_) {
-            if (autoChoiceTimer_ > 0.3f && world_.run.tankRunCapturePath_.empty()) {
-                RequestCapture("fusion_offer");
-                autoFusionCaptured_ = true;
-            }
-            return;
-        }
-        if (autoChoiceTimer_ > 0.6f && !offers_.empty()) {
-            const size_t index = fusion != offers_.end() ? static_cast<size_t>(fusion - offers_.begin()) : autoPick_++ % offers_.size();
-            if (fusion != offers_.end()) {
-                autoFusionLoad_[0] = survivor::LoadOf(config_.parts, partLevels_);
-                autoFusionShotAt_ = autoTestTime_ + 4.0f;
-            }
-            const survivor::PartOffer offer = offers_[index];
-            const int maxHpBefore = player.GetMaxHp();
-            ChooseOffer(index);
-            if (autoChoiceLog_.tellp() > 0) {
-                autoChoiceLog_ << ",";
-            }
-            autoChoiceLog_ << "{\"t\":" << static_cast<int>(elapsed_) << ",\"part\":\""
-                           << (offer.part == survivor::PartId::Count ? "repair" : config_.parts[static_cast<size_t>(offer.part)].key)
-                           << "\",\"level\":" << offer.nextLevel << ",\"maxHp\":[" << maxHpBefore << "," << player.GetMaxHp() << "]}";
-            autoChoiceTimer_ = 0.0f;
-        }
-    } else if (pendingChoices_ > 0) {
-        autoChoiceTimer_ += dt;
-        if (pendingChoices_ >= 2 || autoChoiceTimer_ > 3.0f) {
-            OpenChoices();
-            autoChoiceTimer_ = 0.0f;
-        }
     }
 
     // 弾の集計は区画を出るときに消えるので、毎フレーム控える。再発動は、連鎖崩壊を積んでいる間の回数も分けて控える。
@@ -1265,9 +889,6 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         world_.presentation.debugPlayerNoDamage_ = false;
         player.SetDebugNoDamage(false);
         // 機体の遊び方では1回の被弾に上限があるので、無敵を外して敵に倒されるのを待つ（死因も本物になる）。
-        if (!HeroMode()) {
-            player.TakeDamage(1000000, 0.0f);
-        }
     }
     // MYENGINE_SURVIVOR_DRAIN=秒：その時刻から、無敵を外して毎フレーム自機を削る（予備の動力と反応装甲の確認。計画書 p8 の F4）。
     if (autoDrainAt_ < 0.0f) {
@@ -1364,7 +985,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
     }
     // 機体の遊び方で波を全部通すときは、波の秒の合計とボスの分だけ長く待つ。
     const float fullRunSeconds =
-        HeroMode() ? config_.waves.seconds * static_cast<float>(config_.waves.count) + config_.waves.bossDelay + 300.0f : 360.0f;
+        config_.waves.seconds * static_cast<float>(config_.waves.count) + config_.waves.bossDelay + 300.0f;
     const bool timedOut = autoTestTime_ > kSectorAutoTestExitSeconds + (autoFullRun_ ? fullRunSeconds : 90.0f);
     if ((autoTestClearedTime_ >= 0.0f && autoTestTime_ - autoTestClearedTime_ > 1.5f) || timedOut) {
         if (!autoTestCaptureQueued_) {
@@ -1481,20 +1102,8 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                             ownLoaded.heroes.heroes[0].innatePerkTier == 2;
             }
         }
-        // 拠点：結果画面で持ち帰ってセーブした物を読み直し、同じになるかを見る。
-        CommitRunToBase();
-        bool baseRoundTrip = false;
-        {
-            survivor::BaseInventory loaded;
-            std::string error;
-            baseRoundTrip = survivor::LoadBaseInventory(BasePath(), config_.parts, loaded, error) && loaded == base_;
-        }
         std::ofstream(std::string(kAutoTestDirectory) + "/autotest.json")
-            << "{\"configRoundTrip\":" << (roundTrip ? "true" : "false") << ",\"baseRoundTrip\":" << (baseRoundTrip ? "true" : "false")
-            << ",\"baseEquipOk\":" << (autoBaseEquipOk_ ? "true" : "false") << ",\"craftOk\":" << (autoCraftOk_ ? "true" : "false") << ",\"branchOk\":" << (autoBranchOk_ ? "true" : "false")
-            << ",\"barrier\":{\"seconds\":" << barrierSeconds_ << ",\"blocked\":" << barrierBlocked_ << ",\"pushes\":" << barrierPushes_
-            << ",\"breaks\":" << barrierBreaks_ << ",\"staminaMin\":" << autoStaminaMin_ << ",\"staminaEnd\":" << barrierStamina_
-            << ",\"netSegments\":" << BarrierNetSegmentCount() << ",\"dashes\":" << player.GetDashStartedCount() << "}"
+            << "{\"configRoundTrip\":" << (roundTrip ? "true" : "false")
             << ",\"warperOffset\":[" << autoWarperOffset_.x << "," << autoWarperOffset_.y << "," << autoWarperOffset_.z << "]"
             << ",\"audio\":{\"loaded\":" << audio_.GetLoadedFiles() << ",\"missing\":" << audio_.GetMissingFiles() << ",\"plays\":{" << [&] {
                    std::ostringstream plays;
@@ -1508,68 +1117,22 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             << ",\"homingTurns\":" << autoHomingTurns_ << ",\"elites\":{\"erratic\":" << eliteStats_.erratic << ",\"healers\":" << eliteStats_.spawned[0] << ",\"warpers\":" << eliteStats_.spawned[1]
             << ",\"layers\":" << eliteStats_.spawned[2] << ",\"heals\":" << eliteStats_.heals << ",\"healedHp\":" << eliteStats_.healedHp << ",\"warps\":" << eliteStats_.warps
             << ",\"minesLaid\":" << eliteStats_.minesLaid << ",\"mineExplosions\":" << eliteStats_.mineExplosions << ",\"mineHits\":" << eliteStats_.mineHits << "}"
-            << ",\"defeated\":" << world_.combat.defeatedEnemies_ << ",\"swarms\":" << swarmsSpawned_ << ",\"crafted\":" << crafted_ << ",\"evolved\":" << evolved_ << ",\"fullRun\":" << (autoFullRun_ ? "true" : "false")
+            << ",\"defeated\":" << world_.combat.defeatedEnemies_ << ",\"swarms\":" << swarmsSpawned_ << ",\"fullRun\":" << (autoFullRun_ ? "true" : "false")
             << ",\"stage\":" << stage_ + 1 << ",\"bossDefeated\":" << (IsBossStage() && rivalDefeated_ ? "true" : "false")
-            << ",\"bossDefeatedAt\":" << rivalDefeatedAt_ << ",\"baseBroughtHome\":" << (baseBroughtHome_ ? "true" : "false")
-            << ",\"base\":{\"money\":" << base_.money << ",\"materials\":[" << base_.materials[0] << "," << base_.materials[1] << ","
-            << base_.materials[2] << "," << base_.materials[3] << "],\"chips\":" << base_.chips.size() << ",\"weapons\":" << base_.weapons.size()
-            << ",\"sorties\":" << base_.sorties << ",\"clears\":" << base_.clears << ",\"equipped3\":\""
-            << (base_.equipped[2] >= 0 ? base_.weapons[static_cast<size_t>(base_.equipped[2])].key + ":" +
-                                             survivor::RarityKey(base_.weapons[static_cast<size_t>(base_.equipped[2])].rarity) + " chips " +
-                                             std::to_string(base_.weapons[static_cast<size_t>(base_.equipped[2])].chips.size())
-                                       : std::string())
-            << "\"}" << ",\"rest\":{\"state\":" << autoRestState_ << ",\"equips\":" << restEquips_ << ",\"attaches\":" << restAttaches_
-            << ",\"detaches\":" << restDetaches_ << ",\"sales\":" << restSales_ << ",\"soldMoney\":" << restSoldMoney_
-            << ",\"discards\":" << restDiscards_ << ",\"chipLevels\":" << autoRestChipLevels_ << "}" << ",\"completed\":" << (cleared_ ? "true" : "false") << ",\"cleared\":" << (cleared_ ? "true" : "false")
-            << ",\"sectorSeconds\":" << elapsed_ << ",\"exitOpen\":" << (exitOpen_ ? "true" : "false") << ",\"exit\":[" << exitPosition_.x
+            << ",\"bossDefeatedAt\":" << rivalDefeatedAt_
+            << ",\"completed\":" << (cleared_ ? "true" : "false") << ",\"cleared\":" << (cleared_ ? "true" : "false")
+            << ",\"sectorSeconds\":" << elapsed_ << ",\"exitOpen\":" << "false" << ",\"exit\":[" << exitPosition_.x
             << "," << exitPosition_.y << "],\"maxAliveAfterTwoMinutes\":" << maxAliveAfterTwoMinutes_
             << ",\"resultState\":" << static_cast<int>(world_.combat.combatFlow_.GetState()) << ",\"level\":" << level_
-            << ",\"pendingChoices\":" << pendingChoices_ << ",\"choicesTaken\":" << choicesTaken_
-            << ",\"minTimeScaleWhileOpen\":" << autoMinTimeScale_ << ",\"partLevels\":{" <<
-            [&] {
-                std::ostringstream levels;
-                for (size_t i = 0; i < survivor::kPartCount; ++i) {
-                    levels << (i ? "," : "") << "\"" << config_.parts[i].key << "\":" << partLevels_[i];
-                }
-                return levels.str();
-            }()
-            << "},\"maxHp\":" << player.GetMaxHp() << ",\"choices\":[" << autoChoiceLog_.str() << "]"
+            << ",\"maxHp\":" << player.GetMaxHp()
             << ",\"expCollected\":" << expCollected_ << ",\"expDropped\":" << expDropped_ << ",\"maxHeat\":" << autoMaxHeat_
-            << ",\"overheats\":" << player.GetHeat().GetOverheatCount() << ",\"form\":\"" << formKey_
-            << "\",\"formChosenAt\":" << autoFormChosenAt_ << ",\"formPath\":\"" << formPath_ << "\",\"evolvedAt\":" << autoEvolvedAt_
-            << ",\"evolveOffers\":" << autoEvolveOffers_ << ",\"formBarrels\":"
-            << (player.GetActiveClassConfig() ? player.GetActiveClassConfig()->barrels.size() : 0) << ",\"formSpread\":"
-            << (player.GetActiveClassConfig() ? player.GetActiveClassConfig()->spreadAngleDeg : 0.0f) << ",\"formFan\":"
-            << (player.GetActiveClassConfig() && !player.GetActiveClassConfig()->barrels.empty()
-                    ? player.GetActiveClassConfig()->barrels.front().angleDeg
-                    : 0.0f)
-            << ",\"loaderRamp\":" << (MakePartEffects().loaderRamp ? "true" : "false") << ",\"detonations\":" << autoDetonations_
-            << ",\"wallBounces\":" << autoWallBounces_ << ",\"pierces\":" << autoPierces_ << ",\"formClass\":\""
-            << (player.GetActiveClassConfig() ? player.GetActiveClassConfig()->id : std::string("none"))
-            << "\",\"railShots\":" << player.GetSpecialCombatStats().railShots << ",\"critShots\":" << player.GetCritShots()
-            << ",\"spikeKills\":" << spikeKills_ << ",\"spikeProbe\":" << autoSpikeProbe_ << ",\"premiumChests\":" << premiumTotal_
-            << ",\"dashExplosions\":" << player.GetDashExplosionCount() << ",\"maxStamina\":" << player.GetStats().maxStamina
-            << ",\"relics\":[" << autoRelicLog_.str() << "],\"dashBlocked\":" << player.GetDashBlocked()
-            << ",\"stillShots\":" << player.GetStillShots() << ",\"trait\":\"" << survivor::TraitKey(trait_) << "\",\"coolPerSecond\":" << player.GetHeat().GetConfig().coolPerSecond
-            << ",\"coolPerSecondWhileFiring\":" << player.GetHeat().GetConfig().coolPerSecondWhileFiring
-            << ",\"heatMax\":" << player.GetHeat().GetMaxHeat() << ",\"shieldMax\":" << player.GetShieldMax() << ",\"shieldCheck\":[" << autoShieldLog_.str() << "]"
-            << ",\"shake\":" << ShakeRecord().dump() << ",\"build\":" << BuildRecord().dump()
+            << ",\"overheats\":" << player.GetHeat().GetOverheatCount() << ",\"critShots\":" << player.GetCritShots()
+            << ",\"heatMax\":" << player.GetHeat().GetMaxHeat() << ",\"shake\":" << ShakeRecord().dump() << ",\"build\":" << BuildRecord().dump()
             << ",\"threatStage\":" << threatStage_ << ",\"rings\":" << ringsSpawned_ << ",\"rivalSpawnedAt\":" << rivalSpawnedAt_
-            << ",\"rivalDefeatedAt\":" << rivalDefeatedAt_ << ",\"removals\":" << removals_ << ",\"maxLoad\":" << maxLoad_
-            << ",\"loadAtEnd\":" << survivor::LoadOf(config_.parts, partLevels_) << ",\"capacityAtEnd\":" << Capacity()
-            << ",\"removalLog\":[" << removalRecord_.str() << "]" << ",\"qUses\":" << qUses_ << ",\"qLog\":[" << qRecord_.str() << "]"
-            << ",\"swarms\":" << swarmsSpawned_ << ",\"wavesSkipped\":" << wavesSkipped_ << ",\"heavySquares\":" << heavySpawned_
-            << ",\"lungePentagons\":" << lungeSpawned_ << ",\"maxChasers\":" << autoMaxChasers_ << ",\"qSwapProbe\":" << autoQSwapProbe_ << ",\"purges\":" << purges_ << ",\"moraleKills\":" << moraleKills_
-            << ",\"effects\":{\"shotDamageScale\":" << MakePartEffects().shotDamageScale << ",\"residualHeat\":" << MakePartEffects().residualHeat
-            << ",\"ramShield\":" << MakePartEffects().ramShield << ",\"stillDamageBonus\":" << MakePartEffects().stillDamageBonus
-            << ",\"bodyDamage\":" << player.GetStats().bodyDamage
-            << ",\"colliderDamage\":" << player.GetDamage() << ",\"shield\":\"" << player.GetShield() << "/" << player.GetShieldMax() << "\"}"
-            << ",\"fusions\":" << fusions_ << ",\"fusionAt\":" << fusionTime_ << ",\"fusionLoad\":[" << autoFusionLoad_[0] << ","
-            << autoFusionLoad_[1] << "],\"burstTriggers\":" << autoBurstStats_[0] << ",\"burstRepeats\":" << autoBurstStats_[1]
-            << ",\"burstChildren\":" << autoBurstStats_[2] << ",\"repeatsWhileFused\":" << autoRepeatsWhileFused_
-            << ",\"damageNumbers\":" << damageNumbers_.GetSpawnedCount() << ",\"fusedSeconds\":" << autoFusedSeconds_ << ",\"chainHits\":" << autoChainHits_ << ",\"criticalBlasts\":" << criticalBlasts_
-            << ",\"partsAtEnd\":\"" << DescribeParts(99) << "\""
-            << ",\"hero\":{\"enabled\":" << (HeroMode() ? "true" : "false") << ",\"key\":\"" << (HeroMode() ? Hero().key : std::string())
+            << ",\"rivalDefeatedAt\":" << rivalDefeatedAt_ << ",\"wavesSkipped\":" << wavesSkipped_
+            << ",\"heavySquares\":" << heavySpawned_ << ",\"lungePentagons\":" << lungeSpawned_ << ",\"maxChasers\":" << autoMaxChasers_
+            << ",\"damageNumbers\":" << damageNumbers_.GetSpawnedCount() << ",\"chainHits\":" << autoChainHits_
+            << ",\"hero\":{\"enabled\":" << ("true") << ",\"key\":\"" << (Hero().key)
             << "\",\"primary\":\"" << formKey_ << "\",\"ultimateUses\":" << ultimateUses_
             << ",\"walkSpeed\":" << autoMoveDistance_ / (std::max)(0.001f, autoMoveSeconds_) << ",\"speeds\":" << [&] {
                    // 速さの分布（真ん中・9割・一番速い）：自機と、四角・三角・五角。
@@ -1652,7 +1215,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                    return bought.str();
                }() << "],\"maxHp\":" << player.GetMaxHp() << "}"
             << ",\"result\":{\"lastHit\":\"" << player.GetSurvivorLastHit() << "\",\"dead\":" << (player.IsDead() ? "true" : "false")
-            << ",\"pointsEarned\":" << pointsEarned_ << ",\"score\":" << (HeroMode() ? ComputeHeroScore().total : 0) << "}"
+            << ",\"pointsEarned\":" << pointsEarned_ << ",\"score\":" << (ComputeHeroScore().total) << "}"
             // 機体のセーブ（K6）：書いて読み直し、同じになるか。解放の確認・結果画面で足した解放ポイント・次の機体まで。
             << ",\"heroSave\":{\"roundTrip\":" << [&] {
                    std::string error;
@@ -1663,25 +1226,8 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                }() << ",\"unlockOk\":" << (autoUnlockOk_ ? "true" : "false") << ",\"points\":" << heroSave_.points
             << ",\"gained\":" << heroAwardGained_ << ",\"bonus\":" << heroAwardBonus_ << ",\"unlocked\":" << heroSave_.unlocked.size()
             << ",\"selected\":\"" << heroSave_.selected << "\",\"sorties\":" << heroSave_.sorties << ",\"next\":\"" << NextHeroText() << "\"}"
-            << ",\"weaponMode\":" << (WeaponMode() ? "true" : "false") << ",\"weaponSwaps\":" << weaponSwaps_ << ",\"reloads\":" << reloads_ << ",\"lockedAttacks\":" << autoLockedAttacks_
-            << ",\"lockedSeconds\":" << autoLockedSeconds_ << ",\"emptyAttacks\":" << autoEmptyAttacks_ << ",\"emptySeconds\":" << autoEmptySeconds_
-            << ",\"reserves\":[" << reserves_[0] << "," << reserves_[1] << "," << reserves_[2] << "],\"swapMeasured\":[" << autoSwapMeasured_[0] << ","
-            << autoSwapMeasured_[1] << "," << autoSwapMeasured_[2] << "]"
             << ",\"inventoryOpens\":" << inventoryOpens_ << ",\"inventoryFrozen\":" << (autoInventoryFrozen_ ? "true" : "false")
-            << ",\"lootDropped\":[" << lootDropped_[0] << "," << lootDropped_[1] << "," << lootDropped_[2] << "," << lootDropped_[3]
-            << "],\"lootPicked\":[" << lootPicked_[0] << "," << lootPicked_[1] << "," << lootPicked_[2] << "," << lootPicked_[3]
-            << "],\"ammoPicked\":[" << ammoPicked_[0] << "," << ammoPicked_[1] << "," << ammoPicked_[2] << "],\"money\":" << bag_.money
-            << ",\"materials\":[" << bag_.materials[0] << "," << bag_.materials[1] << "," << bag_.materials[2] << "," << bag_.materials[3]
-            << "],\"bag\":\"" << [&] {
-                   std::ostringstream names;
-                   for (const auto& chip : bag_.chips) {
-                       names << config_.parts[static_cast<size_t>(chip.part)].key << ":" << survivor::RarityKey(chip.rarity) << " ";
-                   }
-                   for (const auto& weapon : bag_.weapons) {
-                       names << config_.weapons[static_cast<size_t>(weapon.weapon)].key << ":" << survivor::RarityKey(weapon.rarity) << " ";
-                   }
-                   return names.str();
-               }() << "\"" << ",\"weapons\":[" <<
+            << ",\"money\":" << bag_.money << ",\"weapons\":[" <<
             [&] {
                 std::ostringstream weapons;
                 for (size_t i = 0; i < weaponSlots_.size(); ++i) {
@@ -1706,9 +1252,6 @@ void SurvivorRunController::UpdateTourAutoTest(float dt)
     auto& player = *world_.resources.player_;
     autoTestTime_ += dt;
     autoTestLegTime_ += dt;
-    if (autoTourForm_ && formStage_ == 0) {
-        EvolveTo(static_cast<survivor::FormId>(autoFormIndex_));
-    }
     const myEngine::Vector3 position = player.GetWorldPosition();
     const myEngine::Vector3 aim = position + myEngine::Vector3{6.0f, 0.0f, 0.0f};
 

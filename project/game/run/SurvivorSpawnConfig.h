@@ -18,7 +18,7 @@
 #include <vector>
 
 namespace survivor {
-/// @brief 1区画の湧き方の設定。resources/configs/survivor_proto.json から読む。無い項目は既定値のまま。
+/// @brief 1区画の湧き方の設定。resources/configs/survivor_endless.json から読む。無い項目は既定値のまま。
 struct SpawnConfig {
     /// @brief ある時刻からの図形の種類の重み（四角・三角・五角）。
     struct ShapeWeights {

@@ -215,9 +215,7 @@ void SurvivorRunController::DrawCinematic()
     // 題字は文字を変えずに2つ持つ。描画の途中で SetText すると文字の画像を作り直し、GPU が使用中の画像を解放して落ちるため。
     myEngine::TextLabel* title = cineMode_ == CineMode::RivalIntro    ? cineTitleIntro_.get()
                                  : cineMode_ == CineMode::RivalDefeat ? cineTitleDefeat_.get()
-                                 : cineMode_ == CineMode::Evolve && formId_ != survivor::FormId::Count
-                                     ? cineTitleForms_[static_cast<size_t>(formId_)].get()
-                                     : nullptr;
+                                                                      : nullptr;
     if (title) {
         title->SetAlpha(cineLetterbox_);
         title->Draw();

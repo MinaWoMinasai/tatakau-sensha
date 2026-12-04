@@ -24,7 +24,7 @@ constexpr float kPracticeWindow = 5.0f;
 
 void SurvivorRunController::SetPracticeOn(bool on)
 {
-    if (practiceOn_ == on || !HeroMode()) {
+    if (practiceOn_ == on) {
         return;
     }
     practiceOn_ = on;
@@ -118,11 +118,6 @@ void SurvivorRunController::DrawPracticePanel()
     ImGui::SetNextWindowPos({20, 90}, ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize({420, 640}, ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("試す場 / F4", &practiceOpen_)) {
-        ImGui::End();
-        return;
-    }
-    if (!HeroMode()) {
-        ImGui::TextDisabled("機体を使う遊び方のときだけ使える。");
         ImGui::End();
         return;
     }

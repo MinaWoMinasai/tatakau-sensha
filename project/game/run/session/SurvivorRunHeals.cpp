@@ -23,7 +23,7 @@ constexpr myEngine::Vector4 kHealColor{0.6f, 3.6f, 1.5f, 1.0f};
 void SurvivorRunController::DropHealPickup(const ExpEnemy& enemy)
 {
     const auto& heroes = config_.heroes;
-    if (!HeroMode() || heroes.healDropHeal <= 0.0f) {
+    if (heroes.healDropHeal <= 0.0f) {
         return;
     }
     const uint64_t id = enemy.GetCollisionId();

@@ -745,23 +745,6 @@ public:
     {
         survivorWound_ = (std::max)(0.0f, survivorWound_ - amount);
     }
-    /// @brief 機体の「消える移動」：seconds 秒、敵・敵の弾・床の危険に触れても押されず、傷つかない。
-    void StartSurvivorPhase(float seconds)
-    {
-        survivorPhaseTimer_ = (std::max)(survivorPhaseTimer_, seconds);
-        survivorPhaseTouched_.clear();
-    }
-
-    bool IsSurvivorPhased() const
-    {
-        return survivorPhaseTimer_ > 0.0f;
-    }
-
-    /// @brief 消える移動の間に、すり抜けた敵・敵の弾・床の危険の数（同じ相手は1回の移動で1回だけ数える）。
-    uint32_t GetSurvivorPhaseAvoided() const
-    {
-        return survivorPhaseAvoided_;
-    }
 
     /// @brief 機体の遊び方の共通パーク（計画書 p8 の F4）：会心の確率と倍率、技の弾と爆発の大きさの倍率。既定では何も変えない。
     struct SurvivorPerkEffects {
@@ -1402,9 +1385,6 @@ private:
     int survivorMaxHp_ = 0;
     /// @brief 体力の決まりで amount を削る（同じ相手の間隔・1回の上限・1秒の上限）。当たらないなら0。
     uint32_t LimitSurvivorDamage(uint32_t amount);
-    // 機体の「消える移動」の残りの秒・すり抜けた数・今の移動ですり抜けた相手。
-    float survivorPhaseTimer_ = 0.0f;
-    uint32_t survivorPhaseAvoided_ = 0;
     // 共通パーク（計画書 p8 の F4）：会心・大きさ、反応装甲、予備の動力の残りと立ち直る HP の割合、記録。
     SurvivorPerkEffects survivorPerkEffects_{};
     uint32_t survivorCrits_ = 0;
@@ -1414,9 +1394,6 @@ private:
     float survivorReviveHp_ = 0.5f;
     uint32_t survivorRevivesUsed_ = 0;
     bool survivorRevived_ = false;
-    std::vector<uint64_t> survivorPhaseTouched_;
-    /// @brief 消える移動の間なら、すり抜けた相手を数えて真を返す（id 0 は床の危険）。
-    bool AvoidBySurvivorPhase(uint64_t id);
     SurvivorPartEffects partEffects_{};
     float loaderRamp_ = 0.0f;
     uint32_t critShots_ = 0;

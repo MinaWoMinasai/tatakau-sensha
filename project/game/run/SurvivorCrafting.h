@@ -29,7 +29,7 @@ struct WeaponBranch {
     CraftCost cost{};
 };
 
-/// @brief 作る・派生の木（進化）とレア度の効き（survivor_proto.json の crafting で変える。数値は仮）。
+/// @brief 作る・派生の木（進化）とレア度の効き（survivor_endless.json の crafting で変える。数値は仮）。
 /// @note 派生の木は、レア度を1段ずつ上げる道（コモン → … → レジェンド）と、別の武器へ分かれる枝（branches）。
 struct CraftingConfig {
     /// @brief レア度ごとの威力と弾倉の倍率（コモン〜レジェンド）。チップ枠はレア度の分が別に足される（ChipSlots）。
@@ -61,63 +61,6 @@ struct CraftingConfig {
     };
     std::array<int, kRarityCount> evolveMain{0, 20, 40, 60, 80};
 };
-
-/// @brief 武器のレシピを探す。無ければ nullptr。
-inline const WeaponRecipe* FindRecipe(const CraftingConfig& config, const std::string& key)
-{
-    for (const WeaponRecipe& recipe : config.recipes) {
-        if (recipe.key == key) {
-            return &recipe;
-        }
-    }
-    return nullptr;
-}
-
-/// @brief key の武器を target のレア度へ進化させるのに要る物（主な素材の分を足す）。
-inline CraftCost EvolveCost(const CraftingConfig& config, const std::string& key, Rarity target)
-{
-    CraftCost cost = config.evolve[static_cast<size_t>(target)];
-    const WeaponRecipe* recipe = FindRecipe(config, key);
-    const MaterialId main = recipe ? recipe->main : MaterialId::Square;
-    cost.materials[static_cast<size_t>(main)] += config.evolveMain[static_cast<size_t>(target)];
-    return cost;
-}
-
-/// @brief 素材とお金が足りるか。
-inline bool CanAfford(const std::array<int, kMaterialCount>& materials, int money, const CraftCost& cost)
-{
-    for (size_t i = 0; i < kMaterialCount; ++i) {
-        if (materials[i] < cost.materials[i]) {
-            return false;
-        }
-    }
-    return money >= cost.money;
-}
-
-/// @brief 素材とお金を払う（足りるかは先に CanAfford で見る）。
-inline void Pay(std::array<int, kMaterialCount>& materials, int& money, const CraftCost& cost)
-{
-    for (size_t i = 0; i < kMaterialCount; ++i) {
-        materials[i] -= cost.materials[i];
-    }
-    money -= cost.money;
-}
-
-/// @brief 要る物の一行（「四角 10・三角 5・お金 100」）。
-inline std::string DescribeCost(const CraftCost& cost)
-{
-    static constexpr std::array<const char*, kMaterialCount> kShort{"四角", "三角", "五角", "ボス"};
-    std::string text;
-    for (size_t i = 0; i < kMaterialCount; ++i) {
-        if (cost.materials[i] > 0) {
-            text += (text.empty() ? "" : "・") + std::string(kShort[i]) + " " + std::to_string(cost.materials[i]);
-        }
-    }
-    if (cost.money > 0) {
-        text += (text.empty() ? "" : "・") + std::string("お金 ") + std::to_string(cost.money);
-    }
-    return text.empty() ? std::string("なし") : text;
-}
 
 /// @brief レア度を効かせた武器の値（威力と弾倉。弾倉の無い武器はそのまま）。
 /// @note 弾倉は切り上げる（弾倉の小さい武器も、レア度が上がると少しは増えるように）。

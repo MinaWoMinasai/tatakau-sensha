@@ -17,7 +17,7 @@ using survivor::AbilityKind;
 void SurvivorRunController::StartHero()
 {
     hero_ = -1;
-    if (!config_.weaponsEnabled || !config_.heroes.enabled || config_.heroes.heroes.empty()) {
+    if (config_.heroes.heroes.empty()) {
         return;
     }
     int found = survivor::FindHero(config_.heroes.heroes, config_.heroes.start);
@@ -102,7 +102,7 @@ void SurvivorRunController::StartHero()
 void SurvivorRunController::ApplyHeroHealthRules()
 {
     Player::SurvivorDamageRules rules;
-    rules.enabled = HeroMode();
+    rules.enabled = true;
     rules.maxHitRatio = config_.health.maxHitRatio;
     rules.maxPerSecondRatio = config_.health.maxPerSecondRatio;
     rules.sameSourceSeconds = config_.health.sameSourceSeconds;

@@ -122,7 +122,7 @@ struct WeaponDefinition {
     myEngine::Vector4 color{0, 0, 0, 0};
 };
 
-/// @brief 武器の既定値。survivor_proto.json の weapons で上書き・追加する（計画書 p3 の2章の案。数値は仮）。
+/// @brief 武器の既定値。survivor_endless.json の weapons で上書き・追加する（計画書 p3 の2章の案。数値は仮）。
 inline std::vector<WeaponDefinition> DefaultWeapons()
 {
     std::vector<WeaponDefinition> weapons(8);

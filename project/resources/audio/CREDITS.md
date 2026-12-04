@@ -8,7 +8,7 @@
 
 ## 入れるときの決まり
 
-- ファイルは `resources/audio/survivor/` に置き、`resources/configs/survivor_proto.json` の `audio` の `file` を書き換える（例：`"survivor/stage1.mp3"`）。wav と mp3 が使える。ファイル名は英数字にする。
+- ファイルは `resources/audio/survivor/` に置き、`resources/configs/survivor_endless.json` の `audio` の `file` を書き換える（例：`"survivor/stage1.mp3"`）。wav と mp3 が使える。ファイル名は英数字にする。
 - ダウンロードするときに、そのサイトの利用規約をその場で読み、上の表に「ライセンス・規約」と「クレジットの書き方」を写す。
 - 音声ファイルをそのままゲームのフォルダに置けないサイトがある（例：OpenTracks〈旧 DOVA-SYNDROME〉は、変換などをせず音声ファイルに簡単にアクセス・複製できる状態での利用を禁止）。そういう音源は、パック化の仕組みを作ってから使う。
 - 生成 AI の学習に使わない。素材そのものを配らない（多くのサイトで禁止）。

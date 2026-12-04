@@ -16,18 +16,9 @@ SurvivorRunController::AudioCounters SurvivorRunController::ReadAudioCounters() 
     counters.hp = player.GetHp();
     counters.reloads = reloads_;
     counters.swapping = swapTarget_ >= 0;
-    counters.barrierOn = barrierOn_;
-    counters.blocked = barrierBlocked_;
-    counters.breaks = barrierBreaks_;
-    counters.ammoPicked = lootPicked_[static_cast<size_t>(survivor::LootKind::Ammo)] + lootPicked_[static_cast<size_t>(survivor::LootKind::Material)];
-    counters.rarePicked = lootPicked_[static_cast<size_t>(survivor::LootKind::Chip)] + lootPicked_[static_cast<size_t>(survivor::LootKind::Weapon)];
     counters.mines = eliteStats_.mineExplosions;
     counters.warps = eliteStats_.warps;
     counters.heals = eliteStats_.heals;
-    counters.sales = restSales_;
-    counters.crafted = crafted_;
-    counters.evolved = evolved_;
-    counters.sorties = base_.sorties;
     counters.cleared = cleared_;
     counters.bossSpawned = rivalSpawned_;
     counters.bossDefeated = rivalDefeated_;
@@ -39,7 +30,7 @@ SurvivorRunController::AudioCounters SurvivorRunController::ReadAudioCounters() 
 
 void SurvivorRunController::UpdateAudio(float dt)
 {
-    if (!WeaponMode() || world_.demo.titleDemo_) {
+    if (world_.demo.titleDemo_) {
         return;
     }
     const AudioCounters now = ReadAudioCounters();
@@ -70,8 +61,7 @@ void SurvivorRunController::UpdateAudio(float dt)
             audio_.Play("swap");
         }
         // Q：技の種類ごとの音（ability_barrage など）が無ければ、共通の ability を鳴らす。
-        if (HeroMode() && now.ultimateUses > before.ultimateUses &&
-            !audio_.Play(std::string("ability_") + survivor::AbilityKindKey(Ultimate().kind))) {
+        if (now.ultimateUses > before.ultimateUses && !audio_.Play(std::string("ability_") + survivor::AbilityKindKey(Ultimate().kind))) {
             audio_.Play("ability");
         }
         // 弾幕の発射（無ければふつうの発射の音）。
@@ -81,20 +71,6 @@ void SurvivorRunController::UpdateAudio(float dt)
         if (now.ultimateFills > before.ultimateFills) {
             audio_.Play("ultimate_ready");
         }
-        if (now.barrierOn && !before.barrierOn) {
-            audio_.Play("barrier_on");
-        }
-        if (now.blocked > before.blocked) {
-            audio_.Play("barrier_block");
-        }
-        if (now.breaks > before.breaks) {
-            audio_.Play("stamina_out");
-        }
-        if (now.rarePicked > before.rarePicked) {
-            audio_.Play("pickup_rare");
-        } else if (now.ammoPicked > before.ammoPicked) {
-            audio_.Play("pickup");
-        }
         if (now.mines > before.mines) {
             audio_.Play("mine_explode");
         }
@@ -103,17 +79,6 @@ void SurvivorRunController::UpdateAudio(float dt)
         }
         if (now.heals > before.heals) {
             audio_.Play("heal");
-        }
-        if (now.sales > before.sales) {
-            audio_.Play("sell");
-        }
-        if (now.evolved > before.evolved) {
-            audio_.Play("evolve");
-        } else if (now.crafted > before.crafted) {
-            audio_.Play("craft");
-        }
-        if (now.sorties > before.sorties) {
-            audio_.Play("sortie");
         }
         if (now.cleared && !before.cleared) {
             audio_.Play("stage_clear");

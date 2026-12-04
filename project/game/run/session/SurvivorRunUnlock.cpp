@@ -82,9 +82,7 @@ void SurvivorRunController::SelectHeroCard(int card)
     // 使える機体なら、その機体で出撃の準備をし直す（主武器・技・最大HP・案内）。
     config_.heroes.start = hero.key;
     StartHero();
-    if (HeroMode()) {
-        hintTexts_[static_cast<size_t>(Hint::Move)]->SetText(HeroControlsText());
-    }
+    hintTexts_[static_cast<size_t>(Hint::Move)]->SetText(HeroControlsText());
 }
 
 bool SurvivorRunController::UnlockHeroCard()
@@ -113,7 +111,7 @@ bool SurvivorRunController::UnlockHeroCard()
 
 void SurvivorRunController::AwardHeroPoints()
 {
-    if (!HeroMode() || heroAwarded_ || world_.demo.titleDemo_) {
+    if (heroAwarded_ || world_.demo.titleDemo_) {
         return;
     }
     heroAwarded_ = true;

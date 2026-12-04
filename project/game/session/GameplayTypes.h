@@ -46,7 +46,7 @@
 #include "game/enemy/visual/NeonDepthEffects.h"
 #include "game/flow/CombatFlowController.h"
 #include "game/ui/NeonTextEffect.h"
-#include "game/run/TankRunDirector.h"
+#include "game/run/TankCardId.h"
 #include "game/run/TankExpeditionContent.h"
 
 

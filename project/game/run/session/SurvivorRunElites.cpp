@@ -29,7 +29,7 @@ float Distance2D(const myEngine::Vector3& a, const myEngine::Vector3& b)
 
 bool SurvivorRunController::ElitesActive() const
 {
-    return WeaponMode() && stage_ + 1 >= config_.elites.fromStage;
+    return stage_ + 1 >= config_.elites.fromStage;
 }
 
 void SurvivorRunController::ResetEliteTimers()
@@ -82,14 +82,8 @@ void SurvivorRunController::ExplodeMine(ExpEnemy& mine)
     const myEngine::Vector3 position = mine.GetWorldPosition();
     auto& player = *world_.resources.player_;
     if (Distance2D(position, player.GetWorldPosition()) <= elites.mineBlastRadius) {
-        // バリアの扇の中で爆発したら、自機には届かない（スタミナが減る）。
-        if (barrierOn_ && IsInsideBarrier(position, 0.0f)) {
-            barrierStamina_ = (std::max)(0.0f, barrierStamina_ - config_.barrier.hitCost);
-            barrierFlash_ = 1.0f;
-        } else {
-            player.TakeDamage(static_cast<uint32_t>((std::max)(0, elites.mineDamage)));
-            ++eliteStats_.mineHits;
-        }
+        player.TakeDamage(static_cast<uint32_t>((std::max)(0, elites.mineDamage)));
+        ++eliteStats_.mineHits;
     }
     eliteRings_.push_back({position, 0.0f, elites.mineBlastRadius, kMineColor});
     world_.combatEffects->TriggerDeathPostPulse(position, 0.8f);

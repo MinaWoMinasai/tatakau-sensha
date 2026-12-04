@@ -324,9 +324,6 @@
     <ClCompile Include="game\run\hero\HeroAbilityCore.cpp">
       <Filter>game\run\hero</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\hero\HeroBarrier.cpp">
-      <Filter>game\run\hero</Filter>
-    </ClCompile>
     <ClCompile Include="game\run\hero\HeroSubWeapons.cpp">
       <Filter>game\run\hero</Filter>
     </ClCompile>
@@ -334,9 +331,6 @@
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorAudio.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorLootField.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorPickups.cpp">
@@ -454,9 +448,6 @@
       <Filter>game\ui\session</Filter>
     </ClCompile>
     <ClCompile Include="game\ui\session\SettingsScreen.cpp">
-      <Filter>game\ui\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\ui\session\SurvivorChoiceHud.cpp">
       <Filter>game\ui\session</Filter>
     </ClCompile>
     <ClCompile Include="game\ui\session\SurvivorCompactHud.cpp">
@@ -854,9 +845,6 @@
     <ClInclude Include="game\run\session\SurvivorAudio.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
-    <ClInclude Include="game\run\session\SurvivorLootField.h">
-      <Filter>game\run\session</Filter>
-    </ClInclude>
     <ClInclude Include="game\run\session\SurvivorPickups.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
@@ -915,9 +903,6 @@
       <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\run\TankExpeditionContent.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankRunDirector.h">
       <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\scene\Fade.h">
@@ -999,9 +984,6 @@
       <Filter>game\ui\session</Filter>
     </ClInclude>
     <ClInclude Include="game\ui\session\SettingsScreen.h">
-      <Filter>game\ui\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\ui\session\SurvivorChoiceHud.h">
       <Filter>game\ui\session</Filter>
     </ClInclude>
     <ClInclude Include="game\ui\session\SurvivorCompactHud.h">

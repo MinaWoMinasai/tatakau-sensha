@@ -15,7 +15,7 @@ using namespace survivorrun;
 
 bool SurvivorRunController::CanOpenPause() const
 {
-    return HeroMode() && autoTest_ == AutoTest::None && !speedTest_ && !world_.demo.titleDemo_ &&
+    return autoTest_ == AutoTest::None && !speedTest_ && !world_.demo.titleDemo_ &&
            world_.combat.combatFlow_.GetState() == GameFlowState::Playing && !cleared_ && !IsPaused() && !world_.resources.player_->IsDead();
 }
 

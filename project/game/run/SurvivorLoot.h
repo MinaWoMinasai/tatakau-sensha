@@ -40,7 +40,7 @@ enum class LootKind {
     Weapon
 };
 
-/// @brief 落とす物の確率と量（計画書 p3 の W3。数値は仮。survivor_proto.json の loot で変える）。
+/// @brief 落とす物の確率と量（計画書 p3 の W3。数値は仮。survivor_endless.json の loot で変える）。
 /// @note 確率は敵1体を倒したときのもの。大きな敵（敵戦車・大五角・重い四角）は bigScale 倍になる。
 struct LootConfig {
     /// @brief 欠片1つの経験値を、お金に換える倍率。
@@ -235,26 +235,6 @@ struct LootBag {
     std::vector<Weapon> weapons;
 };
 
-/// @brief 重みからレア度を1つ選ぶ。
-inline Rarity RollRarity(const std::array<float, kRarityCount>& weights, std::mt19937& random)
-{
-    float total = 0.0f;
-    for (float weight : weights) {
-        total += (std::max)(0.0f, weight);
-    }
-    if (total <= 0.0f) {
-        return Rarity::Common;
-    }
-    float pick = std::uniform_real_distribution<float>(0.0f, total)(random);
-    for (size_t i = 0; i < kRarityCount; ++i) {
-        pick -= (std::max)(0.0f, weights[i]);
-        if (pick <= 0.0f) {
-            return static_cast<Rarity>(i);
-        }
-    }
-    return Rarity::Legendary;
-}
-
 /// @brief 武器に付けられるチップの数：武器の chipSlots に、レア度の分を足す（コモン +0・アンコモン +1・レア +1・エピック +2・レジェンド +3）。
 inline int ChipSlots(const WeaponDefinition& weapon, Rarity rarity)
 {
@@ -268,10 +248,4 @@ inline int ChipLevel(Rarity rarity)
     return static_cast<int>(rarity) + 1;
 }
 
-/// @brief チップになる部品か（G7：今の部品をチップに移す。Q で使う部品と合体の部品、効かなくなったダッシュとシールドの部品は除く）。
-inline bool IsChipPart(const PartDefinition& part)
-{
-    const bool removed = part.id == PartId::DashBurst || part.id == PartId::ShieldCapacity || part.id == PartId::RamShield;
-    return !part.qSkill && !IsFusion(part) && !removed;
-}
 } // namespace survivor

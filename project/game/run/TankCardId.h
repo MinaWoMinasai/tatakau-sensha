@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <cstddef>
 
 namespace tankrun {
@@ -60,5 +61,20 @@ constexpr std::size_t CardCount = static_cast<std::size_t>(CardId::Count);
 constexpr std::size_t CardIndex(CardId card)
 {
     return static_cast<std::size_t>(card);
+}
+
+// 旧来の数値 ID は保つが、廃止した拡散射撃のモジュールは候補に出さない。
+/// @brief 利用可能カードであるか判定する。
+constexpr bool IsAvailableCard(CardId card)
+{
+    return card >= CardId::Ricochet && card < CardId::Count && card != CardId::ScatterShot;
+}
+
+using CardCounts = std::array<int, CardCount>;
+
+/// @brief Rareであるか判定する。
+constexpr bool IsRare(CardId card)
+{
+    return IsAvailableCard(card) && card >= CardId::Homing && card != CardId::MeleeBlade;
 }
 } // namespace tankrun

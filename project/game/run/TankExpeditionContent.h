@@ -1,5 +1,5 @@
 #pragma once
-#include "TankRunDirector.h"
+#include "TankCardId.h"
 #include "TankBuildStyle.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
