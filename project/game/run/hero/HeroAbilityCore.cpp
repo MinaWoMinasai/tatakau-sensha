@@ -461,10 +461,29 @@ void HeroAbilityCore::QueueHeroVisuals(myEngine::NeonGridRenderer& renderer, con
         const float inner = zone->radius * (1.0f - std::fmod(healZoneAge_ * 0.8f, 1.0f));
         circle(healZonePosition_, inner, 0.12f, {0.35f, 1.4f, 0.55f, 0.6f * blink}, 0.0f);
     }
-    // 弾幕：自機のまわりを回る金色の輪。
+    // 弾幕：自機のまわりの金色の輪。残りの時間の分だけの弧にし、真上を始まりに、減るほど先の端から欠けていく（いつ終わるか分かるように。計画書 p12 の U2）。
     const myEngine::Vector3 self = heroWorld_.resources.player_->GetWorldPosition();
-    if (barrageTimer_ > 0.0f) {
-        circle(self, 2.6f, 0.16f, {2.2f, 1.7f, 0.35f, 0.9f}, barrageSeconds_ * 3.0f);
+    if (const survivor::AbilityDefinition* barrage = FindAbility(AbilityKind::Barrage); barrage && barrageTimer_ > 0.0f) {
+        const myEngine::Vector4 gold{2.2f, 1.7f, 0.35f, 0.9f};
+        const float left = (std::clamp)(barrageTimer_ / (std::max)(0.001f, barrage->duration), 0.0f, 1.0f);
+        // 空いた所は薄い輪で残す（全体の長さが分かるように）。
+        circle(self, 2.6f, 0.1f, {gold.x, gold.y, gold.z, 0.18f}, 0.0f);
+        constexpr int kSides = 48;
+        const int lit = static_cast<int>(std::ceil(static_cast<float>(kSides) * left));
+        const float top = 1.5707964f;
+        for (int n = 0; n < lit; ++n) {
+            // 真上から、残りの分だけ短い線を並べる。
+            const float a = top + 6.2831853f * static_cast<float>(n) / kSides;
+            const float b = top + 6.2831853f * (std::min)(static_cast<float>(n + 1), static_cast<float>(kSides) * left) / kSides;
+            const myEngine::Vector3 from = self + myEngine::Vector3{std::cos(a) * 2.6f, std::sin(a) * 2.6f, -0.3f};
+            const myEngine::Vector3 to = self + myEngine::Vector3{std::cos(b) * 2.6f, std::sin(b) * 2.6f, -0.3f};
+            if (tube.tubeEffects) {
+                renderer.QueueContourLine(from, to, (0.05f + 0.016f) * tube.effectLine, tubefx::Color(tube, tubefx::Steady(gold), 0.6f),
+                                          cameraForward, tubefx::Style(tube));
+            } else {
+                renderer.QueueLine(from, to, 0.16f, gold);
+            }
+        }
     }
     const myEngine::Vector3 aim =
         myEngine::NormalizeOr(heroWorld_.resources.player_->GetDirection(), myEngine::Vector3{1.0f, 0.0f, 0.0f}, 0.001f);

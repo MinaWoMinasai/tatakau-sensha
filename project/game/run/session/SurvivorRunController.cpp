@@ -106,6 +106,10 @@ void SurvivorRunController::Initialize()
     ConfigurePickups();
     // 大五角は宝箱：倒すと、まだ持っていないレリックの2択を1つ貯める（D4）。全部持っていれば、軽い部品の出ない3択を1つ貯める。
     ExpEnemy::SetPlayerExpDropCallback([this](const ExpEnemy& enemy, uint32_t value) {
+        // チュートリアルの敵は何も落とさない（欠片の段は、決めた場所に置く。必殺技の段で拾えない欠片を残さない。計画書 p12 の U2）。
+        if (tutorialStep_ >= 0) {
+            return;
+        }
         // 機体の遊び方では、欠片の量は倒した敵の種類ごとのレベルポイント（H2）。
         if (HeroMode()) {
             value = static_cast<uint32_t>((std::max)(0, WavePoints(enemy)));
@@ -1095,6 +1099,7 @@ void SurvivorRunController::UpdateCompactHud(float dt)
                          ? 1.0f
                          : static_cast<float>(exp_) / static_cast<float>((std::max)(1, config_.ExpToNextLevel(level_)));
     state.ultimateRatio = world_.presentation.heroUltimateRatio_;
+    state.highlightUltimate = tutorialStep_ == 4 && tutorialStage_ == 0;
     if (IsRivalActive()) {
         const auto& rival = *world_.resources.enemy_;
         state.bossRatio = (std::clamp)(static_cast<float>(rival.GetHp()) / static_cast<float>((std::max)(1, rival.GetMaxHp())), 0.0f, 1.0f);

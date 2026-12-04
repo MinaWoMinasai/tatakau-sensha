@@ -277,9 +277,9 @@ void SurvivorRunController::QueueTutorial()
     }
     // 管の下：今の段の見出し（何をするか・なぜするか。計画書 p12 の T1）。
     static constexpr std::array<const char*, 5> kTitles{"光る輪まで動こう", "四角を撃って倒そう", "欠片を拾おう（経験値になる）",
-                                                       "レベルが上がった。強化を1つ選ぼう", "Q で必殺技を使おう"};
+                                                       "レベルが上がった。強化を1つ選ぼう", "矢印の輪が必殺技のゲージ。満タンなので Q で使おう"};
     if (tutorialStep_ < static_cast<int>(kTitles.size())) {
-        QueueTutorialLine(guideKit_, tutorialStep_ == 4 && pad ? std::string("B で必殺技を使おう") : std::string(kTitles[static_cast<size_t>(tutorialStep_)]), 86.0f, 26.0f, 1.0f);
+        QueueTutorialLine(guideKit_, tutorialStep_ == 4 && pad ? std::string("矢印の輪が必殺技のゲージ。満タンなので B で使おう") : std::string(kTitles[static_cast<size_t>(tutorialStep_)]), 86.0f, 26.0f, 1.0f);
     }
 
     if (tutorialStep_ == 0) {

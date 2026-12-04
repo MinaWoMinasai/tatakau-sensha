@@ -15,6 +15,8 @@ public:
         int level = 1;
         /// @brief Q のゲージ（負なら出さない）。
         float ultimateRatio = -1.0f;
+        /// @brief Q の輪を目立たせる（チュートリアルで、どれが必殺技のゲージかを指す。計画書 p12 の U2）。
+        bool highlightUltimate = false;
         /// @brief 残りの秒（負なら出さない）。
         float secondsLeft = -1.0f;
         /// @brief ボスの HP（負ならボスはいない）。いる間は残り時間の代わりに出す。
