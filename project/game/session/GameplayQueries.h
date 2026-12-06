@@ -35,7 +35,7 @@ public:
     /// @brief 次のシーン名前を返す。
     std::string GetNextSceneName() const;
 
-    /// @brief 遠征以外、または遠征でライバルが有効な場合true。死亡判定は別に必要。
+    /// @brief ラン以外、またはランでライバルが有効な場合true。死亡判定は別に必要。
     bool IsRunRivalActive() const;
 
     /// @brief 通常チュートリアルが有効で、敵AI・特殊戦闘・通常衝突を抑制する場合true。

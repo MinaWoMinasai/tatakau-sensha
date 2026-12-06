@@ -321,7 +321,7 @@ bool GameplayQueries::IsNeonShowcaseActive() const
 #endif
 }
 
-/// @brief 遠征以外、または遠征でライバルが有効な場合true。死亡判定は別に必要。
+/// @brief ラン以外、またはランでライバルが有効な場合true。死亡判定は別に必要。
 bool GameplayQueries::IsRunRivalActive() const
 {
     return world_.run.rivalActive_;

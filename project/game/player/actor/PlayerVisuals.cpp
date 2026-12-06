@@ -270,9 +270,6 @@ void Player::SpawnAfterimage()
 std::vector<Player::NeonBarrelLayout> Player::GetNeonBarrelLayouts() const
 {
     std::vector<NeonBarrelLayout> layouts;
-    if (IsDroneBuild()) {
-        return layouts;
-    }
     if (IsMeleeBuild()) {
         NeonBarrelLayout blade{};
         blade.isMelee = true;
@@ -352,29 +349,4 @@ myEngine::Vector2 Player::WorldToScreen(const myEngine::Vector3& worldPos, myEng
     float screenY = (1.0f - ndcPos.y) * 0.5f * myEngine::WinApp::kClientHeight;
 
     return {screenX, screenY};
-}
-
-std::vector<Player::DroneAbilityVisual> Player::GetDroneAbilityVisuals() const
-{
-    std::vector<DroneAbilityVisual> result;
-    if (!IsDroneBuild()) {
-        return result;
-    }
-    for (const auto& drone : drones_) {
-        if (!drone || drone->IsDead()) {
-            continue;
-        }
-        const auto& mission = drone->GetRunMission();
-        if (mission.GetPhase() == tankspecial::DronePhase::Escort) {
-            continue;
-        }
-        // 表示用の進行度。帰還にも突撃の制限時間を使うため、帰還の時間切れまでの完了率ではない。
-        const float duration = mission.GetPhase() == tankspecial::DronePhase::Warning ? mission.GetWarningDuration()
-                               : mission.GetPhase() == tankspecial::DronePhase::Rebuilding
-                                   ? tankspecial::DroneMission::kRebuildSeconds
-                                   : tankspecial::DroneMission::kChargingTimeoutSeconds;
-        result.push_back({drone->GetWorldPosition(), drone->GetRunMissionTarget(), mission.GetPhase(),
-                          (std::clamp)(mission.GetElapsed() / duration, 0.0f, 1.0f), mission.IsBomb()});
-    }
-    return result;
 }

@@ -102,9 +102,6 @@ void CombatCollisionRules::Resolve(Collider* colliderA, Collider* colliderB)
     }
     // ロック補正は今回の接触だけに使う。貫通して別の敵に当たるときの基礎ダメージは保持する。
     const uint32_t originalDamage = shot ? shot->GetDamage() : 0;
-    if (playerHit && shot->GetSourcePlayer() && shot->GetSourceDroneIndex() >= 0) {
-        shot->SetDamage(shot->GetSourcePlayer()->NotifyDroneHit(shot->GetSourceDroneIndex(), victim, originalDamage));
-    }
 
     // 片方の通知で死亡しても実体はまだ管理配列に残る。双方の通知後に撃破結果から射撃強化を処理する。
     colliderA->OnCollision(colliderB);

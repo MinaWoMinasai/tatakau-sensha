@@ -105,7 +105,7 @@ void ExpEnemy::SetShapeNeonRenderMode(int mode)
 bool ExpEnemy::IsShapeNeonBillboardTarget() const
 {
     return type_ == ExpEnemyType::Square || type_ == ExpEnemyType::Triangle || type_ == ExpEnemyType::Pentagon ||
-           type_ == ExpEnemyType::Shooter || IsExpeditionCombatRole();
+           type_ == ExpEnemyType::Shooter || IsCombatRole();
 }
 
 void ExpEnemy::Initialize(const myEngine::Vector3& position, Player* player, ExpEnemyType type)
@@ -145,7 +145,7 @@ void ExpEnemy::Initialize(const myEngine::Vector3& position, Player* player, Exp
 
     type_ = type;
     ApplyTypeParams();
-    if (IsExpeditionCombatRole()) {
+    if (IsCombatRole()) {
         const ExpEnemyCombatCycle::Timing timing{0.36f, 0.23f, 0.30f, 0.70f, 0.23f};
         // 出現位置から初回待ち時間を決め、同じ位置なら同じ攻撃開始のずれを使う。
         combatStagger_ = std::fmod(std::abs(position.x * 0.173f + position.y * 0.319f), 0.85f);
@@ -178,7 +178,7 @@ void ExpEnemy::ApplyAuthoredDefinition(const tankcontent::Enemy& definition)
     authoredBulletDamage_ = static_cast<uint32_t>((std::clamp)(definition.bulletDamage, 1, 999));
     authoredMoveSpeedScale_ = (std::clamp)(definition.moveSpeedScale, 0.1f, 3.0f);
     authoredFireIntervalScale_ = (std::clamp)(definition.fireIntervalScale, 0.3f, 4.0f);
-    if (IsExpeditionCombatRole()) {
+    if (IsCombatRole()) {
         ResetMagazine(definition.magazineSize, definition.reloadSeconds);
     }
     expValue_ = static_cast<uint32_t>((std::clamp)(definition.creditDrop, 0, 999) * 5);
@@ -421,8 +421,8 @@ void ExpEnemy::Update(Stage& stage, float deltaTime)
         object_->Update();
         return;
     }
-    if (IsExpeditionCombatRole()) {
-        UpdateExpeditionCombat(stage, deltaTime);
+    if (IsCombatRole()) {
+        UpdateCombatRole(stage, deltaTime);
         object_->SetTransform(worldTransform_);
         object_->Update();
         return;
@@ -670,7 +670,7 @@ myEngine::Vector3 ExpEnemy::FindCombatWaypoint(Stage& stage, const myEngine::Vec
                      : GetWorldPosition();
 }
 
-void ExpEnemy::UpdateExpeditionCombat(Stage& stage, float deltaTime)
+void ExpEnemy::UpdateCombatRole(Stage& stage, float deltaTime)
 {
     // この移動戦闘経路は死亡/非有限時間を除外し、1回の戦闘進行を最大0.20秒に制限する。
     // Update冒頭の寿命・演出タイマーは、呼び出し側から来た秒数で先に進んでいる。
@@ -860,7 +860,7 @@ void ExpEnemy::UpdateExpeditionCombat(Stage& stage, float deltaTime)
             param.bulletCount = flanker ? 5 : suppressor ? 3 : 1;
             param.spreadAngleDeg = flanker ? 50.0f : suppressor ? 32.0f : 0.0f;
             param.randomSpread = false;
-            // 遠征の敵の弾は弱めにする：威力は7割、耐久は半分ほど（ふつうの弾6→3、狙撃の装甲弾24→10）。
+            // ランの敵の弾は弱めにする：威力は7割、耐久は半分ほど（ふつうの弾6→3、狙撃の装甲弾24→10）。
             // 狙撃の弾は、近接で切れない「装甲弾」のまま（耐久がふつうの弾の上限6を超える）。
             const uint32_t baseDamage = hasAuthoredDefinition_ ? authoredBulletDamage_ : balanceConfig_.shooterBulletDamage;
             param.damage = (std::max)(1u, static_cast<uint32_t>(std::lround(static_cast<float>(baseDamage) * 0.7f)));
@@ -921,7 +921,7 @@ void ExpEnemy::QueueCombatVisuals(myEngine::NeonGridRenderer& renderer, const my
                                   const myEngine::Vector3& cameraUp, const myEngine::Vector3& cameraForward, float lineWidth,
                                   bool fillOnly) const
 {
-    if (!IsExpeditionCombatRole() || isDead_) {
+    if (!IsCombatRole() || isDead_) {
         return;
     }
     const myEngine::Vector3 center = GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.38f};

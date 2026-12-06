@@ -7,9 +7,6 @@ class LevelRuntime {
 public:
     explicit LevelRuntime(GameWorld& world) : world_(world) {}
 
-    /// @brief 戦車遠征部屋形状を現在の状態へ適用する。
-    void ApplyTankExpeditionRoomGeometry();
-
     /// @brief レベルファイルを読み込む。
     bool LoadLevelFile(LevelData& outLevel) const;
 

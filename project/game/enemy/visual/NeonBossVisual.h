@@ -68,7 +68,7 @@ public:
 
     /// @brief 奥行きのない遭遇戦で、宿敵の頭を照準へ回さず、常に画面の上へ向けて置くか（育つ戦車の試作。立ち姿に見せる）。
     /// @param heightScale そのときの大きさの倍率（既定の大きさに掛ける）。
-    /// @note 既定は頭を照準へ向ける置き方（既存の遠征）。
+    /// @note 既定は頭を照準へ向ける置き方（既存のラン）。
     void SetUpright(bool upright, float heightScale = 1.0f)
     {
         upright_ = upright;

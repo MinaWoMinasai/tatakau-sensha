@@ -1219,7 +1219,7 @@ void SurvivorRunController::UpdatePerfAutoTest(float dt)
         const float halfWidth = arenacamera::HalfViewHeight() * arenacamera::kAspect - 1.5f;
         std::uniform_real_distribution<float> x(camera.x - halfWidth, camera.x + halfWidth), y(camera.y - halfHeight, camera.y + halfHeight);
         for (ExpEnemy* enemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
-            if (!enemy || enemy->IsDead() || enemy->IsExpeditionCombatRole() || enemy->GetType() == ExpEnemyType::Shooter) {
+            if (!enemy || enemy->IsDead() || enemy->IsCombatRole() || enemy->GetType() == ExpEnemyType::Shooter) {
                 continue;
             }
             const myEngine::Vector3 at = enemy->GetWorldPosition();

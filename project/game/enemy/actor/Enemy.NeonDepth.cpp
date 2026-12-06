@@ -227,7 +227,7 @@ void Enemy::EnableNeonDepthEncounter(bool enabled, const neondepth::Tuning& tuni
     neonDepthEnabled_ = true;
     neonDepthPlanRejected_ = false;
     neonDepthEvents_ = {};
-    expeditionRivalEnabled_ = false;
+    rivalEnabled_ = false;
     prototypeCombatEnabled_ = false;
     rivalCombat_.Reset();
     prototypeCombat_.Reset();
@@ -422,7 +422,7 @@ void Enemy::UpdateNeonDepthCombat(float dt)
         }
     }
     if (neonDepthExternal_) {
-        // 攻撃は ExpeditionBossDirector が行う。ここでは登場と被弾できる状態だけを進める。
+        // 攻撃は外の処理が行う。ここでは登場と被弾できる状態だけを進める。
         return;
     }
     if (const auto request = neonDepthCombat_.GetPlanningRequest()) {

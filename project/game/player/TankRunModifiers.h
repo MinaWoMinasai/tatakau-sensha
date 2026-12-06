@@ -22,12 +22,11 @@ struct TankPartScales {
     float extraStamina = 0.0f;
 };
 
-// その遠征の間だけの選択。空の値なら、元のゲームのルールは変わらない。
-/// @brief 遠征で取得した強化効果と補正値を保持する。
+// そのランの間だけの選択。空の値なら、元のゲームのルールは変わらない。
+/// @brief ランで取得した強化効果と補正値を保持する。
 struct TankRunModifiers {
     bool enabled = false;
-    bool expedition = false;
-    /// @brief 育つ戦車の試作。遠征の射撃スタイル向けの効果（貫通・連鎖放電・撃破バースト）を、部品で使えるようにする。
+    /// @brief 育つ戦車の試作。ランの射撃スタイル向けの効果（貫通・連鎖放電・撃破バースト）を、部品で使えるようにする。
     bool survivor = false;
     /// @brief 育つ戦車の試作で、主砲の弾が壁で跳ね返る回数（反射砲）。0 なら跳ね返らない。
     int survivorWallBounces = 0;
@@ -40,7 +39,6 @@ struct TankRunModifiers {
     bool drones = false;
     bool pierce = false;
     TankRunCore core = TankRunCore::None;
-    bool scatterShot = false;
     bool homing = false;
     bool dashBurst = false;
     bool overdrive = false;
@@ -53,13 +51,8 @@ struct TankRunModifiers {
     bool meleeTempo = false;
     bool finisherCharge = false;
     bool railCannon = false;
-    bool droneLaserLink = false;
     bool slashWave = false;
     bool parryBlade = false;
-    bool extraBarrel1 = false;
-    bool extraBarrel2 = false;
-    bool fanMount = false;
-    bool alternatingFire = false;
     bool heavyDroneCore = false;
     bool lightBladeActuator = false;
     bool heavyBladeEdge = false;
@@ -70,7 +63,6 @@ struct TankRunModifiers {
     bool droneCharge = false;
     bool droneRebuildBomb = false;
     bool targetPainter = false;
-    bool autonomousSpread = false;
     bool dashSlash = false;
     bool spinBlade = false;
     bool wallSmash = false;
@@ -96,17 +88,8 @@ inline constexpr int TankEffectCount(const TankRunModifiers& modifiers, tankrun:
     return (std::max)(1, static_cast<int>(static_cast<float>(base) * TankEffectPower(modifiers, card) + 0.5f));
 }
 
-/// @brief 遠征中の行動に基づく成長値を集計する。
-struct TankRunGrowth {
-    float hp = 0.15f;
-    float damage = 0.25f;
-    float bulletSpeed = 0.20f;
-    float reload = 0.25f;
-    float move = 0.12f;
-};
-
 // 変更のたびに初期値から組み立て直すので、何度適用しても効果は重ならない。
-/// @brief 遠征全体の強化倍率や制限値を指定する。
+/// @brief ラン全体の強化倍率や制限値を指定する。
 struct TankRunTuning {
     float damage = 1.0f;
     float bulletSpeed = 1.0f;
@@ -128,11 +111,8 @@ struct TankRunTuning {
     int impactSplitCount = 0;
 };
 
-/// @brief 遠征で、自機（ドローンを含む）の弾の耐久と敵弾を打ち消す力に掛ける倍率。
-inline constexpr float kExpeditionPlayerBulletScale = 3.0f;
-
-/// @brief 戦車遠征調整値を作成して返す。
-inline constexpr TankRunTuning MakeTankRunTuning(const TankRunModifiers& modifiers, const TankRunGrowth& growth = {})
+/// @brief ランの調整値を作成して返す。
+inline constexpr TankRunTuning MakeTankRunTuning(const TankRunModifiers& modifiers)
 {
     TankRunTuning result{};
     if (!modifiers.enabled) {
@@ -141,20 +121,9 @@ inline constexpr TankRunTuning MakeTankRunTuning(const TankRunModifiers& modifie
     // 敵弾の打ち消しは、敵に与えたダメージとは独立している。
     result.bulletHp = 1.0f;
     result.bulletInterception = modifiers.pierce ? 1.0f + 2.0f * TankEffectPower(modifiers, tankrun::CardId::Pierce) : 1.0f;
-    if (modifiers.expedition) {
-        // 遠征では自機の弾を強くする：耐久と敵弾を打ち消す力を3倍（ふつうの敵弾なら1発で消せる）。
-        result.bulletHp *= kExpeditionPlayerBulletScale;
-        result.bulletInterception *= kExpeditionPlayerBulletScale;
-    }
     result.dashSpeed = 1.85f;
     result.reflects = modifiers.ricochet || modifiers.core == TankRunCore::Ricochet;
-    if (modifiers.expedition) {
-        result.maxWallBounces = modifiers.core == TankRunCore::Ricochet
-                                    ? 2 + (modifiers.ricochet ? TankEffectCount(modifiers, tankrun::CardId::Ricochet, 2) : 0)
-                                    : (modifiers.ricochet ? TankEffectCount(modifiers, tankrun::CardId::Ricochet) : 0);
-        result.actorPierceCount = modifiers.pierce ? TankEffectCount(modifiers, tankrun::CardId::Pierce) : 0;
-        result.impactSplitCount = 0; // 旧来の拡散データで弾数が増えることはもう無い。
-    } else if (modifiers.survivor) {
+    if (modifiers.survivor) {
         result.actorPierceCount = modifiers.pierce ? TankEffectCount(modifiers, tankrun::CardId::Pierce) : 0;
     }
     if (modifiers.core == TankRunCore::Ricochet) {
@@ -170,24 +139,24 @@ inline constexpr TankRunTuning MakeTankRunTuning(const TankRunModifiers& modifie
     }
     if (modifiers.heavy) {
         const float p = TankEffectPower(modifiers, tankrun::CardId::Heavy);
-        result.damage *= 1.0f + (modifiers.expedition ? growth.damage : 0.7f) * p;
-        result.bulletSpeed *= modifiers.expedition ? 1.0f + growth.bulletSpeed * p : (std::max)(0.05f, 1.0f - 0.28f * p);
-        result.reloadInterval *= 1.0f + (modifiers.expedition ? 0.1f : 0.2f) * p;
+        result.damage *= 1.0f + 0.7f * p;
+        result.bulletSpeed *= (std::max)(0.05f, 1.0f - 0.28f * p);
+        result.reloadInterval *= 1.0f + 0.2f * p;
     }
     if (modifiers.rapid) {
         const float p = TankEffectPower(modifiers, tankrun::CardId::Rapid);
-        result.damage *= modifiers.expedition ? 1.0f : (std::max)(0.05f, 1.0f - 0.2f * p);
-        result.reloadInterval *= (std::max)(0.05f, 1.0f - (modifiers.expedition ? growth.reload : 0.35f) * p);
+        result.damage *= (std::max)(0.05f, 1.0f - 0.2f * p);
+        result.reloadInterval *= (std::max)(0.05f, 1.0f - 0.35f * p);
     }
     if (modifiers.thrusters) {
         const float p = TankEffectPower(modifiers, tankrun::CardId::Thrusters);
-        result.moveSpeed = 1.0f + (modifiers.expedition ? growth.move : 0.18f) * p;
+        result.moveSpeed = 1.0f + 0.18f * p;
         result.staminaRecovery = 1.0f + 0.25f * p;
         result.dashSpeed *= 1.0f + 0.25f * p;
         result.dashCooldown = (std::max)(0.05f, 1.0f - 0.2f * p);
     }
     if (modifiers.repair) {
-        result.maxHp = 1.0f + (modifiers.expedition ? growth.hp : 0.25f) * TankEffectPower(modifiers, tankrun::CardId::Repair);
+        result.maxHp = 1.0f + 0.25f * TankEffectPower(modifiers, tankrun::CardId::Repair);
     }
     // 試作の部品の倍率は最後に掛ける。既定の1を掛けても値は変わらない。
     result.maxHp *= modifiers.partScales.maxHp;
@@ -312,23 +281,16 @@ struct TankDroneTuning {
 };
 
 /// @brief 戦車ドローン調整値を作成して返す。
-inline constexpr TankDroneTuning MakeTankDroneTuning(const TankRunModifiers& modifiers, bool primaryStyle)
+inline constexpr TankDroneTuning MakeTankDroneTuning(const TankRunModifiers& modifiers)
 {
     TankDroneTuning result{};
-    if (primaryStyle) {
-        result.damageScale = 1.0f;
-        result.reloadSeconds = 0.5f;
-        result.spreadDegrees = 0.0f;
-    }
     if (!modifiers.enabled) {
         return result;
     }
     if (modifiers.droneFocus) {
         const float p = TankEffectPower(modifiers, tankrun::CardId::DroneFocus);
-        result.damageScale *= 1.0f + (modifiers.expedition ? .15f : .4f) * p;
-        if (!modifiers.expedition) {
-            result.reloadSeconds *= 1.0f + .15f * p;
-        }
+        result.damageScale *= 1.0f + .4f * p;
+        result.reloadSeconds *= 1.0f + .15f * p;
         result.spreadDegrees = 0;
     }
     if (modifiers.heavyDroneCore) {
@@ -342,10 +304,6 @@ inline constexpr TankDroneTuning MakeTankDroneTuning(const TankRunModifiers& mod
         result.bulletHp = 1.0f + 2.0f * TankEffectPower(modifiers, tankrun::CardId::DroneGuard);
         result.interception = result.bulletHp;
     }
-    if (modifiers.expedition) {
-        result.bulletHp *= kExpeditionPlayerBulletScale;
-        result.interception *= kExpeditionPlayerBulletScale;
-    }
     return result;
 }
 
@@ -354,23 +312,21 @@ inline constexpr TankDroneTuning MakeTankDroneTuning(const TankRunModifiers& mod
 /// @brief 取得済みの強化の組み合わせによる相乗効果を表す。
 struct TankRunSynergy {
     float homingTurnRate = 0.0f;
-    bool dashExplosion = false;
     float explosionRadius = 3.2f;
     float explosionDamageScale = 2.0f;
 };
 
 /// @brief 強化の組み合わせによる相乗効果を作って返す。
-inline constexpr TankRunSynergy MakeTankRunSynergy(const TankRunModifiers& modifiers, bool overdriveActive)
+inline constexpr TankRunSynergy MakeTankRunSynergy(const TankRunModifiers& modifiers)
 {
     TankRunSynergy result{};
     if (!modifiers.enabled) {
         return result;
     }
     if (modifiers.homing) {
-        result.homingTurnRate = (modifiers.expedition && modifiers.overdrive && overdriveActive ? 3.2f : 1.6f) *
+        result.homingTurnRate = 1.6f *
                                 TankEffectPower(modifiers, tankrun::CardId::Homing);
     }
-    result.dashExplosion = modifiers.expedition && modifiers.heavy && modifiers.dashBurst;
-    result.explosionDamageScale = (result.dashExplosion ? 2.0f : 1.4f) * TankEffectPower(modifiers, tankrun::CardId::DashBurst);
+    result.explosionDamageScale = 1.4f * TankEffectPower(modifiers, tankrun::CardId::DashBurst);
     return result;
 }

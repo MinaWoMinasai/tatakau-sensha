@@ -9,7 +9,7 @@ namespace gameplay {
 void RunVisualSettings::InitializeTankRunVisuals()
 {
     world_.presentation.stageSurface_.enabled = true;
-    // ステージの見た目は、古いexpeditionAuthoredの目印とは独立している。
+    // ステージの見た目は、古い制作用の目印とは独立している。
     // 保存された旧来のスイッチは、このランの既定値でも再起動後でも保持する必要がある。
     try {
         std::ifstream file("resources/configs/gameVisuals.json");

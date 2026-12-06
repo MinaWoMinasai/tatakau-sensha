@@ -322,7 +322,7 @@ void Enemy::SetPrototypeMaxHp(int maxHp, bool healToFull)
 Enemy::PrototypeTelegraph Enemy::GetPrototypeTelegraph() const
 {
     PrototypeTelegraph result{};
-    if (expeditionRivalEnabled_) {
+    if (rivalEnabled_) {
         const auto status = GetRivalCombatStatus();
         result.active =
             status.enabled && (status.phase == RivalBossCombat::Phase::Tracking || status.phase == RivalBossCombat::Phase::Locked);
@@ -368,7 +368,7 @@ void Enemy::ResetRunEncounter(const myEngine::Vector3& position, int hp, int pre
     }
     ++encounterGeneration_;
     shotsFired_ = 0;
-    expeditionRivalEnabled_ = false;
+    rivalEnabled_ = false;
     // 初回の遭遇戦で基準ダメージを保存し、次の部屋で捕食による上昇を持ち越さない。
     if (!runEncounterBaselineCaptured_) {
         runEncounterBaseContactDamage_ = GetDamage();
@@ -420,12 +420,12 @@ void Enemy::ResetRunEncounter(const myEngine::Vector3& position, int hp, int pre
     UpdateHPBar();
 }
 
-void Enemy::EnableExpeditionRival(bool enabled)
+void Enemy::EnableRival(bool enabled)
 {
     if (enabled && neonDepthEnabled_) {
         EnableNeonDepthEncounter(false);
     }
-    expeditionRivalEnabled_ = enabled;
+    rivalEnabled_ = enabled;
     rivalCombat_.Reset();
     rivalDashDirection_ = {0.0f, 1.0f, 0.0f};
     rivalPathDirection_ = {};
@@ -445,7 +445,7 @@ void Enemy::EnableExpeditionRival(bool enabled)
 Enemy::RivalCombatStatus Enemy::GetRivalCombatStatus() const
 {
     RivalCombatStatus status{};
-    status.enabled = expeditionRivalEnabled_ && runEncounterEnabled_ && !isDead_ && hp_ > 0;
+    status.enabled = rivalEnabled_ && runEncounterEnabled_ && !isDead_ && hp_ > 0;
     status.phase2 = rivalCombat_.IsPhaseTwo();
     status.phase = rivalCombat_.GetPhase();
     status.pattern = rivalCombat_.GetPattern();
@@ -600,7 +600,7 @@ void Enemy::UpdateRivalCombat(float deltaTime)
     param.bulletSpeed *= rivalBulletSpeedScale_;
     param.bossBullet = true;
     param.bulletRadius = rivalBulletRadius_;
-    // 遠征ライバルの弾には専用の最低耐久度を適用する。通常AI・試作戦闘の弾設定とは別経路。
+    // ライバルの弾には専用の最低耐久度を適用する。通常AI・試作戦闘の弾設定とは別経路。
     param.bulletHp = (std::max)(tankspecial::kBossEnemyBulletHp, bossAttackConfig_.bulletHp);
     param.bulletPenetration = 3.0f;
     param.reflect = param.penetrate = param.canClaimRunResource = false;
@@ -644,7 +644,7 @@ void Enemy::FireBossBullet(const myEngine::Vector3& direction, float speed, uint
     param.randomSpread = false;
     param.bulletSpeed = speed;
     param.damage = damage;
-    // 遠征のネオンボスの弾（ガトリング）は、ふつうの敵弾と同じく自機の弾1発で消せる強さにする。
+    // ネオンボスの弾（ガトリング）は、ふつうの敵弾と同じく自機の弾1発で消せる強さにする。
     param.bulletHp = tankspecial::kOrdinaryEnemyBulletHp * 0.5f;
     param.bulletPenetration = 1.0f;
     param.reflect = param.penetrate = param.canClaimRunResource = false;
@@ -728,7 +728,7 @@ void Enemy::Update(float deltaTime)
     if (neonDepthEnabled_) {
         UpdateNeonDepthCombat(deltaTime);
     } else {
-        if (expeditionRivalEnabled_) {
+        if (rivalEnabled_) {
             // ライバルは移動も発射もUpdateRivalCombatで行う（発射は残弾を消費する）。通常AIの射撃は重ねない。
             UpdateRivalCombat(deltaTime);
         } else {
@@ -765,7 +765,7 @@ void Enemy::Update(float deltaTime)
             pos.y += stepMove.y;
             SetWorldPosition(pos);
             stage_->ResolveEnemyCollision(*this, myEngine::Y);
-            if (expeditionRivalEnabled_ && rivalCombat_.GetPhase() == RivalBossCombat::Phase::Dash &&
+            if (rivalEnabled_ && rivalCombat_.GetPhase() == RivalBossCombat::Phase::Dash &&
                 myEngine::Length(GetWorldPosition() - (before + stepMove)) > 0.015f) {
                 // 意図した位置と地形補正後の位置が離れたら突進を終了する。
                 // 通常突進は再装填、弾への反応による回避突進は位置取りへ戻る。

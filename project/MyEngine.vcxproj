@@ -273,7 +273,6 @@
     <ClInclude Include="game\player\PlayerDerivedStats.h" />
     <ClInclude Include="game\player\PlayerMovement.h" />
     <ClInclude Include="game\run\TankCardId.h" />
-    <ClInclude Include="game\player\TankExpeditionLoadout.h" />
     <ClInclude Include="game\exp\ExpEnemyCombatCycle.h" />
     <ClInclude Include="game\exp\ExpEnemyNavigation.h" />
     <ClInclude Include="game\player\TankRunModifiers.h" />
@@ -352,7 +351,6 @@
   <ItemGroup>
     <ClInclude Include="game\ui\ColorMath.h" />
     <ClInclude Include="game\weapon\CombatTypes.h" />
-    <ClInclude Include="game\run\TankBuildStyle.h" />
     <ClCompile Include="game\editor\SurvivorTuningPanel.cpp" />
     <ClCompile Include="game\editor\SurvivorHeroTable.cpp" />
     <ClInclude Include="game\exp\ExpEnemyMagazineCycle.h" />
@@ -387,7 +385,6 @@
     <ClInclude Include="game\effects\TankSpecialNeonGeometry.h" />
     <ClInclude Include="game\player\TankSpecialCombat.h" />
     <ClInclude Include="game\exp\ExpGuardCombat.h" />
-    <ClInclude Include="game\player\TankCombatStyleBalance.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="game\debug\NeonSkinnedPreview.cpp">

@@ -20,7 +20,7 @@ namespace gameplay {
 struct GameWorld;
 
 /// @brief 機体（ヒーロー）の技を動かす土台（計画書 p5 の H1）。技を使う・進める・敵に当てる・見た目を積む・バリアとスタミナを持つ。
-/// @note 育つ戦車の試作（SurvivorRunController）がこれを受け継いで使う。遠征でも同じ処理を使えるよう、モードごとに違う所
+/// @note 育つ戦車の試作（SurvivorRunController）がこれを受け継いで使う。ランでも同じ処理を使えるよう、モードごとに違う所
 /// （機体で遊んでいるか・ボスを狙ってよいか・時計・バリアの設定・ショップの強化の段とパーク）は仮想関数で受ける。
 /// 機体を選ぶ・入力を読む・記録を書き出すのは、受け継いだ側が行う。実装は HeroAbilityCore.cpp（技）。
 class HeroAbilityCore {
@@ -35,7 +35,7 @@ protected:
     // モードごとに違う所。
     /// @brief 機体で遊んでいるか。偽なら技の処理（Q のゲージ・パーク・見た目）は動かさない。
     virtual bool HeroActive() const = 0;
-    /// @brief 技がボス（world の enemy_）を狙ってよいか（試作では宿敵がいるか、遠征ではボス戦中か）。
+    /// @brief 技がボス（world の enemy_）を狙ってよいか（試作では宿敵がいるか、ランではボス戦中か）。
     virtual bool HeroBossTargetActive() const = 0;
     /// @brief 記録に使う時計（秒）。Q のゲージが初めて満タンになった時刻に使う。
     virtual float HeroClock() const = 0;
@@ -88,7 +88,7 @@ protected:
     }
     /// @brief 予備の動力で立ち直った知らせを出す。既定は文字のお知らせ（無限の場では自機の上の数字。計画書 p9 の H3）。
     virtual void ShowHeroRevived();
-    /// @brief 自機の移動の速さの土台の倍率（技・パークの倍率はこれに掛ける）。試作では1、遠征では調整ファイルの heroMoveScale。
+    /// @brief 自機の移動の速さの土台の倍率（技・パークの倍率はこれに掛ける）。試作では1、ランでは調整ファイルの heroMoveScale。
     virtual float HeroBaseMoveScale() const
     {
         return 1.0f;
@@ -189,7 +189,7 @@ protected:
     // 左クリックを押しているか（押している間の技。受け継いだ側が入力を読んで入れる）。
     bool primaryHeld_ = false;
 
-    // 副武器（計画書 p7 の E4）。HeroSubWeapons.cpp。段が0の副武器は動かない（遠征では全部0のまま）。
+    // 副武器（計画書 p7 の E4）。HeroSubWeapons.cpp。段が0の副武器は動かない（ランでは全部0のまま）。
     /// @brief 持っている副武器を動かす。UpdateHeroAbilities から呼ぶ。dt は区画の時間。
     void UpdateSubWeapons(float dt);
     /// @brief 迫撃砲・随伴機・火炎放射・衝撃の輪（計画書 p8 の F3）。UpdateSubWeapons から呼ぶ。

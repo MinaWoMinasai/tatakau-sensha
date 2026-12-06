@@ -516,7 +516,7 @@ void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
             // 完全パリィで停止用タイマーを最低0.035秒に設定する。減速の適用は次回Updateで行う。
             world_.combatFlow->SetEventCallout("パリィ成功！", .42f);
         } else if (event.kind == Player::SpecialEventKind::Parry) {
-        } else if (event.kind == Player::SpecialEventKind::WallSmash || event.kind == Player::SpecialEventKind::DroneBomb) {
+        } else if (event.kind == Player::SpecialEventKind::WallSmash) {
             world_.presentation.cameraShakeDuration_ = world_.presentation.cameraShakeTimer_ = .09f;
             world_.presentation.cameraShakePower_ = (std::max)(world_.presentation.cameraShakePower_, .07f);
         } else if (event.kind == Player::SpecialEventKind::DashSlash || event.kind == Player::SpecialEventKind::SpinBlade) {
@@ -561,49 +561,11 @@ void PlayerAttackEffects::QueueSpecialCombatPresentation()
     }
     tankspecialfx::Charge(*world_.resources.neonGridRenderer_, world_.resources.player_->GetRailChargeMuzzle(),
                           world_.resources.player_->GetRailChargeRatio(), world_.combat.playTime_);
-    for (const auto& link : world_.resources.player_->GetDroneLaserLinks()) {
-        tankspecialfx::Link(*world_.resources.neonGridRenderer_, link.start, link.end);
-    }
     for (const auto& mark : world_.resources.bulletManager_->GetMarkVisuals()) {
         for (int i = 0; i < mark.stacks; ++i) {
             const float angle = world_.combat.playTime_ * 1.6f + static_cast<float>(i) * 1.5707963f;
             const auto p = mark.position + myEngine::Vector3{std::cos(angle) * 1.3f, std::sin(angle) * 1.3f, .04f};
             tankspecialfx::Ring(*world_.resources.neonGridRenderer_, p, .13f, .04f, {1.4f, .45f, .9f, .7f});
-        }
-    }
-    for (const auto& lock : world_.resources.player_->GetTargetLockVisuals()) {
-        const float radius = 1.45f + (lock.remaining > 0 ? .08f * std::sin(world_.combat.playTime_ * 9) : .22f);
-        tankspecialfx::Ring(*world_.resources.neonGridRenderer_, lock.position, radius, .045f,
-                            {.25f, 1.3f, 1.5f, lock.remaining > 0 ? .6f : .25f});
-        for (int i = 0; i < 4; ++i) {
-            const float a = i * 1.5707963f;
-            const myEngine::Vector3 d{std::cos(a), std::sin(a), 0};
-            world_.resources.neonGridRenderer_->QueueLine(lock.position + d * radius, lock.position + d * (radius + .25f), .045f,
-                                                          {.35f, 1.6f, 1.8f, .7f});
-        }
-    }
-    for (const auto& drone : world_.resources.player_->GetDroneAbilityVisuals()) {
-        using Phase = tankspecial::DronePhase;
-        if (drone.phase == Phase::Warning) {
-            const float pulse = .45f + .3f * std::sin(world_.combat.playTime_ * 28);
-            tankspecialfx::Ring(*world_.resources.neonGridRenderer_, drone.position, .65f + drone.progress * .25f, .05f,
-                                drone.bomb ? myEngine::Vector4{1.7f, .35f, .6f, pulse} : myEngine::Vector4{1.5f, 1.0f, .25f, pulse});
-            world_.resources.neonGridRenderer_->QueueLine(drone.position, drone.target, .018f, {.6f, .9f, 1.2f, .20f});
-        } else if (drone.phase == Phase::Rebuilding) {
-            tankspecialfx::Ring(*world_.resources.neonGridRenderer_, drone.position, .32f + drone.progress * .3f, .025f,
-                                {.3f, 1.3f, 1.6f, .25f + drone.progress * .4f});
-            for (int i = 0; i < 3; ++i) {
-                const float a = world_.combat.playTime_ * 3 + i * 2.0944f;
-                const myEngine::Vector3 d{std::cos(a), std::sin(a), 0};
-                world_.resources.neonGridRenderer_->QueueLine(drone.position + d * .8f, drone.position + d * (.8f - .45f * drone.progress),
-                                                              .035f, {.4f, 1.5f, 1.8f, .5f});
-            }
-        } else if (drone.phase == Phase::Charging) {
-            const auto v = drone.target - drone.position;
-            if (myEngine::Length(v) > .001f) {
-                world_.resources.neonGridRenderer_->QueueLine(drone.position - myEngine::Normalize(v) * 1.3f, drone.position, .09f,
-                                                              {.4f, 1.4f, 1.7f, .5f});
-            }
         }
     }
     if (world_.resources.player_->GetEmpRatio() > 0) {
@@ -631,7 +593,7 @@ void PlayerAttackEffects::QueueSpecialCombatPresentation()
             world_.resources.neonGridRenderer_->QueueLine(event.origin, flash.end, .12f, {.3f, 1.1f, 1.8f, alpha * .26f});
             tankspecialfx::Ring(*world_.resources.neonGridRenderer_, event.origin, .25f + flash.age * 4, .09f,
                                 {1.3f, 1.5f, 2.0f, alpha * .7f});
-        } else if (event.kind == Player::SpecialEventKind::DroneBomb || event.kind == Player::SpecialEventKind::WallSmash) {
+        } else if (event.kind == Player::SpecialEventKind::WallSmash) {
             const float fade = 1 - flash.age / .24f;
             tankspecialfx::Ring(*world_.resources.neonGridRenderer_, event.origin, .3f + flash.age * event.strength * 4, .075f,
                                 {1.6f, .55f, .9f, fade * .7f});

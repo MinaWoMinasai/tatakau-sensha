@@ -27,11 +27,6 @@ namespace gameplay {
 
 using namespace detail;
 
-void LevelRuntime::ApplyTankExpeditionRoomGeometry()
-{
-    // 遮蔽物や危険地帯の前に、開けた床で移動と単発射撃を覚えさせる。
-}
-
 bool LevelRuntime::LoadLevelFile(LevelData& outLevel) const
 {
     return LevelLoader().Load("resources/levels/tank_run.json",

@@ -25,7 +25,7 @@ using namespace survivorrun;
 
 void SurvivorRunController::Initialize()
 {
-    // 遠征と同じ自機にする（遠征も ArenaRunController の初期化で改造の倍率を有効にしている）。
+    // ランと同じ自機にする（ランも ArenaRunController の初期化で改造の倍率を有効にしている）。
     TankRunModifiers modifiers{};
     modifiers.enabled = true;
     modifiers.survivor = true;
@@ -35,7 +35,7 @@ void SurvivorRunController::Initialize()
     world_.presentation.showGameDebugConsole_ = false;
     world_.runVisualSettings->InitializeTankRunVisuals();
 
-    // 湧き方の設定と、敵戦車の性能（遠征と同じ制作カタログ）を読む。読めなければ既定値で続ける。
+    // 湧き方の設定と、敵戦車の性能（ランと同じ制作カタログ）を読む。読めなければ既定値で続ける。
     std::string error;
     if (!survivor::LoadSpawnConfig(ConfigPath(), config_, error)) {
         OutputDebugStringA(("[Survivor] " + error + "\n").c_str());
@@ -912,7 +912,7 @@ void SurvivorRunController::ConfigurePickups()
     pickupConfig.valuePerShard = config_.valuePerShard;
     pickupConfig.maxShards = static_cast<size_t>((std::max)(1, config_.maxShards));
     pickups_.SetConfig(pickupConfig);
-    // 弾の軌跡のにじみ：武器の枠を使う遊び方だけ、遠征の締めた値から強める（始めと、調整パネルで変えたとき）。
+    // 弾の軌跡のにじみ：武器の枠を使う遊び方だけ、ランの締めた値から強める（始めと、調整パネルで変えたとき）。
     if (world_.resources.bulletTrailPostEffect_) {
         myEngine::BloomParam& trail = world_.resources.bulletTrailPostEffect_->GetParam();
         // 針の弾は線そのもので光るので、軌跡のにじみを弱める。

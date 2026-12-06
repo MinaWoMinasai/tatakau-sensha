@@ -32,7 +32,7 @@ public:
     virtual bool HasEvolutionEdge(const std::string& from, const std::string& to) const = 0;
     /// @brief 進化画面で機体を表示対象にするか判定する。
     virtual bool IsEvolutionClassVisible(const std::string& classId) const = 0;
-    /// @brief 遠征で使用できる機体か判定する。
+    /// @brief ランで使用できる機体か判定する。
     virtual bool IsRunCompatibleClass(const PlayerClassConfig& config) const = 0;
     /// @brief 進化条件を満たす機体へ切り替える。成功ならtrue。
     virtual bool TryConfirmEvolutionById(const std::string& classId) = 0;

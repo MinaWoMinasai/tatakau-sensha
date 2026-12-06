@@ -30,7 +30,7 @@ namespace gameplay {
 using namespace detail;
 
 namespace {
-/// @brief 遠征の熱（0〜1）に strength を掛けた分だけ、色を赤いネオンへ寄せる。透明度は保つ。
+/// @brief 熱（0〜1）に strength を掛けた分だけ、色を赤いネオンへ寄せる。透明度は保つ。
 myEngine::Vector4 HeatShift(const myEngine::Vector4& color, float heat, float strength)
 {
     const float t = (std::clamp)(heat, 0.0f, 1.0f) * strength;
@@ -70,7 +70,7 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
     auto gridWidth = [&](float authored) {
         return authored > 0.0f ? (std::max)(authored, minimumGridWidth) : authored;
     };
-    // 遠征の熱が高まるほど、格子を赤いネオンへ寄せる。
+    // 熱が高まるほど、格子を赤いネオンへ寄せる。
     const float heat = world_.presentation.heatTint_;
     auto gridColor = [&](myEngine::Vector4 authored, float width, float brightness = 1.0f) {
         // 遠景や傾いた視点でサブピクセルの線を太くするときも、発光エネルギーを保つ。

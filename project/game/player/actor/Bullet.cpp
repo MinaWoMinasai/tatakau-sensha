@@ -206,7 +206,7 @@ void Bullet::BeginReturn()
 
 void Bullet::ConfigureGrowth(int maxWallBounces, int actorPierceCount, int impactSplitCount, float impactSplitDamageScale)
 {
-    // 壁反射の-1は回数無制限。回数・ダメージ倍率を補正し、遠征の弾数上限を受けるかも更新する。
+    // 壁反射の-1は回数無制限。回数・ダメージ倍率を補正し、ランの弾数上限を受けるかも更新する。
     remainingWallBounces_ = (std::clamp)(maxWallBounces, -1, 32);
     remainingActorPierces_ = (std::clamp)(actorPierceCount, 0, 8);
     impactSplitCount_ = (std::clamp)(impactSplitCount, 0, 2);

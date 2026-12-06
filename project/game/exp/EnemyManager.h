@@ -10,7 +10,7 @@ class Stage;
 class BulletManager;
 class Enemy;
 
-/// @brief 経験値敵・移動戦闘敵・遠征資源・召喚個体を所有し、生成、更新、死亡個体の削除を管理する。
+/// @brief 経験値敵・移動戦闘敵・ラン資源・召喚個体を所有し、生成、更新、死亡個体の削除を管理する。
 class EnemyManager {
 public:
     /// @brief 倒れた敵の描画用の Object3d を使い回す置き場を使い始める。

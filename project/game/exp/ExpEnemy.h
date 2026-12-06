@@ -35,7 +35,7 @@ enum class ExpEnemyType {
     ReflectArmor,
 };
 
-/// @brief 経験値を与える図形・戦闘敵と遠征資源の1体分のHP・移動・攻撃・表示を管理し、描画オブジェクトを所有する。
+/// @brief 経験値を与える図形・戦闘敵とラン資源の1体分のHP・移動・攻撃・表示を管理し、描画オブジェクトを所有する。
 class ExpEnemy : public Collider {
 public:
     /// @brief 当たり判定で使う種類。ColliderCastで使う。
@@ -317,12 +317,12 @@ public:
         hp_ = maxHp_ = (std::max)(1, hp);
     }
 
-    /// @brief 個体を固定位置の遠征資源にし、移動速度・接触ダメージを0へ、表示と衝突マスクを資源用へ変更する。
+    /// @brief 個体を固定位置のラン資源にし、移動速度・接触ダメージを0へ、表示と衝突マスクを資源用へ変更する。
     /// @param onClaim 撃破時に取得側を渡すコールバック。trueは自機側、falseは敵側。空でもよい。
     /// @note HPと死亡フラグは変更しない。
     void SetRunResource(std::function<void(bool playerOwned)> onClaim);
 
-    /// @brief 遠征の取得用資源として設定されているかを返す。
+    /// @brief ランの取得用資源として設定されているかを返す。
     bool IsRunResource() const
     {
         return isRunResource_;
@@ -331,11 +331,11 @@ public:
     /// @brief 生存中の資源以外のShooterまたは移動戦闘役であるかを返す。
     bool IsCombatThreat() const
     {
-        return !isDead_ && !isRunResource_ && (type_ == ExpEnemyType::Shooter || IsExpeditionCombatRole());
+        return !isDead_ && !isRunResource_ && (type_ == ExpEnemyType::Shooter || IsCombatRole());
     }
 
     /// @brief 種類がCharger〜ReflectArmorの移動戦闘役に含まれるかを返す。
-    bool IsExpeditionCombatRole() const
+    bool IsCombatRole() const
     {
         return type_ >= ExpEnemyType::Charger && type_ <= ExpEnemyType::ReflectArmor;
     }
@@ -376,7 +376,7 @@ public:
     /// @brief 弾倉を使う移動戦闘役が再装填中かを返す。
     bool IsReloading() const
     {
-        return IsExpeditionCombatRole() && !IsSupportRole() && type_ != ExpEnemyType::Charger && type_ != ExpEnemyType::BladeGuard &&
+        return IsCombatRole() && !IsSupportRole() && type_ != ExpEnemyType::Charger && type_ != ExpEnemyType::BladeGuard &&
                magazineCycle_.IsReloading();
     }
 
@@ -584,7 +584,7 @@ private:
     void ApplyDamageFeedback(float deltaTime);
     /// @brief 移動戦闘役の照準・攻撃周期・自律移動・外部衝撃を更新する。進める秒数は0〜0.20へ制限する。
     /// @param deltaTime この処理で進める経過時間（秒）。
-    void UpdateExpeditionCombat(Stage& stage, float deltaTime);
+    void UpdateCombatRole(Stage& stage, float deltaTime);
     /// @brief 種類に応じた弾倉を満タンへ戻し、周期と再装填回数を初期化する。正の引数だけ既定値へ上書きする。
     void ResetMagazine(int rounds = 0, float reloadSeconds = 0.0f);
     /// @brief 変位を細分化し、各回のX、Yの順で位置設定と地形補正を行う。

@@ -22,7 +22,7 @@ SurvivorRunController::AliveCounts SurvivorRunController::CountAlive() const
             continue;
         }
         ++counts.total;
-        if (enemy->GetType() == ExpEnemyType::Shooter || enemy->IsExpeditionCombatRole()) {
+        if (enemy->GetType() == ExpEnemyType::Shooter || enemy->IsCombatRole()) {
             ++counts.tanks;
         } else if (enemy->GetType() == ExpEnemyType::Pentagon && enemy->GetRadius() > 1.0f) {
             ++counts.bigPentagons;
@@ -802,7 +802,7 @@ void SurvivorRunController::SpawnRival()
     auto& rival = *world_.resources.enemy_;
     world_.run.rivalActive_ = true;
     rival.ResetRunEncounter(position, (std::max)(1, config_.rival.hp), 1, true);
-    rival.EnableExpeditionRival(true);
+    rival.EnableRival(true);
     auto progress = rival.GetEnemyProgressConfig();
     progress.levelingModeEnabled = false;
     rival.SetEnemyProgressConfig(progress);

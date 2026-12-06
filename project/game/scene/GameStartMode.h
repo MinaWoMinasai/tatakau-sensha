@@ -29,7 +29,7 @@ inline bool ConsumeTutorialRequest()
     return requested;
 }
 
-/// @brief 次の遠征だけをボス確認から開始する。タイトルの背景デモには消費させない。
+/// @brief 次のランだけをボス確認から開始する。タイトルの背景デモには消費させない。
 inline void RequestDeveloperBossStart()
 {
     developerBossStartRequested = true;

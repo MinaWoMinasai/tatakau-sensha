@@ -20,10 +20,6 @@ void PlayerDrone::Attack(float deltaTime)
         return;
     }
     runShotCooldown_ = (std::max)(0.0f, runShotCooldown_ - deltaTime);
-    // 待ち時間は任務中も減らすが、通常射撃は護衛中だけ受け付ける。
-    if (mission_.GetPhase() != tankspecial::DronePhase::Escort) {
-        return;
-    }
     const bool wantsAttack =
         runInputOverride_ ? runWantsAttack_ : (runRallyShotPending_ || input_->IsPress(input_->GetMouseState().rgbButtons[0]));
     if (runShotCooldown_ <= 0.0f && wantsAttack && runBulletManager_ &&
@@ -169,56 +165,22 @@ void PlayerDrone::Update(myEngine::Camera* viewProjection, Stage& stage, const m
     // 渡された秒数で進める。
     const float dt = (std::max)(0.0f, deltaTime);
     invincibleTimer_ -= dt;
-    // Stepは時間による遷移と再構築完了を扱う。到着時のダメージはここではなく自機の追加能力更新で行う。
-    const auto previousPhase = mission_.GetPhase();
-    const bool home = myEngine::Length(playerPosition + runFollowOffset_ - GetWorldPosition()) < 1.2f;
-    if (mission_.Step(dt, home)) {
-        rebuilt_ = true;
-        hp_ = kMaxHp;
-        SetWorldPosition(playerPosition);
-    }
-    // 更新開始時に再構築中なら、完了した回も配置だけにする。移動・射撃の再開は次の更新から。
-    if (previousPhase == tankspecial::DronePhase::Rebuilding) {
-        SetWorldPosition(playerPosition + runFollowOffset_ * .45f);
-        velocity_ = {};
-        return;
-    }
 
     RotateToMouse(viewProjection);
 
-    myEngine::Vector3 toPlayer = playerPosition + runFollowOffset_ - worldTransform_.translate;
-    // 予告中は停止し、突撃中は登録した位置へ向かう。通常の帰還・護衛は自機の追従位置を使う。
-    if (mission_.GetPhase() == tankspecial::DronePhase::Warning) {
-        toPlayer = {};
-    }
-    if (mission_.GetPhase() == tankspecial::DronePhase::Charging) {
-        toPlayer = missionTarget_ - GetWorldPosition();
-        if (myEngine::Length(toPlayer) < 1.1f) {
-            mission_.Arrive();
-            toPlayer = {};
-        }
-    }
+    const myEngine::Vector3 toPlayer = playerPosition + runFollowOffset_ - worldTransform_.translate;
 
     float distance = myEngine::Length(toPlayer);
 
-    // 自機付近で静止していても、後段の任務到着・射撃処理まで進める。
+    // 自機付近で静止していても、後段の射撃処理まで進める。
     myEngine::Vector3 followDirection = distance < 0.01f ? myEngine::Vector3{} : myEngine::Normalize(toPlayer);
 
     // 追従速度は距離に応じて増やし、追い付き速度の設定値を上限にする。
-    const float followSpeed =
-        mission_.GetPhase() == tankspecial::DronePhase::Charging ? .90f : (std::min)(runCatchupSpeed_, runFollowSpeed_ + distance * 0.035f);
+    const float followSpeed = (std::min)(runCatchupSpeed_, runFollowSpeed_ + distance * 0.035f);
     myEngine::Vector3 targetVelocity = followDirection * (followSpeed * (std::min)(1.0f, distance / 1.2f));
 
-    // 追従は秒数を使った指数補間。突撃は目標速度へ直接切り替え、予告では速度を0にする。
-    float accel = runFollowResponse_;
-
-    velocity_ += (targetVelocity - velocity_) * (1.0f - std::exp(-accel * dt));
-    if (mission_.GetPhase() == tankspecial::DronePhase::Charging) {
-        velocity_ = targetVelocity;
-    }
-    if (mission_.GetPhase() == tankspecial::DronePhase::Warning) {
-        velocity_ = {};
-    }
+    // 追従は秒数を使った指数補間。
+    velocity_ += (targetVelocity - velocity_) * (1.0f - std::exp(-runFollowResponse_ * dt));
 
     // 速度を基準フレームから今回の移動量へ換算し、細分化してX・Yの順に地形へ通知する。
     myEngine::Vector3 frameMove = GetMove() * (dt * myEngine::kFixedStepsPerSecond);
@@ -226,7 +188,6 @@ void PlayerDrone::Update(myEngine::Camera* viewProjection, Stage& stage, const m
     const int subStepCount = (std::max)(1, static_cast<int>((std::max)(std::abs(frameMove.x), std::abs(frameMove.y)) / maxStep) + 1);
     myEngine::Vector3 stepMove = frameMove / static_cast<float>(subStepCount);
     for (int i = 0; i < subStepCount; ++i) {
-        const myEngine::Vector3 previous = GetWorldPosition();
         myEngine::Vector3 playerPos = GetWorldPosition();
         playerPos.x += stepMove.x;
         SetWorldPosition(playerPos);
@@ -236,13 +197,6 @@ void PlayerDrone::Update(myEngine::Camera* viewProjection, Stage& stage, const m
         playerPos.y += stepMove.y;
         SetWorldPosition(playerPos);
         stage.ResolvePlayerDroneCollision(*this, myEngine::Y);
-        // 小刻みな移動の間に目標を通り過ぎた場合も、線分の接触でArriveを通知する。
-        if (mission_.GetPhase() == tankspecial::DronePhase::Charging) {
-            const auto p = GetWorldPosition();
-            if (tankspecial::SegmentTouches(previous.x, previous.y, p.x, p.y, missionTarget_.x, missionTarget_.y, 1.1f)) {
-                mission_.Arrive();
-            }
-        }
     }
 
     myEngine::Vector3 pos = GetWorldPosition();
@@ -275,7 +229,7 @@ void PlayerDrone::Update(myEngine::Camera* viewProjection, Stage& stage, const m
 
 bool PlayerDrone::IsVisualVisible() const
 {
-    return !isDead_ && mission_.Available() && !(invincibleTimer_ > 0.0f && static_cast<int>(invincibleTimer_ * 10) % 2 == 0);
+    return !isDead_ && !(invincibleTimer_ > 0.0f && static_cast<int>(invincibleTimer_ * 10) % 2 == 0);
 }
 
 void PlayerDrone::Draw()
@@ -302,10 +256,7 @@ void PlayerDrone::OnCollision(Collider* other)
     if (isDead_ || hp_ <= 0) {
         return;
     }
-    // 再構築中と資源への接触は対象外。予告・突撃・帰還はAvailableに含まれる。
-    if (!mission_.Available()) {
-        return;
-    }
+    // 資源への接触は対象外。
     if (const auto* resource = dynamic_cast<const ExpEnemy*>(other); resource && resource->IsRunResource()) {
         return;
     }

@@ -749,12 +749,6 @@
     <ClInclude Include="game\player\progression\PlayerProgression.h">
       <Filter>game\player\progression</Filter>
     </ClInclude>
-    <ClInclude Include="game\player\TankCombatStyleBalance.h">
-      <Filter>game\player</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\TankExpeditionLoadout.h">
-      <Filter>game\player</Filter>
-    </ClInclude>
     <ClInclude Include="game\player\TankRunModifiers.h">
       <Filter>game\player</Filter>
     </ClInclude>
@@ -879,9 +873,6 @@
       <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\run\SurvivorWeapons.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankBuildStyle.h">
       <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\run\TankCardId.h">

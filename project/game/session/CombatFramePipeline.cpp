@@ -374,7 +374,7 @@ void CombatFramePipeline::Update()
     world_.resources.ball_->Update();
     world_.resources.groundObj_->Update();
 
-    // 戦闘本体はプレイ中・フェード完了後・遠征メニューが閉じている場合にだけ進める。
+    // 戦闘本体はプレイ中・フェード完了後・ランメニューが閉じている場合にだけ進める。
     const bool depthIntroLocked = world_.depthEncounter->UpdateNeonDepthIntro(baseDeltaTime);
     if (!depthIntroLocked && world_.combat.combatFlow_.GetState() == GameFlowState::Playing && world_.combat.phase_ == Phase::kMain &&
         !world_.survivorRunController->IsPaused()) {

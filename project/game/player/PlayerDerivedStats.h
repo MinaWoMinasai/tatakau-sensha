@@ -1,7 +1,6 @@
 #pragma once
 #include <algorithm>
 #include <array>
-#include "TankCombatStyleBalance.h"
 #include "TankRunModifiers.h"
 
 // アクターに依存しない実行時の値。Playerはソース互換の別名を持っている。
@@ -31,38 +30,21 @@ struct PlayerDerivedStatsInput {
     std::array<int, 7> upgradeLevels{};
     PlayerUpgradeRates upgradeRates{};
     TankRunTuning runTuning{};
-    TankCombatStyleProfile combatStyleProfile{};
-    tankbuild::Style combatStyle = tankbuild::Style::Shooter;
-    bool combatStyleSelected = false;
     bool runEnabled = false;
-    float maintenanceMoveScale = 1.0f, maintenanceReloadScale = 1.0f;
     float previousStamina = 3.0f;
 };
 
-// 合成順を保つ: クラスの基本値 -> 強化 -> ラン -> 整備 -> 範囲制限。
+// 合成順を保つ: クラスの基本値 -> 強化 -> ラン -> 範囲制限。
 inline TankPlayerStats CalculatePlayerDerivedStats(const PlayerDerivedStatsInput& input)
 {
     TankPlayerStats stats = input.base;
-    if (input.runEnabled && input.combatStyleSelected) {
-        const auto& profile = input.combatStyleProfile;
-        stats.maxHp = profile.maxHp;
-        stats.moveSpeed = profile.moveSpeed;
-        stats.maxStamina = profile.maxStamina;
-        stats.staminaRecovery = profile.staminaRecovery;
-        stats.bodyDamage = profile.bodyDamage;
-        stats.bulletSpeed = profile.bulletSpeed;
-        stats.bulletDamage = profile.attackDamage / (input.combatStyle == tankbuild::Style::Melee ? 3.8f : 1.0f);
-        stats.reloadSpeed = profile.attackIntervalSeconds * 60.0f;
-    }
     stats.staminaRecovery *= 1.0f + input.upgradeRates.staminaRecovery * static_cast<float>(input.upgradeLevels[0]);
     stats.maxHp *= 1.0f + input.upgradeRates.maxHp * static_cast<float>(input.upgradeLevels[1]);
     stats.bodyDamage *= 1.0f + input.upgradeRates.bodyDamage * static_cast<float>(input.upgradeLevels[2]);
     stats.bulletSpeed *= 1.0f + input.upgradeRates.bulletSpeed * static_cast<float>(input.upgradeLevels[3]);
     stats.bulletDamage *= 1.0f + input.upgradeRates.bulletDamage * static_cast<float>(input.upgradeLevels[4]);
     stats.reloadSpeed *= (std::max)(0.05f, 1.0f - input.upgradeRates.reload * static_cast<float>(input.upgradeLevels[5]));
-    if (!input.combatStyleSelected) {
-        stats.reloadSpeed = (std::max)(input.upgradeRates.minimumReloadFrames, stats.reloadSpeed);
-    }
+    stats.reloadSpeed = (std::max)(input.upgradeRates.minimumReloadFrames, stats.reloadSpeed);
     stats.moveSpeed *= 1.0f + input.upgradeRates.moveSpeed * static_cast<float>(input.upgradeLevels[6]);
     stats.bulletDamage *= input.runTuning.damage;
     stats.bulletSpeed *= input.runTuning.bulletSpeed;
@@ -73,8 +55,6 @@ inline TankPlayerStats CalculatePlayerDerivedStats(const PlayerDerivedStatsInput
     stats.bodyDamage *= input.runTuning.bodyDamage;
     stats.maxStamina += input.runTuning.extraStamina;
     if (input.runEnabled) {
-        stats.moveSpeed *= input.maintenanceMoveScale;
-        stats.reloadSpeed *= input.maintenanceReloadScale;
         stats.stamina = input.previousStamina;
     }
     stats.maxHp = (std::max)(1.0f, stats.maxHp);

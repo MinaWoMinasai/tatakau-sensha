@@ -27,7 +27,7 @@ public:
     virtual bool IsChangeMode() const = 0;
     /// @brief 撃破されているか判定する。
     virtual bool IsDead() const = 0;
-    /// @brief 遠征の強化補正が有効か判定する。
+    /// @brief ランの強化補正が有効か判定する。
     virtual bool IsRunModifiersEnabled() const = 0;
     /// @brief 自機が読む入力を返す。初期化前はnullptr。
     virtual myEngine::Input* GetInput() const = 0;

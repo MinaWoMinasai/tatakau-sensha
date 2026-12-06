@@ -259,7 +259,7 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
 
     if (world_.presentation.playerNeonRenderMode_ == 1 && world_.resources.player_ && !world_.resources.player_->IsDead()) {
         myEngine::Vector4 color = world_.presentation.playerGridColor_;
-        // 遠征の熱が高まるほど、自機の輪郭を赤く灼けた色へ寄せる。
+        // 熱が高まるほど、自機の輪郭を赤く灼けた色へ寄せる。
         color = lerpColor(color, {2.2f, 0.32f, 0.22f, color.w}, (std::clamp)(world_.presentation.heatTint_, 0.0f, 1.0f) * 0.65f);
         const float feedback = world_.resources.player_->GetDamageFeedbackRatio();
         const float pulse = std::sin(feedback * 3.14159265f) * 0.10f;
@@ -305,7 +305,7 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
             hpColor = lerpColor({hpColor.x * 1.25f, hpColor.y * 1.25f, hpColor.z * 1.25f, 1.0f}, {1.9f, 0.35f, 0.25f, 1.0f},
                                 hpRatio < 0.3f ? 0.75f : 0.0f);
             // 機体の遊び方（Q のゲージを出している間）：残りに応じて緑 → 黄 → 赤へ変える（計画書 p4 の K5）。
-            // 遠征の機体（計画書 p5 の H3）でも同じ（Q のゲージを出しているのは機体のときだけ）。
+            // 機体の遊び方でも同じ（Q のゲージを出しているのは機体のときだけ）。
             if (world_.presentation.heroUltimateRatio_ >= 0.0f) {
                 const myEngine::Vector4 green{0.45f, 1.9f, 0.7f, 1.0f}, yellow{1.9f, 1.6f, 0.35f, 1.0f}, red{1.9f, 0.3f, 0.22f, 1.0f};
                 hpColor = hpRatio > 0.5f ? lerpColor(yellow, green, (hpRatio - 0.5f) * 2.0f)
@@ -829,8 +829,8 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
                 !world_.resourceNeonRenderer->IsNearCamera2D(enemy->GetWorldPosition(), 38.0f, 24.0f, 3.0f)) {
                 continue;
             }
-            if (enemy->IsExpeditionCombatRole()) {
-                // 遠征の増援で現れる戦闘員は、塗りも線と同じディゾルブで現す。
+            if (enemy->IsCombatRole()) {
+                // ランの増援で現れる戦闘員は、塗りも線と同じディゾルブで現す。
                 const bool dissolving = enemy->GetWarpDissolve() > 0.0f;
                 if (dissolving) {
                     myEngine::NeonGridRenderer::LineDissolve dissolve{};

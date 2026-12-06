@@ -46,13 +46,6 @@ inline void Charge(myEngine::NeonGridRenderer& renderer, const myEngine::Vector3
     }
 }
 
-/// @brief 指定した対象間の接続を処理する。
-inline void Link(myEngine::NeonGridRenderer& renderer, const myEngine::Vector3& a, const myEngine::Vector3& b, float scale = 1)
-{
-    renderer.QueueLine(a, b, .09f * scale, {.15f, 1.1f, 1.45f, .19f});
-    renderer.QueueLine(a, b, .025f * scale, {.5f, 1.45f, 1.8f, .38f});
-}
-
 /// @brief 三日月状の攻撃形状を生成する。
 inline void Crescent(myEngine::NeonGridRenderer& renderer, const myEngine::Vector3& at, const myEngine::Vector3& direction, float radius,
                      float alpha = 1)
