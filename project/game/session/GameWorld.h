@@ -10,7 +10,6 @@ namespace gameplay {
 class PerformanceMonitor;
 class SessionBootstrap;
 class CombatFramePipeline;
-class CombatTutorial;
 class CombatFlow;
 class ClassConfigWatcher;
 class GameplayQueries;
@@ -49,7 +48,6 @@ struct GameWorld {
     std::unique_ptr<PerformanceMonitor> performanceMonitor;
     std::unique_ptr<SessionBootstrap> sessionBootstrap;
     std::unique_ptr<CombatFramePipeline> combatFramePipeline;
-    std::unique_ptr<CombatTutorial> combatTutorial;
     std::unique_ptr<CombatFlow> combatFlow;
     std::unique_ptr<ClassConfigWatcher> classConfigWatcher;
     std::unique_ptr<GameplayQueries> gameplayQueries;

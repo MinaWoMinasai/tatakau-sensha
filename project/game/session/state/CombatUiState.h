@@ -52,14 +52,6 @@ struct CombatUiState {
 
     std::unique_ptr<myEngine::TextLabel> eventCalloutText_;
 
-    std::unique_ptr<myEngine::Sprite> tutorialPanel_;
-
-    std::unique_ptr<myEngine::TextLabel> tutorialTitleText_;
-
-    std::unique_ptr<myEngine::TextLabel> tutorialInputText_;
-
-    std::unique_ptr<myEngine::TextLabel> tutorialDescriptionText_;
-
     std::unique_ptr<NeonTextEffect> gameTextNeonEffect_;
 
     int gameTextFontMode_ = 1;
@@ -105,34 +97,6 @@ struct CombatUiState {
     bool showPlayerStaminaBar_ = true;
 
     bool showControlGuide_ = true;
-
-    TutorialConfig tutorialConfig_{};
-
-    TutorialStep tutorialStep_ = TutorialStep::Move;
-
-    bool tutorialStepCompleting_ = false;
-
-    bool tutorialUiVisible_ = false;
-
-    float tutorialStepCompleteTimer_ = 0.0f;
-
-    float tutorialPhase1CompleteTimer_ = 0.0f;
-
-    float tutorialEvolutionUnlockedTimer_ = 0.0f;
-
-    float tutorialCompleteTimer_ = 0.0f;
-
-    float tutorialMoveDistance_ = 0.0f;
-
-    myEngine::Vector3 tutorialPreviousPlayerPosition_{};
-
-    bool tutorialUpgradeRewardGranted_ = false;
-
-    bool tutorialEvolutionRewardGranted_ = false;
-
-    bool tutorialEvolutionUiWasOpen_ = false;
-
-    bool tutorialCompleteExitReady_ = false;
 
     // カメラ合わせフラグ
     bool cameraFollow_ = true;

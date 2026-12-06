@@ -47,11 +47,9 @@ bool ScreenEffectDirector::LoadConfig(const std::string& filePath)
         config_.bossDefeatImpactDelay = ReadFloat(timing, "bossDefeatImpactDelay", config_.bossDefeatImpactDelay, 0.0f, 1.0f);
         config_.gameOverDuration = ReadFloat(timing, "gameOver", config_.gameOverDuration, 0.20f, 4.0f);
         config_.dashDuration = ReadFloat(timing, "dash", config_.dashDuration, 0.05f, 0.50f);
-        config_.upgradeConfirmDuration = ReadFloat(timing, "upgradeConfirm", config_.upgradeConfirmDuration, 0.05f, 1.0f);
 
         config_.lowHpThreshold = ReadFloat(intensity, "lowHpThreshold", config_.lowHpThreshold, 0.05f, 0.80f);
         config_.lowHpVignette = ReadFloat(intensity, "lowHpVignette", config_.lowHpVignette, 0.0f, 1.0f);
-        config_.upgradeGaussian = ReadFloat(intensity, "upgradeGaussian", config_.upgradeGaussian, 0.0f, 1.0f);
         config_.phaseBoxFilter = ReadFloat(intensity, "phaseBoxFilter", config_.phaseBoxFilter, 0.0f, 0.65f);
         config_.phaseNoiseIntensity = ReadFloat(intensity, "phaseNoiseIntensity", config_.phaseNoiseIntensity, 0.0f, 1.0f);
         config_.phaseRandomIntensity = ReadFloat(intensity, "phaseRandomIntensity", config_.phaseRandomIntensity, 0.0f, 1.0f);
@@ -125,16 +123,6 @@ void ScreenEffectDirector::TriggerBossDefeat(const myEngine::Vector2& screenPosi
     bossDefeat_ = {config_.bossDefeatDuration, config_.bossDefeatDuration, screenPosition, 1.0f};
 }
 
-void ScreenEffectDirector::SetUpgradeMenuOpen(bool open)
-{
-    upgradeMenuOpen_ = open;
-}
-
-void ScreenEffectDirector::TriggerUpgradeConfirmed(const myEngine::Vector2& screenPosition)
-{
-    upgradeConfirm_ = {config_.upgradeConfirmDuration, config_.upgradeConfirmDuration, screenPosition, 1.0f};
-}
-
 void ScreenEffectDirector::TriggerDash(const myEngine::Vector2& screenPosition)
 {
     dash_ = {config_.dashDuration, config_.dashDuration, screenPosition, 1.0f};
@@ -156,7 +144,6 @@ void ScreenEffectDirector::Update(float deltaTime)
     Tick(bossDefeat_, safeDeltaTime);
     Tick(gameOver_, safeDeltaTime);
     Tick(dash_, safeDeltaTime);
-    Tick(upgradeConfirm_, safeDeltaTime);
 }
 
 void ScreenEffectDirector::ApplyTo(myEngine::BloomParam& param) const
@@ -168,13 +155,6 @@ void ScreenEffectDirector::ApplyTo(myEngine::BloomParam& param) const
         param.outlineColor = {0.18f, 0.82f, 1.0f};
         param.depthOutlineEnabled = 1.0f;
         param.depthOutlineScale = config_.depthOutlineScale;
-    }
-
-    if (upgradeMenuOpen_) {
-        param.isGrayscale = (std::max)(param.isGrayscale, config_.grayscaleStrength);
-        param.gaussianIntensity = (std::max)(param.gaussianIntensity, config_.upgradeGaussian);
-        param.vignetteIntensity = (std::max)(param.vignetteIntensity, 0.16f);
-        param.vignetteScale = (std::max)(param.vignetteScale, 1.05f);
     }
 
     if (lowHpRatio_ > 0.0f && lowHpRatio_ < config_.lowHpThreshold) {
@@ -274,12 +254,6 @@ void ScreenEffectDirector::ApplyTo(myEngine::BloomParam& param) const
         param.radialBlurIntensity = (std::max)(param.radialBlurIntensity, config_.dashRadialBlurIntensity * envelope);
     }
 
-    if (upgradeConfirm_.remaining > 0.0f) {
-        const float envelope = GetEnvelope(upgradeConfirm_);
-        param.intensity += 0.55f * envelope;
-        SetShockwave(param, shockwavePriority, 60, upgradeConfirm_, 0.48f, 0.040f, 0.012f);
-    }
-
     param.intensity = (std::clamp)(Safe(param.intensity), 0.0f, config_.maxBloomBoost);
     param.chromAbAmount = (std::clamp)(Safe(param.chromAbAmount), 0.0f, config_.maxChromaticAberration);
     param.vignetteIntensity = (std::clamp)(Safe(param.vignetteIntensity), 0.0f, config_.maxVignette);
@@ -317,10 +291,9 @@ float ScreenEffectDirector::GetTimeScaleMultiplier() const
 
 bool ScreenEffectDirector::IsActive() const
 {
-    return config_.outlineEnabled || upgradeMenuOpen_ || (lowHpRatio_ > 0.0f && lowHpRatio_ < config_.lowHpThreshold) ||
+    return config_.outlineEnabled || (lowHpRatio_ > 0.0f && lowHpRatio_ < config_.lowHpThreshold) ||
            justDodge_.remaining > 0.0f || playerDamage_.remaining > 0.0f || enemyDefeat_.remaining > 0.0f || bossEntry_.remaining > 0.0f ||
-           bossPhase_.remaining > 0.0f || bossDefeat_.remaining > 0.0f || gameOver_.remaining > 0.0f || dash_.remaining > 0.0f ||
-           upgradeConfirm_.remaining > 0.0f;
+           bossPhase_.remaining > 0.0f || bossDefeat_.remaining > 0.0f || gameOver_.remaining > 0.0f || dash_.remaining > 0.0f;
 }
 
 float ScreenEffectDirector::GetEnvelope(const TimedEffect& effect)

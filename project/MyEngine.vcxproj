@@ -125,14 +125,12 @@
     <ClCompile Include="game\player\actor\BulletManager.cpp" />
     <ClCompile Include="game\player\actor\Player.cpp" />
     <ClCompile Include="game\player\actor\PlayerVisuals.cpp" />
-    <ClCompile Include="game\player\actor\PlayerUiHelpers.cpp" />
     <ClCompile Include="game\player\PlayerClassCatalog.cpp" />
     <ClCompile Include="game\player\actor\PlayerDrone.cpp" />
     <ClCompile Include="game\player\actor\Stage.cpp" />
     <ClCompile Include="game\ui\NeonProgressBar.cpp" />
     <ClCompile Include="game\ui\NeonSegmentedBar.cpp" />
     <ClCompile Include="game\ui\NeonTextEffect.cpp" />
-    <ClCompile Include="game\ui\TankButtonUI.cpp" />
     <ClCompile Include="game\scene\Fade.cpp" />
     <ClCompile Include="game\scene\GameScene.cpp" />
     <ClCompile Include="game\scene\TitleScene.cpp" />
@@ -257,7 +255,6 @@
     <ClInclude Include="game\player\actor\BulletManager.h" />
     <ClInclude Include="game\player\actor\Player.h" />
     <ClInclude Include="game\player\actor\PlayerTargets.h" />
-    <ClInclude Include="game\player\actor\PlayerUiHelpers.h" />
     <ClInclude Include="game\player\PlayerClassConfig.h" />
     <ClInclude Include="game\player\PlayerClassCatalog.h" />
     <ClInclude Include="game\player\actor\PlayerDrone.h" />
@@ -265,14 +262,12 @@
     <ClInclude Include="game\ui\NeonProgressBar.h" />
     <ClInclude Include="game\ui\NeonSegmentedBar.h" />
     <ClInclude Include="game\ui\NeonTextEffect.h" />
-    <ClInclude Include="game\ui\TankButtonUI.h" />
     <ClInclude Include="game\scene\Fade.h" />
     <ClInclude Include="game\scene\GameScene.h" />
     <ClInclude Include="game\flow\CombatFlowController.h" />
     <ClInclude Include="game\enemy\visual\BossVisualBridge.h" />
     <ClInclude Include="game\player\PlayerDerivedStats.h" />
     <ClInclude Include="game\player\PlayerMovement.h" />
-    <ClInclude Include="game\run\TankCardId.h" />
     <ClInclude Include="game\exp\ExpEnemyCombatCycle.h" />
     <ClInclude Include="game\exp\ExpEnemyNavigation.h" />
     <ClInclude Include="game\player\TankRunModifiers.h" />
@@ -483,7 +478,6 @@
     <ClCompile Include="game\debug\session\PerformanceMonitor.cpp" />
     <ClCompile Include="game\session\SessionBootstrap.cpp" />
     <ClCompile Include="game\session\CombatFramePipeline.cpp" />
-    <ClCompile Include="game\flow\CombatTutorial.cpp" />
     <ClCompile Include="game\flow\CombatFlow.cpp" />
     <ClCompile Include="game\editor\session\ClassConfigWatcher.cpp" />
     <ClCompile Include="game\session\GameplayQueries.cpp" />
@@ -546,7 +540,6 @@
     <ClInclude Include="game\debug\session\PerformanceMonitor.h" />
     <ClInclude Include="game\session\SessionBootstrap.h" />
     <ClInclude Include="game\session\CombatFramePipeline.h" />
-    <ClInclude Include="game\flow\CombatTutorial.h" />
     <ClInclude Include="game\flow\CombatFlow.h" />
     <ClInclude Include="game\editor\session\ClassConfigWatcher.h" />
     <ClInclude Include="game\session\GameplayQueries.h" />
@@ -592,19 +585,11 @@
     <ClInclude Include="game\session\GameplayHelpers.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="game\player\ui\PlayerHud.cpp" />
-    <ClCompile Include="game\player\ui\PlayerEvolution.cpp" />
     <ClCompile Include="game\player\editor\PlayerClassEditor.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="game\player\ui\PlayerHud.h" />
-    <ClInclude Include="game\player\ui\PlayerHudTarget.h" />
-    <ClInclude Include="game\player\ui\PlayerEvolution.h" />
-    <ClInclude Include="game\player\ui\PlayerEvolutionTarget.h" />
     <ClInclude Include="game\player\editor\PlayerClassEditor.h" />
     <ClInclude Include="game\player\editor\PlayerClassEditorTarget.h" />
-    <ClInclude Include="game\player\ui\PlayerUiState.h" />
-    <ClInclude Include="game\player\ui\PlayerPresentation.h" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="game\session\state\TitleDemoState.h" />

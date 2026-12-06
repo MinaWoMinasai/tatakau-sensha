@@ -33,10 +33,6 @@ bool CombatCollisionRules::CanTest(Collider* colliderA, Collider* colliderB) con
     if ((bulletA && !bulletB && !bulletA->CanHitActor(colliderB)) || (bulletB && !bulletA && !bulletB->CanHitActor(colliderA))) {
         return false;
     }
-    if ((bulletA && bulletA->GetSpecialKind() == Bullet::SpecialKind::SlashWave && !bulletA->CanHitActor(colliderB)) ||
-        (bulletB && bulletB->GetSpecialKind() == Bullet::SpecialKind::SlashWave && !bulletB->CanHitActor(colliderA))) {
-        return false;
-    }
     return true;
 }
 

@@ -25,10 +25,9 @@ using namespace survivorrun;
 
 void SurvivorRunController::Initialize()
 {
-    // ランと同じ自機にする（ランも ArenaRunController の初期化で改造の倍率を有効にしている）。
+    // ランの自機の効果を有効にする（形態・武器の効果は EquipPrimary で入れ直す）。
     TankRunModifiers modifiers{};
     modifiers.enabled = true;
-    modifiers.survivor = true;
     world_.resources.player_->SetRunModifiers(modifiers);
     world_.presentation.showPostProfileOverlay_ = false;
     world_.presentation.showLevelEditorPreview_ = false;

@@ -7,6 +7,8 @@
 #include "game/ui/TankCombatNeonGeometry.h"
 #include "game/effects/TankSpecialNeonGeometry.h"
 #include "CollisionConfig.h"
+#include "LogWrite.h"
+#include "TextLabel.h"
 #include <cmath>
 #include <cctype>
 #include <cstdio>
@@ -27,6 +29,44 @@ namespace gameplay {
 
 using namespace detail;
 
+namespace {
+
+// 戦闘の画面の文字の形と文（レビュー2回目の R6）。
+constexpr const char* kCombatTextPath = "resources/configs/combatText.json";
+
+/// @brief kCombatTextPath の labels から id の文字を読み、TextLabel を作る。
+/// @note 読めないときはログに書き、空の文と既定の形で作る（後で使う所が nullptr を踏まないように）。
+std::unique_ptr<myEngine::TextLabel> MakeCombatTextLabel(const std::string& id)
+{
+    auto label = std::make_unique<myEngine::TextLabel>();
+    if (!label->InitializeFromJson(myEngine::SpriteCommon::GetInstance(), kCombatTextPath, id)) {
+        myEngine::LogWrite().Log("[GameplayHud] Missing text label '" + id + "' in " + kCombatTextPath + "\n");
+        label->Initialize(myEngine::SpriteCommon::GetInstance(), "", myEngine::TextStyle{});
+    }
+    return label;
+}
+
+} // namespace
+
+void GameplayHud::InitializeCombatTextUi()
+{
+    world_.combat.flowBannerText_ = MakeCombatTextLabel("flowBanner");
+
+    for (auto* bar : {&world_.combat.cinematicBarTop_, &world_.combat.cinematicBarBottom_}) {
+        *bar = std::make_unique<myEngine::Sprite>();
+        (*bar)->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/white512x512.png");
+        (*bar)->SetColor({0.0f, 0.0f, 0.0f, 1.0f});
+    }
+    world_.combat.cinematicTitle_ = MakeCombatTextLabel("cinematicTitle");
+    world_.combat.cinematicSubtitle_ = MakeCombatTextLabel("cinematicSubtitle");
+    world_.combat.cinematicTitleMode_ = 1;
+
+    world_.combat.bloomViewText_ = MakeCombatTextLabel("bloomView");
+    world_.combat.eventCalloutText_ = MakeCombatTextLabel("eventCallout");
+    world_.combat.resultSummaryText_ = MakeCombatTextLabel("resultSummary");
+    world_.combat.resultMenuText_ = MakeCombatTextLabel("resultMenu");
+}
+
 void GameplayHud::ApplyGameTextAppearance()
 {
     myEngine::TextFontOverride fontOverride{};
@@ -44,9 +84,6 @@ void GameplayHud::ApplyGameTextAppearance()
         fontOverride.outlineThickness = world_.combat.gameTextOutlineEnabled_ ? world_.combat.gameTextOutlineThickness_ : 0.0f;
     }
     myEngine::TextRenderer::GetInstance()->SetFontOverride(fontOverride);
-    if (world_.resources.player_) {
-        world_.resources.player_->PrepareUpgradeHudTextTextures();
-    }
 
     world_.combat.gameTextNeonStyle_.enabled = world_.combat.gameTextNeonEnabled_;
     if (world_.combat.gameTextNeonEffect_) {
@@ -56,24 +93,12 @@ void GameplayHud::ApplyGameTextAppearance()
 
 void GameplayHud::DrawGameTextBloom()
 {
-    if (!world_.combat.gameTextNeonEnabled_ || !world_.combat.gameTextNeonEffect_ || !world_.resources.player_ ||
-        world_.resources.player_->IsChangeMode()) {
+    if (!world_.combat.gameTextNeonEnabled_ || !world_.combat.gameTextNeonEffect_ || !world_.resources.player_) {
         return;
     }
 
     std::vector<myEngine::TextLabel*> labels;
-    // 強化段数バー表示中は、項目名と +/- のネオン源も追加される。
     labels.reserve(32);
-    if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing) {
-        if (world_.combat.tutorialConfig_.enabled && world_.combat.tutorialUiVisible_) {
-            if (world_.combat.tutorialTitleText_) {
-                labels.push_back(world_.combat.tutorialTitleText_.get());
-            }
-            if (world_.combat.tutorialInputText_) {
-                labels.push_back(world_.combat.tutorialInputText_.get());
-            }
-        }
-    }
     if (world_.combat.eventCalloutTimer_ > 0.0f && world_.combat.eventCalloutText_) {
         labels.push_back(world_.combat.eventCalloutText_.get());
     }
@@ -174,8 +199,7 @@ void GameplayHud::DrawSprite()
                 DrawFollowHpBar(drone, drone->GetWorldPosition(), drone->GetHp(), drone->GetMaxHp(), 42.0f, -1.45f);
             }
         }
-        if (!world_.gameplayQueries->IsTutorialCombatSuppressed() &&
-            (world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead())) {
+        if (world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead()) {
             DrawFollowHpBar(world_.resources.enemy_.get(), world_.resources.enemy_->GetWorldPosition(), world_.resources.enemy_->GetHp(),
                             world_.resources.enemy_->GetMaxHp(), 92.0f, -3.25f);
         }
@@ -190,11 +214,6 @@ void GameplayHud::DrawSprite()
     DrawHpBarBatches();
     myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
     DrawBossCinematic();
-    if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing) {
-        world_.resources.player_->DrawEncyclopedia();
-    }
-
-    world_.combatTutorial->DrawTutorialUi();
     const auto& presentation = world_.presentation;
     if (world_.combat.bloomViewText_ &&
         (presentation.bloomView_ != 0 || presentation.bloomViewFreeze_ || presentation.bloomViewLabelTimer_ > 0.0f)) {

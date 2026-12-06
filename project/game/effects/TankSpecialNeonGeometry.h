@@ -46,26 +46,6 @@ inline void Charge(myEngine::NeonGridRenderer& renderer, const myEngine::Vector3
     }
 }
 
-/// @brief 三日月状の攻撃形状を生成する。
-inline void Crescent(myEngine::NeonGridRenderer& renderer, const myEngine::Vector3& at, const myEngine::Vector3& direction, float radius,
-                     float alpha = 1)
-{
-    const float angle = std::atan2(direction.y, direction.x);
-    for (int band = 0; band < 3; ++band) {
-        const auto center = at - direction * (radius * .35f + band * .16f);
-        const float r = radius * (1 - band * .10f);
-        auto prev = center + Direction(angle - 1.3f) * r;
-        for (int n = 1; n <= 18; ++n) {
-            const float p = n / 18.0f;
-            const auto next = center + Direction(angle - 1.3f + p * 2.6f) * r;
-            const float taper = .25f + .75f * std::sin(p * 3.14159265f);
-            renderer.QueueLine(prev, next, (band == 0 ? .13f : .065f) * taper,
-                               {band == 0 ? 1.25f : .45f, .85f, 2.1f, alpha * taper * (band == 0 ? .8f : .25f)});
-            prev = next;
-        }
-    }
-}
-
 /// @brief 接触した対象への攻撃処理を行う。
 inline void Contact(myEngine::NeonGridRenderer& renderer, const myEngine::Vector3& at, float age, float scale = 1, bool perfect = false)
 {

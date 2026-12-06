@@ -90,21 +90,13 @@ public:
     /// @note 設定がないかランで使用できない機体なら何もしない。ランク・進化経路の判定は呼び出し側で行う。
     void EvolveById(const std::string& classId);
 
-    /// @brief 進化条件を満たす機体へ切り替え、履歴と確定イベントを更新する。成功ならtrue。
-    bool TryConfirmEvolutionById(const std::string& classId);
 
-    /// @brief 指定機体が次ランクの接続先で、使用条件と必要ランクを満たすか判定する。
-    bool CanEvolveTo(const std::string& classId) const;
 
     /// @brief ランで使用できるドローン機体または射撃砲塔を持つ機体か判定する。ラン補正無効ならtrue。
     /// @note ランではSmasherを対象外とする。
     bool IsRunCompatibleClass(const PlayerClassConfig& config) const;
 
-    /// @brief 進化画面で機体を表示対象にするか判定する。ラン補正無効、または現在の機体IDならtrue。
-    bool IsEvolutionClassVisible(const std::string& classId) const;
 
-    /// @brief 読み込んだ進化経路にfromからtoへの接続があるか判定する。
-    bool HasEvolutionEdge(const std::string& from, const std::string& to) const;
 
     /// @brief 機体設定を一時Catalogへ読み、現在の機体IDを検証してから置き換える。
     /// @return 読み込みと現在の機体の検証に成功した場合true。

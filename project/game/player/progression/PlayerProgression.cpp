@@ -1,11 +1,10 @@
 #include "game/player/progression/PlayerProgression.h"
 #include "FixedTimestep.h"
 #include "game/player/combat/PlayerSystems.h"
-#include "game/player/ui/PlayerPresentation.h"
+#include "game/player/actor/Player.h"
 #include "game/weapon/CombatTypes.h"
 #include "Player.h"
 #include "game/player/PlayerMovement.h"
-#include "PlayerUiHelpers.h"
 #include "game/enemy/visual/NeonDepthPlacement.h"
 #include "StartupTrace.h"
 #include "Stage.h"
@@ -13,7 +12,6 @@
 #include "game/enemy/actor/Enemy.h"
 #include "game/exp/EnemyManager.h"
 #include "Audio.h"
-#include "game/ui/TankButtonUI.h"
 #include "game/ui/NeonTextEffect.h"
 #include "ObjectPostEffect.h"
 #include <algorithm>
@@ -40,21 +38,12 @@ void PlayerProgression::AddExp(int amount)
     player_.exp_ += amount;
     // レベルアップ判定（余剰分も考慮してループ）
     while (player_.exp_ >= player_.nextLevelExp_) {
-        const int previousRank = GetRankFromLevel(player_.level_);
         player_.exp_ -= player_.nextLevelExp_;
         player_.level_++;
         player_.skillPoints_++;
 
         // 次の必要経験値を再計算（例: レベル * 100 + 補正）
         player_.nextLevelExp_ = GetNextLevelExp();
-
-        if (player_.ui_->arenaUiEnabled_ && GetRankFromLevel(player_.level_) > previousRank) {
-            player_.isChangeMode_ = true;
-            // AddExpはPlayer::Update後の衝突処理から呼ばれる場合があるため、
-            // 同じフレームの初回描画より先に遅延フォント更新を完了させる。
-            player_.playerEvolution_->PrepareStaticEvolutionTextTextures();
-            player_.playerEvolution_->PrepareEvolutionCircuitTextTextures();
-        }
 
         if (player_.level_ >= player_.kMaxLevel) {
             player_.exp_ = player_.nextLevelExp_; // カンスト表示用
@@ -90,15 +79,11 @@ void PlayerProgression::SetRunModifiers(const TankRunModifiers& modifiers)
 {
     const bool wasEnabled = player_.runModifiers_.enabled;
     player_.runModifiers_ = modifiers;
-    if (!modifiers.enabled || !modifiers.railCannon) {
-        player_.railCharge_.Reset();
-    }
+    player_.railCharge_.Reset();
     if (!wasEnabled) {
         player_.ResetAdditionalAbilities();
         player_.runEvolutionActive_ = false;
     }
-    player_.ui_->upgradeHudListVisibility_ = 0.0f;
-    player_.ui_->upgradeHudMouseCaptured_ = false;
     RecalculateStatsFromBase(false);
 }
 
@@ -133,8 +118,6 @@ void PlayerProgression::ResetRunRoomState(const myEngine::Vector3& position)
     player_.ResetAdditionalAbilities();
     player_.railCharge_.Reset();
     player_.pendingSpecialCombatEvents_.clear();
-    player_.specialMeleeElapsed_ = -1;
-    player_.specialParriedBullets_.clear();
     player_.velocity_ = {};
     player_.move_ = {};
     player_.inputDir_ = {};
@@ -149,11 +132,6 @@ void PlayerProgression::ResetRunRoomState(const myEngine::Vector3& position)
     player_.dashImpactTargets_.clear();
     player_.drones_.clear();
     player_.runHomingTargets_.clear();
-    player_.runSupportDroneTimer_ = 0.0f;
-    player_.runDashAttackTimer_ = 0.0f;
-    player_.runOverdriveTimer_ = 0.0f;
-    player_.runOverdriveCooldown_ = 0.0f;
-    player_.runDashBurstPending_ = false;
     player_.runRoomAwaitInputRelease_ = true;
     player_.isDashing_ = false;
     player_.dashTimer_ = 0.0f;
@@ -175,13 +153,6 @@ void PlayerProgression::ResetRunRoomState(const myEngine::Vector3& position)
     player_.invincibleTimer_ = 0.45f;
     player_.damageFeedbackTimer_ = 0.0f;
     player_.movementParticleTimer_ = 0.0f;
-    player_.primaryAttackPerformedEvent_ = false;
-    player_.dashStartedEvent_ = false;
-    player_.statUpgradePerformedEvent_ = false;
-    player_.evolutionConfirmedEvent_ = false;
-    player_.evolutionCancelledEvent_ = false;
-    player_.isChangeMode_ = false;
-    player_.ui_->upgradeHudMouseCaptured_ = false;
     for (auto& barrel : player_.barrels_) {
         barrel.recoilOffset = 0.0f;
         barrel.muzzleFlashTimer = 0.0f;
@@ -215,7 +186,6 @@ void PlayerProgression::EvolveById(const std::string& classId)
     player_.shootGroupIndex_ = 0;
     player_.weaponGroupCooldowns_.clear();
     player_.drones_.clear();
-    player_.runSupportDroneTimer_ = 0.0f;
 
     // 進化時に特殊状態をリセットする
     player_.isSmash_ = false;
@@ -230,8 +200,6 @@ void PlayerProgression::EvolveById(const std::string& classId)
     }
     player_.InitializeBarrels();
     player_.UpdateBarrelLayout();
-
-    player_.isChangeMode_ = false;
 }
 
 bool PlayerProgression::IsRunCompatibleClass(const PlayerClassConfig& config) const
@@ -246,54 +214,6 @@ bool PlayerProgression::IsRunCompatibleClass(const PlayerClassConfig& config) co
     return std::any_of(config.barrels.begin(), config.barrels.end(), [](const WeaponMountConfig& mount) {
         return mount.fires && mount.weaponType == WeaponType::Projectile;
     });
-}
-
-bool PlayerProgression::IsEvolutionClassVisible(const std::string& classId) const
-{
-    // エディタで武器構成を変えても、現在のノードを表示したままにする。
-    if (classId == player_.currentClassId_) {
-        return true;
-    }
-    const PlayerClassConfig* config = GetClassConfig(classId);
-    return config && IsRunCompatibleClass(*config);
-}
-
-bool PlayerProgression::CanEvolveTo(const std::string& classId) const
-{
-    const PlayerClassConfig* currentConfig = GetCurrentClassConfig();
-    const PlayerClassConfig* targetConfig = GetClassConfig(classId);
-    if (!currentConfig || !targetConfig || targetConfig->id == currentConfig->id || !IsRunCompatibleClass(*targetConfig)) {
-        return false;
-    }
-    if (!player_.ui_->evolutionCircuitLoaded_ || !HasEvolutionEdge(currentConfig->id, targetConfig->id) ||
-        targetConfig->requiredRank != currentConfig->requiredRank + 1) {
-        return false;
-    }
-    return GetRankFromLevel(player_.level_) >= targetConfig->requiredRank;
-}
-
-bool PlayerProgression::HasEvolutionEdge(const std::string& from, const std::string& to) const
-{
-    return std::any_of(player_.ui_->evolutionCircuitEdges_.begin(), player_.ui_->evolutionCircuitEdges_.end(),
-                       [&](const PlayerUiState::EvolutionCircuitEdgeDefinition& edge) {
-                           return edge.from == from && edge.to == to;
-                       });
-}
-
-bool PlayerProgression::TryConfirmEvolutionById(const std::string& classId)
-{
-    if (!CanEvolveTo(classId)) {
-        return false;
-    }
-    const std::string previousClassId = player_.currentClassId_;
-    EvolveById(classId);
-    if (player_.ui_->evolutionHistory_.empty() || player_.ui_->evolutionHistory_.back() != previousClassId) {
-        player_.ui_->evolutionHistory_.clear();
-        player_.ui_->evolutionHistory_.push_back(previousClassId);
-    }
-    player_.ui_->evolutionHistory_.push_back(classId);
-    player_.evolutionConfirmedEvent_ = true;
-    return true;
 }
 
 bool PlayerProgression::LoadPlayerClassConfigs(const std::string& path)
@@ -441,7 +361,6 @@ void PlayerProgression::RecalculateStatsFromBase(bool healToFull)
                                       player_.bulletSpeedUpgradeRate_, player_.bulletDamageUpgradeRate_, player_.reloadUpgradeRate_,
                                       player_.moveSpeedUpgradeRate_,   player_.minReloadSpeed_};
     derivedStatsInput.runEnabled = player_.runModifiers_.enabled;
-    derivedStatsInput.runTuning = MakeTankRunTuning(player_.runModifiers_);
     derivedStatsInput.previousStamina = player_.stats_.stamina;
 
     player_.stats_ = CalculatePlayerDerivedStats(derivedStatsInput);

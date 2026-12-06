@@ -54,8 +54,6 @@ public:
     enum class SpecialKind {
         None,
         Rail,
-        SlashWave,
-        ParryReflection,
         ArmorReflection
     };
 
@@ -89,11 +87,6 @@ public:
         return sourceDroneIndex_;
     }
 
-    /// @brief 命中元の自機の借用ポインターを返す。未設定ならnullptr。
-    Player* GetSourcePlayer() const
-    {
-        return sourcePlayer_;
-    }
 
     /// @brief 帰還中かを返す。
     bool GetIsReturning() const

@@ -56,15 +56,6 @@ void GameplayEditor::DrawGameplayDebugUi()
             ImGui::Text("経験値敵の数: %zu", world_.resources.enemyManager_ ? world_.resources.enemyManager_->GetEnemyCount() : 0);
             ImGui::Text("弾軌跡インスタンス数: %zu",
                         world_.resources.bulletManager_ ? world_.resources.bulletManager_->GetTrailInstanceCount() : 0);
-            if (world_.resources.player_) {
-                const auto& hud = world_.resources.player_->GetUpgradeHudProfileStats();
-                const auto& evo = world_.resources.player_->GetEvolutionUiProfileStats();
-                ImGui::Separator();
-                ImGui::Text("強化HUD: %s total %.3fms / update %.3f / sprite %.3f (%d) / text %.3f (%d)", hud.visible ? "表示" : "非表示",
-                            hud.totalMs, hud.updateMs, hud.spriteMs, hud.spriteDraws, hud.textMs, hud.textDraws);
-                ImGui::Text("進化UI: %s total %.3fms / update %.3f / sprite %.3f (%d) / text %.3f (%d)", evo.visible ? "表示" : "非表示",
-                            evo.totalMs, evo.updateMs, evo.spriteMs, evo.spriteDraws, evo.textMs, evo.textDraws);
-            }
             world_.performanceMonitor->DrawPerformanceCaptureImGui();
             ImGui::SeparatorText("処理時間比較");
             world_.performanceMonitor->DrawPerformanceBreakdownImGui();
@@ -153,12 +144,6 @@ void GameplayEditor::DrawGameplayDebugUi()
                 ImGui::TextDisabled("保存・再読込は上の見た目設定ボタンを使用します。 ");
             }
             ImGui::Separator();
-            if (world_.resources.player_) {
-                world_.resources.player_->DrawUpgradeHudDebugImGui();
-                ImGui::Separator();
-                world_.resources.player_->DrawEvolutionUiStyleEditor();
-                ImGui::Separator();
-            }
             if (ImGui::CollapsingHeader("Phase 1.5 / 床・連続壁", ImGuiTreeNodeFlags_DefaultOpen)) {
                 auto& surface = world_.presentation.stageSurface_;
                 ImGui::Checkbox("新しいステージ表現を使用", &surface.enabled);
@@ -800,17 +785,11 @@ void GameplayEditor::ApplyLevelObject(const LevelObject& levelObject, bool allow
         return;
     }
     if (levelObject.type == "Enemy") {
-        if (world_.gameplayQueries->IsTutorialCombatSuppressed()) {
-            return;
-        }
         const int hp = ReadCustomInt(levelObject.customProperties, "hp", -1);
         world_.resources.enemyManager_->SpawnLevelEnemy(levelObject.transform.translate, levelObject.prefab, hp);
         return;
     }
     if (levelObject.type == "SpawnArea") {
-        if (world_.gameplayQueries->IsTutorialCombatSuppressed()) {
-            return;
-        }
         AddLevelSpawnAreaFromObject(levelObject);
         return;
     }

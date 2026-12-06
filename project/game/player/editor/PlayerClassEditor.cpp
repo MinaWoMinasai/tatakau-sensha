@@ -1,5 +1,4 @@
 #include "game/player/editor/PlayerClassEditor.h"
-#include "game/player/ui/PlayerPresentation.h"
 #include "Player.h"
 #include <algorithm>
 #include <cmath>
@@ -70,9 +69,9 @@ void PlayerClassEditor::DrawPlayerClassEditor()
     if (player_.GetClassCatalog().OrderedIds().empty()) {
         player_.LoadPlayerClassConfigs();
     }
-    ui_.editorSelectedClassIndex_ =
-        (std::clamp)(ui_.editorSelectedClassIndex_, 0, static_cast<int>(player_.GetClassCatalog().OrderedIds().size()) - 1);
-    std::string selectedId = player_.GetClassCatalog().OrderedIds()[ui_.editorSelectedClassIndex_];
+    selectedClassIndex_ =
+        (std::clamp)(selectedClassIndex_, 0, static_cast<int>(player_.GetClassCatalog().OrderedIds().size()) - 1);
+    std::string selectedId = player_.GetClassCatalog().OrderedIds()[selectedClassIndex_];
     PlayerClassConfig* config = player_.GetMutableClassConfig(selectedId);
     if (!config) {
         ImGui::Text("機体設定が見つかりません。");
@@ -127,7 +126,7 @@ void PlayerClassEditor::DrawPlayerClassEditor()
             newConfig.id = makeUniqueId("CustomTank");
             newConfig.displayName = newConfig.id;
             player_.GetClassCatalog().InsertOrAssign(newConfig);
-            ui_.editorSelectedClassIndex_ = static_cast<int>(player_.GetClassCatalog().OrderedIds().size()) - 1;
+            selectedClassIndex_ = static_cast<int>(player_.GetClassCatalog().OrderedIds().size()) - 1;
             selectedId = newConfig.id;
             config = player_.GetMutableClassConfig(selectedId);
             editorBaselineConfigs[newConfig.id] = newConfig;
@@ -141,7 +140,7 @@ void PlayerClassEditor::DrawPlayerClassEditor()
             newConfig.id = makeUniqueId(config->id + "_Copy");
             newConfig.displayName = newConfig.id;
             player_.GetClassCatalog().InsertOrAssign(newConfig);
-            ui_.editorSelectedClassIndex_ = static_cast<int>(player_.GetClassCatalog().OrderedIds().size()) - 1;
+            selectedClassIndex_ = static_cast<int>(player_.GetClassCatalog().OrderedIds().size()) - 1;
             selectedId = newConfig.id;
             config = player_.GetMutableClassConfig(selectedId);
             editorBaselineConfigs[newConfig.id] = sourceConfig;
@@ -156,8 +155,8 @@ void PlayerClassEditor::DrawPlayerClassEditor()
             player_.GetClassCatalog().Erase(deletingId);
             editorBaselineConfigs.erase(deletingId);
             editorBaselineLabels.erase(deletingId);
-            ui_.editorSelectedClassIndex_ =
-                (std::clamp)(ui_.editorSelectedClassIndex_, 0, static_cast<int>(player_.GetClassCatalog().OrderedIds().size()) - 1);
+            selectedClassIndex_ =
+                (std::clamp)(selectedClassIndex_, 0, static_cast<int>(player_.GetClassCatalog().OrderedIds().size()) - 1);
             if (deletingCurrent) {
                 player_.EvolveById("Basic");
             }
@@ -175,9 +174,9 @@ void PlayerClassEditor::DrawPlayerClassEditor()
             player_.LoadPlayerClassConfigs();
             // 読み込みでカタログは置き換わる。インデックスによるエディタの選択は保つが、
             // このフレームの処理を続ける前に設定を取得し直す。
-            ui_.editorSelectedClassIndex_ =
-                (std::clamp)(ui_.editorSelectedClassIndex_, 0, static_cast<int>(player_.GetClassCatalog().OrderedIds().size()) - 1);
-            selectedId = player_.GetClassCatalog().OrderedIds()[ui_.editorSelectedClassIndex_];
+            selectedClassIndex_ =
+                (std::clamp)(selectedClassIndex_, 0, static_cast<int>(player_.GetClassCatalog().OrderedIds().size()) - 1);
+            selectedId = player_.GetClassCatalog().OrderedIds()[selectedClassIndex_];
             config = player_.GetMutableClassConfig(selectedId);
             refreshEditorBaselines();
             rebuildBarrels = true;
@@ -291,9 +290,9 @@ void PlayerClassEditor::DrawPlayerClassEditor()
                 const std::string& id = player_.GetClassCatalog().OrderedIds()[i];
                 const PlayerClassConfig* itemConfig = player_.GetClassConfig(id);
                 const char* label = itemConfig ? itemConfig->displayName.c_str() : id.c_str();
-                const bool selected = i == ui_.editorSelectedClassIndex_;
+                const bool selected = i == selectedClassIndex_;
                 if (ImGui::Selectable(label, selected)) {
-                    ui_.editorSelectedClassIndex_ = i;
+                    selectedClassIndex_ = i;
                 }
                 if (selected) {
                     ImGui::SetItemDefaultFocus();

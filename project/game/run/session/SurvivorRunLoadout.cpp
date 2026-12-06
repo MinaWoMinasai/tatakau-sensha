@@ -96,7 +96,6 @@ void SurvivorRunController::ApplyParts()
     auto& player = *world_.resources.player_;
     TankRunModifiers modifiers{};
     modifiers.enabled = true;
-    modifiers.survivor = true;
     // 形態の固有の能力：狙撃の印の爆破、反射砲の跳ね返り。
     if (formId_ != survivor::FormId::Count) {
         const auto& form = config_.forms[static_cast<size_t>(formId_)];
@@ -105,10 +104,10 @@ void SurvivorRunController::ApplyParts()
         world_.resources.bulletManager_->SetMarkThreshold(form.markDetonation ? form.markHits : 4, form.markDetonation ? form.markHits + 1 : 6,
                                                           form.markDetonation);
     }
-    // 武器の誘導：弾が近くの敵へ曲がる（誘導のカードの効果を使う）。
+    // 武器の誘導：弾が近くの敵へ曲がる。
     if (const survivor::WeaponDefinition* weapon = ActiveWeapon(); weapon && weapon->homingPower > 0.0f) {
         modifiers.homing = true;
-        modifiers.effectPower[tankrun::CardIndex(tankrun::CardId::Homing)] = weapon->homingPower;
+        modifiers.homingPower = weapon->homingPower;
     }
     player.SetRunModifiers(modifiers);
     world_.resources.bulletManager_->SetKillBurstRepeats(0);

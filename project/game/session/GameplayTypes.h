@@ -46,7 +46,6 @@
 #include "game/enemy/visual/NeonDepthEffects.h"
 #include "game/flow/CombatFlowController.h"
 #include "game/ui/NeonTextEffect.h"
-#include "game/run/TankCardId.h"
 #include "game/run/TankEnemyCatalog.h"
 
 
@@ -131,28 +130,6 @@ struct BalanceEditorState {
     std::string statusMessage;
 };
 
-/// @brief チュートリアルの手順。
-enum class TutorialStep {
-    Move,
-    Shoot,
-    Dash,
-    Phase1Complete,
-    Upgrade,
-    EvolutionUnlocked,
-    Evolution,
-    TutorialComplete,
-};
-
-/// @brief チュートリアルの課題・表示・進行条件を指定する。
-struct TutorialConfig {
-    bool enabled = true;
-    float moveDistance = 3.0f;
-    float stepCompleteDelay = 0.35f;
-    float phase1CompleteDisplayDuration = 1.0f;
-    float evolutionUnlockedDisplayDuration = 1.0f;
-    float tutorialCompleteDisplayDuration = 1.5f;
-};
-
 /// @brief HPバーの一括描画で使うマテリアルのGPUバッファを保持する。
 struct HpBarMaterialBuffer {
     Microsoft::WRL::ComPtr<ID3D12Resource> resource;
@@ -200,7 +177,6 @@ struct PostProfileEntry {
 /// @brief 性能記録を開始・終了する条件を指定する。
 struct PerformanceCaptureConditions {
     std::string label;
-    Player::UpgradeHudDebugSnapshot upgradeHud{};
     int postProfileMode = 0;
     std::string postProfileModeName;
     bool gridPostEnabled = false;
@@ -222,14 +198,8 @@ struct PerformanceCaptureFrame {
     IScene::RenderProfile render{};
     std::array<PostProfileEntry, 16> postEntries{};
     size_t postEntryCount = 0;
-    Player::UiProfileStats upgradeHud{};
-    Player::UiProfileStats evolutionUi{};
     int playerLevel = 0;
     int skillPoints = 0;
-    bool upgradeHudListVisible = false;
-    Player::UpgradeHudDebugSnapshot upgradeHudAfterPlayerUpdate{};
-    Player::UpgradeHudDebugSnapshot upgradeHudAfterCollision{};
-    Player::UpgradeHudDebugSnapshot upgradeHudAtCapture{};
     size_t enemyCount = 0;
     size_t expEnemyCount = 0;
     size_t bulletCount = 0;

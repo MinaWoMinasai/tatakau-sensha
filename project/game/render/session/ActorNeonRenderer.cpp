@@ -472,8 +472,7 @@ void ActorNeonRenderer::DrawPlayerTank(const myEngine::Vector3& cameraForward, c
 void ActorNeonRenderer::DrawBossTank(const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth, bool overlay)
 {
     const auto& look = world_.presentation.runNeonLook_;
-    if (!world_.resources.neonGridRenderer_ || !world_.bossPresentation->UsesBossTank() || !world_.resources.enemy_ ||
-        world_.gameplayQueries->IsTutorialCombatSuppressed()) {
+    if (!world_.resources.neonGridRenderer_ || !world_.bossPresentation->UsesBossTank() || !world_.resources.enemy_) {
         return;
     }
     const auto& boss = *world_.resources.enemy_;

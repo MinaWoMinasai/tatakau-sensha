@@ -1,7 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <array>
-#include "TankRunModifiers.h"
+
 
 // アクターに依存しない実行時の値。Playerはソース互換の別名を持っている。
 struct TankPlayerStats {
@@ -29,12 +29,11 @@ struct PlayerDerivedStatsInput {
     TankPlayerStats base{};
     std::array<int, 7> upgradeLevels{};
     PlayerUpgradeRates upgradeRates{};
-    TankRunTuning runTuning{};
     bool runEnabled = false;
     float previousStamina = 3.0f;
 };
 
-// 合成順を保つ: クラスの基本値 -> 強化 -> ラン -> 範囲制限。
+// 合成順を保つ: クラスの基本値 -> 強化 -> 範囲制限。
 inline TankPlayerStats CalculatePlayerDerivedStats(const PlayerDerivedStatsInput& input)
 {
     TankPlayerStats stats = input.base;
@@ -46,14 +45,6 @@ inline TankPlayerStats CalculatePlayerDerivedStats(const PlayerDerivedStatsInput
     stats.reloadSpeed *= (std::max)(0.05f, 1.0f - input.upgradeRates.reload * static_cast<float>(input.upgradeLevels[5]));
     stats.reloadSpeed = (std::max)(input.upgradeRates.minimumReloadFrames, stats.reloadSpeed);
     stats.moveSpeed *= 1.0f + input.upgradeRates.moveSpeed * static_cast<float>(input.upgradeLevels[6]);
-    stats.bulletDamage *= input.runTuning.damage;
-    stats.bulletSpeed *= input.runTuning.bulletSpeed;
-    stats.reloadSpeed *= input.runTuning.reloadInterval;
-    stats.moveSpeed *= input.runTuning.moveSpeed;
-    stats.staminaRecovery *= input.runTuning.staminaRecovery;
-    stats.maxHp *= input.runTuning.maxHp;
-    stats.bodyDamage *= input.runTuning.bodyDamage;
-    stats.maxStamina += input.runTuning.extraStamina;
     if (input.runEnabled) {
         stats.stamina = input.previousStamina;
     }

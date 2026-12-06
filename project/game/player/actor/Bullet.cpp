@@ -130,16 +130,6 @@ void Bullet::OnCollision(Collider* other)
         if (otherBullet->GetOwner() == owner_) {
             return;
         }
-        // 斬撃波は同じ弾との重なりで耐久ダメージ・命中演出を繰り返さないよう、衝突IDを記録する。
-        if (specialKind_ == SpecialKind::SlashWave) {
-            if (!CanHitActor(otherBullet)) {
-                return;
-            }
-            hitActorIds_.push_back(otherBullet->GetCollisionId());
-            if (specialImpacts_.size() < 8) {
-                specialImpacts_.push_back({specialKind_, GetWorldPosition(), velocity_, true});
-            }
-        }
         myEngine::Vector3 impactNormal = velocity_ * -1.0f;
         myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(GetWorldPosition(), impactNormal, GetBulletColor(), 7);
         ApplyBulletDurabilityDamage(otherBullet->GetBulletPenetration());
@@ -387,12 +377,6 @@ myEngine::Vector4 Bullet::GetBulletColor() const
     if (specialKind_ == SpecialKind::Rail) {
         return {.32f, 1.30f, 1.70f, 1};
     }
-    if (specialKind_ == SpecialKind::SlashWave) {
-        return {.30f, 1.50f, 1.15f, .80f};
-    }
-    if (specialKind_ == SpecialKind::ParryReflection) {
-        return {1.5f, 1.15f, .25f, 1};
-    }
     if (trailSettings_) {
         if (owner_ == kPlayer && isReflectable_) {
             return trailSettings_->reflectableObjectColor;
@@ -461,12 +445,6 @@ myEngine::TrailConfig Bullet::MakeTrailConfig() const
         config.lifetime = (std::max)(config.lifetime, .30f);
         config.maxPoints = (std::max)(config.maxPoints, 24u);
     }
-    // 斬撃波本体はネオン描画で表す。太い不透明な軌跡で刃が光の塊に見えないよう、寿命と透明度を抑える。
-    if (specialKind_ == SpecialKind::SlashWave) {
-        config.lifetime = .10f;
-        config.startColor.w *= .16f;
-        config.endColor.w *= .10f;
-    }
     return config;
 }
 
@@ -492,9 +470,6 @@ void Bullet::UpdateTrail(float deltaTime)
     }
     if (specialKind_ == SpecialKind::Rail) {
         halfWidth = (std::max)(halfWidth, radius_ * .85f);
-    }
-    if (specialKind_ == SpecialKind::SlashWave) {
-        halfWidth = radius_ * .20f;
     }
     halfWidth *= visualTrailScale_;
     const myEngine::Vector3 center = {worldTransform_.translate.x, worldTransform_.translate.y, worldTransform_.translate.z - 0.015f};

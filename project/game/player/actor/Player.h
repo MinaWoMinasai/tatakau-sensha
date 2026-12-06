@@ -22,7 +22,6 @@
 #include "ParticleManager.h"
 #include "game/weapon/WeaponMount.h"
 #include "game/player/PlayerClassCatalog.h"
-#include "game/ui/TankButtonUI.h"
 #include "game/ui/NeonProgressBar.h"
 #include "game/ui/NeonSegmentedBar.h"
 #include "game/ui/NeonTextEffect.h"
@@ -34,35 +33,11 @@
 
 class PlayerWeapons;
 class PlayerProgression;
-struct PlayerUiState;
-class PlayerHud;
-class PlayerEvolution;
 class PlayerClassEditor;
 
 class EnemyManager;
 class Enemy;
 class ExpEnemy;
-
-/// @brief 図鑑に登録する機体の識別子・名前・解放条件・画像パスを表す。
-struct TankSeed {
-    ClassType type;
-    std::string name;
-    int requiredRank;
-    std::string texturePath;
-};
-
-/// @brief 図鑑の機体データと表示用スプライト・文字を保持する。
-struct TankData {
-    ClassType type;
-    std::string classId;
-    std::string name;
-    int requiredRank;
-    std::string texturePath; // 画像パス
-    std::unique_ptr<myEngine::Sprite> cardSprite;
-    std::unique_ptr<myEngine::Sprite> sprite; // 各戦車専用のスプライト
-    std::unique_ptr<myEngine::TextLabel> nameLabel;
-    std::unique_ptr<myEngine::TextLabel> rankLabel;
-};
 
 class Stage;
 
@@ -158,17 +133,11 @@ public:
     enum class SpecialEventKind {
         RailShot,
         Parry,
-        PerfectParry,
-        LinkHit,
-        DroneRebuild,
-        TargetLock,
-        DashSlash,
-        SpinBlade,
-        WallSmash
+        LinkHit
     };
 
     /// @brief 特殊戦闘の発動結果をシーン側へ渡す。
-    /// @note strengthの意味はkindによる。RailShotは蓄積秒数、WallSmashは演出の輪の半径の増加に使う値。
+    /// @note strengthの意味はkindによる。RailShotは蓄積秒数。
     struct SpecialCombatEvent {
         SpecialEventKind kind = SpecialEventKind::RailShot;
         myEngine::Vector3 origin{}, direction{1, 0, 0};
@@ -177,18 +146,11 @@ public:
 
     /// @brief 特殊戦闘の発動・命中の累積件数を保持する。
     struct SpecialCombatStats {
-        uint32_t railShots = 0, slashWaves = 0, parries = 0, perfectParries = 0;
-        uint32_t dashSlashes = 0, dashSlashHits = 0, spinTicks = 0, wallSmashes = 0;
+        uint32_t railShots = 0;
     };
 
 
 
-    /// @brief 回転斬撃の残り時間を継続時間0.8秒で割った値を返す。
-    /// @note 戻り値自体は範囲を制限しない。非負の時間で通常更新した状態では0～1。
-    float GetSpinBladeRatio() const
-    {
-        return spinCycle_.remaining / .8f;
-    }
 
     /// @brief EMP妨害の残り時間を基準2.5秒で割った値を返す。
     /// @note 0～1への制限はなく、3秒の妨害を適用した直後は1.2になる。
@@ -204,11 +166,6 @@ public:
         empJammerTimer_ = tankspecial::EmpDuration(empJammerTimer_, seconds);
     }
 
-    /// @brief 近接攻撃で押し出した経験値敵について、1秒以内の壁衝突を追加ダメージの候補として記録する。
-    /// @param target 借用する対象。nullptr、死亡済み、資源、能力・装備系統が対象外なら記録しない。
-    /// @param strength 0.5～2に制限して記録する強さ。現在の壁衝突ダメージ計算には使わない。
-    /// @note 記録枠がない場合は何もしない。同じ対象の未処理の壁衝突があれば上書きしない。
-    void ArmWallSmash(ExpEnemy* target, float strength = 1);
 
     /// @brief レール砲の押下中の蓄積時間（秒）を返す。押下継続状態でなければ0。
     /// @note 最大時間で割る正規化は行わない。現在のkRailMaxChargeSecondsが1秒のため、比率と同じ数値になる。
@@ -229,12 +186,6 @@ public:
 
     /// @brief 特殊戦闘イベントの未処理分を取り出し、内部の保留分を消費済みにする。
     std::vector<SpecialCombatEvent> ConsumeSpecialCombatEvents();
-    /// @brief 追加能力・接続レーザー・斬撃波・パリィを更新し、必要なダメージ・弾・イベントを生成する。
-    /// @param dt この処理で進める経過時間（秒）。
-    /// @note 自機・敵・弾の移動と地形衝突の後、アクター・弾の衝突処理の前に1回呼ぶ。
-    /// boss・enemiesのnullptrは対象なし。bulletsのnullptr、ラン補正無効、死亡中、dtが0以下なら
-    /// レーザー接続一覧を消去した後に戻る。
-    void UpdateSpecialCombat(Stage& stage, BulletManager* bullets, Enemy* boss, EnemyManager* enemies, float dt);
     /// @brief ダッシュ開始直後の敵への接触を、ダメージ・押し出し・演出イベントへ反映する。
     /// @return 通常の接触通知を省略する場合true。同じダッシュで処理済みの対象もtrueを返す。
     /// @note nullptr、死亡中、ダッシュ外、対象外の敵にはfalse。処理済みでなければ受付時間も確認する。
@@ -242,35 +193,10 @@ public:
     /// @brief ダッシュ衝撃イベントの未処理分を取り出し、内部の保留分を消費済みにする。
     std::vector<DashImpactEvent> ConsumeDashImpactEvents();
 
-    /// @brief ダッシュを開始した累積回数を返す。
-    uint32_t GetDashStartedCount() const
-    {
-        return dashStartedCount_;
-    }
 
-    /// @brief 無敵・カウンターなどで無効化されず、被ダメージ処理へ進んだ累積回数を返す。
-    uint32_t GetDamageTakenCount() const
-    {
-        return damageTakenCount_;
-    }
 
-    /// @brief 通常弾・床hazardを既存条件で実際にperfect-dodgeした累計を返す。
-    uint64_t GetPerfectDodgeCount() const
-    {
-        return perfectDodgeCount_;
-    }
 
-    /// @brief 有限な現在の被弾無敵残時間（秒）を非負値で返す。時計は進めない。
-    float GetInvincibilityRemainingSeconds() const
-    {
-        return std::isfinite(invincibleTimer_) ? (std::max)(0.0f, invincibleTimer_) : 0.0f;
-    }
 
-    /// @brief 既存のjust-evade保護が成立中かを返す。
-    bool IsJustEvading() const
-    {
-        return isJustEvaded_;
-    }
 
     /// @brief 主攻撃を実行した累積回数を返す。弾数ではなく、近接攻撃やランドローンの発射も含む。
     uint32_t GetPrimaryAttackCount() const
@@ -278,11 +204,6 @@ public:
         return primaryAttackCount_;
     }
 
-    /// @brief 近接攻撃強化ビルドであるか判定する。
-    bool IsMeleeBuild() const
-    {
-        return runModifiers_.meleeBlade;
-    }
 
 
 
@@ -298,16 +219,13 @@ public:
     /// @brief 自機の戦闘資源・機体設定・初期位置を用意する。
     /// @param objectBullet 自機本体の描画オブジェクト。nullptr不可。所有権は移らず、自機の利用中は有効に保つ。
     /// @param position ワールド座標での初期位置。
-    /// @param arenaUi 旧アリーナ用の図鑑・HUD資源も準備するか。ランは専用UIを持つ。
     /// @note 初回生成に使う。機体設定の再読込にはReloadPlayerClassConfigsを使う。
-    void Initialize(myEngine::Object3d* objectBullet, const myEngine::Vector3& position, bool arenaUi = true);
+    void Initialize(myEngine::Object3d* objectBullet, const myEngine::Vector3& position);
 
-    /// @brief UI入力を処理してから自機の移動・攻撃・装備を更新する。
+    /// @brief 自機の移動・攻撃・装備を更新する。
     /// @param deltaTime 戦闘用の経過秒。スローなどを反映した時間。
-    /// @param uiDeltaTime UI用の経過秒。戦闘のスローと分けて渡す。
-    /// @note 進化画面を操作したフレームは戦闘入力へ流さない。
-    /// 初期化後、有効なカメラと弾管理先を渡す。経過時間は非負とする。
-    void Update(myEngine::Camera* viewProjection, Stage& stage, BulletManager* bulletManager, float deltaTime, float uiDeltaTime);
+    /// @note 初期化後、有効なカメラと弾管理先を渡す。経過時間は非負とする。
+    void Update(myEngine::Camera* viewProjection, Stage& stage, BulletManager* bulletManager, float deltaTime);
 
     /// @brief 通常モデルを使うドローンと、指定に応じて自機本体・砲塔を描画する。
     /// @param drawBody 自機本体・砲塔も描画するか。ドローンの描画には影響しない。
@@ -315,17 +233,6 @@ public:
     /// @brief 自機本体・砲塔を描画する。死亡時の溜め演出中は本体だけ描画する。
     void DrawBodyOnly();
 
-    /// @brief 通常スプライト用の描画状態を準備し、強化HUDを描画する。
-    void DrawSprite();
-    /// @brief 進化画面の背景と発光演出を、シーンのポストエフェクト後に描画する。
-    void DrawEvolutionAfterPostEffects();
-    /// @brief 強化HUDのゲージの発光を、シーンのポストエフェクト後に描画する。
-    void DrawUpgradeHudAfterPostEffects();
-    /// @brief ゲーム中のHUDで発光対象にする文字ラベルの借用ポインターをlabelsの末尾へ追加する。
-    /// @note 進化画面中は追加しない。所有権は移らず、UIの再構築やPlayerの破棄をまたいで保持しない。
-    void AppendGameplayNeonTextLabels(std::vector<myEngine::TextLabel*>& labels) const;
-    /// @brief 強化HUD文字テクスチャを利用前に準備する。
-    void PrepareUpgradeHudTextTextures();
 
     /// @brief 管理するドローンの借用ポインター一覧を値で返す。死亡済みの要素も含む。
     /// @note 所有権は移らない。次の更新・装備変更・部屋リセットで削除され得るため、都度取得する。
@@ -391,11 +298,6 @@ public:
     /// @brief ラン補正をコピーして性能・装備へ反映する。補正の有効化・無効化に伴う状態も初期化する。
     void SetRunModifiers(const TankRunModifiers& modifiers);
 
-    /// @brief デモ入力を使用する設定かを返す。
-    bool IsDemoInputEnabled() const
-    {
-        return demoInputEnabled_;
-    }
 
     /// @brief 自動で撃つ（ランの機体、計画書 p6）。有効なら、左クリックを押さなくても、向いている方へ主砲を撃ち続ける
     /// （撃つ間隔と熱はふつうのまま）。向きはふつうどおりマウスか右スティックで決め、右スティックを離している間は動いている方を向く。
@@ -410,7 +312,7 @@ public:
     }
 
     /// @brief デモ用の移動・ワールド座標の照準・射撃・ダッシュ入力を設定する。
-    /// @note 有効にすると進化画面を閉じ、部屋移動後の入力解放待ちを解除する。
+    /// @note 有効にすると部屋移動後の入力解放待ちを解除する。
     void SetDemoInput(bool enabled, const myEngine::Vector2& move, const myEngine::Vector3& aimWorld, bool shoot, bool dash)
     {
         demoInputEnabled_ = enabled;
@@ -419,7 +321,6 @@ public:
         demoShoot_ = shoot;
         demoDash_ = dash;
         if (enabled) {
-            isChangeMode_ = false;
             runRoomAwaitInputRelease_ = false;
         }
     }
@@ -604,10 +505,6 @@ public:
     {
         survivorPerkEffects_ = effects;
     }
-    const SurvivorPerkEffects& GetSurvivorPerkEffects() const
-    {
-        return survivorPerkEffects_;
-    }
     /// @brief 会心を引く。出たら critScale を返して数え、出なければ1（確率が0なら乱数を引かない）。
     float RollSurvivorCrit();
     /// @brief パークの会心が出た回数（自動確認用）。
@@ -633,10 +530,6 @@ public:
     {
         survivorRevives_ = (std::max)(0, count);
         survivorReviveHp_ = hpRatio;
-    }
-    int GetSurvivorRevives() const
-    {
-        return survivorRevives_;
     }
     uint32_t GetSurvivorRevivesUsed() const
     {
@@ -679,11 +572,6 @@ public:
     {
         return !survivorFireLocked_ && (survivorRounds_ < 0 || survivorRounds_ >= cost);
     }
-    /// @brief 排熱砲（育つ戦車の試作の Q）：今の熱を全部0にし、熱に比例した威力の太い貫通弾を、向いている方へ1発撃つ。
-    /// @param damagePerHeat 熱1あたりの威力の倍率（主砲1発の威力に対する）。熱100・0.12なら12倍。
-    /// @return 放った熱。弾を撃てなかったら（弾の管理が無いなど）0 で、熱も減らさない。
-    /// @note オーバーヒート中でも使え、熱を0に戻すので、オーバーヒートも解ける。
-    float FireSurvivorHeatVent(float damagePerHeat);
     /// @brief 機体の技の弾（ロケット・弾幕）。威力と弾速は今の主砲1発に対する倍率。
     struct SurvivorShot {
         myEngine::Vector3 direction{1.0f, 0.0f, 0.0f};
@@ -709,8 +597,6 @@ public:
     };
     /// @brief 機体の技の弾を1発撃つ。熱は使わない。撃てたら真（弾の管理先が無ければ偽）。
     bool FireSurvivorShot(const SurvivorShot& shot);
-    /// @brief 自機の位置で爆発を起こす（緊急放出）。威力は 主砲1発 × damageScale。衝撃放電と同じ爆発の仕組みを使う。
-    void TriggerSurvivorBlast(float radius, float damageScale);
     /// @brief 指定位置で爆発を起こす（ランの派手な強化）。威力は 主砲1発 × damageScale。fuse 秒後に敵へ当たる。
     void TriggerBlastAt(const myEngine::Vector3& position, float radius, float damageScale, const myEngine::Vector4& color,
                         float fuse = 0.06f);
@@ -728,11 +614,6 @@ public:
     void SetSurvivorPartEffects(const SurvivorPartEffects& effects)
     {
         partEffects_ = effects;
-    }
-    /// @brief 衝撃放電（ダッシュの爆発）を出した回数。
-    uint32_t GetDashExplosionCount() const
-    {
-        return runDashExplosionsEmitted_;
     }
     /// @brief 熱の設定だけを替える（今の熱は保つ）。冷却器で冷える速さや上限が変わるときに使う。
     /// @brief 熱を控えた値に戻す（育つ戦車の試作で、武器を切り替えたとき）。
@@ -818,10 +699,6 @@ public:
         return inputDir_;
     }
 
-    /// @brief 主攻撃の実行フラグを返し、保留フラグを解除する。複数回の実行も1つのtrueにまとめる。
-    bool ConsumePrimaryAttackPerformedEvent();
-    /// @brief ダッシュ開始の有無を返し、保留フラグを解除する。
-    bool ConsumeDashStartedEvent();
 
     /// @brief ネオン描画する砲塔の位置・方向・形状を表す。
     struct NeonBarrelLayout {
@@ -907,11 +784,6 @@ public:
         return skillPoints_;
     }
 
-    /// @brief 現在のレベルに対応する機体解放ランクを返す。
-    int GetCurrentRank() const
-    {
-        return GetRankFromLevel(level_);
-    }
 
     /// @brief 強化レベルを返す。
     /// @param index 強化項目の添字（0～6）。範囲外なら0。
@@ -923,8 +795,6 @@ public:
     /// @param index 0: スタミナ回復、1: 最大HP、2: 接触ダメージ、3: 弾速、4: 弾の威力、5: 発射間隔、6: 移動速度。
     /// @return 強化した場合true。ラン補正有効・範囲外・ポイント不足・上限到達なら変更せずfalse。
     bool ApplyStatUpgrade(int index);
-    /// @brief 性能強化の実行フラグを返し、保留フラグを解除する。
-    bool ConsumeStatUpgradePerformedEvent();
     /// @brief 通常方式の指定強化を1段階戻し、ポイントを1返却して性能を再計算する。
     /// @return 返却した場合true。ラン補正有効・添字の範囲外・未強化なら変更せずfalse。
     bool RefundStatUpgrade(int index);
@@ -935,9 +805,6 @@ public:
         return stats_;
     }
 
-    /// @brief 指定機体のボタン表示情報をoutputへコピーする。
-    /// @return 設定が見つかればtrue。見つからなければoutputを変えずfalse。
-    bool GetTankButtonVisualData(const std::string& classId, TankButtonVisualData& output) const;
     /// @brief 機体設定を再読込し、現在の機体の砲塔と配置に反映する。
     /// @return 現在の機体を保ったまま再読込できた場合true。
     /// @note HPと成長状態を初期化しない。
@@ -947,93 +814,11 @@ public:
     /// @brief 保留中のスロー要求があれば消費してtrueを返す。要求がなければfalse。
     bool RequestSlow();
 
-    /// @brief 図鑑を初期化する。
-    void InitializeEncyclopedia();
-
-    /// @brief 図鑑を更新する。
-    /// @param uiDeltaTime UI用の経過秒。戦闘の時間倍率と分けて渡す。
-    void UpdateEncyclopedia(float uiDeltaTime);
-
-    /// @brief 図鑑を描画する。
-    void DrawEncyclopedia();
-
-    /// @brief 制作用の機体図鑑で機体プレビューと発射デモを表示する。USE_IMGUIが有効な構成で使う。
-    void DrawTankCodex();
-
     /// @brief 機体設定の選択・複製・編集・JSON保存を行う制作画面を表示する。
     /// @note USE_IMGUIが有効な構成で表示する。戦闘の更新と分けて呼ぶ。
     void DrawPlayerClassEditor();
-    /// @brief 強化HUDの表示設定を編集する制作画面を表示する。USE_IMGUIが有効な構成で使う。
-    void DrawUpgradeHudDebugImGui();
-    /// @brief 進化UI外観編集画面を描画する。
-    void DrawEvolutionUiStyleEditor();
 
-    /// @brief 自機UIの更新・描画時間（ミリ秒）、描画件数、表示状態を保持する。
-    struct UiProfileStats {
-        float updateMs = 0.0f;
-        float spriteMs = 0.0f;
-        float textMs = 0.0f;
-        float totalMs = 0.0f;
-        int spriteDraws = 0;
-        int textDraws = 0;
-        bool visible = false;
 #if defined(USE_IMGUI) && !defined(NDEBUG)
-        bool baseTextRefreshed = false;
-        bool listTextRefreshed = false;
-        float baseTextRefreshMs = 0.0f;
-        float expLabelRefreshMs = 0.0f;
-        float levelLabelRefreshMs = 0.0f;
-        float baseTextSetStyleMs = 0.0f;
-        float baseTextSetTextMs = 0.0f;
-        float baseTextSetTextRebuildMs = 0.0f;
-        float baseTextRebuildTextureMs = 0.0f;
-        float baseTextGetOrCreateTextureMs = 0.0f;
-        float baseTextSpriteSetTextureMs = 0.0f;
-        int baseTextCacheFileExistedCount = 0;
-        int baseTextGeneratedPngCount = 0;
-        float listTextRefreshMs = 0.0f;
-        float listTextSetStyleMs = 0.0f;
-        float listTextSetTextMs = 0.0f;
-        float listTextSetTextRebuildMs = 0.0f;
-        float listTextRebuildTextureMs = 0.0f;
-        float listTextGetOrCreateTextureMs = 0.0f;
-        float listTextSpriteSetTextureMs = 0.0f;
-        int listTextCacheFileExistedCount = 0;
-        int listTextGeneratedPngCount = 0;
-#endif
-    };
-
-    /// @brief 強化HUDの処理時間と描画件数への読み取り専用参照を返す。
-    const UiProfileStats& GetUpgradeHudProfileStats() const;
-    /// @brief 進化UIの処理時間と描画件数への読み取り専用参照を返す。
-    const UiProfileStats& GetEvolutionUiProfileStats() const;
-#if defined(USE_IMGUI) && !defined(NDEBUG)
-    /// @brief 強化HUDの状態を、デバッグ表示と検証へ渡すための写し。
-    struct UpgradeHudDebugSnapshot {
-        int playerLevel = 0;
-        int exp = 0;
-        int skillPoints = 0;
-        bool visible = false;
-        float listVisibility = 0.0f;
-        bool hideListWithoutPoints = false;
-        bool drawListPanels = false;
-        bool drawListText = false;
-        bool drawBottomBars = false;
-        bool drawBottomText = false;
-        bool useRectBatch = false;
-        bool useNeonProgressBars = false;
-        bool useSegmentedUpgradeBars = false;
-        bool segmentedBarBloomEnabled = true;
-        bool listTextBloomEnabled = false;
-        bool listActuallyVisible = false;
-        bool isChangeMode = false;
-        bool playerIsDead = false;
-        int maxEnhancePoint = 0;
-    };
-
-    /// @brief 強化HUDの状態の写しを、デバッグ用に返す。
-    UpgradeHudDebugSnapshot GetUpgradeHudDebugSnapshot() const;
-
     /// @brief 主攻撃入力を継続させる開発用設定を切り替える。
     void SetDebugAutoFireEnabled(bool enabled)
     {
@@ -1056,22 +841,8 @@ public:
     /// @brief レベルから解放ランク（1～4）を返す。5・10・15以上でそれぞれランク2・3・4になる。
     int GetRankFromLevel(int level) const;
 
-    /// @brief 進化選択画面を開いているかを返す。
-    bool IsChangeMode()
-    {
-        return isChangeMode_;
-    }
-
-    /// @brief チュートリアルの進行に合わせて進化画面を閉じる。
-    void CloseEvolutionUiForTutorial();
-    /// @brief 進化確定の有無を返し、保留フラグを解除する。
-    bool ConsumeEvolutionConfirmed();
-    /// @brief 進化取消の有無を返し、保留フラグを解除する。
-    bool ConsumeEvolutionCancelled();
 
 private:
-    /// @brief 既存のダッシュ回避条件とslow/buff/capacitor/overdrive効果を共用する。
-    bool TryPerfectDodgeFromHostileContact(bool dodgeable);
 
     using PlayerClassConfig = ::PlayerClassConfig;
 
@@ -1206,46 +977,15 @@ private:
     std::vector<uint64_t> dashImpactTargets_;
     uint32_t dashStartedCount_ = 0, damageTakenCount_ = 0;
     uint32_t primaryAttackCount_ = 0;
-    uint64_t perfectDodgeCount_ = 0;
     int meleeComboStep_ = 0;
     float meleeComboTimer_ = 0.0f;
     float saberCounterTimer_ = 0.0f;
     tankspecial::RailCharge railCharge_{};
     std::vector<SpecialCombatEvent> pendingSpecialCombatEvents_;
     SpecialCombatStats specialCombatStats_{};
-    MeleeSlashEvent specialMeleeSwing_{};
-    float specialMeleeElapsed_ = -1;
-    bool specialWaveEmitted_ = false, specialPerfectFeedback_ = false;
-    std::vector<uint64_t> specialParriedBullets_;
-    /// @brief レール砲の入力を蓄積し、離したときに弾を追加して待ち時間・反動・集計を更新する。
-    /// @param dt この処理で進める経過時間（秒）。
-    /// @note 発射待ち中やbulletsがnullptrならチャージをリセットする。Addの登録成功を確認するAPIではない。
-    void AttackRailCannon(BulletManager* bullets, bool pressed, float dt);
-    /// @brief EMP・ドローン任務待ち時間・ロック・回転斬撃・ダッシュ斬撃・壁衝突候補を初期状態へ戻す。
+    /// @brief EMP妨害を初期状態へ戻す。
     void ResetAdditionalAbilities();
-    /// @brief ドローン任務とロック、ダッシュ斬撃・回転斬撃・壁衝突ダメージを更新する。
-    /// @param dt この処理で進める経過時間（秒）。
-    /// @note UpdateSpecialCombatから呼ぶ。bulletsは現在未使用で、敵のnullptrは対象なしを表す。
-    void UpdateAdditionalAbilities(Stage& stage, BulletManager* bullets, Enemy* boss, EnemyManager* enemies, float dt);
-    /// @brief 近接系統のフィニッシュ後、入力継続とスタミナの条件を満たせば回転斬撃を開始する。
-    /// @return 開始してスタミナ・攻撃待ち時間・演出イベントを更新した場合true。
-    bool TryStartSpinBlade(bool pressed);
-    float empJammerTimer_ = 0, recentDashTimer_ = 0;
-    tankspecial::SpinCycle spinCycle_{};
-    bool finisherSpinReady_ = false, dashSlashActive_ = false;
-    myEngine::Vector3 dashSlashPrevious_{}, dashSlashDirection_{1, 0, 0};
-    float dashSlashTimer_ = 0;
-    uint32_t dashSlashDamage_ = 1;
-    std::vector<uint64_t> dashSlashTargets_;
-
-    /// @brief 押し出した経験値敵の衝突ID、登録時の壁衝突回数、受付の残り秒数、記録した強さを保持する。
-    struct WallSmashTarget {
-        uint64_t id = 0;
-        uint32_t collision = 0;
-        float seconds = 0, strength = 1;
-    };
-
-    std::array<WallSmashTarget, 128> wallSmashTargets_{};
+    float empJammerTimer_ = 0;
 
     // プレイヤーの経験値とレベル
     int exp_ = 0;
@@ -1263,7 +1003,6 @@ private:
     /// @brief 発射間隔の基準値を60FPS相当のフレーム数で返す。基礎値を使う。
     float GetRunBaseReloadFrames() const;
     BulletManager* runBulletManager_ = nullptr;
-    uint32_t runDashExplosionsEmitted_ = 0;
     bool demoInputEnabled_ = false, demoShoot_ = false, demoDash_ = false;
     // 自動で撃つ（SetAutoFire）。
     bool autoFireEnabled_ = false;
@@ -1273,11 +1012,6 @@ private:
     bool neonDepthAimEnabled_ = false;
     PlayerClassConfig runEvolutionConfig_{};
     bool runEvolutionActive_ = false;
-    float runSupportDroneTimer_ = 0.0f;
-    float runDashAttackTimer_ = 0.0f;
-    float runOverdriveTimer_ = 0.0f;
-    float runOverdriveCooldown_ = 0.0f;
-    bool runDashBurstPending_ = false;
     bool runRoomAwaitInputRelease_ = false;
     std::vector<myEngine::Vector3> runHomingTargets_;
     /// @brief 現在の機体・ラン補正・EMPなどから、ドローンの射撃性能・発射間隔・追従設定を更新する。
@@ -1307,17 +1041,9 @@ private:
     /// @brief 指定IDの機体へ進化し、装備と外観を反映する。
     /// @note 設定がないかランで使用できない機体なら何もしない。ランク・進化経路の判定は呼び出し側で行う。
     void EvolveById(const std::string& classId);
-    /// @brief 進化条件を満たす機体へ切り替え、履歴と確定イベントを更新する。成功ならtrue。
-    bool TryConfirmEvolutionById(const std::string& classId);
-    /// @brief 指定機体が次ランクの接続先で、使用条件と必要ランクを満たすか判定する。
-    bool CanEvolveTo(const std::string& classId) const;
     /// @brief ランで使用できるドローン機体または射撃砲塔を持つ機体か判定する。ラン補正無効ならtrue。
     /// @note ランではSmasherを対象外とする。
     bool IsRunCompatibleClass(const PlayerClassConfig& config) const;
-    /// @brief 進化画面で機体を表示対象にするか判定する。ラン補正無効、または現在の機体IDならtrue。
-    bool IsEvolutionClassVisible(const std::string& classId) const;
-    /// @brief 読み込んだ進化経路にfromからtoへの接続があるか判定する。
-    bool HasEvolutionEdge(const std::string& from, const std::string& to) const;
     /// @brief 機体設定を一時Catalogへ読み、現在の機体IDを検証してから置き換える。
     /// @return 読み込みと現在の機体の検証に成功した場合true。
     /// @note 失敗時は現在の設定を保つ。実行中のHPや装備の再初期化は行わない。
@@ -1402,8 +1128,6 @@ private:
 
     // ダッシュ関連
     bool isDashing_ = false;
-    bool primaryAttackPerformedEvent_ = false;
-    bool dashStartedEvent_ = false;
     float dashTimer_ = 0.0f;    // ダッシュ持続時間
     float dashCooldown_ = 0.0f; // 再使用までの時間
     float movementParticleTimer_ = 0.0f;
@@ -1442,28 +1166,15 @@ private:
 
     myEngine::Vector2 mousePosition_;
 
-    bool isChangeMode_ = false;
-    bool evolutionConfirmedEvent_ = false;
-    bool evolutionCancelledEvent_ = false;
-    bool statUpgradePerformedEvent_ = false;
-    int evolutionSelectedIndex_ = 0;
-    float evolutionUiTimer_ = 0.0f;
 
     float stealthAlpha_ = 1.0f; // ステルス時の透明度 (1.0:不透明, 0.0:透明)
     bool isStealth_ = false;    // 現在ステルス中か
     float stealthTimer_ = 0.0f; // ステルス移行までの待機時間
 
-    std::unique_ptr<PlayerUiState> ui_;
-    // 各画面へ渡す窓口（定義はPlayerTargets.h）。入れ子クラスなので非公開メンバを使えるが、画面からは窓口の操作しか見えない。
+    // 制作画面へ渡す窓口（定義はPlayerTargets.h）。入れ子クラスなので非公開メンバを使えるが、画面からは窓口の操作しか見えない。
     // 画面より先に作り、画面より後に破棄するため、画面のメンバより前に置く。
-    class HudTarget;
-    class EvolutionTarget;
     class ClassEditorTarget;
-    std::unique_ptr<HudTarget> hudTarget_;
-    std::unique_ptr<EvolutionTarget> evolutionTarget_;
     std::unique_ptr<ClassEditorTarget> classEditorTarget_;
-    std::unique_ptr<PlayerHud> playerHud_;
-    std::unique_ptr<PlayerEvolution> playerEvolution_;
     std::unique_ptr<PlayerClassEditor> playerClassEditor_;
     std::unique_ptr<PlayerWeapons> playerWeapons_;
     std::unique_ptr<PlayerProgression> playerProgression_;

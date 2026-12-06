@@ -1270,7 +1270,7 @@ void ExpEnemy::OnCollision(Collider* other)
             if (myEngine::Length(movement) > 0.0001f) {
                 source = GetWorldPosition() - myEngine::Normalize(movement);
             }
-            melee = bullet->GetSpecialKind() == Bullet::SpecialKind::SlashWave;
+            melee = false;
         }
         damage = ResolveShieldDamage(damage, source, melee);
         // 会心の弾（計画書 p9 の H2）：ダメージの数字を会心の見た目にする。

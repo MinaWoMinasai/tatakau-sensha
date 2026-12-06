@@ -134,14 +134,6 @@ struct NeonPresentationState {
     std::string performanceCaptureStatus_;
 #endif
 
-#if defined(USE_IMGUI) && !defined(NDEBUG)
-    Player::UpgradeHudDebugSnapshot upgradeHudAfterPlayerUpdate_{};
-#endif
-
-#if defined(USE_IMGUI) && !defined(NDEBUG)
-    Player::UpgradeHudDebugSnapshot upgradeHudAfterCollision_{};
-#endif
-
     bool stagePostCacheValid_ = false;
 
     myEngine::Vector3 stagePostCacheCameraPos_{};

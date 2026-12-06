@@ -11,26 +11,14 @@ public:
 
     using PlayerClassConfig = ::PlayerClassConfig;
     using MineDropEvent = Player::MineDropEvent;
-    using WallSmashTarget = Player::WallSmashTarget;
     using MeleeSlashEvent = Player::MeleeSlashEvent;
     using LaserShotEvent = Player::LaserShotEvent;
 
 
-    /// @brief 近接攻撃で押し出した経験値敵について、1秒以内の壁衝突を追加ダメージの候補として記録する。
-    /// @param target 借用する対象。nullptr、死亡済み、資源、能力・装備系統が対象外なら記録しない。
-    /// @param strength 0.5～2に制限して記録する強さ。現在の壁衝突ダメージ計算には使わない。
-    /// @note 記録枠がない場合は何もしない。同じ対象の未処理の壁衝突があれば上書きしない。
-    void ArmWallSmash(ExpEnemy* target, float strength = 1);
 
     /// @brief チャージ演出用に先頭砲塔の銃口のワールド座標を返す。設定がなければ照準方向の既定位置。
     myEngine::Vector3 GetRailChargeMuzzle() const;
 
-    /// @brief 追加能力・接続レーザー・斬撃波・パリィを更新し、必要なダメージ・弾・イベントを生成する。
-    /// @param dt この処理で進める経過時間（秒）。
-    /// @note 自機・敵・弾の移動と地形衝突の後、アクター・弾の衝突処理の前に1回呼ぶ。
-    /// boss・enemiesのnullptrは対象なし。bulletsのnullptr、ラン補正無効、死亡中、dtが0以下なら
-    /// レーザー接続一覧を消去した後に戻る。
-    void UpdateSpecialCombat(Stage& stage, BulletManager* bullets, Enemy* boss, EnemyManager* enemies, float dt);
 
     /// @brief 誘導・ドローン照準に使う対象のワールド座標を、先頭48件までコピーする。
     void SetRunHomingTargets(const std::vector<myEngine::Vector3>& targets);
@@ -48,10 +36,6 @@ public:
     /// @param deltaTime この処理で進める経過時間（秒）。
     void Smash(float deltaTime);
 
-    /// @brief レール砲の入力を蓄積し、離したときに弾を追加して待ち時間・反動・集計を更新する。
-    /// @param dt この処理で進める経過時間（秒）。
-    /// @note 発射待ち中やbulletsがnullptrならチャージをリセットする。Addの登録成功を確認するAPIではない。
-    void AttackRailCannon(BulletManager* bullets, bool pressed, float dt);
 
     /// @brief ためた秒数 charge のレール弾を、今の機体の砲身から撃つ。power はため撃ちの威力の強さ。
     void FireRailShot(BulletManager* bullets, float charge, float power);
@@ -64,14 +48,7 @@ public:
     /// @brief EMP・ドローン任務待ち時間・ロック・回転斬撃・ダッシュ斬撃・壁衝突候補を初期状態へ戻す。
     void ResetAdditionalAbilities();
 
-    /// @brief ドローン任務とロック、ダッシュ斬撃・回転斬撃・壁衝突ダメージを更新する。
-    /// @param dt この処理で進める経過時間（秒）。
-    /// @note UpdateSpecialCombatから呼ぶ。bulletsは現在未使用で、敵のnullptrは対象なしを表す。
-    void UpdateAdditionalAbilities(Stage& stage, BulletManager* bullets, Enemy* boss, EnemyManager* enemies, float dt);
 
-    /// @brief 近接系統のフィニッシュ後、入力継続とスタミナの条件を満たせば回転斬撃を開始する。
-    /// @return 開始してスタミナ・攻撃待ち時間・演出イベントを更新した場合true。
-    bool TryStartSpinBlade(bool pressed);
 
     /// @brief 現在の機体・ラン補正・EMPなどから、ドローンの射撃性能・発射間隔・追従設定を更新する。
     void ConfigureRunDrone(PlayerDrone& drone) const;

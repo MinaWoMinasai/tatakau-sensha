@@ -162,22 +162,6 @@ void PerformanceMonitor::DrawPerformanceBreakdownImGui()
             detailRow(world_.presentation.postProfileEntries_[i].name, world_.presentation.postProfileEntries_[i].active,
                       world_.presentation.postProfileAverageMs_[i]);
         }
-        if (world_.resources.player_) {
-            const auto& hud = world_.resources.player_->GetUpgradeHudProfileStats();
-            const auto& evo = world_.resources.player_->GetEvolutionUiProfileStats();
-            char hudState[32]{};
-            std::snprintf(hudState, sizeof(hudState), "%s %d draws", hud.visible ? "ON" : "OFF", hud.spriteDraws + hud.textDraws);
-            row("内訳", "Upgrade HUD CPU", hudState, hud.totalMs);
-            detailRow("  HUD Update", hud.visible, hud.updateMs);
-            detailRow("  HUD Sprite", hud.visible, hud.spriteMs);
-            detailRow("  HUD Text", hud.visible, hud.textMs);
-            char evoState[32]{};
-            std::snprintf(evoState, sizeof(evoState), "%s %d draws", evo.visible ? "ON" : "OFF", evo.spriteDraws + evo.textDraws);
-            row("内訳", "Evolution UI CPU", evoState, evo.totalMs);
-            detailRow("  Evolution Update", evo.visible, evo.updateMs);
-            detailRow("  Evolution Sprite", evo.visible, evo.spriteMs);
-            detailRow("  Evolution Text", evo.visible, evo.textMs);
-        }
         ImGui::EndTable();
     }
 #endif
@@ -239,7 +223,6 @@ void PerformanceMonitor::StartPerformanceCapture()
     world_.presentation.performanceCaptureConditions_.d3d12DebugLayerEnabled =
         myEngine::Object3dCommon::GetInstance()->GetDxCommon()->IsD3D12DebugLayerEnabled();
     if (world_.resources.player_) {
-        world_.presentation.performanceCaptureConditions_.upgradeHud = world_.resources.player_->GetUpgradeHudDebugSnapshot();
         world_.presentation.performanceCaptureConditions_.trailAutoFireEnabled = world_.resources.player_->IsDebugAutoFireEnabled();
     }
     world_.presentation.performanceCaptureFrames_.clear();
@@ -268,15 +251,8 @@ void PerformanceMonitor::CapturePerformanceFrame()
     frame.postEntryCount = (std::min)(world_.presentation.postProfileEntryCount_, frame.postEntries.size());
     std::copy_n(world_.presentation.postProfileEntries_.begin(), frame.postEntryCount, frame.postEntries.begin());
     if (world_.resources.player_) {
-        frame.upgradeHud = world_.resources.player_->GetUpgradeHudProfileStats();
-        frame.evolutionUi = world_.resources.player_->GetEvolutionUiProfileStats();
-        const Player::UpgradeHudDebugSnapshot hudSnapshot = world_.resources.player_->GetUpgradeHudDebugSnapshot();
-        frame.upgradeHudAfterPlayerUpdate = world_.presentation.upgradeHudAfterPlayerUpdate_;
-        frame.upgradeHudAfterCollision = world_.presentation.upgradeHudAfterCollision_;
-        frame.upgradeHudAtCapture = hudSnapshot;
-        frame.playerLevel = hudSnapshot.playerLevel;
-        frame.skillPoints = hudSnapshot.skillPoints;
-        frame.upgradeHudListVisible = hudSnapshot.listActuallyVisible;
+        frame.playerLevel = world_.resources.player_->GetLevel();
+        frame.skillPoints = world_.resources.player_->GetSkillPoints();
     }
     frame.enemyCount =
         world_.resources.enemy_ && (world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead()) ? 1 : 0;
@@ -421,42 +397,14 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
            "scene_update_ui_ms,imgui_build_ms,draw_setup_ms,draw_command_record_ms,imgui_draw_command_ms,"
            "submit_present_wait_ms,scene_post_effect_3d_ms,global_bloom_post_ms,after_object_post_ms,sprite_pass_ms,"
            "command_list_close_ms,execute_command_lists_ms,present_ms,gpu_fence_wait_ms,fps_limit_wait_ms,allocator_list_reset_ms,"
-           "upgrade_hud_visible,upgrade_hud_total_ms,upgrade_hud_update_ms,upgrade_hud_sprite_ms,upgrade_hud_text_ms,"
-           "upgrade_hud_base_text_refreshed,upgrade_hud_base_text_refresh_ms,upgrade_hud_exp_label_refresh_ms,"
-           "upgrade_hud_level_label_refresh_ms,upgrade_hud_base_text_set_style_ms,upgrade_hud_base_text_set_text_ms,"
-           "upgrade_hud_base_text_set_text_rebuild_ms,upgrade_hud_base_text_rebuild_texture_ms,"
-           "upgrade_hud_base_text_get_or_create_texture_ms,upgrade_hud_base_text_sprite_texture_update_ms,"
-           "upgrade_hud_base_text_cache_file_existed_count,upgrade_hud_base_text_generated_png_count,"
-           "upgrade_hud_list_text_refreshed,upgrade_hud_list_text_refresh_ms,upgrade_hud_list_text_set_style_ms,"
-           "upgrade_hud_list_text_set_text_ms,upgrade_hud_list_text_set_text_rebuild_ms,"
-           "upgrade_hud_list_text_rebuild_texture_ms,upgrade_hud_list_text_get_or_create_texture_ms,"
-           "upgrade_hud_list_text_sprite_texture_update_ms,upgrade_hud_list_text_cache_file_existed_count,"
-           "upgrade_hud_list_text_generated_png_count,"
-           "upgrade_hud_sprite_draw_count,upgrade_hud_text_draw_count,evolution_ui_visible,evolution_ui_total_ms,"
-           "evolution_ui_update_ms,evolution_ui_sprite_ms,evolution_ui_text_ms,evolution_ui_sprite_draw_count,"
-           "evolution_ui_text_draw_count,"
-           "hud_after_player_update_level,hud_after_player_update_exp,hud_after_player_update_skill_points,"
-           "hud_after_player_update_visible,hud_after_player_update_list_visibility,hud_after_player_update_list_actually_visible,"
-           "hud_after_player_update_is_change_mode,hud_after_player_update_player_is_dead,"
-           "hud_after_collision_level,hud_after_collision_exp,hud_after_collision_skill_points,"
-           "hud_after_collision_visible,hud_after_collision_list_visibility,hud_after_collision_list_actually_visible,"
-           "hud_after_collision_is_change_mode,hud_after_collision_player_is_dead,"
-           "hud_at_capture_level,hud_at_capture_exp,hud_at_capture_skill_points,"
-           "hud_at_capture_visible,hud_at_capture_list_visibility,hud_at_capture_list_actually_visible,"
-           "hud_at_capture_is_change_mode,hud_at_capture_player_is_dead,"
            "enemy_count,exp_enemy_count,bullet_count,player_bullet_count,enemy_bullet_count,"
            "hostile_exp_enemy_bullet_count,bullet_trail_count,trail_total_instances,trail_active_instances,"
            "trail_drawable_instances,trail_total_points,trail_requested_vertices,trail_generated_vertices,trail_draw_calls,"
            "trail_vertex_capacity,trail_capacity_hit,trail_truncated_vertices,trail_draw_cpu_ms,"
            "trail_vertex_build_cpu_ms,trail_draw_command_cpu_ms,"
            "player_laser_count,player_mine_count,player_melee_slash_count,"
-           "neon_triangle_particle_count,player_level,skill_points,upgrade_hud_list_visible,capture_label,"
-           "condition_post_profile_mode,condition_post_profile_mode_index,condition_upgrade_hud_visible,"
-           "condition_upgrade_hud_hide_list_without_points,condition_upgrade_hud_draw_list_panels,"
-           "condition_upgrade_hud_draw_list_text,condition_upgrade_hud_draw_bottom_bars,condition_upgrade_hud_draw_bottom_text,"
-           "condition_upgrade_hud_use_rect_batch,condition_upgrade_hud_use_neon_progress_bars,"
-           "condition_upgrade_hud_use_segmented_upgrade_bars,condition_segmented_bar_bloom_enabled,"
-           "condition_upgrade_list_text_bloom_enabled,condition_upgrade_hud_max_enhance_point,"
+           "neon_triangle_particle_count,player_level,skill_points,capture_label,"
+           "condition_post_profile_mode,condition_post_profile_mode_index,"
            "condition_grid_post_enabled,condition_stage_post_enabled,condition_bullet_trail_post_enabled,"
            "condition_player_post_enabled,condition_enemy_post_enabled,condition_exp_enemy_post_enabled,"
            "condition_trail_auto_fire_enabled";
@@ -468,53 +416,21 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
 
     for (const PerformanceCaptureFrame& frame : world_.presentation.performanceCaptureFrames_) {
         const auto& r = frame.render;
-        const auto& hud = frame.upgradeHud;
-        const auto& evo = frame.evolutionUi;
         const auto& trail = frame.trailDrawStats;
-        const auto& hudAfterPlayerUpdate = frame.upgradeHudAfterPlayerUpdate;
-        const auto& hudAfterCollision = frame.upgradeHudAfterCollision;
-        const auto& hudAtCapture = frame.upgradeHudAtCapture;
         const auto& conditions = world_.presentation.performanceCaptureConditions_;
-        const auto& hudConditions = conditions.upgradeHud;
         csv << frame.frameIndex << ',' << frame.fps << ',' << r.frameTotalMs << ',' << r.messagePumpMs << ',' << r.inputImGuiBeginMs << ','
             << r.engineUpdateMs << ',' << r.sceneUpdateMs << ',' << r.imguiBuildMs << ',' << r.drawSetupMs << ',' << r.drawRecordMs << ','
             << r.imguiDrawMs << ',' << r.postDrawMs << ',' << r.scenePostMs << ',' << r.globalBloomMs << ',' << r.afterPostMs << ','
             << r.spriteMs << ',' << r.submitCloseMs << ',' << r.submitExecuteMs << ',' << r.presentMs << ',' << r.fenceWaitMs << ','
-            << r.fpsLimitMs << ',' << r.submitResetMs << ',' << (hud.visible ? 1 : 0) << ',' << hud.totalMs << ',' << hud.updateMs << ','
-            << hud.spriteMs << ',' << hud.textMs << ',' << (hud.baseTextRefreshed ? 1 : 0) << ',' << hud.baseTextRefreshMs << ','
-            << hud.expLabelRefreshMs << ',' << hud.levelLabelRefreshMs << ',' << hud.baseTextSetStyleMs << ',' << hud.baseTextSetTextMs
-            << ',' << hud.baseTextSetTextRebuildMs << ',' << hud.baseTextRebuildTextureMs << ',' << hud.baseTextGetOrCreateTextureMs << ','
-            << hud.baseTextSpriteSetTextureMs << ',' << hud.baseTextCacheFileExistedCount << ',' << hud.baseTextGeneratedPngCount << ','
-            << (hud.listTextRefreshed ? 1 : 0) << ',' << hud.listTextRefreshMs << ',' << hud.listTextSetStyleMs << ','
-            << hud.listTextSetTextMs << ',' << hud.listTextSetTextRebuildMs << ',' << hud.listTextRebuildTextureMs << ','
-            << hud.listTextGetOrCreateTextureMs << ',' << hud.listTextSpriteSetTextureMs << ',' << hud.listTextCacheFileExistedCount << ','
-            << hud.listTextGeneratedPngCount << ',' << hud.spriteDraws << ',' << hud.textDraws << ',' << (evo.visible ? 1 : 0) << ','
-            << evo.totalMs << ',' << evo.updateMs << ',' << evo.spriteMs << ',' << evo.textMs << ',' << evo.spriteDraws << ','
-            << evo.textDraws << ',' << hudAfterPlayerUpdate.playerLevel << ',' << hudAfterPlayerUpdate.exp << ','
-            << hudAfterPlayerUpdate.skillPoints << ',' << (hudAfterPlayerUpdate.visible ? 1 : 0) << ','
-            << hudAfterPlayerUpdate.listVisibility << ',' << (hudAfterPlayerUpdate.listActuallyVisible ? 1 : 0) << ','
-            << (hudAfterPlayerUpdate.isChangeMode ? 1 : 0) << ',' << (hudAfterPlayerUpdate.playerIsDead ? 1 : 0) << ','
-            << hudAfterCollision.playerLevel << ',' << hudAfterCollision.exp << ',' << hudAfterCollision.skillPoints << ','
-            << (hudAfterCollision.visible ? 1 : 0) << ',' << hudAfterCollision.listVisibility << ','
-            << (hudAfterCollision.listActuallyVisible ? 1 : 0) << ',' << (hudAfterCollision.isChangeMode ? 1 : 0) << ','
-            << (hudAfterCollision.playerIsDead ? 1 : 0) << ',' << hudAtCapture.playerLevel << ',' << hudAtCapture.exp << ','
-            << hudAtCapture.skillPoints << ',' << (hudAtCapture.visible ? 1 : 0) << ',' << hudAtCapture.listVisibility << ','
-            << (hudAtCapture.listActuallyVisible ? 1 : 0) << ',' << (hudAtCapture.isChangeMode ? 1 : 0) << ','
-            << (hudAtCapture.playerIsDead ? 1 : 0) << ',' << frame.enemyCount << ',' << frame.expEnemyCount << ',' << frame.bulletCount
+            << r.fpsLimitMs << ',' << r.submitResetMs << ',' << frame.enemyCount << ',' << frame.expEnemyCount << ',' << frame.bulletCount
             << ',' << frame.playerBulletCount << ',' << frame.enemyBulletCount << ',' << frame.hostileExpEnemyBulletCount << ','
             << frame.bulletTrailCount << ',' << trail.totalInstances << ',' << trail.activeInstances << ',' << trail.drawableInstances
             << ',' << trail.totalPoints << ',' << trail.requestedVertices << ',' << trail.generatedVertices << ',' << trail.drawCalls << ','
             << trail.vertexCapacity << ',' << (trail.capacityHit ? 1 : 0) << ',' << trail.truncatedVertices << ',' << trail.drawCpuMs << ','
             << trail.vertexBuildCpuMs << ',' << trail.drawCommandCpuMs << ',' << frame.playerLaserCount << ',' << frame.playerMineCount
             << ',' << frame.playerMeleeSlashCount << ',' << frame.neonTriangleParticleCount << ',' << frame.playerLevel << ','
-            << frame.skillPoints << ',' << (frame.upgradeHudListVisible ? 1 : 0) << ',' << escapeCsv(conditions.label) << ','
-            << escapeCsv(conditions.postProfileModeName) << ',' << conditions.postProfileMode << ',' << (hudConditions.visible ? 1 : 0)
-            << ',' << (hudConditions.hideListWithoutPoints ? 1 : 0) << ',' << (hudConditions.drawListPanels ? 1 : 0) << ','
-            << (hudConditions.drawListText ? 1 : 0) << ',' << (hudConditions.drawBottomBars ? 1 : 0) << ','
-            << (hudConditions.drawBottomText ? 1 : 0) << ',' << (hudConditions.useRectBatch ? 1 : 0) << ','
-            << (hudConditions.useNeonProgressBars ? 1 : 0) << ',' << (hudConditions.useSegmentedUpgradeBars ? 1 : 0) << ','
-            << (hudConditions.segmentedBarBloomEnabled ? 1 : 0) << ',' << (hudConditions.listTextBloomEnabled ? 1 : 0) << ','
-            << hudConditions.maxEnhancePoint << ',' << (conditions.gridPostEnabled ? 1 : 0) << ',' << (conditions.stagePostEnabled ? 1 : 0)
+            << frame.skillPoints << ',' << escapeCsv(conditions.label) << ','
+            << escapeCsv(conditions.postProfileModeName) << ',' << conditions.postProfileMode << ',' << (conditions.gridPostEnabled ? 1 : 0) << ',' << (conditions.stagePostEnabled ? 1 : 0)
             << ',' << (conditions.bulletTrailPostEnabled ? 1 : 0) << ',' << (conditions.playerPostEnabled ? 1 : 0) << ','
             << (conditions.enemyPostEnabled ? 1 : 0) << ',' << (conditions.expEnemyPostEnabled ? 1 : 0) << ','
             << (conditions.trailAutoFireEnabled ? 1 : 0);
@@ -536,7 +452,6 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
         return false;
     }
     const auto& conditions = world_.presentation.performanceCaptureConditions_;
-    const auto& hudConditions = conditions.upgradeHud;
     auto boolText = [](bool value) {
         return value ? "true" : "false";
     };
@@ -545,21 +460,6 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
             << "Frames: " << world_.presentation.performanceCaptureFrames_.size() << "\n\n"
             << "=== Capture Conditions ===\n\n"
             << "Post Profile Mode: " << conditions.postProfileModeName << " (" << conditions.postProfileMode << ")\n\n"
-            << "Player Level: " << hudConditions.playerLevel << "\n"
-            << "Skill Points: " << hudConditions.skillPoints << "\n\n"
-            << "Upgrade HUD Visible: " << boolText(hudConditions.visible) << "\n"
-            << "Hide List Without Points: " << boolText(hudConditions.hideListWithoutPoints) << "\n"
-            << "Upgrade List Actually Visible: " << boolText(hudConditions.listActuallyVisible) << "\n"
-            << "Upgrade List Panels: " << boolText(hudConditions.drawListPanels) << "\n"
-            << "Upgrade List Text: " << boolText(hudConditions.drawListText) << "\n"
-            << "Segmented Upgrade Bars: " << boolText(hudConditions.useSegmentedUpgradeBars) << "\n"
-            << "Segmented Bar Bloom: " << boolText(hudConditions.segmentedBarBloomEnabled) << "\n"
-            << "Upgrade List Text Bloom: " << boolText(hudConditions.listTextBloomEnabled) << "\n"
-            << "Bottom Bars: " << boolText(hudConditions.drawBottomBars) << "\n"
-            << "Bottom Text: " << boolText(hudConditions.drawBottomText) << "\n"
-            << "Rect Batch: " << boolText(hudConditions.useRectBatch) << "\n"
-            << "Neon Progress Bars: " << boolText(hudConditions.useNeonProgressBars) << "\n"
-            << "Max Enhance Point: " << hudConditions.maxEnhancePoint << "\n\n"
             << "Grid Post Enabled: " << boolText(conditions.gridPostEnabled) << "\n"
             << "Stage Post Enabled: " << boolText(conditions.stagePostEnabled) << "\n"
             << "Bullet Trail Post Enabled: " << boolText(conditions.bulletTrailPostEnabled) << "\n"
@@ -648,108 +548,6 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
     writeStats("Allocator/List Reset", " ms", [](const auto& f) {
         return f.render.submitResetMs;
     });
-    writeStats("Upgrade HUD Visible", "", [](const auto& f) {
-        return f.upgradeHud.visible ? 1 : 0;
-    });
-    writeStats("Upgrade HUD", " ms", [](const auto& f) {
-        return f.upgradeHud.totalMs;
-    });
-    writeStats("Upgrade HUD Update", " ms", [](const auto& f) {
-        return f.upgradeHud.updateMs;
-    });
-    writeStats("Upgrade HUD Sprite", " ms", [](const auto& f) {
-        return f.upgradeHud.spriteMs;
-    });
-    writeStats("Upgrade HUD Text", " ms", [](const auto& f) {
-        return f.upgradeHud.textMs;
-    });
-    writeStats("Upgrade HUD Base Text Refresh", " ms", [](const auto& f) {
-        return f.upgradeHud.baseTextRefreshMs;
-    });
-    writeStats("Upgrade HUD EXP Label Refresh", " ms", [](const auto& f) {
-        return f.upgradeHud.expLabelRefreshMs;
-    });
-    writeStats("Upgrade HUD Level Label Refresh", " ms", [](const auto& f) {
-        return f.upgradeHud.levelLabelRefreshMs;
-    });
-    writeStats("Upgrade HUD Base Text SetStyle", " ms", [](const auto& f) {
-        return f.upgradeHud.baseTextSetStyleMs;
-    });
-    writeStats("Upgrade HUD Base Text SetText", " ms", [](const auto& f) {
-        return f.upgradeHud.baseTextSetTextMs;
-    });
-    writeStats("Upgrade HUD Base Text SetText Rebuild", " ms", [](const auto& f) {
-        return f.upgradeHud.baseTextSetTextRebuildMs;
-    });
-    writeStats("Upgrade HUD Base Text RebuildTexture", " ms", [](const auto& f) {
-        return f.upgradeHud.baseTextRebuildTextureMs;
-    });
-    writeStats("Upgrade HUD Base Text GetOrCreateTexture", " ms", [](const auto& f) {
-        return f.upgradeHud.baseTextGetOrCreateTextureMs;
-    });
-    writeStats("Upgrade HUD Base Text Sprite Texture Update", " ms", [](const auto& f) {
-        return f.upgradeHud.baseTextSpriteSetTextureMs;
-    });
-    writeStats("Upgrade HUD Base Text Cache File Existed Count", "", [](const auto& f) {
-        return f.upgradeHud.baseTextCacheFileExistedCount;
-    });
-    writeStats("Upgrade HUD Base Text Generated PNG Count", "", [](const auto& f) {
-        return f.upgradeHud.baseTextGeneratedPngCount;
-    });
-    writeStats("Upgrade HUD List Text Refresh", " ms", [](const auto& f) {
-        return f.upgradeHud.listTextRefreshMs;
-    });
-    writeStats("Upgrade HUD List Text SetStyle", " ms", [](const auto& f) {
-        return f.upgradeHud.listTextSetStyleMs;
-    });
-    writeStats("Upgrade HUD List Text SetText", " ms", [](const auto& f) {
-        return f.upgradeHud.listTextSetTextMs;
-    });
-    writeStats("Upgrade HUD List Text SetText Rebuild", " ms", [](const auto& f) {
-        return f.upgradeHud.listTextSetTextRebuildMs;
-    });
-    writeStats("Upgrade HUD List Text RebuildTexture", " ms", [](const auto& f) {
-        return f.upgradeHud.listTextRebuildTextureMs;
-    });
-    writeStats("Upgrade HUD List Text GetOrCreateTexture", " ms", [](const auto& f) {
-        return f.upgradeHud.listTextGetOrCreateTextureMs;
-    });
-    writeStats("Upgrade HUD List Text Sprite Texture Update", " ms", [](const auto& f) {
-        return f.upgradeHud.listTextSpriteSetTextureMs;
-    });
-    writeStats("Upgrade HUD List Text Cache File Existed Count", "", [](const auto& f) {
-        return f.upgradeHud.listTextCacheFileExistedCount;
-    });
-    writeStats("Upgrade HUD List Text Generated PNG Count", "", [](const auto& f) {
-        return f.upgradeHud.listTextGeneratedPngCount;
-    });
-    writeStats("Upgrade HUD Sprite Draw Count", "", [](const auto& f) {
-        return f.upgradeHud.spriteDraws;
-    });
-    writeStats("Upgrade HUD Text Draw Count", "", [](const auto& f) {
-        return f.upgradeHud.textDraws;
-    });
-    writeStats("Evolution UI Visible", "", [](const auto& f) {
-        return f.evolutionUi.visible ? 1 : 0;
-    });
-    writeStats("Evolution UI", " ms", [](const auto& f) {
-        return f.evolutionUi.totalMs;
-    });
-    writeStats("Evolution UI Update", " ms", [](const auto& f) {
-        return f.evolutionUi.updateMs;
-    });
-    writeStats("Evolution UI Sprite", " ms", [](const auto& f) {
-        return f.evolutionUi.spriteMs;
-    });
-    writeStats("Evolution UI Text", " ms", [](const auto& f) {
-        return f.evolutionUi.textMs;
-    });
-    writeStats("Evolution UI Sprite Draw Count", "", [](const auto& f) {
-        return f.evolutionUi.spriteDraws;
-    });
-    writeStats("Evolution UI Text Draw Count", "", [](const auto& f) {
-        return f.evolutionUi.textDraws;
-    });
     writeStats("Enemy Count", "", [](const auto& f) {
         return f.enemyCount;
     });
@@ -837,9 +635,6 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
     });
     writeStats("Skill Points", "", [](const auto& f) {
         return f.skillPoints;
-    });
-    writeStats("Upgrade HUD List Visible", "", [](const auto& f) {
-        return f.upgradeHudListVisible ? 1 : 0;
     });
     for (const char* name : postNames) {
         writeStats(name, " ms", [&](const PerformanceCaptureFrame& frame) {

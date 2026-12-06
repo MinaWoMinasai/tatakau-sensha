@@ -359,22 +359,12 @@ void PlayerAttackEffects::SpawnPlayerMeleeSlash(const Player::MeleeSlashEvent& e
         slash.windupAngleDeg = profile.windupAngleDeg;
         slash.returnAngleDeg = profile.returnAngleDeg;
         slash.width *= (std::max)(0.05f, profile.bladeWidthScale);
-        // 近接ビルドの通常斬撃・パリィ・3段目の斬撃波は同じ有効時間を使う。
-        // そのビルドでは外観プロファイルのdurationScaleを斬撃時間へ掛けない。
-        if (!world_.resources.player_ || !world_.resources.player_->IsMeleeBuild()) {
-            slash.swingDuration *= (std::max)(0.05f, profile.durationScale);
-        }
+        slash.swingDuration *= (std::max)(0.05f, profile.durationScale);
         slash.life = slash.windupDuration + slash.swingDuration + slash.recoveryDuration;
         slash.color.x *= profile.colorScale.x;
         slash.color.y *= profile.colorScale.y;
         slash.color.z *= profile.colorScale.z;
         slash.color.w *= profile.colorScale.w;
-    }
-    if (world_.resources.player_ && world_.resources.player_->IsMeleeBuild()) {
-        const float sign = event.comboStep % 3 == 1 ? -1.0f : 1.0f;
-        slash.startAngleDeg = -slash.arcDeg * 0.5f * sign;
-        slash.endAngleDeg = slash.arcDeg * 0.5f * sign;
-        slash.bladeLengthScale = 1;
     }
     slash.maxLife = slash.life;
     world_.presentation.playerMeleeSlashes_.push_back(slash);
@@ -432,8 +422,6 @@ void PlayerAttackEffects::UpdatePlayerMeleeSlashes(float deltaTime)
                         hitTarget(expEnemy->GetWorldPosition(), expEnemy->GetRadius())) {
                         slash.hitTargets.push_back(expEnemy);
                         expEnemy->ApplyKnockback(slash.direction, slash.knockback);
-                        // ノックバック速度を設定した後、後続更新の壁衝突を追跡できるようダメージ適用前に対象を登録する。
-                        world_.resources.player_->ArmWallSmash(expEnemy);
                         expEnemy->TakeDirectionalDamage(slash.damage, slash.origin, true);
                         slash.hitApplied = true;
                         myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(expEnemy->GetWorldPosition(),
@@ -512,14 +500,6 @@ void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
             world_.presentation.cameraShakeDuration_ = .10f;
             world_.presentation.cameraShakeTimer_ = .10f;
             world_.presentation.cameraShakePower_ = (std::max)(world_.presentation.cameraShakePower_, .09f);
-        } else if (event.kind == Player::SpecialEventKind::PerfectParry) {
-            // 完全パリィで停止用タイマーを最低0.035秒に設定する。減速の適用は次回Updateで行う。
-            world_.combatFlow->SetEventCallout("パリィ成功！", .42f);
-        } else if (event.kind == Player::SpecialEventKind::Parry) {
-        } else if (event.kind == Player::SpecialEventKind::WallSmash) {
-            world_.presentation.cameraShakeDuration_ = world_.presentation.cameraShakeTimer_ = .09f;
-            world_.presentation.cameraShakePower_ = (std::max)(world_.presentation.cameraShakePower_, .07f);
-        } else if (event.kind == Player::SpecialEventKind::DashSlash || event.kind == Player::SpecialEventKind::SpinBlade) {
         }
         if (world_.run.specialCombatFlashes_.size() < 64) {
             world_.run.specialCombatFlashes_.push_back({event, 0, end});
@@ -577,9 +557,7 @@ void PlayerAttackEffects::QueueSpecialCombatPresentation()
         }
     }
     for (const auto& visual : world_.run.specialProjectileVisuals_) {
-        if (visual.kind == Bullet::SpecialKind::SlashWave) {
-            tankspecialfx::Crescent(*world_.resources.neonGridRenderer_, visual.position, visual.direction, visual.radius);
-        } else if (visual.kind == Bullet::SpecialKind::Rail) {
+        if (visual.kind == Bullet::SpecialKind::Rail) {
             world_.resources.neonGridRenderer_->QueueLine(visual.position - visual.direction * 3.5f, visual.position, .15f,
                                                           {.6f, 1.6f, 2.1f, .65f});
             world_.resources.neonGridRenderer_->QueueLine(visual.position - visual.direction * 1.2f, visual.position, .06f,
@@ -593,19 +571,9 @@ void PlayerAttackEffects::QueueSpecialCombatPresentation()
             world_.resources.neonGridRenderer_->QueueLine(event.origin, flash.end, .12f, {.3f, 1.1f, 1.8f, alpha * .26f});
             tankspecialfx::Ring(*world_.resources.neonGridRenderer_, event.origin, .25f + flash.age * 4, .09f,
                                 {1.3f, 1.5f, 2.0f, alpha * .7f});
-        } else if (event.kind == Player::SpecialEventKind::WallSmash) {
-            const float fade = 1 - flash.age / .24f;
-            tankspecialfx::Ring(*world_.resources.neonGridRenderer_, event.origin, .3f + flash.age * event.strength * 4, .075f,
-                                {1.6f, .55f, .9f, fade * .7f});
-            tankspecialfx::Contact(*world_.resources.neonGridRenderer_, event.origin, flash.age, 1.0f, false);
-        } else if (event.kind == Player::SpecialEventKind::DashSlash) {
-            const auto d = myEngine::NormalizeOr(event.direction, myEngine::Vector3{1, 0, 0}, .001f);
-            world_.resources.neonGridRenderer_->QueueLine(event.origin - d * 3, event.origin + d * 2, .10f,
-                                                          {.55f, 1.4f, 1.9f, (1 - flash.age / .24f) * .6f});
         } else {
             tankspecialfx::Contact(*world_.resources.neonGridRenderer_, event.origin, flash.age,
-                                   event.kind == Player::SpecialEventKind::LinkHit ? .6f : 1.0f,
-                                   event.kind == Player::SpecialEventKind::PerfectParry);
+                                   event.kind == Player::SpecialEventKind::LinkHit ? .6f : 1.0f, false);
         }
     }
     for (const auto& flash : world_.run.buildCombatFlashes_) {

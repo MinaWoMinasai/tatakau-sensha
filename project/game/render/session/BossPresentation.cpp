@@ -21,8 +21,7 @@ void BossPresentation::UpdateNeonBossVisual(float deltaTime)
     input.hp = world_.resources.enemy_->GetHp();
     input.maxHp = world_.resources.enemy_->GetMaxHp();
     input.alive = !world_.resources.enemy_->IsDead() && input.hp > 0;
-    input.encounterActive = world_.gameplayQueries->IsRunRivalActive() && world_.resources.enemy_->IsRunEncounterEnabled() &&
-                            !world_.gameplayQueries->IsTutorialCombatSuppressed();
+    input.encounterActive = world_.gameplayQueries->IsRunRivalActive() && world_.resources.enemy_->IsRunEncounterEnabled();
     input.damageFeedback = world_.resources.enemy_->GetDamageFeedbackRatio();
     input.depthEncounter = world_.resources.enemy_->IsNeonDepthEncounterEnabled();
     input.depth = world_.resources.enemy_->GetNeonDepthSnapshot();
@@ -70,7 +69,7 @@ bool BossPresentation::UsesBossTank() const
 
 void BossPresentation::DrawNeonBossVisual()
 {
-    if (!UseNeonBossVisual() || world_.gameplayQueries->IsTutorialCombatSuppressed()) {
+    if (!UseNeonBossVisual()) {
         return;
     }
     if (world_.resources.neonBossVisual_) {

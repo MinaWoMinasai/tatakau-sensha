@@ -71,14 +71,6 @@ void CombatFlow::UpdateGameplayEventEffects(float, bool)
     }
     world_.combat.previousDashing_ = dashing;
 
-    if (world_.resources.player_->ConsumeEvolutionConfirmed()) {
-        world_.combat.screenEffectDirector_.TriggerUpgradeConfirmed(
-            world_.gameplayQueries->WorldToScreenUv(world_.resources.player_->GetWorldPosition()));
-        SetEventCallout("EVOLUTION COMPLETE", 0.75f);
-    }
-    if (world_.resources.player_->ConsumeEvolutionCancelled()) {
-        SetEventCallout("EVOLUTION CANCELLED", 0.45f);
-    }
 
 
     world_.combat.previousBossHp_ = world_.resources.enemy_->GetHp();

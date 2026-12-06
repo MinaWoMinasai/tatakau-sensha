@@ -49,28 +49,6 @@ public:
         runWantsAttack_ = attack;
     }
 
-    /// @brief 自機のワールド座標へ加える追従先のオフセットを設定する。
-    void SetRunFollowOffset(const myEngine::Vector3& offset)
-    {
-        runFollowOffset_ = offset;
-    }
-
-    /// @brief 追従の基準速度・追い付き速度の上限・指数補間の応答係数を設定する。
-    /// @note speed・catchupは60FPS相当の基準1フレームの移動量、responseは毎秒の応答係数。
-    void SetRunFollowTuning(float speed, float catchup, float response)
-    {
-        runFollowSpeed_ = speed;
-        runCatchupSpeed_ = catchup;
-        runFollowResponse_ = response;
-    }
-
-    /// @brief 射撃の待ち時間を解除し、次の護衛射撃を要求する。入力の上書き中はそちらの射撃入力を使う。
-    void RallyRunAttack()
-    {
-        runShotCooldown_ = 0.0f;
-        runRallyShotPending_ = true;
-    }
-
     /// @brief 生成する弾へ渡す自機の借用先とドローンの添字を設定する。所有権は移らない。
     void SetRunOwner(Player* player, int index)
     {

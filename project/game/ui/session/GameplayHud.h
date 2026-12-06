@@ -12,6 +12,9 @@ public:
     /// @brief 最終ボスの登場・撃破の黒帯とタイトルを描く。
     void DrawBossCinematic();
 
+    /// @brief 戦闘の画面の文字（流れの見出し・最終ボスの黒帯とタイトル・出来事・結果）を作る。
+    void InitializeCombatTextUi();
+
     /// @brief 追従HPBarsを初期化する。
     void InitializeFollowHpBars(size_t count);
 

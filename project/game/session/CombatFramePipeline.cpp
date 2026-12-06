@@ -139,13 +139,6 @@ void CombatFramePipeline::Update()
     }
     world_.runCapture->Finish();
     world_.survivorRunController->Update(baseDeltaTime);
-#if defined(USE_IMGUI) && !defined(NDEBUG)
-    if (world_.resources.player_) {
-        world_.presentation.upgradeHudAfterPlayerUpdate_ = world_.resources.player_->GetUpgradeHudDebugSnapshot();
-        world_.presentation.upgradeHudAfterCollision_ = world_.presentation.upgradeHudAfterPlayerUpdate_;
-    }
-#endif
-    const bool evolutionUiWasOpenAtFrameStart = world_.resources.player_ && world_.resources.player_->IsChangeMode();
     world_.combat.screenEffectDirector_.Update(baseDeltaTime);
     if (world_.combat.eventCalloutTimer_ > 0.0f) {
         world_.combat.eventCalloutTimer_ = (std::max)(0.0f, world_.combat.eventCalloutTimer_ - baseDeltaTime);
@@ -194,8 +187,8 @@ void CombatFramePipeline::Update()
     }
     world_.presentation.slowMotionPostActive_ = world_.combat.finalDeltaTime < baseDeltaTime * 0.98f;
 
-    // メニュー・進化画面・結果表示中は戦闘用の時間を0にする。演出用の基準時間は保つ。
-    if (world_.survivorRunController->IsPaused() || world_.resources.player_->IsChangeMode() ||
+    // メニュー・結果表示中は戦闘用の時間を0にする。演出用の基準時間は保つ。
+    if (world_.survivorRunController->IsPaused() ||
         world_.combat.combatFlow_.GetState() == GameFlowState::StageClear ||
         world_.combat.combatFlow_.GetState() == GameFlowState::GameOver) {
         world_.combat.finalDeltaTime = 0.0f;
@@ -378,7 +371,7 @@ void CombatFramePipeline::Update()
     const bool depthIntroLocked = world_.depthEncounter->UpdateNeonDepthIntro(baseDeltaTime);
     if (!depthIntroLocked && world_.combat.combatFlow_.GetState() == GameFlowState::Playing && world_.combat.phase_ == Phase::kMain &&
         !world_.survivorRunController->IsPaused()) {
-        if (world_.combat.phase_ == Phase::kMain && !world_.resources.player_->IsChangeMode()) {
+        if (world_.combat.phase_ == Phase::kMain) {
             world_.combat.playTime_ += baseDeltaTime;
             // プレイヤーが操作している間は、ゲームパッドのボタンで次フレームの戦闘（射撃/ダッシュ）を行う。
             if (!world_.demo.titleDemo_) {
@@ -390,102 +383,80 @@ void CombatFramePipeline::Update()
 
         world_.resources.player_->SetDebugNoDamage(world_.presentation.debugPlayerNoDamage_);
         // 誘導先は敵の位置の写し。これを設定してから自機・ドローンを更新し、弾の生成とレーザー・地雷・斬撃の予約を進める。
-        if (!world_.resources.player_->IsChangeMode()) {
-            std::vector<myEngine::Vector3> targets;
-            if ((world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead())) {
-                targets.push_back(world_.resources.enemy_->GetWorldPosition());
-            }
-            for (const auto* actor : world_.resources.enemyManager_->GetEnemyPtrs()) {
-                if (actor && !actor->IsDead()) {
-                    targets.push_back(actor->GetWorldPosition());
-                }
-            }
-            world_.resources.player_->SetRunHomingTargets(targets);
+        std::vector<myEngine::Vector3> targets;
+        if ((world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead())) {
+            targets.push_back(world_.resources.enemy_->GetWorldPosition());
         }
+        for (const auto* actor : world_.resources.enemyManager_->GetEnemyPtrs()) {
+            if (actor && !actor->IsDead()) {
+                targets.push_back(actor->GetWorldPosition());
+            }
+        }
+        world_.resources.player_->SetRunHomingTargets(targets);
         {
             myEngine::RuntimeProfiler::CpuScope scope("Player / Drones Update");
             world_.resources.player_->Update(world_.resources.camera.get(), *world_.resources.stage_, world_.resources.bulletManager_.get(),
-                                             world_.combat.finalDeltaTime, baseDeltaTime);
+                                             world_.combat.finalDeltaTime);
         }
-#if defined(USE_IMGUI) && !defined(NDEBUG)
-        world_.presentation.upgradeHudAfterPlayerUpdate_ = world_.resources.player_->GetUpgradeHudDebugSnapshot();
-#endif
-        // 試作の規則を使うモード（UsesPrototypeRules）の進化画面は自機側で入力を受け付ける。閉じたフレームも戦闘の後半を再開しない。
-        // この条件は試作の規則を使うモードに限り、通常モードは戦闘時間0で以下を呼ぶ。
-        if (!world_.resources.player_->IsChangeMode() && !evolutionUiWasOpenAtFrameStart) {
-            world_.combatTutorial->UpdateTutorial(baseDeltaTime);
-            // 自機が予約した攻撃をここで消費する。レーザーは受取時に命中を適用し、地雷・斬撃は状態を登録する。
-            for (const Player::LaserShotEvent& event : world_.resources.player_->ConsumeLaserShotEvents()) {
-                world_.playerAttackEffects->SpawnPlayerLaser(event);
-            }
-            for (const Player::MineDropEvent& event : world_.resources.player_->ConsumeMineDropEvents()) {
-                world_.playerAttackEffects->SpawnPlayerMine(event);
-            }
-            for (const Player::MeleeSlashEvent& event : world_.resources.player_->ConsumeMeleeSlashEvents()) {
-                world_.playerAttackEffects->SpawnPlayerMeleeSlash(event);
-            }
-            // レーザー表示と地雷は基準時間、斬撃の有効時間は減速を含む戦闘時間で進める。
-            world_.playerAttackEffects->UpdatePlayerNeonAfterimages(baseDeltaTime);
-            world_.playerAttackEffects->UpdatePlayerLasers(baseDeltaTime);
-            world_.playerAttackEffects->UpdatePlayerMines(baseDeltaTime);
-            world_.playerAttackEffects->UpdatePlayerMeleeSlashes(world_.combat.finalDeltaTime);
-            world_.combatEffects->UpdateNeonTriangleParticles(baseDeltaTime);
-            if (world_.resources.player_->IsDead() && !world_.presentation.playerDeathShakeStarted_) {
-                world_.presentation.playerDeathShakeStarted_ = true;
-            }
-
-            // チュートリアルの抑制中は敵AI・特殊戦闘・アクター衝突を呼ばない。
-            // 予約攻撃の受取と弾の更新はこの抑制条件の外で行う。
-            const bool suppressTutorialCombat = world_.gameplayQueries->IsTutorialCombatSuppressed();
-            if (!suppressTutorialCombat) {
-                myEngine::RuntimeProfiler::CpuScope scope("Enemy AI Update");
-                if (world_.gameplayQueries->IsRunRivalActive()) {
-                    world_.resources.enemy_->Update(world_.combat.finalDeltaTime);
-                }
-                world_.resources.enemyManager_->Update(*world_.resources.stage_, world_.combat.finalDeltaTime);
-            }
-
-            // 敵AIが発射した弾も含めて移動・壁衝突を処理する。この更新内で死亡弾の実体も削除する。
-            {
-                myEngine::RuntimeProfiler::CpuScope scope("Bullets / Trails / Wall Collision");
-                world_.resources.bulletManager_->Update(*world_.resources.stage_, world_.combat.finalDeltaTime);
-            }
-
-            // 弾と敵の更新後に特殊戦闘を適用し、その後で通常のアクター接触を通知する。
-            // 衝突通知中に予約された弾はCheckAllCollisionsの走査後に追加され、このフレームの移動には戻らない。
-            if (!suppressTutorialCombat) {
-                myEngine::RuntimeProfiler::CpuScope scope("Actor / Bullet Collision");
-                world_.resources.player_->UpdateSpecialCombat(*world_.resources.stage_, world_.resources.bulletManager_.get(),
-                                                              world_.gameplayQueries->IsRunRivalActive() ? world_.resources.enemy_.get()
-                                                                                                         : nullptr,
-                                                              world_.resources.enemyManager_.get(), world_.combat.finalDeltaTime);
-                world_.resources.collisionManager_->CheckAllCollisions(
-                    world_.resources.player_.get(), world_.gameplayQueries->IsRunRivalActive() ? world_.resources.enemy_.get() : nullptr,
-                    world_.resources.bulletManager_.get(), world_.resources.enemyManager_.get());
-                world_.resources.player_->ConsumeDashImpactEvents();
-            }
-#if defined(USE_IMGUI) && !defined(NDEBUG)
-            world_.presentation.upgradeHudAfterCollision_ = world_.resources.player_->GetUpgradeHudDebugSnapshot();
-#endif
-            if (world_.presentation.showCollisionDebug_ && !suppressTutorialCombat) {
-                for (Collider* collider : world_.resources.collisionManager_->GetColliders()) {
-                    if (!collider) {
-                        continue;
-                    }
-                    if (!world_.presentation.showCollisionDebugBullets_ && IsBulletCollider(collider->GetCollisionAttribute())) {
-                        continue;
-                    }
-                    EmitColliderDebugRings(*world_.resources.collisionDebugRingManager_, *collider);
-                }
-            } else {
-                world_.resources.collisionDebugRingManager_->Clear();
-            }
-            world_.resources.collisionDebugRingManager_->Update(world_.combat.finalDeltaTime);
-            // そのフレームの攻撃・衝突結果を受けてHP差分と死亡状態を調べ、死亡時は次回の戦闘を止める状態へ移る。
-            if (!suppressTutorialCombat) {
-                world_.combatFlow->UpdateGameplayEventEffects(baseDeltaTime, justDodgeTriggered);
-            }
+        // 自機が予約した攻撃をここで消費する。レーザーは受取時に命中を適用し、地雷・斬撃は状態を登録する。
+        for (const Player::LaserShotEvent& event : world_.resources.player_->ConsumeLaserShotEvents()) {
+            world_.playerAttackEffects->SpawnPlayerLaser(event);
         }
+        for (const Player::MineDropEvent& event : world_.resources.player_->ConsumeMineDropEvents()) {
+            world_.playerAttackEffects->SpawnPlayerMine(event);
+        }
+        for (const Player::MeleeSlashEvent& event : world_.resources.player_->ConsumeMeleeSlashEvents()) {
+            world_.playerAttackEffects->SpawnPlayerMeleeSlash(event);
+        }
+        // レーザー表示と地雷は基準時間、斬撃の有効時間は減速を含む戦闘時間で進める。
+        world_.playerAttackEffects->UpdatePlayerNeonAfterimages(baseDeltaTime);
+        world_.playerAttackEffects->UpdatePlayerLasers(baseDeltaTime);
+        world_.playerAttackEffects->UpdatePlayerMines(baseDeltaTime);
+        world_.playerAttackEffects->UpdatePlayerMeleeSlashes(world_.combat.finalDeltaTime);
+        world_.combatEffects->UpdateNeonTriangleParticles(baseDeltaTime);
+        if (world_.resources.player_->IsDead() && !world_.presentation.playerDeathShakeStarted_) {
+            world_.presentation.playerDeathShakeStarted_ = true;
+        }
+
+        {
+            myEngine::RuntimeProfiler::CpuScope scope("Enemy AI Update");
+            if (world_.gameplayQueries->IsRunRivalActive()) {
+                world_.resources.enemy_->Update(world_.combat.finalDeltaTime);
+            }
+            world_.resources.enemyManager_->Update(*world_.resources.stage_, world_.combat.finalDeltaTime);
+        }
+
+        // 敵AIが発射した弾も含めて移動・壁衝突を処理する。この更新内で死亡弾の実体も削除する。
+        {
+            myEngine::RuntimeProfiler::CpuScope scope("Bullets / Trails / Wall Collision");
+            world_.resources.bulletManager_->Update(*world_.resources.stage_, world_.combat.finalDeltaTime);
+        }
+
+        // 弾と敵の更新後に、アクター接触を通知する。
+        // 衝突通知中に予約された弾はCheckAllCollisionsの走査後に追加され、このフレームの移動には戻らない。
+        {
+            myEngine::RuntimeProfiler::CpuScope scope("Actor / Bullet Collision");
+            world_.resources.collisionManager_->CheckAllCollisions(
+                world_.resources.player_.get(), world_.gameplayQueries->IsRunRivalActive() ? world_.resources.enemy_.get() : nullptr,
+                world_.resources.bulletManager_.get(), world_.resources.enemyManager_.get());
+            world_.resources.player_->ConsumeDashImpactEvents();
+        }
+        if (world_.presentation.showCollisionDebug_) {
+            for (Collider* collider : world_.resources.collisionManager_->GetColliders()) {
+                if (!collider) {
+                    continue;
+                }
+                if (!world_.presentation.showCollisionDebugBullets_ && IsBulletCollider(collider->GetCollisionAttribute())) {
+                    continue;
+                }
+                EmitColliderDebugRings(*world_.resources.collisionDebugRingManager_, *collider);
+            }
+        } else {
+            world_.resources.collisionDebugRingManager_->Clear();
+        }
+        world_.resources.collisionDebugRingManager_->Update(world_.combat.finalDeltaTime);
+        // そのフレームの攻撃・衝突結果を受けてHP差分と死亡状態を調べ、死亡時は次回の戦闘を止める状態へ移る。
+        world_.combatFlow->UpdateGameplayEventEffects(baseDeltaTime, justDodgeTriggered);
     } else {
         // 戦闘本体を呼ばないフレームでも、撃破・死亡演出は基準時間で進める。
         world_.resources.collisionDebugRingManager_->Clear();
@@ -502,18 +473,12 @@ void CombatFramePipeline::Update()
                          : (world_.resources.enemy_->IsDead()
                                 ? baseDeltaTime
                                 : (world_.combat.combatFlow_.GetState() == GameFlowState::Playing &&
-                                           !world_.survivorRunController->IsPaused() && !world_.resources.player_->IsChangeMode()
+                                           !world_.survivorRunController->IsPaused()
                                        ? world_.combat.finalDeltaTime
                                        : 0.0f));
     world_.bossPresentation->UpdateNeonBossVisual(bossPresentationDeltaTime);
     // 戦闘停止中も、残っている演出を進め、未消費の特殊戦闘イベントを受け取る。
     world_.playerAttackEffects->UpdateSpecialCombatPresentation(baseDeltaTime);
-    // クリアしたボス部屋は開いているランメニューとして扱われる。フィナーレにはメニューの灰色の幕をかけない。
-    // 育つ戦車の試作で形態を選ぶ間と調整パネルで止めた間も、3択と同じく色を残す。
-    const bool survivorFormChoice = world_.survivorRunController->IsPaused();
-    world_.combat.screenEffectDirector_.SetUpgradeMenuOpen(
-        (world_.resources.player_->IsChangeMode() || world_.survivorRunController->IsPaused()) &&
-        world_.combat.combatFlow_.GetState() != GameFlowState::BossDefeatSequence && !survivorFormChoice);
     world_.resources.playerPostEffect_->Update(world_.combat.finalDeltaTime);
     world_.resources.enemyPostEffect_->Update(world_.combat.finalDeltaTime);
     world_.resources.expEnemyPostEffect_->Update(world_.combat.finalDeltaTime);

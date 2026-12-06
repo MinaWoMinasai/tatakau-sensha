@@ -86,10 +86,8 @@ void LevelRuntime::ApplyLevelData(const LevelData& levelData)
     for (const LevelObject& object : levelData.objects) {
         world_.gameplayEditor->ApplyLevelObject(object, false);
     }
-    if (!world_.gameplayQueries->IsTutorialCombatSuppressed()) {
-        for (const LevelSpawnArea& spawnArea : levelData.spawnAreas) {
-            world_.gameplayEditor->AddLevelSpawnArea(spawnArea);
-        }
+    for (const LevelSpawnArea& spawnArea : levelData.spawnAreas) {
+        world_.gameplayEditor->AddLevelSpawnArea(spawnArea);
     }
     world_.resources.levelBossPhases_.clear();
     world_.resources.levelBossPhases_.reserve(levelData.bossPhases.size());

@@ -44,9 +44,8 @@ IScene::ScreenEffectState GameplayQueries::GetScreenEffectState() const
         state.suppressOutlines = true;
         return state;
     }
-    const bool evolutionUiOpen = world_.resources.player_ && world_.resources.player_->IsChangeMode();
-    state.bloomScale = (evolutionUiOpen ? 0.38f : 1.0f) * world_.presentation.runNeonLook_.bloom;
-    state.suppressPostEffectDebugUi = evolutionUiOpen || world_.presentation.runNeonLook_.hideDevWindows;
+    state.bloomScale = world_.presentation.runNeonLook_.bloom;
+    state.suppressPostEffectDebugUi = world_.presentation.runNeonLook_.hideDevWindows;
     state.suppressOutlines = true;
     state.suppressTemporal = world_.resources.neonDepthCameraScoped_ || !world_.presentation.runNeonLook_.temporal;
     state.active = world_.combat.screenEffectDirector_.IsActive();
@@ -327,9 +326,4 @@ bool GameplayQueries::IsRunRivalActive() const
     return world_.run.rivalActive_;
 }
 
-/// @brief 通常チュートリアルが有効で、敵AI・特殊戦闘・通常衝突を抑制する場合true。
-bool GameplayQueries::IsTutorialCombatSuppressed() const
-{
-    return world_.combat.tutorialConfig_.enabled;
-}
 } // namespace gameplay

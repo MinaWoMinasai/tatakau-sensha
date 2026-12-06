@@ -303,7 +303,7 @@ bool DepthEncounter::UpdateNeonDepthIntro(float baseDeltaTime)
         return false;
     }
     const bool permitted = world_.combat.combatFlow_.GetState() == GameFlowState::Playing && world_.combat.phase_ == Phase::kMain &&
-                           !world_.survivorRunController->IsPaused() && !world_.resources.player_->IsChangeMode() &&
+                           !world_.survivorRunController->IsPaused() &&
                            !world_.resources.player_->IsDead();
     if (permitted && (world_.resources.neonDepthSkipRequested_ || world_.resources.input_->IsKeyTriggered(DIK_RETURN) ||
                       world_.resources.input_->IsKeyTriggered(DIK_SPACE))) {

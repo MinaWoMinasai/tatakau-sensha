@@ -70,9 +70,6 @@
     <Filter Include="game\player\progression">
       <UniqueIdentifier>{d17e5275-d83d-5ef4-ad16-ce4d66dfcf30}</UniqueIdentifier>
     </Filter>
-    <Filter Include="game\player\ui">
-      <UniqueIdentifier>{e2c71951-1ed0-c19b-8f85-116b0f236509}</UniqueIdentifier>
-    </Filter>
     <Filter Include="game\render">
       <UniqueIdentifier>{b8842d4c-a60e-0217-210b-5df33cfcb183}</UniqueIdentifier>
     </Filter>
@@ -231,9 +228,6 @@
     <ClCompile Include="game\flow\CombatFlow.cpp">
       <Filter>game\flow</Filter>
     </ClCompile>
-    <ClCompile Include="game\flow\CombatTutorial.cpp">
-      <Filter>game\flow</Filter>
-    </ClCompile>
     <ClCompile Include="game\level\LevelLoader.cpp">
       <Filter>game\level</Filter>
     </ClCompile>
@@ -264,9 +258,6 @@
     <ClCompile Include="game\player\actor\PlayerDrone.cpp">
       <Filter>game\player\actor</Filter>
     </ClCompile>
-    <ClCompile Include="game\player\actor\PlayerUiHelpers.cpp">
-      <Filter>game\player\actor</Filter>
-    </ClCompile>
     <ClCompile Include="game\player\actor\PlayerVisuals.cpp">
       <Filter>game\player\actor</Filter>
     </ClCompile>
@@ -284,12 +275,6 @@
     </ClCompile>
     <ClCompile Include="game\player\progression\PlayerProgression.cpp">
       <Filter>game\player\progression</Filter>
-    </ClCompile>
-    <ClCompile Include="game\player\ui\PlayerEvolution.cpp">
-      <Filter>game\player\ui</Filter>
-    </ClCompile>
-    <ClCompile Include="game\player\ui\PlayerHud.cpp">
-      <Filter>game\player\ui</Filter>
     </ClCompile>
     <ClCompile Include="game\render\NeonProjectileRenderer.cpp">
       <Filter>game\render</Filter>
@@ -470,9 +455,6 @@
     </ClCompile>
     <ClCompile Include="game\ui\session\SurvivorUpgradePreview.cpp">
       <Filter>game\ui\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\ui\TankButtonUI.cpp">
-      <Filter>game\ui</Filter>
     </ClCompile>
     <ClCompile Include="main.cpp" />
   </ItemGroup>
@@ -677,9 +659,6 @@
     <ClInclude Include="game\flow\CombatFlowController.h">
       <Filter>game\flow</Filter>
     </ClInclude>
-    <ClInclude Include="game\flow\CombatTutorial.h">
-      <Filter>game\flow</Filter>
-    </ClInclude>
     <ClInclude Include="game\level\LevelLoader.h">
       <Filter>game\level</Filter>
     </ClInclude>
@@ -711,9 +690,6 @@
       <Filter>game\player\actor</Filter>
     </ClInclude>
     <ClInclude Include="game\player\actor\PlayerTargets.h">
-      <Filter>game\player\actor</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\actor\PlayerUiHelpers.h">
       <Filter>game\player\actor</Filter>
     </ClInclude>
     <ClInclude Include="game\player\actor\Stage.h">
@@ -757,24 +733,6 @@
     </ClInclude>
     <ClInclude Include="game\player\TankSpecialCombat.h">
       <Filter>game\player</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\ui\PlayerEvolution.h">
-      <Filter>game\player\ui</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\ui\PlayerEvolutionTarget.h">
-      <Filter>game\player\ui</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\ui\PlayerHud.h">
-      <Filter>game\player\ui</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\ui\PlayerHudTarget.h">
-      <Filter>game\player\ui</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\ui\PlayerPresentation.h">
-      <Filter>game\player\ui</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\ui\PlayerUiState.h">
-      <Filter>game\player\ui</Filter>
     </ClInclude>
     <ClInclude Include="game\render\NeonProjectileRenderer.h">
       <Filter>game\render</Filter>
@@ -873,9 +831,6 @@
       <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\run\SurvivorWeapons.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankCardId.h">
       <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\run\TankEnemyCatalog.h">
@@ -982,9 +937,6 @@
     </ClInclude>
     <ClInclude Include="game\ui\session\SurvivorUpgradePreview.h">
       <Filter>game\ui\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\ui\TankButtonUI.h">
-      <Filter>game\ui</Filter>
     </ClInclude>
     <ClInclude Include="game\ui\TankCombatNeonGeometry.h">
       <Filter>game\ui</Filter>

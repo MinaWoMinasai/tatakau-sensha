@@ -55,9 +55,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
     world_.resources.worldTransform_ = myEngine::InitWorldTransform();
 
     world_.resources.input_ = myEngine::Input::GetInstance();
-    world_.combatTutorial->LoadTutorialConfig();
     world_.depthEncounter->LoadNeonDepthConfig();
-    world_.combat.tutorialConfig_.enabled = false;
     world_.combat.screenEffectDirector_.LoadConfig("resources/configs/screenEffects.json");
 
     world_.resources.debugCamera = std::make_unique<myEngine::DebugCamera>();
@@ -303,7 +301,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
 
         co_await std::suspend_always{};
         world_.resources.player_ = std::make_unique<Player>();
-        world_.resources.player_->Initialize(world_.resources.playerObject_.get(), playerSpawnPosition, false);
+        world_.resources.player_->Initialize(world_.resources.playerObject_.get(), playerSpawnPosition);
         world_.resources.player_->SetAttackControllerBulletManager(world_.resources.bulletManager_.get());
 
         co_await std::suspend_always{};
@@ -322,9 +320,6 @@ myEngine::InitializationTask SessionBootstrap::Build()
                     break;
                 }
             }
-        }
-        if (world_.gameplayQueries->IsTutorialCombatSuppressed()) {
-            bossSpawnPosition = {-10000.0f, -10000.0f, 0.0f};
         }
         world_.resources.enemy_->Initialize(world_.resources.enemyObject_.get(), bossSpawnPosition, world_.resources.stage_.get());
         world_.resources.enemy_->SetAttackControllerBulletManager(world_.resources.bulletManager_.get());
@@ -447,13 +442,12 @@ myEngine::InitializationTask SessionBootstrap::Build()
 
         co_await std::suspend_always{};
         world_.gameplayHud->InitializeFollowHpBarBatch();
-        world_.combatTutorial->InitializeSubmissionUi();
+        world_.gameplayHud->InitializeCombatTextUi();
         world_.combat.gameTextNeonEffect_ = std::make_unique<NeonTextEffect>();
         world_.combat.gameTextNeonEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
                                                       myEngine::Object3dCommon::GetInstance()->GetSrvManager());
         world_.gameplayHud->ApplyGameTextAppearance();
         co_await std::suspend_always{};
-        world_.combatTutorial->InitializeTutorialUi();
         if (myEngine::kDeveloperTools) {
             world_.classConfigWatcher->InitializePlayerClassConfigWatch();
         }
