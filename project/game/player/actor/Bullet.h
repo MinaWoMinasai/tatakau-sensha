@@ -54,8 +54,6 @@ public:
     enum class SpecialKind {
         None,
         Rail,
-        SlashWave,
-        ParryReflection,
         ArmorReflection
     };
 
@@ -65,7 +63,7 @@ public:
         float chainPower = 1, markPower = 1, boomerangPower = 1, burstPower = 1;
     };
 
-    /// @brief 射撃強化の有効状態と強さをそのまま保持する。いずれか有効なら遠征ルールも有効にする。
+    /// @brief 射撃強化の有効状態と強さをそのまま保持する。いずれか有効ならランルールも有効にする。
     void ConfigureShooterAbilities(bool chain, bool mark, bool boomerang, bool killBurst, float chainPower = 1, float markPower = 1,
                                    float boomerangPower = 1, float burstPower = 1);
 
@@ -89,11 +87,6 @@ public:
         return sourceDroneIndex_;
     }
 
-    /// @brief 命中元の自機の借用ポインターを返す。未設定ならnullptr。
-    Player* GetSourcePlayer() const
-    {
-        return sourcePlayer_;
-    }
 
     /// @brief 帰還中かを返す。
     bool GetIsReturning() const
@@ -334,7 +327,7 @@ public:
         return bulletPenetration_;
     }
 
-    /// @brief 命中時に遠征の資源取得へ算入する設定かを返す。
+    /// @brief 命中時にランの資源取得へ算入する設定かを返す。
     bool CanClaimRunResource() const
     {
         return canClaimRunResource_;
@@ -366,7 +359,7 @@ public:
         return homingTarget_ != nullptr && homingTurn_ > 0.0f;
     }
 
-    /// @brief 命中時に遠征の資源取得へ算入するかを設定する。
+    /// @brief 命中時にランの資源取得へ算入するかを設定する。
     void SetCanClaimRunResource(bool enabled)
     {
         canClaimRunResource_ = enabled;
@@ -378,10 +371,10 @@ public:
     /// @param maxWallBounces -1は無制限。-1～32に制限する。
     /// @param actorPierceCount 命中後も飛行を続けられる回数。0～8に制限する。
     /// @param impactSplitCount 1回だけ予約する子弾数。0～2に制限する。
-    /// @note 遠征ルールのフラグも上書きする。子弾の実生成はAppendImpactChildrenで行う。
+    /// @note ランルールのフラグも上書きする。子弾の実生成はAppendImpactChildrenで行う。
     void ConfigureGrowth(int maxWallBounces, int actorPierceCount, int impactSplitCount, float impactSplitDamageScale = 0.55f);
 
-    /// @brief 遠征用の弾の挙動規則を適用するか判定する。
+    /// @brief ラン用の弾の挙動規則を適用するか判定する。
     bool UsesRunProjectileRules() const
     {
         return usesRunProjectileRules_;

@@ -346,9 +346,6 @@ void PlayerAttackEffects::SpawnPlayerMeleeSlash(const Player::MeleeSlashEvent& e
     slash.damage = event.damage;
     slash.knockback = event.knockback;
     slash.finisher = event.comboStep % 3 == 2;
-    if (world_.run.IsExpeditionRun()) {
-        world_.run.tankExpeditionAudio_.Slash();
-    }
     slash.life = slash.windupDuration + slash.swingDuration + slash.recoveryDuration;
     slash.color = event.color;
     if (!world_.presentation.playerMeleeComboVisuals_.empty()) {
@@ -362,22 +359,12 @@ void PlayerAttackEffects::SpawnPlayerMeleeSlash(const Player::MeleeSlashEvent& e
         slash.windupAngleDeg = profile.windupAngleDeg;
         slash.returnAngleDeg = profile.returnAngleDeg;
         slash.width *= (std::max)(0.05f, profile.bladeWidthScale);
-        // 近接ビルドの通常斬撃・パリィ・3段目の斬撃波は同じ有効時間を使う。
-        // そのビルドでは外観プロファイルのdurationScaleを斬撃時間へ掛けない。
-        if (!world_.resources.player_ || !world_.resources.player_->IsMeleeBuild()) {
-            slash.swingDuration *= (std::max)(0.05f, profile.durationScale);
-        }
+        slash.swingDuration *= (std::max)(0.05f, profile.durationScale);
         slash.life = slash.windupDuration + slash.swingDuration + slash.recoveryDuration;
         slash.color.x *= profile.colorScale.x;
         slash.color.y *= profile.colorScale.y;
         slash.color.z *= profile.colorScale.z;
         slash.color.w *= profile.colorScale.w;
-    }
-    if (world_.resources.player_ && world_.resources.player_->IsMeleeBuild()) {
-        const float sign = event.comboStep % 3 == 1 ? -1.0f : 1.0f;
-        slash.startAngleDeg = -slash.arcDeg * 0.5f * sign;
-        slash.endAngleDeg = slash.arcDeg * 0.5f * sign;
-        slash.bladeLengthScale = 1;
     }
     slash.maxLife = slash.life;
     world_.presentation.playerMeleeSlashes_.push_back(slash);
@@ -424,11 +411,7 @@ void PlayerAttackEffects::UpdatePlayerMeleeSlashes(float deltaTime)
                 slash.hitTargets.push_back(world_.resources.enemy_.get());
                 world_.resources.enemy_->ApplyKnockback(slash.direction, slash.knockback);
                 world_.resources.enemy_->TakeDamage(slash.damage);
-                if (!slash.hitApplied) {
-                    world_.expeditionExperience->QueueExpeditionImpact(world_.resources.enemy_->GetWorldPosition(), slash.direction,
-                                                                       slash.finisher);
-                    slash.hitApplied = true;
-                }
+                slash.hitApplied = true;
                 myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(world_.resources.enemy_->GetWorldPosition(),
                                                                                slash.direction * -1.0f, slash.color, 10);
             }
@@ -439,14 +422,8 @@ void PlayerAttackEffects::UpdatePlayerMeleeSlashes(float deltaTime)
                         hitTarget(expEnemy->GetWorldPosition(), expEnemy->GetRadius())) {
                         slash.hitTargets.push_back(expEnemy);
                         expEnemy->ApplyKnockback(slash.direction, slash.knockback);
-                        // ノックバック速度を設定した後、後続更新の壁衝突を追跡できるようダメージ適用前に対象を登録する。
-                        world_.resources.player_->ArmWallSmash(expEnemy);
                         expEnemy->TakeDirectionalDamage(slash.damage, slash.origin, true);
-                        if (!slash.hitApplied) {
-                            world_.expeditionExperience->QueueExpeditionImpact(expEnemy->GetWorldPosition(), slash.direction,
-                                                                               slash.finisher);
-                            slash.hitApplied = true;
-                        }
+                        slash.hitApplied = true;
                         myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(expEnemy->GetWorldPosition(),
                                                                                        slash.direction * -1.0f, slash.color, 8);
                     }
@@ -508,9 +485,6 @@ void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
         if (world_.run.buildCombatFlashes_.size() < 64) {
             world_.run.buildCombatFlashes_.push_back({event, 0});
         }
-        if (world_.run.IsExpeditionRun()) {
-            world_.run.tankExpeditionAudio_.Hit();
-        }
     }
     for (const auto& event : world_.resources.player_->ConsumeSpecialCombatEvents()) {
         myEngine::Vector3 end = event.origin;
@@ -526,34 +500,6 @@ void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
             world_.presentation.cameraShakeDuration_ = .10f;
             world_.presentation.cameraShakeTimer_ = .10f;
             world_.presentation.cameraShakePower_ = (std::max)(world_.presentation.cameraShakePower_, .09f);
-            if (world_.run.IsExpeditionRun()) {
-                world_.run.tankExpeditionAudio_.RailShot();
-            }
-        } else if (event.kind == Player::SpecialEventKind::PerfectParry) {
-            // 完全パリィで停止用タイマーを最低0.035秒に設定する。減速の適用は次回Updateで行う。
-            world_.run.expeditionImpactHold_ = (std::max)(world_.run.expeditionImpactHold_, .035f);
-            world_.combatFlow->SetEventCallout("パリィ成功！", .42f);
-            if (world_.run.IsExpeditionRun()) {
-                world_.run.tankExpeditionAudio_.Parry(true);
-            }
-        } else if (event.kind == Player::SpecialEventKind::Parry) {
-            if (world_.run.IsExpeditionRun()) {
-                world_.run.tankExpeditionAudio_.Parry(false);
-            }
-        } else if (event.kind == Player::SpecialEventKind::LinkHit && world_.run.IsExpeditionRun()) {
-            world_.run.tankExpeditionAudio_.Hit();
-        } else if (event.kind == Player::SpecialEventKind::WallSmash || event.kind == Player::SpecialEventKind::DroneBomb) {
-            if (world_.run.IsExpeditionRun()) {
-                world_.run.tankExpeditionAudio_.ArmorBreak();
-            }
-            world_.presentation.cameraShakeDuration_ = world_.presentation.cameraShakeTimer_ = .09f;
-            world_.presentation.cameraShakePower_ = (std::max)(world_.presentation.cameraShakePower_, .07f);
-        } else if (event.kind == Player::SpecialEventKind::DashSlash || event.kind == Player::SpecialEventKind::SpinBlade) {
-            if (world_.run.IsExpeditionRun()) {
-                world_.run.tankExpeditionAudio_.Slash();
-            }
-        } else if (world_.run.IsExpeditionRun()) {
-            world_.run.tankExpeditionAudio_.Hit();
         }
         if (world_.run.specialCombatFlashes_.size() < 64) {
             world_.run.specialCombatFlashes_.push_back({event, 0, end});
@@ -567,17 +513,11 @@ void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
         if (world_.run.specialCombatFlashes_.size() < 64) {
             world_.run.specialCombatFlashes_.push_back({event, 0, hit.position});
         }
-        if (hit.bulletCut && world_.run.IsExpeditionRun()) {
-            world_.run.tankExpeditionAudio_.Parry(false);
-        }
     }
     // 名前はRatioだが、取得値は蓄積秒。現在の最大1秒を前提に音の段階を判定する。
     const float charge = world_.resources.player_->GetRailChargeRatio();
     world_.run.railChargeAudioAge_ += dt;
-    if (charge > 0 && world_.run.railChargeAudioAge_ > .30f && !world_.arenaRunController->IsTankRunMenuOpen()) {
-        if (world_.run.IsExpeditionRun()) {
-            world_.run.tankExpeditionAudio_.RailCharge(charge >= .999f);
-        }
+    if (charge > 0 && world_.run.railChargeAudioAge_ > .30f && !world_.survivorRunController->IsPaused()) {
         world_.run.railChargeAudioAge_ = 0;
     }
     // 借用弾はこの走査で位置・方向・半径を値へ写す。後の描画へ弾ポインターを持ち越さない。
@@ -596,54 +536,16 @@ void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
 
 void PlayerAttackEffects::QueueSpecialCombatPresentation()
 {
-    if (!world_.resources.neonGridRenderer_ || !world_.resources.player_ || world_.arenaRunController->IsTankRunMenuOpen()) {
+    if (!world_.resources.neonGridRenderer_ || !world_.resources.player_ || world_.survivorRunController->IsPaused()) {
         return;
     }
     tankspecialfx::Charge(*world_.resources.neonGridRenderer_, world_.resources.player_->GetRailChargeMuzzle(),
                           world_.resources.player_->GetRailChargeRatio(), world_.combat.playTime_);
-    for (const auto& link : world_.resources.player_->GetDroneLaserLinks()) {
-        tankspecialfx::Link(*world_.resources.neonGridRenderer_, link.start, link.end);
-    }
     for (const auto& mark : world_.resources.bulletManager_->GetMarkVisuals()) {
         for (int i = 0; i < mark.stacks; ++i) {
             const float angle = world_.combat.playTime_ * 1.6f + static_cast<float>(i) * 1.5707963f;
             const auto p = mark.position + myEngine::Vector3{std::cos(angle) * 1.3f, std::sin(angle) * 1.3f, .04f};
             tankspecialfx::Ring(*world_.resources.neonGridRenderer_, p, .13f, .04f, {1.4f, .45f, .9f, .7f});
-        }
-    }
-    for (const auto& lock : world_.resources.player_->GetTargetLockVisuals()) {
-        const float radius = 1.45f + (lock.remaining > 0 ? .08f * std::sin(world_.combat.playTime_ * 9) : .22f);
-        tankspecialfx::Ring(*world_.resources.neonGridRenderer_, lock.position, radius, .045f,
-                            {.25f, 1.3f, 1.5f, lock.remaining > 0 ? .6f : .25f});
-        for (int i = 0; i < 4; ++i) {
-            const float a = i * 1.5707963f;
-            const myEngine::Vector3 d{std::cos(a), std::sin(a), 0};
-            world_.resources.neonGridRenderer_->QueueLine(lock.position + d * radius, lock.position + d * (radius + .25f), .045f,
-                                                          {.35f, 1.6f, 1.8f, .7f});
-        }
-    }
-    for (const auto& drone : world_.resources.player_->GetDroneAbilityVisuals()) {
-        using Phase = tankspecial::DronePhase;
-        if (drone.phase == Phase::Warning) {
-            const float pulse = .45f + .3f * std::sin(world_.combat.playTime_ * 28);
-            tankspecialfx::Ring(*world_.resources.neonGridRenderer_, drone.position, .65f + drone.progress * .25f, .05f,
-                                drone.bomb ? myEngine::Vector4{1.7f, .35f, .6f, pulse} : myEngine::Vector4{1.5f, 1.0f, .25f, pulse});
-            world_.resources.neonGridRenderer_->QueueLine(drone.position, drone.target, .018f, {.6f, .9f, 1.2f, .20f});
-        } else if (drone.phase == Phase::Rebuilding) {
-            tankspecialfx::Ring(*world_.resources.neonGridRenderer_, drone.position, .32f + drone.progress * .3f, .025f,
-                                {.3f, 1.3f, 1.6f, .25f + drone.progress * .4f});
-            for (int i = 0; i < 3; ++i) {
-                const float a = world_.combat.playTime_ * 3 + i * 2.0944f;
-                const myEngine::Vector3 d{std::cos(a), std::sin(a), 0};
-                world_.resources.neonGridRenderer_->QueueLine(drone.position + d * .8f, drone.position + d * (.8f - .45f * drone.progress),
-                                                              .035f, {.4f, 1.5f, 1.8f, .5f});
-            }
-        } else if (drone.phase == Phase::Charging) {
-            const auto v = drone.target - drone.position;
-            if (myEngine::Length(v) > .001f) {
-                world_.resources.neonGridRenderer_->QueueLine(drone.position - myEngine::Normalize(v) * 1.3f, drone.position, .09f,
-                                                              {.4f, 1.4f, 1.7f, .5f});
-            }
         }
     }
     if (world_.resources.player_->GetEmpRatio() > 0) {
@@ -655,9 +557,7 @@ void PlayerAttackEffects::QueueSpecialCombatPresentation()
         }
     }
     for (const auto& visual : world_.run.specialProjectileVisuals_) {
-        if (visual.kind == Bullet::SpecialKind::SlashWave) {
-            tankspecialfx::Crescent(*world_.resources.neonGridRenderer_, visual.position, visual.direction, visual.radius);
-        } else if (visual.kind == Bullet::SpecialKind::Rail) {
+        if (visual.kind == Bullet::SpecialKind::Rail) {
             world_.resources.neonGridRenderer_->QueueLine(visual.position - visual.direction * 3.5f, visual.position, .15f,
                                                           {.6f, 1.6f, 2.1f, .65f});
             world_.resources.neonGridRenderer_->QueueLine(visual.position - visual.direction * 1.2f, visual.position, .06f,
@@ -671,19 +571,9 @@ void PlayerAttackEffects::QueueSpecialCombatPresentation()
             world_.resources.neonGridRenderer_->QueueLine(event.origin, flash.end, .12f, {.3f, 1.1f, 1.8f, alpha * .26f});
             tankspecialfx::Ring(*world_.resources.neonGridRenderer_, event.origin, .25f + flash.age * 4, .09f,
                                 {1.3f, 1.5f, 2.0f, alpha * .7f});
-        } else if (event.kind == Player::SpecialEventKind::DroneBomb || event.kind == Player::SpecialEventKind::WallSmash) {
-            const float fade = 1 - flash.age / .24f;
-            tankspecialfx::Ring(*world_.resources.neonGridRenderer_, event.origin, .3f + flash.age * event.strength * 4, .075f,
-                                {1.6f, .55f, .9f, fade * .7f});
-            tankspecialfx::Contact(*world_.resources.neonGridRenderer_, event.origin, flash.age, 1.0f, false);
-        } else if (event.kind == Player::SpecialEventKind::DashSlash) {
-            const auto d = myEngine::NormalizeOr(event.direction, myEngine::Vector3{1, 0, 0}, .001f);
-            world_.resources.neonGridRenderer_->QueueLine(event.origin - d * 3, event.origin + d * 2, .10f,
-                                                          {.55f, 1.4f, 1.9f, (1 - flash.age / .24f) * .6f});
         } else {
             tankspecialfx::Contact(*world_.resources.neonGridRenderer_, event.origin, flash.age,
-                                   event.kind == Player::SpecialEventKind::LinkHit ? .6f : 1.0f,
-                                   event.kind == Player::SpecialEventKind::PerfectParry);
+                                   event.kind == Player::SpecialEventKind::LinkHit ? .6f : 1.0f, false);
         }
     }
     for (const auto& flash : world_.run.buildCombatFlashes_) {

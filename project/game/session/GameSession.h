@@ -2,8 +2,6 @@
 #include "IScene.h"
 #include <memory>
 #include <nlohmann/json.hpp>
-#include "game/session/RunMode.h"
-#include "game/session/TitleDemoStatus.h"
 
 namespace gameplay {
 using PostEffectPulse = IScene::PostEffectPulse;
@@ -16,7 +14,7 @@ struct GameWorld;
 class GameSession {
 public:
     /// @brief 1回のプレイの状態と担当クラスを生成する。
-    explicit GameSession(RunMode runMode);
+    GameSession();
     /// @brief セッションが所有するワールドを破棄する。
     ~GameSession();
     void Initialize();
@@ -78,12 +76,6 @@ public:
     /// @brief タイトルデモであるか判定する。
     bool IsTitleDemo() const;
 
-    /// @brief タイトルデモ状態を返す。
-    const TitleDemoStatus& GetTitleDemoStatus() const;
-
-    /// @brief タイトルデモのフェードの量を返す。
-    float GetTitleDemoFade() const;
-
     /// @brief タイトルデモの画面を、指定した名前でPNGに保存するよう予約する。
     void RequestTitleDemoCapture(const std::string& name);
 
@@ -92,9 +84,6 @@ public:
 
     /// @brief 予約していたタイトルデモの画面を、PNGに書き出す。
     void FlushTitleDemoCapture();
-
-    /// @brief タイトルデモ強化ビルドを返す。
-    nlohmann::json GetTitleDemoBuild() const;
 
     /// @brief 次のシーン名前を返す。
     std::string GetNextSceneName() const;

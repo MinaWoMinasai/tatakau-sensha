@@ -215,8 +215,8 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
         if (!expEnemy || expEnemy->IsDead() || !expEnemy->IsShapeNeonRenderTarget()) {
             continue;
         }
-        if (expEnemy->IsExpeditionCombatRole()) {
-            // 遠征の増援で現れる戦闘員も、ワープ機と同じディゾルブで現す。
+        if (expEnemy->IsCombatRole()) {
+            // ランの増援で現れる戦闘員も、ワープ機と同じディゾルブで現す。
             const bool dissolving = expEnemy->GetWarpDissolve() > 0.0f;
             if (dissolving) {
                 myEngine::NeonGridRenderer::LineDissolve dissolve{};

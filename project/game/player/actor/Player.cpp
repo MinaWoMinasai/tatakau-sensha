@@ -1,6 +1,6 @@
 #include "game/player/combat/PlayerSystems.h"
 #include "FixedTimestep.h"
-#include "game/player/ui/PlayerPresentation.h"
+#include "game/player/editor/PlayerClassEditor.h"
 #include "game/weapon/CombatTypes.h"
 #include "Player.h"
 #include "PlayerTargets.h"
@@ -12,7 +12,6 @@
 #include "game/enemy/actor/Enemy.h"
 #include "game/exp/EnemyManager.h"
 #include "Audio.h"
-#include "game/ui/TankButtonUI.h"
 #include "game/ui/NeonTextEffect.h"
 #include "ObjectPostEffect.h"
 #include <algorithm>
@@ -59,20 +58,6 @@ myEngine::Vector3 ReadMoveInput(myEngine::Input* input)
 } // namespace
 
 Player::~Player() {}
-
-bool Player::ConsumePrimaryAttackPerformedEvent()
-{
-    const bool performed = primaryAttackPerformedEvent_;
-    primaryAttackPerformedEvent_ = false;
-    return performed;
-}
-
-bool Player::ConsumeDashStartedEvent()
-{
-    const bool started = dashStartedEvent_;
-    dashStartedEvent_ = false;
-    return started;
-}
 
 myEngine::Sphere Player::GetSphere() const
 {
@@ -189,16 +174,10 @@ void Player::RotateToMouse(myEngine::Camera* viewProjection)
     object_->SetRotate(worldTransform_.rotate);
 }
 
-void Player::Initialize(myEngine::Object3d* object, const myEngine::Vector3& position, bool arenaUi)
+void Player::Initialize(myEngine::Object3d* object, const myEngine::Vector3& position)
 {
     myEngine::StartupTrace::Scope scope("Player.Initialize");
-    wchar_t startupCacheFlag[8]{};
-    const bool baseline = GetEnvironmentVariableW(L"MYENGINE_STARTUP_CACHE", startupCacheFlag, 8) > 0 && startupCacheFlag[0] == L'0';
-    ui_->arenaUiEnabled_ = arenaUi || baseline;
     survivorMoveScale_ = 1.0f;
-    survivorPhaseTimer_ = 0.0f;
-    survivorPhaseAvoided_ = 0;
-    survivorPhaseTouched_.clear();
     survivorDamageRules_ = {};
     survivorLastHit_.clear();
     survivorHealed_ = 0;
@@ -235,68 +214,20 @@ void Player::Initialize(myEngine::Object3d* object, const myEngine::Vector3& pos
     nextLevelExp_ = GetNextLevelExp();
     hp_ = GetMaxHp();
 
-    ui_->machineGunBtnSprite_ = std::make_unique<myEngine::Sprite>();
-    ui_->machineGunBtnSprite_->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/white512x512.png");
-    ui_->machineGunBtnSprite_->SetPosition({ui_->btnPos_});
-    ui_->machineGunBtnSprite_->SetSize({ui_->btnSize_});
-
-    playerEvolution_->LoadEvolutionUiStyle();
-    if (ui_->arenaUiEnabled_) {
-        playerEvolution_->InitializeEncyclopedia();
-        playerEvolution_->InitializeStaticEvolutionPrototype();
-        playerEvolution_->InitializeEvolutionCircuitPrototype();
-        playerHud_->InitializeUpgradeHud();
-        playerHud_->LoadUpgradeHudConfig();
-        playerHud_->ApplyUpgradeHudLayout();
-        playerHud_->PrepareUpgradeHudSegmentBars();
-        playerHud_->PrepareUpgradeHudTextTextures();
-    } else {
-        // 作成済みの成長ルールは戦闘や進化の処理で使えるように残す。
-        // 旧来のアリーナの見えないUIだけを省き、後回しにはしない。
-        playerEvolution_->LoadEvolutionCircuitTree();
-        myEngine::StartupTrace::Count("player.unusedArenaUiSkipped");
-    }
 }
 
-void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManager* bulletManager, float deltaTime, float uiDeltaTime)
+void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManager* bulletManager, float deltaTime)
 {
     POINT mousePos;
     GetCursorPos(&mousePos);
     ScreenToClient(myEngine::WinApp::GetInstance()->GetHwnd(), &mousePos);
     mousePosition_ = {static_cast<float>(mousePos.x), static_cast<float>(mousePos.y)};
     myEngine::WinApp::GetInstance()->ClientToLogical(mousePosition_.x, mousePosition_.y);
-    // UIにはスローの影響を受けない時間を渡す。操作による開閉も同じフレーム内で判定する。
-    const bool evolutionUiWasOpen = isChangeMode_;
-    if (!demoInputEnabled_ && ui_->arenaUiEnabled_) {
-        playerEvolution_->UpdateEncyclopedia(uiDeltaTime);
-        playerHud_->UpdateUpgradeHud(uiDeltaTime);
-    }
-
-    if (ui_->arenaUiEnabled_ && !demoInputEnabled_ && !runCheckpointEvolution_ &&
-        input_->IsTrigger(input_->GetKey()[DIK_C], input_->GetPreKey()[DIK_C])) {
-        if (isChangeMode_) {
-            isChangeMode_ = false;
-            evolutionCancelledEvent_ = true;
-        } else {
-            isChangeMode_ = true;
-            playerEvolution_->PrepareStaticEvolutionTextTextures();
-            playerEvolution_->PrepareEvolutionCircuitTextTextures();
-        }
-    }
-    // 進化UIを操作したクリックやキー入力を、そのまま射撃・移動へ流さない。
-    // 確定やキャンセルでこのフレーム中に閉じた場合も、次フレームまでゲーム入力を抑止する。
-    if (evolutionUiWasOpen || isChangeMode_) {
-        ui_->machineGunBtnSprite_->Update();
-        return;
-    }
     if (runRoomAwaitInputRelease_ && !input_->IsPress(input_->GetMouseState().rgbButtons[0]) &&
         !input_->IsPress(input_->GetMouseState().rgbButtons[1])) {
         runRoomAwaitInputRelease_ = false;
     }
 
-    runDashAttackTimer_ = (std::max)(0.0f, runDashAttackTimer_ - deltaTime);
-    runOverdriveTimer_ = (std::max)(0.0f, runOverdriveTimer_ - deltaTime);
-    runOverdriveCooldown_ = (std::max)(0.0f, runOverdriveCooldown_ - deltaTime);
 
     // バフタイマーの更新
     if (buffTimer_ > 0.0f) {
@@ -309,10 +240,8 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
 
     dt_ = deltaTime;
     empJammerTimer_ = (std::max)(0.0f, empJammerTimer_ - deltaTime);
-    recentDashTimer_ = (std::max)(0.0f, recentDashTimer_ - deltaTime);
 
     invincibleTimer_ -= deltaTime;
-    survivorPhaseTimer_ = (std::max)(0.0f, survivorPhaseTimer_ - deltaTime);
     survivorClock_ += deltaTime;
     if (shieldConfig_.enabled && !isDead_) {
         const float shieldMax = GetShieldMax();
@@ -322,11 +251,6 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
             shield_ += shieldMax * shieldConfig_.regenPerSecond * deltaTime;
         }
         shield_ = (std::clamp)(shield_, 0.0f, shieldMax);
-        // 衝角シールド：今のシールドの割合に比例して、体当たりの威力を上げる（部品を持っているときだけ書き換える）。
-        if (partEffects_.ramShield > 0.0f) {
-            const float ratio = shieldMax > 0.0f ? shield_ / shieldMax : 0.0f;
-            SetDamage(static_cast<uint32_t>((std::max)(1.0f, std::round(stats_.bodyDamage * (1.0f + partEffects_.ramShield * ratio)))));
-        }
     }
     if (damageFeedbackTimer_ > 0.0f) {
         damageFeedbackTimer_ = (std::max)(0.0f, damageFeedbackTimer_ - deltaTime);
@@ -360,12 +284,7 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
     const bool shiftDash = shiftDashEnabled_ && input_->IsTrigger(input_->GetKey()[DIK_LSHIFT], input_->GetPreKey()[DIK_LSHIFT]);
     if (!runRoomAwaitInputRelease_ && (demoInputEnabled_ ? demoDash_ : rightClickDash || shiftDash)) {
         demoDash_ = false;
-        // 試作の不動砲台はダッシュできない（押しても何もしない）。
-        if (partEffects_.noDash) {
-            ++dashBlocked_;
-        } else {
-            TryActivateSpecialAction();
-        }
+        TryActivateSpecialAction();
     }
     if (saberCounterTimer_ > 0.0f) {
         saberCounterTimer_ = (std::max)(0.0f, saberCounterTimer_ - deltaTime);
@@ -396,7 +315,6 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
     movementInput.runEnabled = runModifiers_.enabled;
     movementInput.dashing = isDashing_;
     movementInput.railHeld = railCharge_.held;
-    movementInput.spinActive = spinCycle_.remaining > 0;
     const PlayerMovementStep movementStep = CalculatePlayerMovement(movementInput);
     inputDir_ = movementStep.direction;
     velocity_ = movementStep.velocity;
@@ -431,103 +349,26 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
     UpdateBarrelLayout();
 
     if (!isDead_) {
-        // 攻撃処理
-        if (runDashBurstPending_) {
-            runDashBurstPending_ = false;
-            const auto synergy = MakeTankRunSynergy(runModifiers_, runOverdriveTimer_ > 0.0f);
-            {
-                MineDropEvent explosion{};
-                explosion.position = GetWorldPosition();
-                // 試作の爆走は、衝撃波を大きく強くし、シールドを回復する（既定は倍率1・回復0で変わらない）。
-                explosion.radius = synergy.explosionRadius * partEffects_.dashBlastRadiusScale;
-                explosion.fuseTime = 0.06f;
-                explosion.lifeTime = 0.12f;
-                explosion.damage = static_cast<uint32_t>(
-                    (std::max)(1.0f, std::round(stats_.bulletDamage * synergy.explosionDamageScale * partEffects_.dashBlastDamageScale)));
-                if (partEffects_.dashShieldRefill > 0.0f && shieldConfig_.enabled) {
-                    shield_ = (std::min)(GetShieldMax(), shield_ + GetShieldMax() * partEffects_.dashShieldRefill);
-                }
-                explosion.color = {1.8f, 0.65f, 0.14f, 1.0f};
-                pendingMineDrops_.push_back(explosion);
-                ++runDashExplosionsEmitted_;
-            }
-        }
 
-        if (currentClass_ == ClassType::Smasher && !IsMeleeBuild()) {
+        if (currentClass_ == ClassType::Smasher) {
             Smash(deltaTime);
         } else {
             Attack(bulletManager, deltaTime);
         }
 
-        const PlayerClassConfig* activeClass = GetCurrentClassConfig();
-        const size_t authoredSupport =
-            runEvolutionActive_ && runAuthoredEvolutionActive_ ? static_cast<size_t>((std::max)(0, runEvolutionConfig_.maxDrones)) : 0u;
-        const size_t supportLimit =
-            authoredSupport +
-            (runModifiers_.drones ? static_cast<size_t>(TankEffectCount(runModifiers_, tankrun::CardId::Drones, 2)) : 0u) +
-            (runModifiers_.core == TankRunCore::Drone ? 2u : 0u);
-        if (IsDroneBuild()) {
-            runBulletManager_ = bulletManager;
-            runSupportDroneTimer_ = (std::max)(0.0f, runSupportDroneTimer_ - deltaTime);
-            if (runSupportDroneTimer_ <= 0.0f) {
-                EnsureExpeditionDrones();
-            }
-        } else if (!runRoomAwaitInputRelease_ && supportLimit > 0 && (!activeClass || !activeClass->usesDrone)) {
-            runSupportDroneTimer_ = (std::max)(0.0f, runSupportDroneTimer_ - deltaTime);
-            if (drones_.size() < supportLimit && runSupportDroneTimer_ <= 0.0f) {
-                auto drone = std::make_unique<PlayerDrone>();
-                drone->Initialize(worldTransform_.translate + dir_ * 0.8f, dir_ * 0.1f);
-                drone->SetAttackControllerBulletManager(bulletManager);
-                ConfigureRunDrone(*drone);
-                drones_.push_back(std::move(drone));
-                runSupportDroneTimer_ = 1.2f;
-            }
-        }
-        const size_t bulletsBeforeDroneUpdates = bulletManager->GetBulletCount();
         size_t companionIndex = 0;
-        std::array<bool, 48> spreadUsed{};
         for (auto& drone : drones_) {
             ConfigureRunDrone(*drone);
             drone->SetRunOwner(this, static_cast<int>(companionIndex));
-            const bool wantsAttack = !runRoomAwaitInputRelease_ && !ui_->upgradeHudMouseCaptured_ &&
+            const bool wantsAttack = !runRoomAwaitInputRelease_ &&
                                      (demoInputEnabled_ ? demoShoot_ : input_->IsPress(input_->GetMouseState().rgbButtons[0]));
             myEngine::Vector3 aim = runAimWorld_;
-            if (IsDroneBuild() && !runHomingTargets_.empty() && (runModifiers_.autonomousSpread || runModifiers_.droneFocus)) {
-                std::array<float, 48> distances{};
-                const auto from = runModifiers_.autonomousSpread ? drone->GetWorldPosition() : runAimWorld_;
-                const int count = static_cast<int>((std::min)(runHomingTargets_.size(), distances.size()));
-                for (int n = 0; n < count; ++n) {
-                    distances[static_cast<size_t>(n)] = myEngine::Length(runHomingTargets_[static_cast<size_t>(n)] - from);
-                }
-                const int chosen = tankspecial::ChooseSpreadTarget(distances.data(), spreadUsed.data(), count);
-                if (chosen >= 0 && (runModifiers_.autonomousSpread || distances[static_cast<size_t>(chosen)] < 6.0f)) {
-                    aim = runHomingTargets_[static_cast<size_t>(chosen)];
-                    if (runModifiers_.autonomousSpread) {
-                        spreadUsed[static_cast<size_t>(chosen)] = true;
-                        if (wantsAttack) {
-                            specialCombatStats_.spreadTargets |= uint32_t{1} << (chosen % 32);
-                        }
-                    }
-                }
-            }
-            if (expeditionCombatStyleSelected_ || demoInputEnabled_) {
+            if (demoInputEnabled_) {
                 drone->SetRunInput(aim, wantsAttack);
-            }
-            if (IsDroneBuild()) {
-                // ドローンを機体の周りに等間隔で並べる角度（ラジアン）。
-                const float orbit = static_cast<float>(companionIndex) * 2.0f * std::numbers::pi_v<float> /
-                                    static_cast<float>((std::max)(size_t{1}, drones_.size()));
-                const float radius =
-                    GetCombatStyleProfile(tankbuild::Style::Drone).droneFormationRadius + (runModifiers_.droneLaserLink ? 2.0f : 0.0f);
-                drone->SetRunFollowOffset({std::cos(orbit) * radius, std::sin(orbit) * radius, 0});
             }
             ++companionIndex;
             drone->SetNeonDepthAimEnabled(neonDepthAimEnabled_);
             drone->Update(viewProjection, stage, worldTransform_.translate, deltaTime);
-        }
-        if (runCheckpointEvolution_ && bulletManager->GetBulletCount() > bulletsBeforeDroneUpdates) {
-            primaryAttackPerformedEvent_ = true;
-            ++primaryAttackCount_;
         }
 
         drones_.erase(std::remove_if(drones_.begin(), drones_.end(),
@@ -535,13 +376,8 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
                                          return drone->IsDead();
                                      }),
                       drones_.end());
-        if (IsDroneBuild() && drones_.size() < static_cast<size_t>(GetExpeditionDroneLimit()) && runSupportDroneTimer_ <= 0.0f) {
-            runSupportDroneTimer_ = 1.2f;
-        }
         UpdateRunProjectiles(bulletManager, deltaTime);
     }
-
-    ui_->machineGunBtnSprite_->Update();
 
     if (hp_ <= 0) {
         Die();
@@ -549,12 +385,6 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
     if (isExploding_) {
         UpdateParticles(deltaTime);
     }
-}
-
-void Player::DrawSprite()
-{
-    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
-    playerHud_->DrawUpgradeHud();
 }
 
 std::vector<PlayerDrone*> Player::GetDronePtrs() const
@@ -579,34 +409,6 @@ myEngine::Vector3 Player::GetWorldPosition() const
     return worldPos;
 }
 
-bool Player::TryPerfectDodgeFromHostileContact(bool dodgeable)
-{
-    if (!isJustEvaded_ && isDashing_ &&
-        TankCanPerfectDodge(runModifiers_.perfectDodge, dodgeable, kDashDuration - dashTimer_,
-                            TankEffectPower(runModifiers_, tankrun::CardId::PerfectDodge))) {
-        requestSlow_ = true;
-        isJustEvaded_ = true;
-        ++perfectDodgeCount_;
-        invincibleTimer_ = dashTimer_;
-        buffTimer_ = kBuffDuration * TankEffectPower(runModifiers_, tankrun::CardId::PerfectDodge);
-        if (runModifiers_.capacitor) {
-            const float power = TankEffectPower(runModifiers_, tankrun::CardId::Capacitor);
-            buffTimer_ += 1.5f * power;
-            stats_.stamina = (std::min)(stats_.maxStamina, stats_.stamina + power);
-            HealRunPlayer((std::max)(1, static_cast<int>(std::round(4.0f * power))));
-        }
-        if (runModifiers_.overdrive) {
-            runOverdriveTimer_ = 2.4f * TankEffectPower(runModifiers_, tankrun::CardId::Overdrive);
-            runOverdriveCooldown_ = 4.0f;
-        }
-        isBuffActive_ = !runCheckpointEvolution_ || runModifiers_.capacitor;
-        maxCharge_ = 5.0f;
-        return true;
-    }
-
-    return false;
-}
-
 void Player::OnCollision(Collider* other)
 {
     if (const auto* resource = dynamic_cast<const ExpEnemy*>(other); resource && resource->IsRunResource()) {
@@ -618,22 +420,11 @@ void Player::OnCollision(Collider* other)
         stealthTimer_ = 0.0f;
     }
 
-    // 機体の消える移動の間は、押されもせず傷つきもしない（すり抜ける）。
-    if ((other->GetCollisionAttribute() == kCollisionAttributeEnemy || other->GetCollisionAttribute() == kCollisionAttributeExpEnemy ||
-         other->GetCollisionAttribute() == kCollisionAttributeEnemyBullet) &&
-        AvoidBySurvivorPhase(other->GetCollisionId())) {
-        return;
-    }
-
     if ((invincibleTimer_ > 0.0f && !isDashing_) || isJustEvaded_ || isSmash_) {
         // 無敵中に敵の弾を受けてもノックバックしない
         if (other->GetCollisionAttribute() == kCollisionAttributeEnemyBullet) {
             return;
         }
-    }
-
-    if (TryPerfectDodgeFromHostileContact(other->GetCollisionAttribute() == kCollisionAttributeEnemyBullet)) {
-        return;
     }
 
     myEngine::Vector3 hitDir = worldTransform_.translate - other->GetWorldPosition();
@@ -699,9 +490,6 @@ uint32_t Player::ReceiveHostileHazard(uint32_t amount, bool dodgeable)
     if (isDead_ || amount == 0) {
         return 0;
     }
-    if (AvoidBySurvivorPhase(0)) {
-        return 0;
-    }
     if (currentClass_ == ClassType::Assassin) {
         isStealth_ = false;
         stealthTimer_ = 0.0f;
@@ -709,26 +497,11 @@ uint32_t Player::ReceiveHostileHazard(uint32_t amount, bool dodgeable)
     if ((invincibleTimer_ > 0.0f && !isDashing_) || isJustEvaded_ || isSmash_) {
         return 0;
     }
-    if (TryPerfectDodgeFromHostileContact(dodgeable)) {
-        return 0;
-    }
     const int before = hp_;
     // 床の危険は、まとめて1つの相手として間隔を見る。
     survivorPendingHit_ = "床の危険";
     TakeSurvivorHit(~0ull, amount);
     return static_cast<uint32_t>((std::max)(0, before - hp_));
-}
-
-bool Player::AvoidBySurvivorPhase(uint64_t id)
-{
-    if (survivorPhaseTimer_ <= 0.0f) {
-        return false;
-    }
-    if (std::find(survivorPhaseTouched_.begin(), survivorPhaseTouched_.end(), id) == survivorPhaseTouched_.end()) {
-        survivorPhaseTouched_.push_back(id);
-        ++survivorPhaseAvoided_;
-    }
-    return true;
 }
 
 bool Player::TryDashImpact(Collider* target)
@@ -759,21 +532,17 @@ bool Player::TryDashImpact(Collider* target)
         direction = {1, 0, 0};
     }
     direction = myEngine::Normalize(direction);
-    const bool powered = runModifiers_.impactDrive;
-    const float strength = powered ? 1.0f + 0.5f * TankEffectPower(runModifiers_, tankrun::CardId::ImpactDrive) : 1.0f;
-    const uint32_t damage =
-        static_cast<uint32_t>((std::max)(1.0f, std::round((stats_.bulletDamage * 2.5f + stats_.bodyDamage) * strength)));
+    const uint32_t damage = static_cast<uint32_t>((std::max)(1.0f, std::round(stats_.bulletDamage * 2.5f + stats_.bodyDamage)));
     // 速度だけを与え、位置の更新と壁への補正は各敵の通常移動に任せる。
     if (regular) {
-        regular->ApplyKnockback(direction, 0.62f * strength);
-        ArmWallSmash(regular, strength);
+        regular->ApplyKnockback(direction, 0.62f);
         regular->TakeDirectionalDamage(damage, GetWorldPosition(), true);
     }
     if (boss) {
-        boss->ApplyKnockback(direction, 0.62f * strength);
+        boss->ApplyKnockback(direction, 0.62f);
         boss->TakeDamage(damage);
     }
-    pendingDashImpacts_.push_back({target->GetWorldPosition(), direction, boss != nullptr, powered});
+    pendingDashImpacts_.push_back({target->GetWorldPosition(), direction, boss != nullptr, false});
     velocity_ = velocity_ * 0.72f;
     // 体当たりの成立はジャスト回避とは独立しており、回避状態・スロー要求・弾への無敵は付与しない。
     return true;
@@ -805,8 +574,7 @@ void Player::Damage(uint32_t amount)
 
 void Player::TakeDamage(uint32_t amount, float invincibleTime)
 {
-    // 機体の消える移動の間は、どこから来た攻撃も受けない（数えるのは OnCollision と ReceiveHostileHazard）。
-    if (isDead_ || amount == 0 || invincibleTimer_ > 0.0f || survivorPhaseTimer_ > 0.0f) {
+    if (isDead_ || amount == 0 || invincibleTimer_ > 0.0f) {
         return;
     }
     // 機体の遊び方の体力の決まり（H6）：上限で削り、無敵時間は付けない。無敵の自動確認でも、通った量は数える。
@@ -840,7 +608,7 @@ void Player::TakeDamage(uint32_t amount, float invincibleTime)
         }
     }
 
-    uint32_t appliedDamage = runCheckpointEvolution_ ? runMaintenance_.MitigateDamage(amount) : amount;
+    uint32_t appliedDamage = amount;
     ++damageTakenCount_;
     if (shieldConfig_.enabled) {
         // シールドがHPより先に受ける。端数が残っていれば1点として受け止める。
@@ -865,7 +633,7 @@ void Player::TakeDamage(uint32_t amount, float invincibleTime)
                                     survivorWound_ + static_cast<float>(amount) * survivorDamageRules_.woundRatio);
     }
     TriggerDamageFeedback();
-    invincibleTimer_ = invincibleTime * partEffects_.invincibleScale;
+    invincibleTimer_ = invincibleTime;
     // 予備の動力（計画書 p8 の F4）：倒れる当たりなら、残りがあれば立ち直る。
     if (hp_ <= 0 && survivorRevives_ > 0) {
         --survivorRevives_;
@@ -902,11 +670,9 @@ void Player::ApplySurvivorForm(const PlayerClassConfig& config, const SurvivorFo
     if (isDead_ || config.barrels.empty()) {
         return;
     }
-    // 遠征の進化と同じく、run 中の機体設定として持つ（GetCurrentClassConfig がこれを返す）。
+    // ランの進化と同じく、run 中の機体設定として持つ（GetCurrentClassConfig がこれを返す）。
     runEvolutionConfig_ = config;
     runEvolutionActive_ = true;
-    runAuthoredEvolutionActive_ = false;
-    runEvolutionPrepared_ = false;
     formTuning_ = tuning;
     bulletCoolTime = 0.0f;
     shootBarrelIndex_ = 0;
@@ -923,18 +689,6 @@ bool Player::HasRailChargeForm() const
     return config && config->specialActionId == "rail_charge";
 }
 
-void Player::TriggerSurvivorBlast(float radius, float damageScale)
-{
-    MineDropEvent explosion{};
-    explosion.position = GetWorldPosition();
-    explosion.radius = radius;
-    explosion.fuseTime = 0.06f;
-    explosion.lifeTime = 0.2f;
-    explosion.damage = static_cast<uint32_t>((std::max)(1.0f, std::round(stats_.bulletDamage * damageScale)));
-    explosion.color = {1.9f, 0.35f, 0.16f, 1.0f};
-    pendingMineDrops_.push_back(explosion);
-}
-
 void Player::TriggerBlastAt(const myEngine::Vector3& position, float radius, float damageScale, const myEngine::Vector4& color, float fuse)
 {
     MineDropEvent explosion{};
@@ -946,17 +700,6 @@ void Player::TriggerBlastAt(const myEngine::Vector3& position, float radius, flo
     explosion.damage = static_cast<uint32_t>((std::max)(1.0f, std::round(stats_.bulletDamage * damageScale * RollSurvivorCrit())));
     explosion.color = color;
     pendingMineDrops_.push_back(explosion);
-}
-
-float Player::FireSurvivorHeatVent(float damagePerHeat)
-{
-    const float heat = heat_.GetHeat();
-    if (!runBulletManager_ || !playerWeapons_ || heat <= 0.0f) {
-        return 0.0f;
-    }
-    playerWeapons_->FireHeatVent(runBulletManager_, heat, damagePerHeat);
-    heat_.Reset();
-    return heat;
 }
 
 bool Player::FireSurvivorShot(const SurvivorShot& shot)
@@ -1004,25 +747,6 @@ void Player::UpdateDefeatPresentation(float deltaTime)
     }
 }
 
-bool Player::ConsumeEvolutionConfirmed()
-{
-    const bool confirmed = evolutionConfirmedEvent_;
-    evolutionConfirmedEvent_ = false;
-    return confirmed;
-}
-
-void Player::CloseEvolutionUiForTutorial()
-{
-    isChangeMode_ = false;
-}
-
-bool Player::ConsumeEvolutionCancelled()
-{
-    const bool cancelled = evolutionCancelledEvent_;
-    evolutionCancelledEvent_ = false;
-    return cancelled;
-}
-
 std::vector<Player::LaserShotEvent> Player::ConsumeLaserShotEvents()
 {
     std::vector<LaserShotEvent> events = std::move(pendingLaserShots_);
@@ -1053,13 +777,6 @@ myEngine::Vector3 Player::RotateDirection(const myEngine::Vector3& direction, fl
 void Player::TriggerDamageFeedback()
 {
     damageFeedbackTimer_ = damageFeedbackDuration_;
-}
-
-bool Player::ConsumeStatUpgradePerformedEvent()
-{
-    const bool performed = statUpgradePerformedEvent_;
-    statUpgradePerformedEvent_ = false;
-    return performed;
 }
 
 void Player::UpdateStealth(float deltaTime)
@@ -1115,86 +832,16 @@ void Player::SpawnBuffParticle()
 }
 
 Player::Player()
-    : Collider(kColliderKind), ui_(std::make_unique<PlayerUiState>()), hudTarget_(std::make_unique<HudTarget>(*this)),
-      evolutionTarget_(std::make_unique<EvolutionTarget>(*this)), classEditorTarget_(std::make_unique<ClassEditorTarget>(*this)),
-      playerHud_(std::make_unique<PlayerHud>(*hudTarget_, *ui_)),
-      playerEvolution_(std::make_unique<PlayerEvolution>(*evolutionTarget_, *ui_)),
-      playerClassEditor_(std::make_unique<PlayerClassEditor>(*classEditorTarget_, *ui_)),
+    : Collider(kColliderKind), classEditorTarget_(std::make_unique<ClassEditorTarget>(*this)),
+      playerClassEditor_(std::make_unique<PlayerClassEditor>(*classEditorTarget_)),
       playerWeapons_(std::make_unique<PlayerWeapons>(*this)), playerProgression_(std::make_unique<PlayerProgression>(*this))
 {
-}
-
-void Player::DrawEvolutionAfterPostEffects()
-{
-    playerEvolution_->DrawEvolutionAfterPostEffects();
-}
-
-void Player::DrawUpgradeHudAfterPostEffects()
-{
-    playerHud_->DrawUpgradeHudAfterPostEffects();
-}
-
-void Player::AppendGameplayNeonTextLabels(std::vector<myEngine::TextLabel*>& labels) const
-{
-    playerHud_->AppendGameplayNeonTextLabels(labels);
-}
-
-void Player::PrepareUpgradeHudTextTextures()
-{
-    playerHud_->PrepareUpgradeHudTextTextures();
-}
-
-void Player::InitializeEncyclopedia()
-{
-    playerEvolution_->InitializeEncyclopedia();
-}
-
-void Player::UpdateEncyclopedia(float uiDeltaTime)
-{
-    playerEvolution_->UpdateEncyclopedia(uiDeltaTime);
-}
-
-void Player::DrawEncyclopedia()
-{
-    playerEvolution_->DrawEncyclopedia();
-}
-
-void Player::DrawTankCodex()
-{
-    playerEvolution_->DrawTankCodex();
 }
 
 void Player::DrawPlayerClassEditor()
 {
     playerClassEditor_->DrawPlayerClassEditor();
 }
-
-void Player::DrawUpgradeHudDebugImGui()
-{
-    playerHud_->DrawUpgradeHudDebugImGui();
-}
-
-void Player::DrawEvolutionUiStyleEditor()
-{
-    playerEvolution_->DrawEvolutionUiStyleEditor();
-}
-
-const Player::UiProfileStats& Player::GetUpgradeHudProfileStats() const
-{
-    return playerHud_->GetUpgradeHudProfileStats();
-}
-
-const Player::UiProfileStats& Player::GetEvolutionUiProfileStats() const
-{
-    return playerEvolution_->GetEvolutionUiProfileStats();
-}
-
-#if defined(USE_IMGUI) && !defined(NDEBUG)
-Player::UpgradeHudDebugSnapshot Player::GetUpgradeHudDebugSnapshot() const
-{
-    return playerHud_->GetUpgradeHudDebugSnapshot();
-}
-#endif
 
 void Player::Attack(BulletManager* bulletManager, float deltaTime)
 {
@@ -1224,16 +871,6 @@ float Player::GetRunFireIntervalScale() const
 myEngine::Vector3 Player::GetRailChargeMuzzle() const
 {
     return playerWeapons_->GetRailChargeMuzzle();
-}
-
-void Player::AttackRailCannon(BulletManager* bullets, bool pressed, float dt)
-{
-    playerWeapons_->AttackRailCannon(bullets, pressed, dt);
-}
-
-void Player::UpdateSpecialCombat(Stage& stage, BulletManager* bullets, Enemy* boss, EnemyManager* enemies, float dt)
-{
-    playerWeapons_->UpdateSpecialCombat(stage, bullets, boss, enemies, dt);
 }
 
 void Player::SetRunHomingTargets(const std::vector<myEngine::Vector3>& targets)
@@ -1277,64 +914,14 @@ bool Player::FireConfiguredClass(const PlayerClassConfig& config, BulletManager*
     return playerWeapons_->FireConfiguredClass(config, bulletManager, baseReload, recoilDir, recoilPower);
 }
 
-void Player::RefreshAdditiveArmaments()
-{
-    playerWeapons_->RefreshAdditiveArmaments();
-}
-
 void Player::ResetAdditionalAbilities()
 {
     playerWeapons_->ResetAdditionalAbilities();
 }
 
-bool Player::TryStartSpinBlade(bool pressed)
-{
-    return playerWeapons_->TryStartSpinBlade(pressed);
-}
-
-uint32_t Player::NotifyDroneHit(int drone, Collider* target, uint32_t originalDamage)
-{
-    return playerWeapons_->NotifyDroneHit(drone, target, originalDamage);
-}
-
-float Player::GetDroneTargetDamageScale(const Collider* target, bool boss) const
-{
-    return playerWeapons_->GetDroneTargetDamageScale(target, boss);
-}
-
-void Player::ArmWallSmash(ExpEnemy* target, float strength)
-{
-    playerWeapons_->ArmWallSmash(target, strength);
-}
-
-void Player::UpdateAdditionalAbilities(Stage& stage, BulletManager* bullets, Enemy* boss, EnemyManager* enemies, float dt)
-{
-    playerWeapons_->UpdateAdditionalAbilities(stage, bullets, boss, enemies, dt);
-}
-
 void Player::AddExp(int amount)
 {
     playerProgression_->AddExp(amount);
-}
-
-void Player::SetRunCurrencyMode(bool enabled)
-{
-    playerProgression_->SetRunCurrencyMode(enabled);
-}
-
-void Player::InstallRunAuthoredClasses(const tankcontent::Catalog& catalog)
-{
-    playerProgression_->InstallRunAuthoredClasses(catalog);
-}
-
-std::vector<RunEvolutionChoice> Player::GetRunAuthoredEvolutionChoices() const
-{
-    return playerProgression_->GetRunAuthoredEvolutionChoices();
-}
-
-bool Player::ChooseRunAuthoredClass(const std::string& id)
-{
-    return playerProgression_->ChooseRunAuthoredClass(id);
 }
 
 void Player::ApplyBalanceConfig(const BalanceConfig& config)
@@ -1347,34 +934,9 @@ void Player::SetRunModifiers(const TankRunModifiers& modifiers)
     playerProgression_->SetRunModifiers(modifiers);
 }
 
-void Player::ApplyCombatStyleBalance(const TankCombatStyleBalances& profiles)
-{
-    playerProgression_->ApplyCombatStyleBalance(profiles);
-}
-
 float Player::GetRunBaseReloadFrames() const
 {
     return playerProgression_->GetRunBaseReloadFrames();
-}
-
-bool Player::SetExpeditionCombatStyle(tankbuild::Style style)
-{
-    return playerProgression_->SetExpeditionCombatStyle(style);
-}
-
-int Player::GetExpeditionDroneLimit() const
-{
-    return playerProgression_->GetExpeditionDroneLimit();
-}
-
-void Player::EnsureExpeditionDrones()
-{
-    playerProgression_->EnsureExpeditionDrones();
-}
-
-void Player::ConfigurePrototypeLoadout(int archetype)
-{
-    playerProgression_->ConfigurePrototypeLoadout(archetype);
 }
 
 void Player::HealRunPlayer(int amount)
@@ -1468,49 +1030,9 @@ bool Player::SpendRunHealth(int amount)
     return playerProgression_->SpendRunHealth(amount);
 }
 
-std::vector<RunEvolutionChoice> Player::GetRunEvolutionChoices() const
-{
-    return playerProgression_->GetRunEvolutionChoices();
-}
-
-void Player::PrepareRunEvolution()
-{
-    playerProgression_->PrepareRunEvolution();
-}
-
-bool Player::ChooseRunEvolution(const std::string& id)
-{
-    return playerProgression_->ChooseRunEvolution(id);
-}
-
-bool Player::AwardRunMaintenancePoint(int clearedRoom)
-{
-    return playerProgression_->AwardRunMaintenancePoint(clearedRoom);
-}
-
-std::array<RunMaintenanceChoice, 3> Player::GetRunMaintenanceChoices() const
-{
-    return playerProgression_->GetRunMaintenanceChoices();
-}
-
-bool Player::SpendRunMaintenancePoint(int stat)
-{
-    return playerProgression_->SpendRunMaintenancePoint(stat);
-}
-
-bool Player::RefundRunMaintenancePoint(int stat)
-{
-    return playerProgression_->RefundRunMaintenancePoint(stat);
-}
-
 void Player::ResetRunRoomState(const myEngine::Vector3& position)
 {
     playerProgression_->ResetRunRoomState(position);
-}
-
-Player::RunCombatSnapshot Player::GetRunCombatSnapshot() const
-{
-    return playerProgression_->GetRunCombatSnapshot();
 }
 
 int Player::GetNextLevelExp() const
@@ -1531,26 +1053,6 @@ void Player::EvolveById(const std::string& classId)
 bool Player::IsRunCompatibleClass(const PlayerClassConfig& config) const
 {
     return playerProgression_->IsRunCompatibleClass(config);
-}
-
-bool Player::IsEvolutionClassVisible(const std::string& classId) const
-{
-    return playerProgression_->IsEvolutionClassVisible(classId);
-}
-
-bool Player::CanEvolveTo(const std::string& classId) const
-{
-    return playerProgression_->CanEvolveTo(classId);
-}
-
-bool Player::HasEvolutionEdge(const std::string& from, const std::string& to) const
-{
-    return playerProgression_->HasEvolutionEdge(from, to);
-}
-
-bool Player::TryConfirmEvolutionById(const std::string& classId)
-{
-    return playerProgression_->TryConfirmEvolutionById(classId);
 }
 
 bool Player::LoadPlayerClassConfigs(const std::string& path)

@@ -5,7 +5,7 @@
 #include "game/session/GameplaySystems.h"
 
 namespace gameplay {
-GameSession::GameSession(RunMode runMode) : world_(std::make_unique<GameWorld>(runMode)) {}
+GameSession::GameSession() : world_(std::make_unique<GameWorld>()) {}
 
 GameSession::~GameSession() = default;
 
@@ -81,7 +81,7 @@ void GameSession::ApplyArenaLookOverrides(IScene::ArenaLookSettings& look) const
     look.chromAbAmount *= world.presentation.runNeonLook_.colorShift;
     look.phosphorDecay *= world.presentation.runNeonLook_.persistence;
     look.scanlineIntensity *= world.presentation.runNeonLook_.scanline;
-    if (!world.run.IsSurvivorRun() || !world.resources.player_ || world.resources.player_->IsDead() || !world.gameplayHud) {
+    if (!world.resources.player_ || world.resources.player_->IsDead() || !world.gameplayHud) {
         return;
     }
     const myEngine::Vector3 position = world.resources.player_->GetWorldPosition();
@@ -132,10 +132,10 @@ void GameSession::RecordDeveloperFrame(myEngine::DirectXCommon& dx)
 {
     world_->gameplayQueries->RecordDeveloperFrame(dx);
     // 画面の出入りの確認の frames：描いたコマを毎回撮る（読み込みの途中で更新が回っていないコマも撮る）。前のコマの写しはここで書き出す。
-    if (std::string path; world_->arenaRunController && menuflow::TakeFrameShot(path)) {
-        world_->arenaRunController->FinishTankRunCapture();
+    if (std::string path; menuflow::TakeFrameShot(path)) {
+        world_->runCapture->Finish();
         world_->run.tankRunCapturePath_ = path;
-        world_->arenaRunController->CopyTankRunCapture();
+        world_->runCapture->Copy();
         IScene::ArenaLookSettings look = arenalook::Get();
         ApplyArenaLookOverrides(look);
         const auto effect = GetScreenEffectState();
@@ -146,12 +146,10 @@ void GameSession::RecordDeveloperFrame(myEngine::DirectXCommon& dx)
                        std::to_string(effect.param.intensity) + " vignette " + std::to_string(effect.param.vignetteIntensity) + " gray " +
                        std::to_string(effect.param.isGrayscale) + " gauss " + std::to_string(effect.param.gaussianIntensity) + " dt " +
                        std::to_string(GetFinalDeltaTime()) + " paused " +
-                       std::to_string(world_->run.IsSurvivorRun() && world_->survivorRunController->IsPaused()) + " scale " +
-                       std::to_string(world_->run.IsSurvivorRun() ? world_->survivorRunController->GetTimeScale() : 1.0f));
+                       std::to_string(world_->survivorRunController->IsPaused()) + " scale " +
+                       std::to_string(world_->survivorRunController->GetTimeScale()));
     }
-    if (world_->run.UsesPrototypeRules()) {
-        world_->arenaRunController->CopyTankRunCapture();
-    }
+    world_->runCapture->Copy();
 }
 
 void GameSession::SetRenderProfile(const IScene::RenderProfile& profile)
@@ -169,16 +167,6 @@ bool GameSession::IsTitleDemo() const
     return world_->titleDemoController->IsTitleDemo();
 }
 
-const TitleDemoStatus& GameSession::GetTitleDemoStatus() const
-{
-    return world_->titleDemoController->GetTitleDemoStatus();
-}
-
-float GameSession::GetTitleDemoFade() const
-{
-    return world_->titleDemoController->GetTitleDemoFade();
-}
-
 void GameSession::RequestTitleDemoCapture(const std::string& name)
 {
     world_->titleDemoController->RequestTitleDemoCapture(name);
@@ -192,11 +180,6 @@ void GameSession::CopyTitleDemoCapture()
 void GameSession::FlushTitleDemoCapture()
 {
     world_->titleDemoController->FlushTitleDemoCapture();
-}
-
-nlohmann::json GameSession::GetTitleDemoBuild() const
-{
-    return world_->titleDemoController->GetTitleDemoBuild();
 }
 
 std::string GameSession::GetNextSceneName() const

@@ -22,7 +22,7 @@ SurvivorRunController::AliveCounts SurvivorRunController::CountAlive() const
             continue;
         }
         ++counts.total;
-        if (enemy->GetType() == ExpEnemyType::Shooter || enemy->IsExpeditionCombatRole()) {
+        if (enemy->GetType() == ExpEnemyType::Shooter || enemy->IsCombatRole()) {
             ++counts.tanks;
         } else if (enemy->GetType() == ExpEnemyType::Pentagon && enemy->GetRadius() > 1.0f) {
             ++counts.bigPentagons;
@@ -266,7 +266,7 @@ void SurvivorRunController::UpdateTimeline()
         }
         ++midBossKills_;
         world_.combatFlow->SetEventCallout("中ボスを倒した", 1.4f);
-        if (HeroMode() && config_.heroes.levelUps && it->second > 0) {
+        if (config_.heroes.levelUps && it->second > 0) {
             heroPendingLevelUps_ += it->second;
             if (!heroLevelUpOpen_) {
                 RequestHeroLevelUp();
@@ -456,7 +456,7 @@ void SurvivorRunController::ReleasePendingWaves()
         }
         pendingWaves_.erase(pendingWaves_.begin() + static_cast<std::ptrdiff_t>(i));
         // 武器の枠を使う遊び方では、群れと包囲の数を減らす（区切りB の感想）。
-        const int waveCount = WeaponMode() ? (std::max)(1, static_cast<int>(std::lround(static_cast<float>(wave.count) * config_.stages.swarmScale))) : wave.count;
+        const int waveCount = (std::max)(1, static_cast<int>(std::lround(static_cast<float>(wave.count) * config_.stages.swarmScale)));
         const int count = (std::min)(waveCount, config_.telegraph.maxChasers - CountChasers());
         if (count <= 0) {
             ++wavesSkipped_;
@@ -581,7 +581,7 @@ bool SurvivorRunController::SpawnShape(const char* prefab, const myEngine::Vecto
 float SurvivorRunController::EnemyHpScale() const
 {
     // 武器の枠を使う遊び方では、ステージごとの倍率もかける（W8）。
-    const float stage = WeaponMode() ? StageEnemyHp() : 1.0f;
+    const float stage = StageEnemyHp();
     // 足し続ける形（計画書 p8 の G1）では、経過分ごとに指数で上がる倍率も掛ける。
     return (std::max)(0.1f, (1.0f + config_.threat.enemyHpPerStage * static_cast<float>(threatStage_ - 1)) * stage *
                                 config_.growth.HpScale(elapsed_));
@@ -600,7 +600,7 @@ void SurvivorRunController::ScaleLastSpawnHp()
 void SurvivorRunController::UpdateThreat()
 {
     // 武器の枠を使う遊び方では、ステージごとに脅威の段階を上乗せする（W8）。
-    const int offset = WeaponMode() ? StageThreatOffset() : 0;
+    const int offset = StageThreatOffset();
     const int stage = (std::clamp)(config_.ThreatStage(elapsed_) + offset, 1, (std::max)(1, config_.threat.maxStage));
     if (stage != threatStage_) {
         threatStage_ = stage;
@@ -800,9 +800,9 @@ void SurvivorRunController::SpawnRival()
     rivalSpawned_ = true;
     rivalSpawnedAt_ = elapsed_;
     auto& rival = *world_.resources.enemy_;
-    world_.run.tankExpeditionRivalActive_ = true;
+    world_.run.rivalActive_ = true;
     rival.ResetRunEncounter(position, (std::max)(1, config_.rival.hp), 1, true);
-    rival.EnableExpeditionRival(true);
+    rival.EnableRival(true);
     auto progress = rival.GetEnemyProgressConfig();
     progress.levelingModeEnabled = false;
     rival.SetEnemyProgressConfig(progress);
@@ -828,7 +828,7 @@ void SurvivorRunController::OnRivalDefeated()
     auto& rival = *world_.resources.enemy_;
     const myEngine::Vector3 position = rival.GetWorldPosition();
     rival.SetRunEncounterEnabled(false);
-    world_.run.tankExpeditionRivalActive_ = false;
+    world_.run.rivalActive_ = false;
     rivalDefeated_ = true;
     rivalDefeatedAt_ = elapsed_;
     cineMode_ = CineMode::RivalDefeat;
@@ -853,47 +853,8 @@ void SurvivorRunController::FinishRivalDefeat()
         return;
     }
     // 機体の遊び方のボス：レベルポイントを入れて、出撃を終える（K3）。
-    if (HeroMode()) {
-        AddExperience((std::max)(0, config_.waves.boss));
-        FinishWave();
-        return;
-    }
-    // 武器の枠を使う遊び方のボス：3択の代わりに、ボスの素材と武器を1つ落とす（W8）。
-    if (WeaponMode()) {
-        for (int i = 0; i < config_.stages.bossMaterials; ++i) {
-            lootField_.Drop(position, {survivor::LootKind::Material, static_cast<int>(survivor::MaterialId::Boss), survivor::Rarity::Common, 1}, random_);
-            ++lootDropped_[static_cast<size_t>(survivor::LootKind::Material)];
-        }
-        if (!config_.weapons.empty()) {
-            const int weapon = static_cast<int>(std::uniform_int_distribution<size_t>(0, config_.weapons.size() - 1)(random_));
-            lootField_.Drop(position, {survivor::LootKind::Weapon, weapon, survivor::RollRarity(config_.loot.rarityWeights, random_), 1}, random_);
-            ++lootDropped_[static_cast<size_t>(survivor::LootKind::Weapon)];
-        }
-        OpenExit();
-        return;
-    }
-    ++pendingChoices_;
-    ++pendingPremium_;
-    ++premiumTotal_;
-    pendingSince_.push_back(elapsed_);
-    choiceHud_.SetPending(pendingChoices_, choiceOpen_);
-    OpenExit();
-    world_.combatFlow->SetEventCallout("出口が開いた", 1.6f);
-}
-
-void SurvivorRunController::OpenExit()
-{
-    exitOpen_ = true;
-    const myEngine::Vector3 player = world_.resources.player_->GetWorldPosition();
-    float best = -1.0f;
-    for (const auto& candidate : kExitCandidates) {
-        const float distance = myEngine::Length(candidate - player);
-        if (distance > best) {
-            best = distance;
-            exitPosition_ = candidate;
-        }
-    }
-    world_.combatFlow->SetEventCallout("出口が開いた", 1.4f);
+    AddExperience((std::max)(0, config_.waves.boss));
+    FinishWave();
 }
 
 } // namespace gameplay

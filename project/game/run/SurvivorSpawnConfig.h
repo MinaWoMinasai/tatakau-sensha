@@ -6,19 +6,17 @@
 #include <nlohmann/json.hpp>
 #include "game/player/combat/PlayerHeat.h"
 #include "game/run/SurvivorAudioConfig.h"
-#include "game/run/SurvivorCrafting.h"
 #include "game/run/SurvivorForms.h"
 #include "game/run/SurvivorHeroes.h"
 #include "game/run/SurvivorShop.h"
 #include "game/run/SurvivorLoot.h"
-#include "game/run/SurvivorParts.h"
 #include "game/run/SurvivorWeapons.h"
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace survivor {
-/// @brief 1区画の湧き方の設定。resources/configs/survivor_proto.json から読む。無い項目は既定値のまま。
+/// @brief 1区画の湧き方の設定。resources/configs/survivor_endless.json から読む。無い項目は既定値のまま。
 struct SpawnConfig {
     /// @brief ある時刻からの図形の種類の重み（四角・三角・五角）。
     struct ShapeWeights {
@@ -209,40 +207,6 @@ struct SpawnConfig {
     float levelPower = 1.7f;
     int maxLevel = 45;
 
-    /// @brief 積載量。base + Lv / perLevels（3レベルごとに+1）。外した部品は Lv × refundPerLevel の経験値の欠片を落とす。
-    struct Load {
-        int base = 6;
-        int perLevels = 3;
-        int refundPerLevel = 60;
-    } load;
-
-    /// @brief 特性（区画の始めに選ぶ）。冷却炉は熱の上限を furnaceHeatMax 倍、冷える速さを furnaceCool 倍にする。
-    struct Traits {
-        float furnaceHeatMax = 2.0f;
-        float furnaceCool = 0.7f;
-    } traits;
-
-    /// @brief レリック（大五角の宝箱から）。一発屋は威力 oneShotDamage 倍・1秒の発射数 oneShotFireRate 倍。
-    /// 不動砲台は、移動の入力が無い間の威力 +turretDamage（0.8 で +80%）で、ダッシュできない。
-    struct Relics {
-        float oneShotDamage = 3.5f;
-        float oneShotFireRate = 0.3f;
-        float turretDamage = 0.8f;
-    } relics;
-
-    /// @brief 合体の部品の強さ。雷鳴は放電の届く数 +thunderExtraTargets・届く距離 ×thunderRadiusScale。
-    /// 爆走はダッシュの衝撃波の半径 ×rampageRadiusScale・威力 ×rampageDamageScale、ダッシュのたびにシールドを上限の rampageShieldRefill 回復。
-    /// 臨界点はオーバーヒートした瞬間に、半径 criticalRadius・威力 主砲1発 × criticalDamage の爆発。
-    struct Fusions {
-        int thunderExtraTargets = 3;
-        float thunderRadiusScale = 1.4f;
-        float rampageRadiusScale = 1.8f;
-        float rampageDamageScale = 2.0f;
-        float rampageShieldRefill = 0.5f;
-        float criticalRadius = 9.0f;
-        float criticalDamage = 20.0f;
-    } fusions;
-
     /// @brief 敵に当てたときのダメージの数字（SurvivorDamageNumbers::Config と同じ項目）。
     struct DamageNumbers {
         bool enabled = true;
@@ -286,75 +250,19 @@ struct SpawnConfig {
         float cinematicTilt = 0.0f;
     } hud;
 
-    /// @brief 排熱砲（Q）。熱が minHeat 未満なら使えない。威力の倍率は 熱 × damagePerHeat × 効果の強さ（Lv）。使うと cooldown 秒待つ。
-    struct HeatVent {
-        float cooldown = 3.0f;
-        float minHeat = 15.0f;
-        float damagePerHeat = 0.12f;
-    } heatVent;
-
-    /// @brief T3 の部品の強さ（Lv1 の値。Lv2・3 は効果の強さ effectPower を掛ける）。
-    struct PartTuning {
-        float residualHeatBonus = 0.5f;   // 余熱：熱0のときの威力の上がり幅
-        float ramShieldBonus = 1.5f;      // 衝角シールド：シールドが満タンのときの体当たりの上がり幅
-        float moralePerKill = 0.001f;     // 戦意：1体倒すごとの主砲の威力の上がり幅（区画で千体以上倒すので、設計案の1%より小さい）
-        float purgeRadiusBase = 6.0f;     // 緊急放出：爆発の半径 = base + 重さ × perWeight
-        float purgeRadiusPerWeight = 2.0f;
-        float purgeDamagePerWeight = 15.0f; // 緊急放出：威力 = 主砲1発 × 重さ × これ
-    } partTuning;
-
-    /// @brief レベル level での積載量を返す。
-    int CapacityAt(int level) const
-    {
-        return load.base + (std::max)(0, level) / (std::max)(1, load.perLevels);
-    }
-
-    // 部品と3択。
-    std::array<PartDefinition, kPartCount> parts = DefaultParts();
-    float choiceSlowTimeScale = 0.25f;
-    bool choiceAutoOpen = false;
-    /// @brief 3択を開いている間はゲームを止めるか。false ならスロー（choiceSlowTimeScale）にする。
-    bool choicePause = true;
-    float choiceLightBias = 2.0f;
-    /// @brief 合体の札（元の2つが最大 Lv のとき）がほかの札より出やすい倍率。
-    float choiceFusionBias = 3.0f;
-
-    // 熱とシールド。試作では基本で持つ。
+    // 熱。
     PlayerHeat::Config heat{true, 100.0f, 3.0f, 0.5f, 40.0f, 0.0f, 2.0f};
-    float shieldMaxHpRatio = 0.2f;
-    float shieldRegenDelay = 3.0f;
-    float shieldRegenPerSecond = 0.25f;
-
-    // 形態。formLevel に上がったら、止めて形態を選ぶ。
-    int formLevel = 5;
-    /// @brief 進化（第2段）の Lv。今の形態の子の2択（鍵があれば3枚目）を出す。
-    int stage2Level = 12;
+    // 主武器の形態の数値。
     std::array<FormDefinition, kFormCount> forms = DefaultForms();
 
-    // 武器（カスタマイズシューティング、計画書 p3）。weaponsEnabled なら、3択・レベル・形態の選択・特性・レリックを止め、
-    // 武器3つ（startWeapons）を持って始める。false なら、これまでの育つ戦車の試作のまま。
-    bool weaponsEnabled = true;
+    // 武器（機体の主武器が使う）。
     std::vector<WeaponDefinition> weapons = DefaultWeapons();
-    std::array<std::string, kWeaponSlots> startWeapons{"cannon", "grenade", "beam"};
-    /// @brief 区画の始めに持っている予備の弾（ライト・ヘビー・エネルギー）。
-    std::array<int, kAmmoTypeCount> startReserve{600, 40, 300};
-    // 機体（計画書 p4）。heroes.enabled なら、武器の枠の遊び方の上で機体を使う（枠は主武器1つ、右クリック・Shift・E・Q は機体の技）。
+    // 機体（計画書 p4）。heroes.enabled なら、武器の枠の遊び方の上で機体を使う（枠は主武器1つ、Q は機体の必殺技）。
     HeroesConfig heroes{true, "standard", DefaultHeroes()};
-    /// @brief 敵が落とす物（お金・素材・弾・チップ・武器）の確率と量（W3）。
-    LootConfig loot{};
-    /// @brief 素材で作る・進化させる（派生の木）と、レア度の効き（W7）。
-    CraftingConfig crafting{};
 
-    /// @brief 3ステージの流れ（計画書 p3 の W8・G3）：ステージ1 → 休憩 → ステージ2 → 休憩 → ボスステージ。武器の枠を使う遊び方だけ。
-    /// @note exitSeconds はステージ1・2では出口が開くまでの秒、ボスステージではボス（宿敵）が出るまでの秒。threatOffset は脅威の段階の上乗せ、
-    /// enemyHp は湧く敵のHPの倍率。swarmScale は寄ってくる三角の群れと包囲の数の倍率。ボスを倒すと bossMaterials 個のボスの素材と武器を1つ落とす。tier は難しさの段（今は段1の入口だけ）。
+    /// @brief swarmScale は寄ってくる三角の群れと包囲の数の倍率。
     struct StageConfig {
-        std::array<float, 3> exitSeconds{180.0f, 180.0f, 15.0f};
-        std::array<int, 3> threatOffset{0, 1, 2};
-        std::array<float, 3> enemyHp{0.8f, 0.96f, 1.12f};
         float swarmScale = 0.67f;
-        int bossMaterials = 5;
-        int tier = 1;
     };
     StageConfig stages{};
 
@@ -433,22 +341,6 @@ struct SpawnConfig {
     HealthConfig health{};
     /// @brief 波の間のショップ（計画書 p4 の K4）。
     ShopConfig shop{};
-
-    /// @brief 右クリックのバリアとスタミナ（計画書 p3 の X3）。武器の枠を使う遊び方だけ。
-    /// @note radius と arcDegrees は扇の半径と開き。張っている間は drainPerSecond ずつ減り、弾を止めると hitCost、敵に触れていると1体ごとに
-    /// contactPerSecond ずつ減る。尽きると exhaustedSeconds の間は張れない。放してから regenDelay 秒たつと regenPerSecond ずつ戻る。
-    struct BarrierConfig {
-        float radius = 6.0f;
-        float arcDegrees = 110.0f;
-        float staminaMax = 100.0f;
-        float drainPerSecond = 15.0f;
-        float hitCost = 6.0f;
-        float contactPerSecond = 2.0f;
-        float regenPerSecond = 25.0f;
-        float regenDelay = 0.6f;
-        float exhaustedSeconds = 1.5f;
-    };
-    BarrierConfig barrier{};
 
     /// @brief ステージ fromStage（1から数える）から出る新しい敵（計画書 p3 の W9）。武器の枠を使う遊び方だけ。
     /// @note 三角の群れと包囲の erraticRatio の割合が、ばらばらな軌道になる。回復する敵・ワープする敵・地雷をまく敵は、
@@ -771,23 +663,6 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
             number(curve, "power", config.levelPower);
         }
     }
-    if (data.contains("partTuning")) {
-        const auto& tuning = data.at("partTuning");
-        auto& t = config.partTuning;
-        number(tuning, "residualHeatBonus", t.residualHeatBonus);
-        number(tuning, "ramShieldBonus", t.ramShieldBonus);
-        number(tuning, "moralePerKill", t.moralePerKill);
-        number(tuning, "purgeRadiusBase", t.purgeRadiusBase);
-        number(tuning, "purgeRadiusPerWeight", t.purgeRadiusPerWeight);
-        number(tuning, "purgeDamagePerWeight", t.purgeDamagePerWeight);
-    }
-    if (data.contains("traits")) {
-        const auto& traits = data.at("traits");
-        number(traits, "furnaceHeatMax", config.traits.furnaceHeatMax);
-        number(traits, "furnaceCool", config.traits.furnaceCool);
-        config.traits.furnaceHeatMax = (std::max)(0.1f, config.traits.furnaceHeatMax);
-        config.traits.furnaceCool = (std::max)(0.0f, config.traits.furnaceCool);
-    }
     if (data.contains("damageNumbers")) {
         const auto& numbers = data.at("damageNumbers");
         if (numbers.contains("enabled") && numbers.at("enabled").is_boolean()) {
@@ -844,66 +719,6 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
         config.hud.scale = (std::clamp)(config.hud.scale, 0.4f, 3.0f);
         config.hud.offset = (std::clamp)(config.hud.offset, -200.0f, 200.0f);
     }
-    if (data.contains("fusions")) {
-        const auto& fusions = data.at("fusions");
-        number(fusions, "thunderExtraTargets", config.fusions.thunderExtraTargets);
-        number(fusions, "thunderRadiusScale", config.fusions.thunderRadiusScale);
-        number(fusions, "rampageRadiusScale", config.fusions.rampageRadiusScale);
-        number(fusions, "rampageDamageScale", config.fusions.rampageDamageScale);
-        number(fusions, "rampageShieldRefill", config.fusions.rampageShieldRefill);
-        number(fusions, "criticalRadius", config.fusions.criticalRadius);
-        number(fusions, "criticalDamage", config.fusions.criticalDamage);
-        config.fusions.thunderExtraTargets = (std::clamp)(config.fusions.thunderExtraTargets, 0, 5);
-    }
-    if (data.contains("relics")) {
-        const auto& relics = data.at("relics");
-        number(relics, "oneShotDamage", config.relics.oneShotDamage);
-        number(relics, "oneShotFireRate", config.relics.oneShotFireRate);
-        number(relics, "turretDamage", config.relics.turretDamage);
-        config.relics.oneShotDamage = (std::max)(0.1f, config.relics.oneShotDamage);
-        config.relics.oneShotFireRate = (std::max)(0.05f, config.relics.oneShotFireRate);
-        config.relics.turretDamage = (std::max)(0.0f, config.relics.turretDamage);
-    }
-    if (data.contains("heatVent")) {
-        const auto& vent = data.at("heatVent");
-        number(vent, "cooldown", config.heatVent.cooldown);
-        number(vent, "minHeat", config.heatVent.minHeat);
-        number(vent, "damagePerHeat", config.heatVent.damagePerHeat);
-        config.heatVent.cooldown = (std::max)(0.0f, config.heatVent.cooldown);
-    }
-    if (data.contains("load")) {
-        const auto& load = data.at("load");
-        number(load, "base", config.load.base);
-        number(load, "perLevels", config.load.perLevels);
-        number(load, "refundPerLevel", config.load.refundPerLevel);
-        config.load.base = (std::max)(1, config.load.base);
-        config.load.perLevels = (std::max)(1, config.load.perLevels);
-    }
-    if (data.contains("choices")) {
-        const auto& choices = data.at("choices");
-        number(choices, "slowTimeScale", config.choiceSlowTimeScale);
-        number(choices, "lightBias", config.choiceLightBias);
-        number(choices, "fusionBias", config.choiceFusionBias);
-        if (choices.contains("autoOpen") && choices.at("autoOpen").is_boolean()) {
-            config.choiceAutoOpen = choices.at("autoOpen").get<bool>();
-        }
-        if (choices.contains("pause") && choices.at("pause").is_boolean()) {
-            config.choicePause = choices.at("pause").get<bool>();
-        }
-        config.choiceSlowTimeScale = (std::clamp)(config.choiceSlowTimeScale, 0.05f, 1.0f);
-    }
-    if (data.contains("parts") && data.at("parts").is_object()) {
-        // 部品ごとの1段の上がり幅（割合）だけを上書きする。名前は PartDefinition::key。
-        for (auto& part : config.parts) {
-            const auto& parts = data.at("parts");
-            if (parts.contains(part.key)) {
-                number(parts.at(part.key), "perLevel", part.perLevel);
-                number(parts.at(part.key), "weight", part.weight);
-                part.weight = (std::clamp)(part.weight, 0, 9);
-            }
-        }
-        survivor::SyncFusionWeights(config.parts);
-    }
     if (data.contains("heat")) {
         const auto& heat = data.at("heat");
         number(heat, "max", config.heat.maxHeat);
@@ -917,18 +732,8 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
         }
         config.heat.maxHeat = (std::max)(1.0f, config.heat.maxHeat);
     }
-    if (data.contains("shield")) {
-        const auto& shield = data.at("shield");
-        number(shield, "maxHpRatio", config.shieldMaxHpRatio);
-        number(shield, "regenDelay", config.shieldRegenDelay);
-        number(shield, "regenPerSecond", config.shieldRegenPerSecond);
-        config.shieldMaxHpRatio = (std::max)(0.0f, config.shieldMaxHpRatio);
-    }
     if (data.contains("forms") && data.at("forms").is_object()) {
         const auto& forms = data.at("forms");
-        number(forms, "level", config.formLevel);
-        number(forms, "stage2Level", config.stage2Level);
-        config.stage2Level = (std::max)(config.formLevel + 1, config.stage2Level);
         for (auto& form : config.forms) {
             if (!forms.contains(form.key)) {
                 continue;
@@ -957,22 +762,6 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
     }
     if (data.contains("weapons") && data.at("weapons").is_object()) {
         const auto& weapons = data.at("weapons");
-        if (weapons.contains("enabled") && weapons.at("enabled").is_boolean()) {
-            config.weaponsEnabled = weapons.at("enabled").get<bool>();
-        }
-        if (weapons.contains("start") && weapons.at("start").is_array()) {
-            for (size_t i = 0; i < kWeaponSlots && i < weapons.at("start").size(); ++i) {
-                if (weapons.at("start")[i].is_string()) {
-                    config.startWeapons[i] = weapons.at("start")[i].get<std::string>();
-                }
-            }
-        }
-        if (weapons.contains("reserve") && weapons.at("reserve").is_object()) {
-            for (size_t i = 0; i < kAmmoTypeCount; ++i) {
-                number(weapons.at("reserve"), AmmoKey(static_cast<AmmoType>(i)), config.startReserve[i]);
-                config.startReserve[i] = (std::max)(0, config.startReserve[i]);
-            }
-        }
         // 既定の武器は値を上書きし、知らない名前で name のあるものは新しい武器として足す。
         for (const auto& item : weapons.items()) {
             if (!item.value().is_object() || item.key() == "reserve") {
@@ -996,24 +785,12 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
                 }
             };
             text("name", weapon.name);
-            std::string form, ammo, rarity;
+            std::string form;
             text("form", form);
-            text("ammo", ammo);
-            text("rarity", rarity);
             if (!form.empty()) {
                 weapon.form = FindForm(config.forms, form);
             }
-            if (!ammo.empty()) {
-                weapon.ammo = FindAmmo(ammo);
-            }
-            if (!rarity.empty()) {
-                weapon.rarity = FindRarity(rarity);
-            }
-            number(value, "magazine", weapon.magazine);
-            number(value, "swapSeconds", weapon.swapSeconds);
-            number(value, "reloadSeconds", weapon.reloadSeconds);
             number(value, "railAmmoCost", weapon.railAmmoCost);
-            number(value, "chipSlots", weapon.chipSlots);
             number(value, "damageScale", weapon.damageScale);
             number(value, "reloadScale", weapon.reloadScale);
             number(value, "speedScale", weapon.speedScale);
@@ -1026,17 +803,10 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
                 weapon.heavyBarrel = value.at("heavyBarrel").get<bool>();
             }
             number(value, "homingPower", weapon.homingPower);
-            if (value.contains("starter") && value.at("starter").is_boolean()) {
-                weapon.starter = value.at("starter").get<bool>();
-            }
             if (value.contains("railCharge") && value.at("railCharge").is_boolean()) {
                 weapon.railCharge = value.at("railCharge").get<bool>();
             }
-            weapon.magazine = (std::max)(0, weapon.magazine);
-            weapon.swapSeconds = (std::max)(0.0f, weapon.swapSeconds);
-            weapon.reloadSeconds = (std::max)(0.0f, weapon.reloadSeconds);
             weapon.railAmmoCost = (std::max)(1, weapon.railAmmoCost);
-            weapon.chipSlots = (std::clamp)(weapon.chipSlots, 0, 6);
             weapon.reloadScale = (std::max)(0.05f, weapon.reloadScale);
         }
     }
@@ -1047,7 +817,7 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
             config.heroes.enabled = heroes.at("enabled").get<bool>();
         }
         if (heroes.contains("start") && heroes.at("start").is_string()) {
-            config.heroes.start = CanonicalHeroKey(heroes.at("start").get<std::string>());
+            config.heroes.start = heroes.at("start").get<std::string>();
         }
         if (heroes.contains("moveScale") && heroes.at("moveScale").is_number()) {
             config.heroes.moveScale = (std::clamp)(heroes.at("moveScale").get<float>(), 0.2f, 2.0f);
@@ -1065,9 +835,6 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
         }
         if (heroes.contains("subWeapons") && heroes.at("subWeapons").is_boolean()) {
             config.heroes.subWeapons = heroes.at("subWeapons").get<bool>();
-        }
-        if (heroes.contains("onlyUltimate") && heroes.at("onlyUltimate").is_boolean()) {
-            config.heroes.onlyUltimate = heroes.at("onlyUltimate").get<bool>();
         }
         number(heroes, "perkMaxTier", config.heroes.perkMaxTier);
         if (heroes.contains("heroSkills") && heroes.at("heroSkills").is_boolean()) {
@@ -1100,8 +867,7 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
             if (!item.value().is_object()) {
                 continue;
             }
-            // 古い鍵で書いた設定も、今の機体に読む（CanonicalHeroKey）。
-            const std::string key = CanonicalHeroKey(item.key());
+            const std::string key = item.key();
             int index = FindHero(config.heroes.heroes, key);
             if (index < 0) {
                 HeroDefinition added{};
@@ -1121,6 +887,15 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
             number(value, "primaryHeatScale", hero.primaryHeatScale);
             number(value, "maxHp", hero.maxHp);
             number(value, "unlockCost", hero.unlockCost);
+            number(value, "walkSpeed", hero.walkSpeed);
+            number(value, "critChance", hero.critChance);
+            if (value.contains("innatePerk") && value.at("innatePerk").is_string()) {
+                hero.innatePerk = value.at("innatePerk").get<std::string>();
+            }
+            number(value, "innatePerkTier", hero.innatePerkTier);
+            hero.walkSpeed = (std::clamp)(hero.walkSpeed, 0.0f, 40.0f);
+            hero.critChance = (std::clamp)(hero.critChance, 0.0f, 0.9f);
+            hero.innatePerkTier = (std::clamp)(hero.innatePerkTier, 1, 10);
             if (value.contains("unlockFirst") && value.at("unlockFirst").is_boolean()) {
                 hero.unlockFirst = value.at("unlockFirst").get<bool>();
             }
@@ -1128,7 +903,7 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
             hero.maxHp = (std::max)(0, hero.maxHp);
             hero.primaryHeatScale = (std::max)(0.0f, hero.primaryHeatScale);
             hero.ultimateCharge = (std::max)(1.0f, hero.ultimateCharge);
-            // 技を1つ読む（主武器の部品 primaryAbility と、4つの枠で同じ書き方）。
+            // 技を1つ読む（主武器の部品 primaryAbility と、Q の ultimate で同じ書き方）。
             auto readAbility = [&](const nlohmann::json& abilityValue, AbilityDefinition& ability) {
                 if (abilityValue.contains("kind") && abilityValue.at("kind").is_string()) {
                     ability.kind = FindAbilityKind(abilityValue.at("kind").get<std::string>());
@@ -1142,43 +917,20 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
                 number(abilityValue, "radius", ability.radius);
                 number(abilityValue, "rate", ability.rate);
                 number(abilityValue, "size", ability.size);
-                number(abilityValue, "gain", ability.gain);
                 ability.cooldown = (std::max)(0.0f, ability.cooldown);
                 ability.duration = (std::max)(0.0f, ability.duration);
                 ability.size = (std::max)(0.0f, ability.size);
-                ability.gain = (std::max)(0.0f, ability.gain);
             };
             if (value.contains("primaryAbility") && value.at("primaryAbility").is_object()) {
                 readAbility(value.at("primaryAbility"), hero.primaryAbility);
             }
-            for (size_t slot = 0; slot < kAbilitySlotCount; ++slot) {
-                const char* slotKey = AbilitySlotKey(static_cast<AbilitySlot>(slot));
-                if (value.contains(slotKey) && value.at(slotKey).is_object()) {
-                    readAbility(value.at(slotKey), hero.abilities[slot]);
-                }
+            if (value.contains("ultimate") && value.at("ultimate").is_object()) {
+                readAbility(value.at("ultimate"), hero.ultimate);
             }
         }
     }
     if (data.contains("stages") && data.at("stages").is_object()) {
-        const auto& stages = data.at("stages");
-        auto readArray = [&](const char* key, auto& values) {
-            if (stages.contains(key) && stages.at(key).is_array()) {
-                for (size_t i = 0; i < values.size() && i < stages.at(key).size(); ++i) {
-                    if (stages.at(key)[i].is_number()) {
-                        values[i] = stages.at(key)[i].get<std::remove_reference_t<decltype(values[i])>>();
-                    }
-                }
-            }
-        };
-        readArray("exitSeconds", config.stages.exitSeconds);
-        readArray("threatOffset", config.stages.threatOffset);
-        readArray("enemyHp", config.stages.enemyHp);
-        number(stages, "swarmScale", config.stages.swarmScale);
-        number(stages, "bossMaterials", config.stages.bossMaterials);
-        number(stages, "tier", config.stages.tier);
-        for (float& seconds : config.stages.exitSeconds) {
-            seconds = (std::max)(1.0f, seconds);
-        }
+        number(data.at("stages"), "swarmScale", config.stages.swarmScale);
     }
     if (data.contains("timeline") && data.at("timeline").is_array()) {
         config.timeline.clear();
@@ -1304,20 +1056,6 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
         config.health.woundRatio = (std::clamp)(config.health.woundRatio, 0.0f, 1.0f);
         config.health.repairCost = (std::max)(0, config.health.repairCost);
         config.health.repairHeal = (std::max)(0, config.health.repairHeal);
-    }
-    if (data.contains("barrier") && data.at("barrier").is_object()) {
-        const auto& barrier = data.at("barrier");
-        number(barrier, "radius", config.barrier.radius);
-        number(barrier, "arcDegrees", config.barrier.arcDegrees);
-        number(barrier, "staminaMax", config.barrier.staminaMax);
-        number(barrier, "drainPerSecond", config.barrier.drainPerSecond);
-        number(barrier, "hitCost", config.barrier.hitCost);
-        number(barrier, "contactPerSecond", config.barrier.contactPerSecond);
-        number(barrier, "regenPerSecond", config.barrier.regenPerSecond);
-        number(barrier, "regenDelay", config.barrier.regenDelay);
-        number(barrier, "exhaustedSeconds", config.barrier.exhaustedSeconds);
-        config.barrier.radius = (std::max)(1.0f, config.barrier.radius);
-        config.barrier.staminaMax = (std::max)(1.0f, config.barrier.staminaMax);
     }
     if (data.contains("audio") && data.at("audio").is_object()) {
         const auto& audio = data.at("audio");
@@ -1576,128 +1314,6 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
         number(elites, "mineBlastRadius", config.elites.mineBlastRadius);
         number(elites, "mineDamage", config.elites.mineDamage);
     }
-    if (data.contains("crafting") && data.at("crafting").is_object()) {
-        const auto& crafting = data.at("crafting");
-        auto& out = config.crafting;
-        // 素材とお金の組（{"square": 10, "money": 100} の形）を読む。
-        auto readCost = [&](const nlohmann::json& object, CraftCost& cost) {
-            for (size_t i = 0; i < kMaterialCount; ++i) {
-                number(object, MaterialKey(static_cast<MaterialId>(i)), cost.materials[i]);
-            }
-            number(object, "money", cost.money);
-        };
-        for (const char* key : {"rarityDamage", "rarityMagazine"}) {
-            if (crafting.contains(key) && crafting.at(key).is_object()) {
-                for (size_t i = 0; i < kRarityCount; ++i) {
-                    number(crafting.at(key), RarityKey(static_cast<Rarity>(i)),
-                           std::string(key) == "rarityDamage" ? out.rarityDamage[i] : out.rarityMagazine[i]);
-                }
-            }
-        }
-        if (crafting.contains("recipes") && crafting.at("recipes").is_object()) {
-            for (const auto& item : crafting.at("recipes").items()) {
-                if (!item.value().is_object()) {
-                    continue;
-                }
-                WeaponRecipe* recipe = nullptr;
-                for (auto& existing : out.recipes) {
-                    if (existing.key == item.key()) {
-                        recipe = &existing;
-                    }
-                }
-                if (!recipe) {
-                    out.recipes.push_back({item.key(), {}, MaterialId::Square});
-                    recipe = &out.recipes.back();
-                }
-                recipe->cost = {};
-                readCost(item.value(), recipe->cost);
-                recipe->craftable = item.value().value("craftable", true);
-                const std::string main = item.value().value("main", std::string());
-                for (size_t i = 0; i < kMaterialCount; ++i) {
-                    if (main == MaterialKey(static_cast<MaterialId>(i))) {
-                        recipe->main = static_cast<MaterialId>(i);
-                    }
-                }
-            }
-        }
-        // 枝は、書いてあれば全部入れ替える。
-        if (crafting.contains("branches") && crafting.at("branches").is_array()) {
-            out.branches.clear();
-            for (const auto& item : crafting.at("branches")) {
-                WeaponBranch branch{};
-                branch.from = item.value("from", std::string());
-                branch.to = item.value("to", std::string());
-                branch.minRarity = FindRarity(item.value("minRarity", std::string("uncommon")));
-                readCost(item, branch.cost);
-                if (!branch.from.empty() && !branch.to.empty()) {
-                    out.branches.push_back(branch);
-                }
-            }
-        }
-        if (crafting.contains("evolve") && crafting.at("evolve").is_object()) {
-            for (size_t i = 1; i < kRarityCount; ++i) {
-                const char* rarity = RarityKey(static_cast<Rarity>(i));
-                if (crafting.at("evolve").contains(rarity) && crafting.at("evolve").at(rarity).is_object()) {
-                    const auto& step = crafting.at("evolve").at(rarity);
-                    out.evolve[i] = {};
-                    readCost(step, out.evolve[i]);
-                    number(step, "main", out.evolveMain[i]);
-                }
-            }
-        }
-    }
-    if (data.contains("loot") && data.at("loot").is_object()) {
-        const auto& loot = data.at("loot");
-        auto& out = config.loot;
-        number(loot, "moneyPerExp", out.moneyPerExp);
-        number(loot, "materialChance", out.materialChance);
-        number(loot, "bossMaterialChance", out.bossMaterialChance);
-        number(loot, "chipChance", out.chipChance);
-        number(loot, "weaponChance", out.weaponChance);
-        number(loot, "bigScale", out.bigScale);
-        number(loot, "magnetRadius", out.magnetRadius);
-        number(loot, "lifetime", out.lifetime);
-        // 弾は種類ごと（ライト・ヘビー・エネルギー）の確率・量・予備の上限。
-        for (const char* key : {"ammoChance", "ammoAmount", "reserveMax"}) {
-            if (!loot.contains(key) || !loot.at(key).is_object()) {
-                continue;
-            }
-            for (size_t i = 0; i < kAmmoTypeCount; ++i) {
-                const char* ammo = AmmoKey(static_cast<AmmoType>(i));
-                if (std::string(key) == "ammoChance") {
-                    number(loot.at(key), ammo, out.ammoChance[i]);
-                } else if (std::string(key) == "ammoAmount") {
-                    number(loot.at(key), ammo, out.ammoAmount[i]);
-                } else {
-                    number(loot.at(key), ammo, out.reserveMax[i]);
-                }
-            }
-        }
-        // 休憩部屋で売る値段。
-        for (const char* key : {"weaponPrice", "chipPrice"}) {
-            if (loot.contains(key) && loot.at(key).is_object()) {
-                for (size_t i = 0; i < kRarityCount; ++i) {
-                    number(loot.at(key), RarityKey(static_cast<Rarity>(i)),
-                           std::string(key) == "weaponPrice" ? out.weaponPrice[i] : out.chipPrice[i]);
-                }
-            }
-        }
-        if (loot.contains("materialPrice") && loot.at("materialPrice").is_object()) {
-            for (size_t i = 0; i < kMaterialCount; ++i) {
-                number(loot.at("materialPrice"), MaterialKey(static_cast<MaterialId>(i)), out.materialPrice[i]);
-            }
-        }
-        if (loot.contains("rarityWeights") && loot.at("rarityWeights").is_object()) {
-            for (size_t i = 0; i < kRarityCount; ++i) {
-                number(loot.at("rarityWeights"), RarityKey(static_cast<Rarity>(i)), out.rarityWeights[i]);
-            }
-        }
-        for (size_t i = 0; i < kAmmoTypeCount; ++i) {
-            out.ammoAmount[i] = (std::max)(1, out.ammoAmount[i]);
-            out.reserveMax[i] = (std::max)(1, out.reserveMax[i]);
-        }
-        out.lifetime = (std::max)(1.0f, out.lifetime);
-    }
     return true;
 }
 
@@ -1797,16 +1413,6 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
     experience["maxShards"] = config.maxShards;
     experience["maxLevel"] = config.maxLevel;
     experience["levelCurve"] = {{"base", round(config.levelBase)}, {"growth", round(config.levelGrowth)}, {"power", round(config.levelPower)}};
-    auto& tuning = section("partTuning");
-    tuning["residualHeatBonus"] = round(config.partTuning.residualHeatBonus);
-    tuning["ramShieldBonus"] = round(config.partTuning.ramShieldBonus);
-    tuning["moralePerKill"] = round(config.partTuning.moralePerKill);
-    tuning["purgeRadiusBase"] = round(config.partTuning.purgeRadiusBase);
-    tuning["purgeRadiusPerWeight"] = round(config.partTuning.purgeRadiusPerWeight);
-    tuning["purgeDamagePerWeight"] = round(config.partTuning.purgeDamagePerWeight);
-    auto& traits = section("traits");
-    traits["furnaceHeatMax"] = round(config.traits.furnaceHeatMax);
-    traits["furnaceCool"] = round(config.traits.furnaceCool);
     auto& numbers = section("damageNumbers");
     numbers["enabled"] = config.damageNumbers.enabled;
     numbers["maxActive"] = config.damageNumbers.maxActive;
@@ -1835,32 +1441,6 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
         hud["blastShake"] = round(config.hud.blastShake);
         hud["cinematicTilt"] = round(config.hud.cinematicTilt);
     }
-    auto& fusions = section("fusions");
-    fusions["thunderExtraTargets"] = config.fusions.thunderExtraTargets;
-    fusions["thunderRadiusScale"] = round(config.fusions.thunderRadiusScale);
-    fusions["rampageRadiusScale"] = round(config.fusions.rampageRadiusScale);
-    fusions["rampageDamageScale"] = round(config.fusions.rampageDamageScale);
-    fusions["rampageShieldRefill"] = round(config.fusions.rampageShieldRefill);
-    fusions["criticalRadius"] = round(config.fusions.criticalRadius);
-    fusions["criticalDamage"] = round(config.fusions.criticalDamage);
-    auto& relics = section("relics");
-    relics["oneShotDamage"] = round(config.relics.oneShotDamage);
-    relics["oneShotFireRate"] = round(config.relics.oneShotFireRate);
-    relics["turretDamage"] = round(config.relics.turretDamage);
-    auto& vent = section("heatVent");
-    vent["cooldown"] = round(config.heatVent.cooldown);
-    vent["minHeat"] = round(config.heatVent.minHeat);
-    vent["damagePerHeat"] = round(config.heatVent.damagePerHeat);
-    auto& load = section("load");
-    load["base"] = config.load.base;
-    load["perLevels"] = config.load.perLevels;
-    load["refundPerLevel"] = config.load.refundPerLevel;
-    auto& choices = section("choices");
-    choices["slowTimeScale"] = round(config.choiceSlowTimeScale);
-    choices["autoOpen"] = config.choiceAutoOpen;
-    choices["pause"] = config.choicePause;
-    choices["lightBias"] = round(config.choiceLightBias);
-    choices["fusionBias"] = round(config.choiceFusionBias);
     auto& heat = section("heat");
     heat["max"] = round(config.heat.maxHeat);
     heat["perShot"] = round(config.heat.heatPerShot);
@@ -1868,13 +1448,7 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
     heat["coolPerSecond"] = round(config.heat.coolPerSecond);
     heat["coolPerSecondWhileFiring"] = round(config.heat.coolPerSecondWhileFiring);
     heat["overheatSeconds"] = round(config.heat.overheatSeconds);
-    auto& shield = section("shield");
-    shield["maxHpRatio"] = round(config.shieldMaxHpRatio);
-    shield["regenDelay"] = round(config.shieldRegenDelay);
-    shield["regenPerSecond"] = round(config.shieldRegenPerSecond);
     auto& forms = section("forms");
-    forms["level"] = config.formLevel;
-    forms["stage2Level"] = config.stage2Level;
     for (const auto& form : config.forms) {
         auto& item = forms[form.key];
         item["reloadScale"] = round(form.reloadScale);
@@ -1909,25 +1483,14 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
         }
     }
     auto& weapons = section("weapons");
-    weapons["enabled"] = config.weaponsEnabled;
-    weapons["start"] = nlohmann::json::array();
-    for (const auto& key : config.startWeapons) {
-        weapons["start"].push_back(key);
-    }
-    for (size_t i = 0; i < kAmmoTypeCount; ++i) {
-        weapons["reserve"][AmmoKey(static_cast<AmmoType>(i))] = config.startReserve[i];
-    }
     for (const auto& weapon : config.weapons) {
         auto& item = weapons[weapon.key];
         item["name"] = weapon.name;
         item["form"] = weapon.form == FormId::Count ? "basic" : config.forms[static_cast<size_t>(weapon.form)].key;
-        item["ammo"] = AmmoKey(weapon.ammo);
-        item["rarity"] = RarityKey(weapon.rarity);
-        item["magazine"] = weapon.magazine;
-        item["swapSeconds"] = round(weapon.swapSeconds);
-        item["reloadSeconds"] = round(weapon.reloadSeconds);
+        for (const char* old : {"ammo", "rarity", "magazine", "swapSeconds", "reloadSeconds", "chipSlots", "starter"}) {
+            item.erase(old);
+        }
         item["railAmmoCost"] = weapon.railAmmoCost;
-        item["chipSlots"] = weapon.chipSlots;
         item["damageScale"] = round(weapon.damageScale);
         item["reloadScale"] = round(weapon.reloadScale);
         item["speedScale"] = round(weapon.speedScale);
@@ -1949,7 +1512,6 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
         if (weapon.homingPower > 0.0f) {
             item["homingPower"] = round(weapon.homingPower);
         }
-        item["starter"] = weapon.starter;
     }
     auto& heroes = section("heroes");
     heroes["enabled"] = config.heroes.enabled;
@@ -1964,7 +1526,6 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
         heroes["walkSpeed"] = config.heroes.walkSpeed;
     }
     heroes["subWeapons"] = config.heroes.subWeapons;
-    heroes["onlyUltimate"] = config.heroes.onlyUltimate;
     if (config.heroes.heroSkills) {
         heroes["heroSkills"] = true;
     }
@@ -2004,6 +1565,17 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
         item["maxHp"] = hero.maxHp;
         item["unlockCost"] = hero.unlockCost;
         item["unlockFirst"] = hero.unlockFirst;
+        // 機体ごとの速さ・会心率・固有パッシブ（計画書 p13 の A1）。既定のままなら書かない。
+        if (hero.walkSpeed > 0.0f || item.contains("walkSpeed")) {
+            item["walkSpeed"] = round(hero.walkSpeed);
+        }
+        if (hero.critChance > 0.0f || item.contains("critChance")) {
+            item["critChance"] = round(hero.critChance);
+        }
+        if (!hero.innatePerk.empty() || item.contains("innatePerk")) {
+            item["innatePerk"] = hero.innatePerk;
+            item["innatePerkTier"] = hero.innatePerkTier;
+        }
         auto writeAbility = [&](const AbilityDefinition& ability, nlohmann::json& abilityItem) {
             abilityItem["kind"] = AbilityKindKey(ability.kind);
             abilityItem["name"] = ability.name;
@@ -2013,19 +1585,11 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
             abilityItem["radius"] = round(ability.radius);
             abilityItem["rate"] = round(ability.rate);
             abilityItem["size"] = round(ability.size);
-            abilityItem["gain"] = round(ability.gain);
         };
         if (hero.primaryAbility.kind != AbilityKind::None || item.contains("primaryAbility")) {
             writeAbility(hero.primaryAbility, item["primaryAbility"]);
         }
-        for (size_t slot = 0; slot < kAbilitySlotCount; ++slot) {
-            writeAbility(hero.abilities[slot], item[AbilitySlotKey(static_cast<AbilitySlot>(slot))]);
-        }
-    }
-    auto& parts = section("parts");
-    for (const auto& part : config.parts) {
-        parts[part.key]["perLevel"] = round(part.perLevel);
-        parts[part.key]["weight"] = part.weight;
+        writeAbility(hero.ultimate, item["ultimate"]);
     }
     auto& big = section("bigPentagon");
     timed(big, config.bigPentagon, true);
@@ -2065,17 +1629,12 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
     lunge["windup"] = round(config.lungePentagon.windup);
     lunge["duration"] = round(config.lungePentagon.duration);
     auto& stages = section("stages");
-    stages["exitSeconds"] = nlohmann::json::array();
-    stages["threatOffset"] = nlohmann::json::array();
-    stages["enemyHp"] = nlohmann::json::array();
-    for (size_t i = 0; i < config.stages.exitSeconds.size(); ++i) {
-        stages["exitSeconds"].push_back(round(config.stages.exitSeconds[i]));
-        stages["threatOffset"].push_back(config.stages.threatOffset[i]);
-        stages["enemyHp"].push_back(round(config.stages.enemyHp[i]));
-    }
+    stages.erase("exitSeconds");
+    stages.erase("threatOffset");
+    stages.erase("enemyHp");
+    stages.erase("bossMaterials");
+    stages.erase("tier");
     stages["swarmScale"] = round(config.stages.swarmScale);
-    stages["bossMaterials"] = config.stages.bossMaterials;
-    stages["tier"] = config.stages.tier;
     if (!config.timeline.empty() || data.contains("timeline")) {
         auto& timeline = data["timeline"];
         timeline = nlohmann::json::array();
@@ -2143,16 +1702,6 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
         perk["price"] = config.shop.perkPrices[i];
         perk["value"] = round(config.shop.perkValues[i]);
     }
-    auto& barrier = section("barrier");
-    barrier["radius"] = round(config.barrier.radius);
-    barrier["arcDegrees"] = round(config.barrier.arcDegrees);
-    barrier["staminaMax"] = round(config.barrier.staminaMax);
-    barrier["drainPerSecond"] = round(config.barrier.drainPerSecond);
-    barrier["hitCost"] = round(config.barrier.hitCost);
-    barrier["contactPerSecond"] = round(config.barrier.contactPerSecond);
-    barrier["regenPerSecond"] = round(config.barrier.regenPerSecond);
-    barrier["regenDelay"] = round(config.barrier.regenDelay);
-    barrier["exhaustedSeconds"] = round(config.barrier.exhaustedSeconds);
     auto& audio = section("audio");
     audio["musicVolume"] = round(config.audio.musicVolume);
     audio["effectsVolume"] = round(config.audio.effectsVolume);
@@ -2318,71 +1867,6 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
     elites["mineTriggerRadius"] = round(config.elites.mineTriggerRadius);
     elites["mineBlastRadius"] = round(config.elites.mineBlastRadius);
     elites["mineDamage"] = config.elites.mineDamage;
-    auto& crafting = section("crafting");
-    auto writeCost = [](nlohmann::json& object, const CraftCost& cost) {
-        for (size_t i = 0; i < kMaterialCount; ++i) {
-            if (cost.materials[i] > 0) {
-                object[MaterialKey(static_cast<MaterialId>(i))] = cost.materials[i];
-            }
-        }
-        if (cost.money > 0) {
-            object["money"] = cost.money;
-        }
-    };
-    for (size_t i = 0; i < kRarityCount; ++i) {
-        crafting["rarityDamage"][RarityKey(static_cast<Rarity>(i))] = round(config.crafting.rarityDamage[i]);
-        crafting["rarityMagazine"][RarityKey(static_cast<Rarity>(i))] = round(config.crafting.rarityMagazine[i]);
-    }
-    crafting["recipes"] = nlohmann::json::object();
-    for (const WeaponRecipe& recipe : config.crafting.recipes) {
-        nlohmann::json item = nlohmann::json::object();
-        writeCost(item, recipe.cost);
-        item["main"] = MaterialKey(recipe.main);
-        if (!recipe.craftable) {
-            item["craftable"] = false;
-        }
-        crafting["recipes"][recipe.key] = item;
-    }
-    crafting["branches"] = nlohmann::json::array();
-    for (const WeaponBranch& branch : config.crafting.branches) {
-        nlohmann::json item = {{"from", branch.from}, {"to", branch.to}, {"minRarity", RarityKey(branch.minRarity)}};
-        writeCost(item, branch.cost);
-        crafting["branches"].push_back(item);
-    }
-    crafting["evolve"] = nlohmann::json::object();
-    for (size_t i = 1; i < kRarityCount; ++i) {
-        nlohmann::json step = nlohmann::json::object();
-        writeCost(step, config.crafting.evolve[i]);
-        step["main"] = config.crafting.evolveMain[i];
-        crafting["evolve"][RarityKey(static_cast<Rarity>(i))] = step;
-    }
-    auto& loot = section("loot");
-    loot["moneyPerExp"] = round(config.loot.moneyPerExp);
-    loot["materialChance"] = round(config.loot.materialChance);
-    loot["bossMaterialChance"] = round(config.loot.bossMaterialChance);
-    for (size_t i = 0; i < kAmmoTypeCount; ++i) {
-        const char* ammo = AmmoKey(static_cast<AmmoType>(i));
-        loot["ammoChance"][ammo] = round(config.loot.ammoChance[i]);
-        loot["ammoAmount"][ammo] = config.loot.ammoAmount[i];
-        loot["reserveMax"][ammo] = config.loot.reserveMax[i];
-    }
-    loot["chipChance"] = round(config.loot.chipChance);
-    loot["weaponChance"] = round(config.loot.weaponChance);
-    loot["bigScale"] = round(config.loot.bigScale);
-    for (size_t i = 0; i < kRarityCount; ++i) {
-        loot["rarityWeights"][RarityKey(static_cast<Rarity>(i))] = round(config.loot.rarityWeights[i]);
-    }
-    for (size_t i = 0; i < kRarityCount; ++i) {
-        loot["weaponPrice"][RarityKey(static_cast<Rarity>(i))] = config.loot.weaponPrice[i];
-        loot["chipPrice"][RarityKey(static_cast<Rarity>(i))] = config.loot.chipPrice[i];
-    }
-    for (size_t i = 0; i < kMaterialCount; ++i) {
-        loot["materialPrice"][MaterialKey(static_cast<MaterialId>(i))] = config.loot.materialPrice[i];
-    }
-    loot.erase("pickupRadius");
-    loot.erase("ammoMagnetRadius");
-    loot["magnetRadius"] = round(config.loot.magnetRadius);
-    loot["lifetime"] = round(config.loot.lifetime);
     auto& rival = section("rival");
     rival["enabled"] = config.rival.enabled;
     rival["hp"] = config.rival.hp;
@@ -2398,11 +1882,11 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
     rival["dashShake"] = round(config.rival.dashShake);
 
     // 上の段は決まった順に、2段目は1行ずつ（comment を先に）書く。それより深いものは1行にまとめる。
-    static constexpr std::array<const char*, 43> kOrder{
-        "schemaVersion", "comment",   "arenaMap", "exitOpenSeconds", "exitRadius",    "spawnRing", "separation", "shapes",   "triangleSwarm", "tanks",
-        "threat",        "telegraph", "heavySquare",     "lungePentagon", "rival",     "experience", "load",        "choices",
-        "heat",          "shield",    "forms",           "weapons",       "heroes",        "loot",          "crafting",      "stages",        "waves",         "health",        "shop",        "barrier",       "elites",        "audio",         "glow",          "traits",        "relics",    "fusions",    "parts",       "heatVent",
-        "partTuning",    "bigPentagon", "damageNumbers", "hud", "timeline"};
+    static constexpr std::array<const char*, 31> kOrder{
+        "schemaVersion", "comment",   "arenaMap", "exitOpenSeconds", "exitRadius", "spawnRing", "separation", "shapes", "triangleSwarm", "tanks",
+        "threat",        "telegraph", "heavySquare", "lungePentagon", "rival",    "experience", "heat",       "forms",  "weapons",       "heroes",
+        "stages",        "waves",     "health",   "shop",            "elites",     "audio",     "glow",       "bigPentagon", "damageNumbers", "hud",
+        "timeline"};
     std::vector<std::string> keys(kOrder.begin(), kOrder.end());
     for (const auto& item : data.items()) {
         if (std::find(keys.begin(), keys.end(), item.key()) == keys.end()) {

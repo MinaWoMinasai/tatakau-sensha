@@ -1,6 +1,5 @@
 #pragma once
 #include "game/player/PlayerClassConfig.h"
-#include "game/run/SurvivorParts.h"
 #include <array>
 #include <cstdio>
 #include <string>
@@ -22,49 +21,8 @@ enum class FormId {
 };
 inline constexpr size_t kFormCount = static_cast<size_t>(FormId::Count);
 
-/// @brief 育つ戦車の試作の、区画の始めに選ぶ特性（D3）。数値は survivor_proto.json の traits。
-enum class TraitId {
-    Standard,       // 標準：変化なし
-    CoolingFurnace, // 冷却炉：熱の上限が増え、冷える速さが落ちる
-    Count
-};
-inline constexpr size_t kTraitCount = static_cast<size_t>(TraitId::Count);
-
-/// @brief 特性の設定での名前（遊んだ記録にも使う）。
-inline const char* TraitKey(TraitId id)
-{
-    return id == TraitId::CoolingFurnace ? "coolingFurnace" : "standard";
-}
-
-/// @brief 育つ戦車の試作の、大五角の宝箱から得るレリック（D4）。重さ0で、積載を使わない。数値は survivor_proto.json の relics。
-enum class RelicId {
-    OneShot,     // 一発屋：威力が大きく上がり、連射が大きく落ちる
-    FixedTurret, // 不動砲台：止まっている間は威力が上がり、ダッシュできない
-    Count
-};
-inline constexpr size_t kRelicCount = static_cast<size_t>(RelicId::Count);
-
-/// @brief レリックの設定での名前（遊んだ記録にも使う）。
-inline const char* RelicKey(RelicId id)
-{
-    return id == RelicId::FixedTurret ? "fixedTurret" : "oneShot";
-}
-
-/// @brief レリックの画面に出す名前。
-inline const char* RelicName(RelicId id)
-{
-    return id == RelicId::FixedTurret ? "不動砲台" : "一発屋";
-}
-
-/// @brief 特性の画面に出す名前。
-inline const char* TraitName(TraitId id)
-{
-    return id == TraitId::CoolingFurnace ? "冷却炉" : "標準";
-}
-
 /// @brief 形態の数値。倍率は元の機体設定（sourceClass）に対して掛けるのではなく、そのまま使う。
 /// @note stage 1 は Lv5（formLevel）で選ぶ形態、stage 2 は親（parent）の形態から stage2Level で進化する形態。
-/// key が Count でなければ、その部品が最大 Lv（合体の元も含む）のときだけ候補に出る（鍵付きの進化）。
 struct FormDefinition {
     const char* key = "";
     const char* name = "";
@@ -74,7 +32,6 @@ struct FormDefinition {
     const char* sourceClass = "Basic";
     int stage = 1;
     FormId parent = FormId::Count;
-    PartId keyPart = PartId::Count;
     /// @brief 長砲身の系統（1本の長い砲身・五角の車体・右クリックのため撃ち）か。
     bool longLine = false;
     /// @brief 砲門を扇形に開く角度（度）。0 なら元の機体の向きのまま。3門なら -角度・0・+角度。
@@ -112,7 +69,7 @@ struct FormDefinition {
     float railHeatPerCharge = 25.0f;
 };
 
-/// @brief 形態の既定値。survivor_proto.json の forms で上書きする。第2段の数値は仮（固有の能力は V1〜V3 で足す）。
+/// @brief 形態の既定値。survivor_endless.json の forms で上書きする。第2段の数値は仮（固有の能力は V1〜V3 で足す）。
 inline std::array<FormDefinition, kFormCount> DefaultForms()
 {
     std::array<FormDefinition, kFormCount> forms{};
@@ -174,7 +131,6 @@ inline std::array<FormDefinition, kFormCount> DefaultForms()
     thunder.summary = "放電が6体まで、1.5倍の距離に届く";
     thunder.stage = 2;
     thunder.parent = FormId::Twin;
-    thunder.keyPart = PartId::ChainLightning;
     thunder.damageScale = 0.75f;
     thunder.chainExtraTargets = 4;
     thunder.chainRadiusScale = 1.5f;
@@ -215,7 +171,6 @@ inline std::array<FormDefinition, kFormCount> DefaultForms()
     beam.summary = "ため撃ちが太い光線になり、多くの敵を貫く";
     beam.stage = 2;
     beam.parent = FormId::LongBarrel;
-    beam.keyPart = PartId::Pierce;
     beam.damageScale = 1.9f;
     beam.speedScale = 1.8f;
     beam.barrelLength = 1.9f;
@@ -276,19 +231,6 @@ inline PlayerClassConfig BuildFormConfig(const PlayerClassConfig& source, const 
     return config;
 }
 
-/// @brief 形態の札の説明文。
-inline std::string DescribeForm(const FormDefinition& form, FormId id)
-{
-    (void)id;
-    char numbers[160]{};
-    std::snprintf(numbers, sizeof(numbers), "威力 x%.2f　発射間隔 x%.2f\n弾速 x%.2f　熱 x%.2f", form.damageScale, form.reloadScale,
-                  form.speedScale, form.heatScale);
-    std::string text = std::string(form.summary) + "\n";
-    text += numbers;
-    text += form.railCharge ? "\n右長押し：ため撃ち（貫通・熱）\nダッシュは Shift" : "\n右クリック・Shift：ダッシュ";
-    return text;
-}
-
 /// @brief 形態を、設定での名前から探す。無ければ Count。
 inline FormId FindForm(const std::array<FormDefinition, kFormCount>& forms, const std::string& key)
 {
@@ -300,24 +242,4 @@ inline FormId FindForm(const std::array<FormDefinition, kFormCount>& forms, cons
     return FormId::Count;
 }
 
-/// @brief 次に選べる形態の候補を返す。current が Count（基本砲）なら第1段、そうでなければ current の子。
-/// 鍵付きの形態は、鍵の部品が最大 Lv のときだけ入れる（levels には合体の元も含めた Lv を渡す）。
-inline std::vector<FormId> FormCandidates(const std::array<FormDefinition, kFormCount>& forms, FormId current,
-                                          const std::array<PartDefinition, kPartCount>& parts, const PartLevels& levels)
-{
-    std::vector<FormId> candidates;
-    for (size_t i = 0; i < kFormCount; ++i) {
-        const FormDefinition& form = forms[i];
-        const bool next = current == FormId::Count ? form.stage == 1 : form.stage == 2 && form.parent == current;
-        if (!next) {
-            continue;
-        }
-        if (form.keyPart != PartId::Count &&
-            levels[static_cast<size_t>(form.keyPart)] < parts[static_cast<size_t>(form.keyPart)].maxLevel) {
-            continue;
-        }
-        candidates.push_back(static_cast<FormId>(i));
-    }
-    return candidates;
-}
 } // namespace survivor

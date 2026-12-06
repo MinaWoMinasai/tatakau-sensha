@@ -10,7 +10,7 @@ struct PlayerMovementInput {
     myEngine::Vector3 direction{}, velocity{};
     float moveSpeed = 0.2f, acceleration = 2.5f, deceleration = 3.5f;
     float deltaTime = myEngine::kFixedStepSeconds;
-    bool runEnabled = false, dashing = false, railHeld = false, spinActive = false;
+    bool runEnabled = false, dashing = false, railHeld = false;
 };
 
 /// @brief 1フレーム分の移動計算の結果。
@@ -31,9 +31,6 @@ inline PlayerMovementStep CalculatePlayerMovement(const PlayerMovementInput& inp
     myEngine::Vector3 targetVelocity = result.direction * input.moveSpeed;
     if (input.railHeld && !input.dashing) {
         targetVelocity = targetVelocity * 0.78f;
-    }
-    if (input.spinActive && !input.dashing) {
-        targetVelocity = targetVelocity * 0.55f;
     }
     const float accel = myEngine::Length(result.direction) > 0.0f ? input.acceleration : input.deceleration;
     if (input.runEnabled) {

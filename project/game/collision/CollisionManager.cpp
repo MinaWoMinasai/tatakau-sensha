@@ -78,9 +78,9 @@ void CollisionManager::SetColliders(Player* player, Enemy* enemy, BulletManager*
     // 自機はここでは死亡状態で除外しない。各通知の受付条件とシーン側の呼び出し条件を併せて確認する。
     colliders_.push_back(player);
 
-    // 再構築中など利用できないドローンを除外する。
+    // 死んだドローンを除外する。
     for (PlayerDrone* drone : player->GetDronePtrs()) {
-        if (drone && drone->IsRunAvailable()) {
+        if (drone && !drone->IsDead()) {
             colliders_.push_back(drone);
         }
     }

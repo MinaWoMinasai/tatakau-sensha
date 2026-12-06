@@ -65,17 +65,16 @@ inline bool LoadHeroSave(const std::string& path, HeroSave& out, std::string& er
     }
     HeroSave save;
     save.points = (std::max)(0, data.value("points", 0));
-    // 古い鍵のセーブも、今の鍵へ読み替える（CanonicalHeroKey）。
-    save.selected = CanonicalHeroKey(data.value("selected", std::string()));
+    save.selected = data.value("selected", std::string());
     save.sorties = data.value("sorties", 0);
     save.clears = data.value("clears", 0);
     auto readKeys = [&](const char* key, std::vector<std::string>& keys) {
         if (data.contains(key) && data.at(key).is_array()) {
             for (const auto& item : data.at(key)) {
                 if (item.is_string()) {
-                    const std::string canonical = CanonicalHeroKey(item.get<std::string>());
-                    if (std::find(keys.begin(), keys.end(), canonical) == keys.end()) {
-                        keys.push_back(canonical);
+                    const std::string heroKey = item.get<std::string>();
+                    if (std::find(keys.begin(), keys.end(), heroKey) == keys.end()) {
+                        keys.push_back(heroKey);
                     }
                 }
             }
@@ -83,19 +82,6 @@ inline bool LoadHeroSave(const std::string& path, HeroSave& out, std::string& er
     };
     readKeys("unlocked", save.unlocked);
     readKeys("cleared", save.cleared);
-    // 前のセーブの機体の名前（今は使わない）を、新しい名前に直す。
-    auto rename = [](std::string& key) {
-        if (key.size() == 5 && key[0] == 'm' && key.compare(1, 4, "oira") == 0) {
-            key = "drainer";
-        }
-    };
-    rename(save.selected);
-    for (std::string& key : save.unlocked) {
-        rename(key);
-    }
-    for (std::string& key : save.cleared) {
-        rename(key);
-    }
     out = std::move(save);
     return true;
 }

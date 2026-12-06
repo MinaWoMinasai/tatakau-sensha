@@ -72,7 +72,8 @@ uint8_t Key(const std::string& name)
     static const std::map<std::string, uint8_t> kKeys{
         {"W", DIK_W},         {"A", DIK_A},       {"S", DIK_S},         {"D", DIK_D},          {"Q", DIK_Q},          {"R", DIK_R},
         {"F", DIK_F},         {"UP", DIK_UP},     {"DOWN", DIK_DOWN},   {"LEFT", DIK_LEFT},    {"RIGHT", DIK_RIGHT},  {"ENTER", DIK_RETURN},
-        {"ESC", DIK_ESCAPE},  {"SPACE", DIK_SPACE}, {"TAB", DIK_TAB},   {"1", DIK_1},          {"2", DIK_2},          {"3", DIK_3}};
+        {"ESC", DIK_ESCAPE},  {"SPACE", DIK_SPACE}, {"TAB", DIK_TAB},   {"1", DIK_1},          {"2", DIK_2},          {"3", DIK_3},
+        {"F2", DIK_F2},       {"F3", DIK_F3},     {"F4", DIK_F4}};
     const auto found = kKeys.find(name);
     return found == kKeys.end() ? uint8_t{0} : found->second;
 }

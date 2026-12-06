@@ -50,22 +50,12 @@ bool SessionBootstrap::InitializeStep()
 
 myEngine::InitializationTask SessionBootstrap::Build()
 {
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    wchar_t bossTest[8]{};
-    world_.resources.neonBossAutoTest_ = GetEnvironmentVariableW(L"MYENGINE_NEON_BOSS_AUTOTEST", bossTest, 8) > 0 && bossTest[0] == L'1';
-    if (!world_.demo.titleDemo_ && GameplayScenarioSession::Get().IsActive()) {
-        myEngine::rng.seed(GameplayScenarioSession::Get().GetSettings().seed);
-        myEngine::ParticleManager::GetInstance()->SetPresentationSeed(GameplayScenarioSession::Get().GetSettings().seed);
-    }
-#endif
     myEngine::StartupTrace::Mark(world_.demo.titleDemo_ ? "demo.initialize_begin" : "gameplay.initialize_begin");
 
     world_.resources.worldTransform_ = myEngine::InitWorldTransform();
 
     world_.resources.input_ = myEngine::Input::GetInstance();
-    world_.combatTutorial->LoadTutorialConfig();
     world_.depthEncounter->LoadNeonDepthConfig();
-    world_.combat.tutorialConfig_.enabled = !world_.run.UsesPrototypeRules() && GameStartSession::GetMode() == GameStartMode::Tutorial;
     world_.combat.screenEffectDirector_.LoadConfig("resources/configs/screenEffects.json");
 
     world_.resources.debugCamera = std::make_unique<myEngine::DebugCamera>();
@@ -311,7 +301,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
 
         co_await std::suspend_always{};
         world_.resources.player_ = std::make_unique<Player>();
-        world_.resources.player_->Initialize(world_.resources.playerObject_.get(), playerSpawnPosition, world_.run.IsLegacyArenaRun());
+        world_.resources.player_->Initialize(world_.resources.playerObject_.get(), playerSpawnPosition);
         world_.resources.player_->SetAttackControllerBulletManager(world_.resources.bulletManager_.get());
 
         co_await std::suspend_always{};
@@ -331,9 +321,6 @@ myEngine::InitializationTask SessionBootstrap::Build()
                 }
             }
         }
-        if (world_.gameplayQueries->IsTutorialCombatSuppressed()) {
-            bossSpawnPosition = {-10000.0f, -10000.0f, 0.0f};
-        }
         world_.resources.enemy_->Initialize(world_.resources.enemyObject_.get(), bossSpawnPosition, world_.resources.stage_.get());
         world_.resources.enemy_->SetAttackControllerBulletManager(world_.resources.bulletManager_.get());
 
@@ -350,16 +337,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
         });
         ExpEnemy::SetPlayerDefeatCallback([this](const myEngine::Vector3& position) {
             ++world_.combat.defeatedEnemies_;
-            if (world_.run.IsSurvivorRun()) {
-                world_.survivorRunController->OnEnemyDefeated(position);
-                return;
-            }
-            if (world_.run.UsesPrototypeRules()) {
-                world_.arenaRunController->OnTankRunEnemyDefeated(position);
-                return;
-            }
-            world_.combat.screenEffectDirector_.TriggerEnemyDefeat(world_.gameplayQueries->WorldToScreenUv(position), 1.0f);
-            world_.combatFlow->SetEventCallout("敵を撃破", 0.55f);
+            world_.survivorRunController->OnEnemyDefeated(position);
         });
         if (hasLevelData) {
             world_.levelRuntime->ApplyLevelData(levelData);
@@ -464,13 +442,12 @@ myEngine::InitializationTask SessionBootstrap::Build()
 
         co_await std::suspend_always{};
         world_.gameplayHud->InitializeFollowHpBarBatch();
-        world_.combatTutorial->InitializeSubmissionUi();
+        world_.gameplayHud->InitializeCombatTextUi();
         world_.combat.gameTextNeonEffect_ = std::make_unique<NeonTextEffect>();
         world_.combat.gameTextNeonEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
                                                       myEngine::Object3dCommon::GetInstance()->GetSrvManager());
         world_.gameplayHud->ApplyGameTextAppearance();
         co_await std::suspend_always{};
-        world_.combatTutorial->InitializeTutorialUi();
         if (myEngine::kDeveloperTools) {
             world_.classConfigWatcher->InitializePlayerClassConfigWatch();
         }
@@ -479,14 +456,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
     world_.presentation.runNeonLook_ = {};
     myEngine::ParticleManager::GetInstance()->SetNeonTriangleEffectMode(
         static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(world_.presentation.neonTriangleEffectMode_));
-    if (world_.run.IsSurvivorRun()) {
-        world_.survivorRunController->Initialize();
-    } else if (world_.run.UsesPrototypeRules()) {
-        auto run = world_.arenaRunController->BuildInitialization();
-        while (!run.Advance()) {
-            co_await std::suspend_always{};
-        }
-    }
+    world_.survivorRunController->Initialize();
     co_await std::suspend_always{};
     world_.combat.previousPlayerHp_ = world_.resources.player_ ? world_.resources.player_->GetHp() : 0;
     world_.combat.previousBossHp_ = world_.resources.enemy_ ? world_.resources.enemy_->GetHp() : 0;
@@ -495,22 +465,14 @@ myEngine::InitializationTask SessionBootstrap::Build()
         world_.titleDemoController->InitializeTitleDemo();
     }
     // 無限の場で宿敵を赤い履帯戦車で描くときは、3D のボスを作らない（計画書 p12 の E1。重いモデルも読まない）。
-    const bool bossTank = world_.run.IsSurvivorRun() && world_.survivorRunController->BossTankLook();
+    const bool bossTank = world_.survivorRunController->BossTankLook();
     if (!world_.demo.titleDemo_ && !bossTank) {
         world_.resources.neonBossVisual_ = std::make_unique<NeonBossVisual>();
         world_.resources.neonBossVisual_->Initialize(world_.resources.camera.get(), world_.resources.debugCamera.get());
         if (world_.resources.enemy_->IsNeonDepthEncounterEnabled()) {
             world_.resources.neonBossVisual_->SetDepthProfile(world_.resources.neonDepthConfig_.visual);
         }
-        world_.resources.neonBossDeveloperStartPending_ = world_.resources.neonBossAutoTest_;
-        if (world_.run.expeditionMapEnabled_ && GameStartSession::ConsumeDeveloperBossStart()) {
-            world_.resources.neonBossDeveloperStartPending_ = true;
-        }
     }
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    world_.gameplayScenarioRunner->InitializeGameplayScenario();
-    world_.routeReplay->InitializeNormalRouteReplay();
-#endif
     myEngine::StartupTrace::Mark(world_.demo.titleDemo_ ? "demo.initialize_ready" : "gameplay.initialize_ready");
 }
 } // namespace gameplay

@@ -70,9 +70,6 @@
     <Filter Include="game\player\progression">
       <UniqueIdentifier>{d17e5275-d83d-5ef4-ad16-ce4d66dfcf30}</UniqueIdentifier>
     </Filter>
-    <Filter Include="game\player\ui">
-      <UniqueIdentifier>{e2c71951-1ed0-c19b-8f85-116b0f236509}</UniqueIdentifier>
-    </Filter>
     <Filter Include="game\render">
       <UniqueIdentifier>{b8842d4c-a60e-0217-210b-5df33cfcb183}</UniqueIdentifier>
     </Filter>
@@ -162,9 +159,6 @@
     <ClCompile Include="game\collision\CombatCollisionRules.cpp">
       <Filter>game\collision</Filter>
     </ClCompile>
-    <ClCompile Include="game\debug\GameplayScenarioSession.cpp">
-      <Filter>game\debug</Filter>
-    </ClCompile>
     <ClCompile Include="game\debug\MenuFlow.cpp">
       <Filter>game\debug</Filter>
     </ClCompile>
@@ -180,46 +174,13 @@
     <ClCompile Include="game\debug\NeonSkinnedPreview.cpp">
       <Filter>game\debug</Filter>
     </ClCompile>
-    <ClCompile Include="game\debug\session\CombatValidation.cpp">
-      <Filter>game\debug\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\debug\session\DepthValidation.cpp">
-      <Filter>game\debug\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\debug\session\ExperienceValidation.cpp">
-      <Filter>game\debug\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\debug\session\GameplayScenarioRunner.cpp">
-      <Filter>game\debug\session</Filter>
-    </ClCompile>
     <ClCompile Include="game\debug\session\PerformanceMonitor.cpp">
-      <Filter>game\debug\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\debug\session\RouteReplay.cpp">
-      <Filter>game\debug\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\debug\session\SpecialValidation.cpp">
       <Filter>game\debug\session</Filter>
     </ClCompile>
     <ClCompile Include="game\demo\TitleDemoController.cpp">
       <Filter>game\demo</Filter>
     </ClCompile>
-    <ClCompile Include="game\editor\ExpeditionContentEditor.cpp">
-      <Filter>game\editor</Filter>
-    </ClCompile>
-    <ClCompile Include="game\editor\ExpeditionMapEditor.cpp">
-      <Filter>game\editor</Filter>
-    </ClCompile>
-    <ClCompile Include="game\editor\ExpeditionRoomEditor.cpp">
-      <Filter>game\editor</Filter>
-    </ClCompile>
     <ClCompile Include="game\editor\session\ClassConfigWatcher.cpp">
-      <Filter>game\editor\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\editor\session\ExpeditionAuthoring.cpp">
-      <Filter>game\editor\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\editor\session\ExpeditionBalanceEditor.cpp">
       <Filter>game\editor\session</Filter>
     </ClCompile>
     <ClCompile Include="game\editor\session\GameplayEditor.cpp">
@@ -227,6 +188,9 @@
     </ClCompile>
     <ClCompile Include="game\editor\session\GameplaySettings.cpp">
       <Filter>game\editor\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\editor\SurvivorHeroTable.cpp">
+      <Filter>game\editor</Filter>
     </ClCompile>
     <ClCompile Include="game\editor\SurvivorTuningPanel.cpp">
       <Filter>game\editor</Filter>
@@ -264,9 +228,6 @@
     <ClCompile Include="game\flow\CombatFlow.cpp">
       <Filter>game\flow</Filter>
     </ClCompile>
-    <ClCompile Include="game\flow\CombatTutorial.cpp">
-      <Filter>game\flow</Filter>
-    </ClCompile>
     <ClCompile Include="game\level\LevelLoader.cpp">
       <Filter>game\level</Filter>
     </ClCompile>
@@ -297,9 +258,6 @@
     <ClCompile Include="game\player\actor\PlayerDrone.cpp">
       <Filter>game\player\actor</Filter>
     </ClCompile>
-    <ClCompile Include="game\player\actor\PlayerUiHelpers.cpp">
-      <Filter>game\player\actor</Filter>
-    </ClCompile>
     <ClCompile Include="game\player\actor\PlayerVisuals.cpp">
       <Filter>game\player\actor</Filter>
     </ClCompile>
@@ -317,12 +275,6 @@
     </ClCompile>
     <ClCompile Include="game\player\progression\PlayerProgression.cpp">
       <Filter>game\player\progression</Filter>
-    </ClCompile>
-    <ClCompile Include="game\player\ui\PlayerEvolution.cpp">
-      <Filter>game\player\ui</Filter>
-    </ClCompile>
-    <ClCompile Include="game\player\ui\PlayerHud.cpp">
-      <Filter>game\player\ui</Filter>
     </ClCompile>
     <ClCompile Include="game\render\NeonProjectileRenderer.cpp">
       <Filter>game\render</Filter>
@@ -354,43 +306,16 @@
     <ClCompile Include="game\render\settings\RunVisualSettings.cpp">
       <Filter>game\render\settings</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\hero\ExpeditionHeroAbilities.cpp">
-      <Filter>game\run\hero</Filter>
-    </ClCompile>
     <ClCompile Include="game\run\hero\HeroAbilityCore.cpp">
-      <Filter>game\run\hero</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\hero\HeroBarrier.cpp">
       <Filter>game\run\hero</Filter>
     </ClCompile>
     <ClCompile Include="game\run\hero\HeroSubWeapons.cpp">
       <Filter>game\run\hero</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\ArenaRunController.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\ExpeditionBossDirector.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\ExpeditionBuildSelection.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\ExpeditionController.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\ExpeditionExperience.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\ExpeditionMapController.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\ExpeditionOverdrive.cpp">
+    <ClCompile Include="game\run\session\RunCapture.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorAudio.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorLootField.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorPickups.cpp">
@@ -433,6 +358,9 @@
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorRunMortalTest.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorRunPractice.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorRunRest.cpp">
@@ -507,9 +435,6 @@
     <ClCompile Include="game\ui\session\SettingsScreen.cpp">
       <Filter>game\ui\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\ui\session\SurvivorChoiceHud.cpp">
-      <Filter>game\ui\session</Filter>
-    </ClCompile>
     <ClCompile Include="game\ui\session\SurvivorCompactHud.cpp">
       <Filter>game\ui\session</Filter>
     </ClCompile>
@@ -522,9 +447,6 @@
     <ClCompile Include="game\ui\session\SurvivorLevelUpScreen.cpp">
       <Filter>game\ui\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\ui\session\SurvivorLoadoutHud.cpp">
-      <Filter>game\ui\session</Filter>
-    </ClCompile>
     <ClCompile Include="game\ui\session\SurvivorPlayerNumbers.cpp">
       <Filter>game\ui\session</Filter>
     </ClCompile>
@@ -533,18 +455,6 @@
     </ClCompile>
     <ClCompile Include="game\ui\session\SurvivorUpgradePreview.cpp">
       <Filter>game\ui\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\ui\session\SurvivorWeaponHud.cpp">
-      <Filter>game\ui\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\ui\TankButtonUI.cpp">
-      <Filter>game\ui</Filter>
-    </ClCompile>
-    <ClCompile Include="game\ui\TankRewardCard.cpp">
-      <Filter>game\ui</Filter>
-    </ClCompile>
-    <ClCompile Include="game\ui\TankRewardPreviewRenderer.cpp">
-      <Filter>game\ui</Filter>
     </ClCompile>
     <ClCompile Include="main.cpp" />
   </ItemGroup>
@@ -629,12 +539,6 @@
     <ClInclude Include="game\collision\CombatCollisionRules.h">
       <Filter>game\collision</Filter>
     </ClInclude>
-    <ClInclude Include="game\debug\GameplayScenario.h">
-      <Filter>game\debug</Filter>
-    </ClInclude>
-    <ClInclude Include="game\debug\GameplayScenarioSession.h">
-      <Filter>game\debug</Filter>
-    </ClInclude>
     <ClInclude Include="game\debug\MenuFlow.h">
       <Filter>game\debug</Filter>
     </ClInclude>
@@ -650,46 +554,13 @@
     <ClInclude Include="game\debug\NeonSkinnedPreview.h">
       <Filter>game\debug</Filter>
     </ClInclude>
-    <ClInclude Include="game\debug\session\CombatValidation.h">
-      <Filter>game\debug\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\debug\session\DepthValidation.h">
-      <Filter>game\debug\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\debug\session\ExperienceValidation.h">
-      <Filter>game\debug\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\debug\session\GameplayScenarioRunner.h">
-      <Filter>game\debug\session</Filter>
-    </ClInclude>
     <ClInclude Include="game\debug\session\PerformanceMonitor.h">
-      <Filter>game\debug\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\debug\session\RouteReplay.h">
-      <Filter>game\debug\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\debug\session\SpecialValidation.h">
       <Filter>game\debug\session</Filter>
     </ClInclude>
     <ClInclude Include="game\demo\TitleDemoController.h">
       <Filter>game\demo</Filter>
     </ClInclude>
-    <ClInclude Include="game\editor\ExpeditionContentEditor.h">
-      <Filter>game\editor</Filter>
-    </ClInclude>
-    <ClInclude Include="game\editor\ExpeditionMapEditor.h">
-      <Filter>game\editor</Filter>
-    </ClInclude>
-    <ClInclude Include="game\editor\ExpeditionRoomEditor.h">
-      <Filter>game\editor</Filter>
-    </ClInclude>
     <ClInclude Include="game\editor\session\ClassConfigWatcher.h">
-      <Filter>game\editor\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\editor\session\ExpeditionAuthoring.h">
-      <Filter>game\editor\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\editor\session\ExpeditionBalanceEditor.h">
       <Filter>game\editor\session</Filter>
     </ClInclude>
     <ClInclude Include="game\editor\session\GameplayEditor.h">
@@ -697,6 +568,9 @@
     </ClInclude>
     <ClInclude Include="game\editor\session\GameplaySettings.h">
       <Filter>game\editor\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\editor\SurvivorHeroTable.h">
+      <Filter>game\editor</Filter>
     </ClInclude>
     <ClInclude Include="game\editor\SurvivorTuningPanel.h">
       <Filter>game\editor</Filter>
@@ -785,9 +659,6 @@
     <ClInclude Include="game\flow\CombatFlowController.h">
       <Filter>game\flow</Filter>
     </ClInclude>
-    <ClInclude Include="game\flow\CombatTutorial.h">
-      <Filter>game\flow</Filter>
-    </ClInclude>
     <ClInclude Include="game\level\LevelLoader.h">
       <Filter>game\level</Filter>
     </ClInclude>
@@ -819,9 +690,6 @@
       <Filter>game\player\actor</Filter>
     </ClInclude>
     <ClInclude Include="game\player\actor\PlayerTargets.h">
-      <Filter>game\player\actor</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\actor\PlayerUiHelpers.h">
       <Filter>game\player\actor</Filter>
     </ClInclude>
     <ClInclude Include="game\player\actor\Stage.h">
@@ -857,12 +725,6 @@
     <ClInclude Include="game\player\progression\PlayerProgression.h">
       <Filter>game\player\progression</Filter>
     </ClInclude>
-    <ClInclude Include="game\player\TankCombatStyleBalance.h">
-      <Filter>game\player</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\TankExpeditionLoadout.h">
-      <Filter>game\player</Filter>
-    </ClInclude>
     <ClInclude Include="game\player\TankRunModifiers.h">
       <Filter>game\player</Filter>
     </ClInclude>
@@ -871,24 +733,6 @@
     </ClInclude>
     <ClInclude Include="game\player\TankSpecialCombat.h">
       <Filter>game\player</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\ui\PlayerEvolution.h">
-      <Filter>game\player\ui</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\ui\PlayerEvolutionTarget.h">
-      <Filter>game\player\ui</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\ui\PlayerHud.h">
-      <Filter>game\player\ui</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\ui\PlayerHudTarget.h">
-      <Filter>game\player\ui</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\ui\PlayerPresentation.h">
-      <Filter>game\player\ui</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\ui\PlayerUiState.h">
-      <Filter>game\player\ui</Filter>
     </ClInclude>
     <ClInclude Include="game\render\NeonProjectileRenderer.h">
       <Filter>game\render</Filter>
@@ -938,37 +782,13 @@
     <ClInclude Include="game\render\StageSurfaceGeometry.h">
       <Filter>game\render</Filter>
     </ClInclude>
-    <ClInclude Include="game\run\hero\ExpeditionHeroAbilities.h">
-      <Filter>game\run\hero</Filter>
-    </ClInclude>
     <ClInclude Include="game\run\hero\HeroAbilityCore.h">
       <Filter>game\run\hero</Filter>
     </ClInclude>
-    <ClInclude Include="game\run\session\ArenaRunController.h">
-      <Filter>game\run\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\session\ExpeditionBossDirector.h">
-      <Filter>game\run\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\session\ExpeditionBuildSelection.h">
-      <Filter>game\run\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\session\ExpeditionController.h">
-      <Filter>game\run\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\session\ExpeditionExperience.h">
-      <Filter>game\run\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\session\ExpeditionMapController.h">
-      <Filter>game\run\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\session\ExpeditionOverdrive.h">
+    <ClInclude Include="game\run\session\RunCapture.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\SurvivorAudio.h">
-      <Filter>game\run\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\session\SurvivorLootField.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\SurvivorPickups.h">
@@ -981,9 +801,6 @@
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\SurvivorAudioConfig.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\SurvivorCrafting.h">
       <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\run\SurvivorForms.h">
@@ -1001,12 +818,6 @@
     <ClInclude Include="game\run\SurvivorLoot.h">
       <Filter>game\run</Filter>
     </ClInclude>
-    <ClInclude Include="game\run\SurvivorParts.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\SurvivorSave.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
     <ClInclude Include="game\run\SurvivorShop.h">
       <Filter>game\run</Filter>
     </ClInclude>
@@ -1022,52 +833,7 @@
     <ClInclude Include="game\run\SurvivorWeapons.h">
       <Filter>game\run</Filter>
     </ClInclude>
-    <ClInclude Include="game\run\TankBuildStyle.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankCardId.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankExpeditionAudio.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankExpeditionBalance.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankExpeditionContent.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankExpeditionDirector.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankExpeditionEncounters.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankExpeditionMap.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankExpeditionRooms.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankExpeditionTransition.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankExpeditionTutorial.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankGuidedCombatTutorial.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankRunCopy.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankRunDirector.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankSubmissionValidation.h">
-      <Filter>game\run</Filter>
-    </ClInclude>
-    <ClInclude Include="game\run\TankTutorialCopy.h">
+    <ClInclude Include="game\run\TankEnemyCatalog.h">
       <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\scene\Fade.h">
@@ -1106,9 +872,6 @@
     <ClInclude Include="game\session\GameWorld.h">
       <Filter>game\session</Filter>
     </ClInclude>
-    <ClInclude Include="game\session\RunMode.h">
-      <Filter>game\session</Filter>
-    </ClInclude>
     <ClInclude Include="game\session\SessionBootstrap.h">
       <Filter>game\session</Filter>
     </ClInclude>
@@ -1129,9 +892,6 @@
     </ClInclude>
     <ClInclude Include="game\session\state\WorldResources.h">
       <Filter>game\session\state</Filter>
-    </ClInclude>
-    <ClInclude Include="game\session\TitleDemoStatus.h">
-      <Filter>game\session</Filter>
     </ClInclude>
     <ClInclude Include="game\settings\UserSettings.h">
       <Filter>game\settings</Filter>
@@ -1157,9 +917,6 @@
     <ClInclude Include="game\ui\session\SettingsScreen.h">
       <Filter>game\ui\session</Filter>
     </ClInclude>
-    <ClInclude Include="game\ui\session\SurvivorChoiceHud.h">
-      <Filter>game\ui\session</Filter>
-    </ClInclude>
     <ClInclude Include="game\ui\session\SurvivorCompactHud.h">
       <Filter>game\ui\session</Filter>
     </ClInclude>
@@ -1172,9 +929,6 @@
     <ClInclude Include="game\ui\session\SurvivorLevelUpScreen.h">
       <Filter>game\ui\session</Filter>
     </ClInclude>
-    <ClInclude Include="game\ui\session\SurvivorLoadoutHud.h">
-      <Filter>game\ui\session</Filter>
-    </ClInclude>
     <ClInclude Include="game\ui\session\SurvivorPlayerNumbers.h">
       <Filter>game\ui\session</Filter>
     </ClInclude>
@@ -1184,22 +938,7 @@
     <ClInclude Include="game\ui\session\SurvivorUpgradePreview.h">
       <Filter>game\ui\session</Filter>
     </ClInclude>
-    <ClInclude Include="game\ui\session\SurvivorWeaponHud.h">
-      <Filter>game\ui\session</Filter>
-    </ClInclude>
-    <ClInclude Include="game\ui\TankButtonUI.h">
-      <Filter>game\ui</Filter>
-    </ClInclude>
     <ClInclude Include="game\ui\TankCombatNeonGeometry.h">
-      <Filter>game\ui</Filter>
-    </ClInclude>
-    <ClInclude Include="game\ui\TankRewardCard.h">
-      <Filter>game\ui</Filter>
-    </ClInclude>
-    <ClInclude Include="game\ui\TankRewardCardDemo.h">
-      <Filter>game\ui</Filter>
-    </ClInclude>
-    <ClInclude Include="game\ui\TankRewardPreviewRenderer.h">
       <Filter>game\ui</Filter>
     </ClInclude>
     <ClInclude Include="game\weapon\CombatTypes.h">
@@ -1219,12 +958,6 @@
     <None Include="resources\configs\screenEffects.json">
       <Filter>resources\configs</Filter>
     </None>
-    <None Include="resources\configs\survivor_proto.json">
-      <Filter>resources\configs</Filter>
-    </None>
-    <None Include="resources\configs\tankExpeditionBalance.json">
-      <Filter>resources\configs</Filter>
-    </None>
     <None Include="resources\effects\hit_spark.json">
       <Filter>resources\effects</Filter>
     </None>
@@ -1233,9 +966,6 @@
     </None>
     <None Include="resources\levels\prefab_dictionary.json">
       <Filter>resources\levels</Filter>
-    </None>
-    <None Include="resources\maps\expedition_outskirts.csv">
-      <Filter>resources\maps</Filter>
     </None>
     <None Include="resources\maps\survivor_arena.csv">
       <Filter>resources\maps</Filter>

@@ -8,11 +8,8 @@ namespace gameplay {
 
 void RunVisualSettings::InitializeTankRunVisuals()
 {
-    if (!world_.run.UsesPrototypeRules()) {
-        return;
-    }
     world_.presentation.stageSurface_.enabled = true;
-    // ステージの見た目は、古いexpeditionAuthoredの目印とは独立している。
+    // ステージの見た目は、古い制作用の目印とは独立している。
     // 保存された旧来のスイッチは、このランの既定値でも再起動後でも保持する必要がある。
     try {
         std::ifstream file("resources/configs/gameVisuals.json");
@@ -95,15 +92,6 @@ void RunVisualSettings::InitializeTankRunVisuals()
     restoreEmitterBloom(world_.resources.bulletTrailPostEffect_.get(), 1.4f);
     restoreEmitterBloom(world_.resources.particlePostEffect_.get(), 1.65f);
     restoreEmitterBloom(world_.resources.neonGridPostEffect_.get(), 1.0f);
-    if (world_.run.IsExpeditionRun() && world_.resources.bulletManager_) {
-        // エミッターのBloomと敵弾は明るいままにし、プレイヤーの重なる軌跡だけを短く細くして、
-        // 一斉射撃の中でも予兆表示が見えるようにする。
-        auto trail = world_.resources.bulletManager_->GetTrailSettings();
-        trail.playerHalfWidth = (std::min)(trail.playerHalfWidth, 0.17f);
-        trail.playerTrailLifetimeScale = 0.55f;
-        trail.playerTrailAlphaScale = 0.68f;
-        world_.resources.bulletManager_->SetTrailSettings(trail);
-    }
 
     world_.combat.gameTextOutlineEnabled_ = false;
     world_.combat.gameTextNeonEnabled_ = true;
@@ -111,26 +99,6 @@ void RunVisualSettings::InitializeTankRunVisuals()
     // 上のランの既定値は移行時の基準のまま。F3で明示的に保存した値はその既定値より優先され、
     // このエディタで一度も保存していない古い環境の見た目を変えずに、
     // 作成した内容が再起動後も残る。
-    if (world_.run.IsExpeditionRun()) {
-        auto authored = [](const char* path) {
-            try {
-                std::ifstream file(path);
-                nlohmann::json j;
-                file >> j;
-                if (j.is_object() && j.value("expeditionAuthored", false)) {
-                    return j;
-                }
-            }
-            catch (...) {
-            }
-            return nlohmann::json::object();
-        };
-        world_.gameplaySettings->ApplyGamePostEffectConfig(authored("resources/configs/gamePostEffects.json"));
-        const auto visual = authored("resources/configs/gameVisuals.json");
-        if (!visual.empty()) {
-            world_.gameplaySettings->ApplyGameVisualConfig(visual);
-        }
-    }
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
     // 再現可能なA/B比較用フィクスチャ。保存されることはなく、Releaseにもコンパイルされない。
     char testMode[16]{};

@@ -27,18 +27,9 @@ namespace gameplay {
 
 using namespace detail;
 
-void LevelRuntime::ApplyTankExpeditionRoomGeometry()
-{
-    // 遮蔽物や危険地帯の前に、開けた床で移動と単発射撃を覚えさせる。
-    if (world_.run.IsExpeditionRun() && world_.run.tankExpedition_.GetRoomIndex() == 0) {
-        world_.resources.stage_->LoadRunMap("resources/maps/expedition_outskirts.csv");
-        world_.presentation.stagePostCacheValid_ = false;
-    }
-}
-
 bool LevelRuntime::LoadLevelFile(LevelData& outLevel) const
 {
-    return LevelLoader().Load(world_.run.UsesPrototypeRules() ? "resources/levels/tank_run.json" : "resources/levels/level_test.json",
+    return LevelLoader().Load("resources/levels/tank_run.json",
                               outLevel);
 }
 
@@ -95,10 +86,8 @@ void LevelRuntime::ApplyLevelData(const LevelData& levelData)
     for (const LevelObject& object : levelData.objects) {
         world_.gameplayEditor->ApplyLevelObject(object, false);
     }
-    if (!world_.gameplayQueries->IsTutorialCombatSuppressed()) {
-        for (const LevelSpawnArea& spawnArea : levelData.spawnAreas) {
-            world_.gameplayEditor->AddLevelSpawnArea(spawnArea);
-        }
+    for (const LevelSpawnArea& spawnArea : levelData.spawnAreas) {
+        world_.gameplayEditor->AddLevelSpawnArea(spawnArea);
     }
     world_.resources.levelBossPhases_.clear();
     world_.resources.levelBossPhases_.reserve(levelData.bossPhases.size());

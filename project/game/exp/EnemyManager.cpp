@@ -260,7 +260,7 @@ bool EnemyManager::SpawnLevelEnemy(const myEngine::Vector3& position, const std:
 {
     ExpEnemyType type = ExpEnemyType::Square;
     // 制作カタログを優先し、見つからない識別子だけ互換prefab名として解決する。
-    const auto* authored = useExpeditionContent_ ? tankcontent::FindEnemy(expeditionContent_, prefab) : nullptr;
+    const auto* authored = useEnemyCatalog_ ? tankcontent::FindEnemy(enemyCatalog_, prefab) : nullptr;
     if (authored) {
         type = static_cast<ExpEnemyType>(authored->behavior);
     } else if (!TryGetExpEnemyType(prefab, type)) {

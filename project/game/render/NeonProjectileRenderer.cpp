@@ -65,8 +65,7 @@ void NeonProjectileRenderer::BeginFrame(const std::vector<Bullet*>& bullets, con
         return;
     }
     for (const Bullet* bullet : bullets) {
-        if (!bullet || bullet->IsDead() || bullet->GetSpecialKind() == Bullet::SpecialKind::Rail ||
-            bullet->GetSpecialKind() == Bullet::SpecialKind::SlashWave) {
+        if (!bullet || bullet->IsDead() || bullet->GetSpecialKind() == Bullet::SpecialKind::Rail) {
             ++stats_.skipped;
             continue;
         }

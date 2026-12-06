@@ -26,9 +26,6 @@ public:
     void OnMainLoopStarting() override;
     void OnMainLoopFinished() override;
     void OnFrameInputReady(myEngine::Input& input) override;
-    void OnBeforeSceneUpdate() override;
-    void OnAfterSceneUpdate() override;
-    void AdjustGrayscale(float deltaTime, const myEngine::DeveloperShowcaseState& showcase, bool& grayscale) override;
     void OnStartupFrameRecorded(myEngine::DirectXCommon& dx, bool firstFrame) override;
     void OnStartupFramePresented(myEngine::DirectXCommon& dx) override;
 
@@ -37,8 +34,5 @@ private:
     // 起動直後のタイトルを画像に残す開発用キャプチャ（MYENGINE_STARTUP_CAPTURE=1）。メインループの間だけ持つ。
     std::unique_ptr<NeonShowcaseCapture> startupCapture_;
     bool captureStartup_ = false;
-    // 深度シナリオで、シーンの切り替わりを検出するための更新前の状態。
-    unsigned depthSceneEpochBefore_ = 0;
-    std::string depthSceneNameBefore_;
 #endif
 };

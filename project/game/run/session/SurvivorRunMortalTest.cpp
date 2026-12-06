@@ -155,7 +155,6 @@ void SurvivorRunController::UpdateMortalAutoTest(float dt)
     const float turn = std::remainder(m.wantedAim - m.aim, 2.0f * kPi);
     m.aim += (std::clamp)(turn, -kAimTurnPerSecond * dt, kAimTurnPerSecond * dt);
     player.SetDemoInput(true, m.move, self + myEngine::Vector3{std::cos(m.aim) * 8.0f, std::sin(m.aim) * 8.0f, 0.0f}, true, false);
-    autoBarrierWanted_ = false;
 }
 
 void SurvivorRunController::ThinkMortal(const myEngine::Vector3& self)
@@ -314,7 +313,7 @@ void SurvivorRunController::ThinkMortal(const myEngine::Vector3& self)
     m.nextMove = bestMove;
     // Q：満タンで、近くに敵が8体以上いるか、HP が半分を切って囲まれかけているときに使う。
     if (ultimateCharge_ >= Hero().ultimateCharge && (close >= 8 || (hpRatio < 0.5f && close >= 4))) {
-        autoHeroPress_[static_cast<size_t>(survivor::AbilitySlot::Ultimate)] = true;
+        autoUltimatePress_ = true;
     }
 }
 
@@ -359,7 +358,7 @@ void SurvivorRunController::FinishMortalTest(const char* outcome, double wall)
                         {"maxHp", player.GetMaxHp()},
                         {"healed", player.GetSurvivorHealed()},
                         {"healsCollected", healsCollected_},
-                        {"ultimates", abilityUses_[3]},
+                        {"ultimates", ultimateUses_},
                         {"levelTimes", levelTimes_},
                         {"picks", heroLevelUpLog_},
                         {"noDamageSeen", m.noDamageSeen},
@@ -433,8 +432,7 @@ nlohmann::json SurvivorRunController::ShakeRecord() const
 void SurvivorRunController::AppendPlayLog(const char* outcome)
 {
     // 人が遊んだ回だけ：自動確認・説明・タイトルの後ろ・画面の出入りの確認・隠した窓では書かない。
-    if (playLogWritten_ || !HeroMode() || autoTest_ != AutoTest::None || autoMortal_ || speedTest_ || world_.demo.titleDemo_ || tutorialStep_ >= 0 ||
-        elapsed_ <= 0.0f) {
+    if (playLogWritten_ || autoTest_ != AutoTest::None || autoMortal_ || speedTest_ || world_.demo.titleDemo_ || tutorialStep_ >= 0 || elapsed_ <= 0.0f) {
         return;
     }
     playLogWritten_ = true;

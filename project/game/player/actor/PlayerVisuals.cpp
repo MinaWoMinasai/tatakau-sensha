@@ -1,7 +1,7 @@
 // Playerの描画と見た目（本体・砲塔・ネオン表示の配置・透明度・残像やパーティクル・機体の見た目の表示用データ）。
 #include "game/player/combat/PlayerSystems.h"
 #include "FixedTimestep.h"
-#include "game/player/ui/PlayerPresentation.h"
+#include "game/player/actor/Player.h"
 #include "game/weapon/CombatTypes.h"
 #include "Player.h"
 #include "game/player/PlayerMovement.h"
@@ -12,7 +12,6 @@
 #include "game/enemy/actor/Enemy.h"
 #include "game/exp/EnemyManager.h"
 #include "Audio.h"
-#include "game/ui/TankButtonUI.h"
 #include "game/ui/NeonTextEffect.h"
 #include "ObjectPostEffect.h"
 #include <algorithm>
@@ -117,49 +116,6 @@ void Player::DrawBodyOnly()
         object_->Draw();
         DrawBarrels();
     }
-}
-
-bool Player::GetTankButtonVisualData(const std::string& classId, TankButtonVisualData& output) const
-{
-    const PlayerClassConfig* config = GetClassConfig(classId);
-    if (!config) {
-        return false;
-    }
-    output = {};
-    output.classId = config->id;
-    output.rank = (std::clamp)(config->requiredRank, 1, 4);
-    output.bodyScale = config->bodyScale;
-    output.bodyFillColor = config->bodyFillColor;
-    output.bodyOutlineColor = config->bodyOutlineColor;
-    output.weaponMounts = config->barrels;
-    output.usesDrone = config->usesDrone;
-    switch (config->bodyShape) {
-    case BodyShape::Box:
-        output.bodyShape = TankButtonBodyShape::Box;
-        break;
-    case BodyShape::Triangle:
-        output.bodyShape = TankButtonBodyShape::Triangle;
-        break;
-    case BodyShape::Pentagon:
-        output.bodyShape = TankButtonBodyShape::Pentagon;
-        break;
-    case BodyShape::Circle:
-    default:
-        output.bodyShape = TankButtonBodyShape::Circle;
-        break;
-    }
-    if (classId == "Twin") {
-        output.hiraganaName = "ついん";
-    } else if (classId == "MachineGun") {
-        output.hiraganaName = "ましんがん";
-    } else if (classId == "Overseer") {
-        output.hiraganaName = "おーばーしあ";
-    } else if (classId == "Basic") {
-        output.hiraganaName = "べーしっく";
-    } else {
-        output.hiraganaName = config->displayName;
-    }
-    return true;
 }
 
 void Player::InitializeBarrels()
@@ -270,20 +226,6 @@ void Player::SpawnAfterimage()
 std::vector<Player::NeonBarrelLayout> Player::GetNeonBarrelLayouts() const
 {
     std::vector<NeonBarrelLayout> layouts;
-    if (IsDroneBuild()) {
-        return layouts;
-    }
-    if (IsMeleeBuild()) {
-        NeonBarrelLayout blade{};
-        blade.isMelee = true;
-        blade.offset = {0.60f, -0.40f, 0.0f};
-        blade.scale = {runModifiers_.bladeReach ? 2.4f : 1.85f, 0.22f, 0.22f};
-        blade.angleRad = -0.22f;
-        blade.barrelColor = {0.18f, 1.35f, 1.70f, 1.0f};
-        blade.outlineColor = {0.65f, 1.6f, 1.75f, 1.0f};
-        layouts.push_back(blade);
-        return layouts;
-    }
     const PlayerClassConfig* config = GetCurrentClassConfig();
     if (!config) {
         NeonBarrelLayout layout{};
@@ -352,29 +294,4 @@ myEngine::Vector2 Player::WorldToScreen(const myEngine::Vector3& worldPos, myEng
     float screenY = (1.0f - ndcPos.y) * 0.5f * myEngine::WinApp::kClientHeight;
 
     return {screenX, screenY};
-}
-
-std::vector<Player::DroneAbilityVisual> Player::GetDroneAbilityVisuals() const
-{
-    std::vector<DroneAbilityVisual> result;
-    if (!IsDroneBuild()) {
-        return result;
-    }
-    for (const auto& drone : drones_) {
-        if (!drone || drone->IsDead()) {
-            continue;
-        }
-        const auto& mission = drone->GetRunMission();
-        if (mission.GetPhase() == tankspecial::DronePhase::Escort) {
-            continue;
-        }
-        // 表示用の進行度。帰還にも突撃の制限時間を使うため、帰還の時間切れまでの完了率ではない。
-        const float duration = mission.GetPhase() == tankspecial::DronePhase::Warning ? mission.GetWarningDuration()
-                               : mission.GetPhase() == tankspecial::DronePhase::Rebuilding
-                                   ? tankspecial::DroneMission::kRebuildSeconds
-                                   : tankspecial::DroneMission::kChargingTimeoutSeconds;
-        result.push_back({drone->GetWorldPosition(), drone->GetRunMissionTarget(), mission.GetPhase(),
-                          (std::clamp)(mission.GetElapsed() / duration, 0.0f, 1.0f), mission.IsBomb()});
-    }
-    return result;
 }

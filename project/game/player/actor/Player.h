@@ -22,7 +22,6 @@
 #include "ParticleManager.h"
 #include "game/weapon/WeaponMount.h"
 #include "game/player/PlayerClassCatalog.h"
-#include "game/ui/TankButtonUI.h"
 #include "game/ui/NeonProgressBar.h"
 #include "game/ui/NeonSegmentedBar.h"
 #include "game/ui/NeonTextEffect.h"
@@ -30,49 +29,15 @@
 #include "game/player/PlayerDerivedStats.h"
 #include "game/player/combat/PlayerHeat.h"
 #include "game/player/TankSpecialCombat.h"
-#include "game/player/TankCombatStyleBalance.h"
-#include "game/player/TankExpeditionLoadout.h"
-#include "game/run/TankExpeditionContent.h"
-#include "game/run/TankBuildStyle.h"
+#include "game/run/TankEnemyCatalog.h"
 
 class PlayerWeapons;
 class PlayerProgression;
-struct PlayerUiState;
-class PlayerHud;
-class PlayerEvolution;
 class PlayerClassEditor;
 
 class EnemyManager;
 class Enemy;
 class ExpEnemy;
-
-/// @brief 図鑑に登録する機体の識別子・名前・解放条件・画像パスを表す。
-struct TankSeed {
-    ClassType type;
-    std::string name;
-    int requiredRank;
-    std::string texturePath;
-};
-
-/// @brief 図鑑の機体データと表示用スプライト・文字を保持する。
-struct TankData {
-    ClassType type;
-    std::string classId;
-    std::string name;
-    int requiredRank;
-    std::string texturePath; // 画像パス
-    std::unique_ptr<myEngine::Sprite> cardSprite;
-    std::unique_ptr<myEngine::Sprite> sprite; // 各戦車専用のスプライト
-    std::unique_ptr<myEngine::TextLabel> nameLabel;
-    std::unique_ptr<myEngine::TextLabel> rankLabel;
-};
-
-/// @brief 遠征中に選べる進化先の識別子と説明を表す。
-struct RunEvolutionChoice {
-    std::string id;
-    std::string name;
-    std::string description;
-};
 
 class Stage;
 
@@ -164,74 +129,28 @@ public:
         bool powered = false;
     };
 
-    /// @brief ドローン間のレーザー接続のワールド座標の端点と、今回の更新での敵への接触有無を表す。
-    struct DroneLaserLink {
-        myEngine::Vector3 start{}, end{};
-        bool contact = false; // 地形に遮られず敵に接触したか。ダメージ間隔による許可の有無には依存しない。
-    };
     /// @brief 特殊攻撃で発生するイベントの種類。
     enum class SpecialEventKind {
         RailShot,
         Parry,
-        PerfectParry,
-        LinkHit,
-        DroneCharge,
-        DroneBomb,
-        DroneRebuild,
-        TargetLock,
-        DashSlash,
-        SpinBlade,
-        WallSmash
+        LinkHit
     };
 
     /// @brief 特殊戦闘の発動結果をシーン側へ渡す。
-    /// @note strengthの意味はkindによる。RailShotは蓄積秒数、DroneBomb・WallSmashは演出の輪の半径の増加に使う値。
+    /// @note strengthの意味はkindによる。RailShotは蓄積秒数。
     struct SpecialCombatEvent {
         SpecialEventKind kind = SpecialEventKind::RailShot;
         myEngine::Vector3 origin{}, direction{1, 0, 0};
         float strength = 1;
     };
 
-    /// @brief 特殊戦闘の発動・命中の累積件数と、分散照準で選んだ対象のビット集合を保持する。
+    /// @brief 特殊戦闘の発動・命中の累積件数を保持する。
     struct SpecialCombatStats {
-        uint32_t railShots = 0, slashWaves = 0, parries = 0, perfectParries = 0, linkTicks = 0;
-        // spreadTargetsは対象添字を32で割った余りのビット集合。
-        uint32_t droneCharges = 0, droneChargeHits = 0, droneBombs = 0, droneRebuilds = 0, targetLocks = 0, spreadTargets = 0;
-        uint32_t dashSlashes = 0, dashSlashHits = 0, spinTicks = 0, wallSmashes = 0;
+        uint32_t railShots = 0;
     };
 
-    /// @brief ドローン能力の状態を表示するための位置・進行度を表す。
-    /// @note progressは段階の経過時間を表示用の基準時間で割り、0～1に制限した値。帰還時の基準は突撃の制限時間。
-    struct DroneAbilityVisual {
-        myEngine::Vector3 position{}, target{};
-        tankspecial::DronePhase phase = tankspecial::DronePhase::Escort;
-        float progress = 0;
-        bool bomb = false;
-    };
 
-    /// @brief ロック蓄積中・ロック中の対象位置、命中蓄積数、ロック残り時間（秒）を表示へ渡す。
-    struct TargetLockVisual {
-        myEngine::Vector3 position{};
-        int stacks = 0;
-        float remaining = 0;
-    };
 
-    /// @brief 護衛中を除いた、生存ドローンの任務表示情報を値で返す。ドローン装備系統でなければ空。
-    std::vector<DroneAbilityVisual> GetDroneAbilityVisuals() const;
-
-    /// @brief 特殊戦闘更新で作成したロック対象の表示情報への読み取り専用参照を返す。
-    /// @note 要素は次の特殊戦闘更新や能力リセットで再取得する。
-    const std::vector<TargetLockVisual>& GetTargetLockVisuals() const
-    {
-        return targetLockVisuals_;
-    }
-
-    /// @brief 回転斬撃の残り時間を継続時間0.8秒で割った値を返す。
-    /// @note 戻り値自体は範囲を制限しない。非負の時間で通常更新した状態では0～1。
-    float GetSpinBladeRatio() const
-    {
-        return spinCycle_.remaining / .8f;
-    }
 
     /// @brief EMP妨害の残り時間を基準2.5秒で割った値を返す。
     /// @note 0～1への制限はなく、3秒の妨害を適用した直後は1.2になる。
@@ -247,23 +166,6 @@ public:
         empJammerTimer_ = tankspecial::EmpDuration(empJammerTimer_, seconds);
     }
 
-    /// @brief ドローンの命中をロックへ蓄積し、今回適用する補正後のダメージを返す。
-    /// @param drone 命中元ドローンの添字。0～31は蓄積に使い、負値は処理対象外。
-    /// @param target 借用する命中対象。nullptr、死亡済み、資源、対応外の型は処理対象外。
-    /// @param originalDamage ロック補正を掛ける前のダメージ。
-    /// @return 能力・装備系統が対象外、または記録枠が確保できなければoriginalDamage。
-    /// 対象の記録がある場合はロック倍率を掛けて四捨五入し、最低1としたダメージ。
-    /// @note ロック成立時は集計と演出イベントも更新する。添字32以上は蓄積しないが既存ロックの倍率は適用する。
-    /// HPへの適用は呼び出し側が行う。衝突側は弾のダメージを一時的に置き換え、衝突処理後に元へ戻す。
-    uint32_t NotifyDroneHit(int drone, Collider* target, uint32_t originalDamage);
-    /// @brief 対象の現在のロックによるダメージ倍率を返す。対象・能力・装備系統が該当しなければ1。
-    /// @param boss ボス用の倍率を使うか。対象の型判定は呼び出し側で行う。
-    float GetDroneTargetDamageScale(const Collider* target, bool boss) const;
-    /// @brief 近接攻撃で押し出した経験値敵について、1秒以内の壁衝突を追加ダメージの候補として記録する。
-    /// @param target 借用する対象。nullptr、死亡済み、資源、能力・装備系統が対象外なら記録しない。
-    /// @param strength 0.5～2に制限して記録する強さ。現在の壁衝突ダメージ計算には使わない。
-    /// @note 記録枠がない場合は何もしない。同じ対象の未処理の壁衝突があれば上書きしない。
-    void ArmWallSmash(ExpEnemy* target, float strength = 1);
 
     /// @brief レール砲の押下中の蓄積時間（秒）を返す。押下継続状態でなければ0。
     /// @note 最大時間で割る正規化は行わない。現在のkRailMaxChargeSecondsが1秒のため、比率と同じ数値になる。
@@ -275,12 +177,6 @@ public:
     /// @brief チャージ演出用に先頭砲塔の銃口のワールド座標を返す。設定がなければ照準方向の既定位置。
     myEngine::Vector3 GetRailChargeMuzzle() const;
 
-    /// @brief 今回の特殊戦闘更新で作成したドローン間レーザー接続への読み取り専用参照を返す。
-    /// @note 要素は次のUpdateSpecialCombatや装備変更・部屋リセットで再取得する。
-    const std::vector<DroneLaserLink>& GetDroneLaserLinks() const
-    {
-        return droneLaserLinks_;
-    }
 
     /// @brief 特殊戦闘の累積集計への読み取り専用参照を返す。
     const SpecialCombatStats& GetSpecialCombatStats() const
@@ -290,12 +186,6 @@ public:
 
     /// @brief 特殊戦闘イベントの未処理分を取り出し、内部の保留分を消費済みにする。
     std::vector<SpecialCombatEvent> ConsumeSpecialCombatEvents();
-    /// @brief 追加能力・接続レーザー・斬撃波・パリィを更新し、必要なダメージ・弾・イベントを生成する。
-    /// @param dt この処理で進める経過時間（秒）。
-    /// @note 自機・敵・弾の移動と地形衝突の後、アクター・弾の衝突処理の前に1回呼ぶ。
-    /// boss・enemiesのnullptrは対象なし。bulletsのnullptr、遠征補正無効、死亡中、dtが0以下なら
-    /// レーザー接続一覧を消去した後に戻る。
-    void UpdateSpecialCombat(Stage& stage, BulletManager* bullets, Enemy* boss, EnemyManager* enemies, float dt);
     /// @brief ダッシュ開始直後の敵への接触を、ダメージ・押し出し・演出イベントへ反映する。
     /// @return 通常の接触通知を省略する場合true。同じダッシュで処理済みの対象もtrueを返す。
     /// @note nullptr、死亡中、ダッシュ外、対象外の敵にはfalse。処理済みでなければ受付時間も確認する。
@@ -303,70 +193,21 @@ public:
     /// @brief ダッシュ衝撃イベントの未処理分を取り出し、内部の保留分を消費済みにする。
     std::vector<DashImpactEvent> ConsumeDashImpactEvents();
 
-    /// @brief ダッシュを開始した累積回数を返す。
-    uint32_t GetDashStartedCount() const
-    {
-        return dashStartedCount_;
-    }
 
-    /// @brief 無敵・カウンターなどで無効化されず、被ダメージ処理へ進んだ累積回数を返す。
-    uint32_t GetDamageTakenCount() const
-    {
-        return damageTakenCount_;
-    }
 
-    /// @brief 通常弾・床hazardを既存条件で実際にperfect-dodgeした累計を返す。
-    uint64_t GetPerfectDodgeCount() const
-    {
-        return perfectDodgeCount_;
-    }
 
-    /// @brief 有限な現在の被弾無敵残時間（秒）を非負値で返す。時計は進めない。
-    float GetInvincibilityRemainingSeconds() const
-    {
-        return std::isfinite(invincibleTimer_) ? (std::max)(0.0f, invincibleTimer_) : 0.0f;
-    }
 
-    /// @brief 既存のjust-evade保護が成立中かを返す。
-    bool IsJustEvading() const
-    {
-        return isJustEvaded_;
-    }
 
-    /// @brief 主攻撃を実行した累積回数を返す。弾数ではなく、近接攻撃や遠征ドローンの発射も含む。
+    /// @brief 主攻撃を実行した累積回数を返す。弾数ではなく、近接攻撃やランドローンの発射も含む。
     uint32_t GetPrimaryAttackCount() const
     {
         return primaryAttackCount_;
     }
 
-    /// @brief 近接攻撃強化ビルドであるか判定する。
-    bool IsMeleeBuild() const
-    {
-        return expeditionCombatStyleSelected_ ? expeditionCombatStyle_ == tankbuild::Style::Melee : runModifiers_.meleeBlade;
-    }
 
-    /// @brief ドローン強化ビルドであるか判定する。
-    bool IsDroneBuild() const
-    {
-        return runModifiers_.enabled && expeditionCombatStyleSelected_ && expeditionCombatStyle_ == tankbuild::Style::Drone;
-    }
 
-    /// @brief 遠征の戦闘系統を選び、性能・装備・特殊状態を切り替える。
-    /// @return 有効な遠征で切り替えられた場合、または同じ系統が選択済みならtrue。
-    /// @note 無効な系統、遠征外、死亡中、必要なBasic設定がない場合はfalse。切り替えでHP・スタミナを補充しない。
-    bool SetExpeditionCombatStyle(tankbuild::Style style);
 
-    /// @brief 保持している遠征の戦闘系統を返す。選択済みかはHasExpeditionCombatStyleで確認する。
-    tankbuild::Style GetExpeditionCombatStyle() const
-    {
-        return expeditionCombatStyle_;
-    }
 
-    /// @brief 遠征の戦闘系統を選択済みかを返す。
-    bool HasExpeditionCombatStyle() const
-    {
-        return expeditionCombatStyleSelected_;
-    }
 
     /// @brief 所有する装備とUI資源を破棄する。Initializeで借用した本体オブジェクトの所有権は持たない。
     ~Player();
@@ -378,16 +219,13 @@ public:
     /// @brief 自機の戦闘資源・機体設定・初期位置を用意する。
     /// @param objectBullet 自機本体の描画オブジェクト。nullptr不可。所有権は移らず、自機の利用中は有効に保つ。
     /// @param position ワールド座標での初期位置。
-    /// @param arenaUi 旧アリーナ用の図鑑・HUD資源も準備するか。遠征は専用UIを持つ。
     /// @note 初回生成に使う。機体設定の再読込にはReloadPlayerClassConfigsを使う。
-    void Initialize(myEngine::Object3d* objectBullet, const myEngine::Vector3& position, bool arenaUi = true);
+    void Initialize(myEngine::Object3d* objectBullet, const myEngine::Vector3& position);
 
-    /// @brief UI入力を処理してから自機の移動・攻撃・装備を更新する。
+    /// @brief 自機の移動・攻撃・装備を更新する。
     /// @param deltaTime 戦闘用の経過秒。スローなどを反映した時間。
-    /// @param uiDeltaTime UI用の経過秒。戦闘のスローと分けて渡す。
-    /// @note 進化画面を操作したフレームは戦闘入力へ流さない。
-    /// 初期化後、有効なカメラと弾管理先を渡す。経過時間は非負とする。
-    void Update(myEngine::Camera* viewProjection, Stage& stage, BulletManager* bulletManager, float deltaTime, float uiDeltaTime);
+    /// @note 初期化後、有効なカメラと弾管理先を渡す。経過時間は非負とする。
+    void Update(myEngine::Camera* viewProjection, Stage& stage, BulletManager* bulletManager, float deltaTime);
 
     /// @brief 通常モデルを使うドローンと、指定に応じて自機本体・砲塔を描画する。
     /// @param drawBody 自機本体・砲塔も描画するか。ドローンの描画には影響しない。
@@ -395,17 +233,6 @@ public:
     /// @brief 自機本体・砲塔を描画する。死亡時の溜め演出中は本体だけ描画する。
     void DrawBodyOnly();
 
-    /// @brief 通常スプライト用の描画状態を準備し、強化HUDを描画する。
-    void DrawSprite();
-    /// @brief 進化画面の背景と発光演出を、シーンのポストエフェクト後に描画する。
-    void DrawEvolutionAfterPostEffects();
-    /// @brief 強化HUDのゲージの発光を、シーンのポストエフェクト後に描画する。
-    void DrawUpgradeHudAfterPostEffects();
-    /// @brief ゲーム中のHUDで発光対象にする文字ラベルの借用ポインターをlabelsの末尾へ追加する。
-    /// @note 進化画面中は追加しない。所有権は移らず、UIの再構築やPlayerの破棄をまたいで保持しない。
-    void AppendGameplayNeonTextLabels(std::vector<myEngine::TextLabel*>& labels) const;
-    /// @brief 強化HUD文字テクスチャを利用前に準備する。
-    void PrepareUpgradeHudTextTextures();
 
     /// @brief 管理するドローンの借用ポインター一覧を値で返す。死亡済みの要素も含む。
     /// @note 所有権は移らない。次の更新・装備変更・部屋リセットで削除され得るため、都度取得する。
@@ -466,47 +293,13 @@ public:
     uint32_t ReceiveHostileHazard(uint32_t amount, bool dodgeable = true);
     /// @brief 性能調整設定を現在の状態へ適用する。
     void ApplyBalanceConfig(const BalanceConfig& config);
-    /// @brief 戦闘系統ごとの調整値を補正して反映し、性能とドローン設定を更新する。
-    /// @note HP・スタミナは新しい上限内に制限し、補充しない。
-    void ApplyCombatStyleBalance(const TankCombatStyleBalances& profiles);
 
-    /// @brief 戦闘系統の性能調整値への読み取り専用参照を返す。無効なstyleは先頭の系統として扱う。
-    const TankCombatStyleProfile& GetCombatStyleProfile(tankbuild::Style style) const
-    {
-        return combatStyleBalances_[tankbuild::Valid(style) ? static_cast<size_t>(style) : 0];
-    }
 
-    /// @brief 遠征補正をコピーして性能・装備へ反映する。補正の有効化・無効化に伴う状態も初期化する。
+    /// @brief ラン補正をコピーして性能・装備へ反映する。補正の有効化・無効化に伴う状態も初期化する。
     void SetRunModifiers(const TankRunModifiers& modifiers);
 
-    /// @brief 遠征中の自機の戦闘性能を表示・検証用にまとめる。
-    struct RunCombatSnapshot {
-        int barrels = 0, projectilesPerBarrel = 1, activeDrones = 0;
-        tankbuild::Style style = tankbuild::Style::Shooter;
-        bool hasStyle = false, melee = false;
-        int droneLimit = 0;
-        std::string classId;
-        float classDamageScale = 1.0f, classReloadScale = 1.0f, classBulletSpeedScale = 1.0f;
-        bool classReflects = false, classPenetrates = false, isAuthored = false;
-        int classDroneCount = 0;
-        int baseDroneCount = 3;
-        int maxWallBounces = -1, actorPierceCount = 0, impactSplitCount = 0;
-        bool reflects = false, homing = false, dashBurst = false, dashExplosion = false;
-        float homingTurnRate = 0;
-        uint32_t dashExplosionsEmitted = 0;
-        float shotDamage = 0, reloadSeconds = 0;
-    };
 
-    /// @brief 遠征戦闘状態の写しを返す。
-    RunCombatSnapshot GetRunCombatSnapshot() const;
-
-    /// @brief デモ入力を使用する設定かを返す。
-    bool IsDemoInputEnabled() const
-    {
-        return demoInputEnabled_;
-    }
-
-    /// @brief 自動で撃つ（遠征の機体、計画書 p6）。有効なら、左クリックを押さなくても、向いている方へ主砲を撃ち続ける
+    /// @brief 自動で撃つ（ランの機体、計画書 p6）。有効なら、左クリックを押さなくても、向いている方へ主砲を撃ち続ける
     /// （撃つ間隔と熱はふつうのまま）。向きはふつうどおりマウスか右スティックで決め、右スティックを離している間は動いている方を向く。
     void SetAutoFire(bool enabled)
     {
@@ -519,7 +312,7 @@ public:
     }
 
     /// @brief デモ用の移動・ワールド座標の照準・射撃・ダッシュ入力を設定する。
-    /// @note 有効にすると進化画面を閉じ、部屋移動後の入力解放待ちを解除する。
+    /// @note 有効にすると部屋移動後の入力解放待ちを解除する。
     void SetDemoInput(bool enabled, const myEngine::Vector2& move, const myEngine::Vector3& aimWorld, bool shoot, bool dash)
     {
         demoInputEnabled_ = enabled;
@@ -528,69 +321,25 @@ public:
         demoShoot_ = shoot;
         demoDash_ = dash;
         if (enabled) {
-            isChangeMode_ = false;
             runRoomAwaitInputRelease_ = false;
         }
     }
 
-    /// @brief 遠征の初期装備を準備し、整備・進化状態を初期化する。遠征補正無効なら何もしない。
-    /// @param archetype 初期系統。0: Twin、1: MachineGun、2: Overseer。範囲外は0～2へ制限する。
-    /// @note 部屋ごとの進化方式ではBasicから開始し、レベル・強化・ドローンをリセットしてHPを全回復する。
-    void ConfigurePrototypeLoadout(int archetype); // 0: ツイン、1: マシンガン、2: オーバーシーア
-    /// @brief 遠征中の自機のHPを回復する。
-    /// @note amountが正で生存中の場合、最大HPまで回復する。遠征補正無効なら何もしない。
+    /// @brief 自機のHPを回復する。
+    /// @note amountが正で生存中の場合、最大HPまで回復する。
     void HealRunPlayer(int amount);
-    /// @brief 遠征中の自機のHPを費用として消費する。
-    /// @return 正のamountを支払ってHPが1以上残る場合true。遠征補正無効・死亡中・支払不可なら変更せずfalse。
+    /// @brief 自機のHPを費用として消費する。
+    /// @return 正のamountを支払ってHPが1以上残る場合true。ラン補正無効・死亡中・支払不可なら変更せずfalse。
     bool SpendRunHealth(int amount);
 
-    /// @brief 部屋ごとの進化・整備方式を使うか設定する。切り替えに伴う状態の初期化は行わない。
-    void SetRunCheckpointEvolution(bool enabled)
-    {
-        runCheckpointEvolution_ = enabled;
-    }
 
     /// @brief 誘導・ドローン照準に使う対象のワールド座標を、先頭48件までコピーする。
     void SetRunHomingTargets(const std::vector<myEngine::Vector3>& targets);
-    /// @brief 現在選択できる遠征の進化候補を値で返す。方式・装備系統・準備状態に応じて空になる。
-    std::vector<RunEvolutionChoice> GetRunEvolutionChoices() const;
-    /// @brief 遠征の進化候補を選べる状態へ進め、進化画面と確定・取消イベントを解除する。
-    /// @note 部屋ごとの方式では準備フラグを設定する。旧方式では次の機体に必要なランクまでレベルを上げる。
-    void PrepareRunEvolution();
-    /// @brief 現在の遠征進化候補から指定IDを選択し、装備へ反映して確定イベントを記録する。
-    /// @return 選択できればtrue。候補外・遠征補正無効・死亡中などはfalse。
-    bool ChooseRunEvolution(const std::string& id);
-    /// @brief 部屋ごとの進化方式で、未付与のクリア部屋に対して整備ポイントを1付与する。
-    /// @param clearedRoom 部屋番号（1～4）。
-    /// @return 付与した場合true。付与済み・範囲外・遠征補正無効・方式外・死亡中はfalse。
-    bool AwardRunMaintenancePoint(int clearedRoom);
 
-    /// @brief 未使用の遠征整備ポイント数を返す。
-    int GetRunMaintenancePoints() const
-    {
-        return runMaintenance_.Points();
-    }
 
-    /// @brief 遠征整備ランクを返す。
-    /// @param stat 0: 機動、1: 装填、2: 装甲。範囲外は0を返す。
-    int GetRunMaintenanceRank(int stat) const
-    {
-        return runMaintenance_.Rank(stat);
-    }
 
-    /// @brief 遠征整備の3項目について、現在の段階と支払可否を値で返す。
-    std::array<RunMaintenanceChoice, 3> GetRunMaintenanceChoices() const;
-    /// @brief 整備ポイントを1消費し、指定項目を1段階強化して性能を再計算する。
-    /// @param stat 0: 機動、1: 装填、2: 装甲。
-    /// @return 強化した場合true。方式外・死亡中・範囲外・ポイント不足・上限到達ならfalse。
-    /// @note この再計算ではHPを回復しない。
-    bool SpendRunMaintenancePoint(int stat);
-    /// @brief 指定整備を1段階戻してポイントを1返却し、性能を再計算する。
-    /// @param stat 0: 機動、1: 装填、2: 装甲。
-    /// @return 返却した場合true。方式外・死亡中・範囲外・未強化ならfalse。
-    bool RefundRunMaintenancePoint(int stat);
     /// @brief 部屋移動時に一時的な戦闘状態・ドローン・イベントをリセットし、指定ワールド座標へ移す。
-    /// @note 遠征補正有効かつ生存中に行う。HP・成長は保ち、スタミナを全回復して短い無敵時間を設定する。
+    /// @note ラン補正有効かつ生存中に行う。HP・成長は保ち、スタミナを全回復して短い無敵時間を設定する。
     /// 通常入力はマウスボタンを解放するまで攻撃を待つ。生成済みの弾はここでは消去しない。
     void ResetRunRoomState(const myEngine::Vector3& position);
 
@@ -740,27 +489,10 @@ public:
     }
     /// @brief 最大HPを hp にする（機体の最大HP。0 なら元の値に戻す）。heal なら満タンにし、そうでなければ今の HP を保つ。
     void SetSurvivorMaxHp(int hp, bool heal = true);
-    /// @brief 傷を amount だけ治す（回復の場のパークや、自分を回復の3段目）。
+    /// @brief 傷を amount だけ治す（修理など）。
     void ReduceSurvivorWound(float amount)
     {
         survivorWound_ = (std::max)(0.0f, survivorWound_ - amount);
-    }
-    /// @brief 機体の「消える移動」：seconds 秒、敵・敵の弾・床の危険に触れても押されず、傷つかない。
-    void StartSurvivorPhase(float seconds)
-    {
-        survivorPhaseTimer_ = (std::max)(survivorPhaseTimer_, seconds);
-        survivorPhaseTouched_.clear();
-    }
-
-    bool IsSurvivorPhased() const
-    {
-        return survivorPhaseTimer_ > 0.0f;
-    }
-
-    /// @brief 消える移動の間に、すり抜けた敵・敵の弾・床の危険の数（同じ相手は1回の移動で1回だけ数える）。
-    uint32_t GetSurvivorPhaseAvoided() const
-    {
-        return survivorPhaseAvoided_;
     }
 
     /// @brief 機体の遊び方の共通パーク（計画書 p8 の F4）：会心の確率と倍率、技の弾と爆発の大きさの倍率。既定では何も変えない。
@@ -772,10 +504,6 @@ public:
     void SetSurvivorPerkEffects(const SurvivorPerkEffects& effects)
     {
         survivorPerkEffects_ = effects;
-    }
-    const SurvivorPerkEffects& GetSurvivorPerkEffects() const
-    {
-        return survivorPerkEffects_;
     }
     /// @brief 会心を引く。出たら critScale を返して数え、出なければ1（確率が0なら乱数を引かない）。
     float RollSurvivorCrit();
@@ -802,10 +530,6 @@ public:
     {
         survivorRevives_ = (std::max)(0, count);
         survivorReviveHp_ = hpRatio;
-    }
-    int GetSurvivorRevives() const
-    {
-        return survivorRevives_;
     }
     uint32_t GetSurvivorRevivesUsed() const
     {
@@ -848,11 +572,6 @@ public:
     {
         return !survivorFireLocked_ && (survivorRounds_ < 0 || survivorRounds_ >= cost);
     }
-    /// @brief 排熱砲（育つ戦車の試作の Q）：今の熱を全部0にし、熱に比例した威力の太い貫通弾を、向いている方へ1発撃つ。
-    /// @param damagePerHeat 熱1あたりの威力の倍率（主砲1発の威力に対する）。熱100・0.12なら12倍。
-    /// @return 放った熱。弾を撃てなかったら（弾の管理が無いなど）0 で、熱も減らさない。
-    /// @note オーバーヒート中でも使え、熱を0に戻すので、オーバーヒートも解ける。
-    float FireSurvivorHeatVent(float damagePerHeat);
     /// @brief 機体の技の弾（ロケット・弾幕）。威力と弾速は今の主砲1発に対する倍率。
     struct SurvivorShot {
         myEngine::Vector3 direction{1.0f, 0.0f, 0.0f};
@@ -878,70 +597,23 @@ public:
     };
     /// @brief 機体の技の弾を1発撃つ。熱は使わない。撃てたら真（弾の管理先が無ければ偽）。
     bool FireSurvivorShot(const SurvivorShot& shot);
-    /// @brief 自機の位置で爆発を起こす（緊急放出）。威力は 主砲1発 × damageScale。衝撃放電と同じ爆発の仕組みを使う。
-    void TriggerSurvivorBlast(float radius, float damageScale);
-    /// @brief 指定位置で爆発を起こす（遠征の派手な強化）。威力は 主砲1発 × damageScale。fuse 秒後に敵へ当たる。
+    /// @brief 指定位置で爆発を起こす（ランの派手な強化）。威力は 主砲1発 × damageScale。fuse 秒後に敵へ当たる。
     void TriggerBlastAt(const myEngine::Vector3& position, float radius, float damageScale, const myEngine::Vector4& color,
                         float fuse = 0.06f);
-    /// @brief 熱を amount だけ足す（遠征の強化の代償）。熱が無効なら何もしない。
+    /// @brief 熱を amount だけ足す（ランの強化の代償）。熱が無効なら何もしない。
     void AddHeat(float amount)
     {
         heat_.AddHeat(amount);
     }
 
-    /// @brief 育つ戦車の試作の部品による、撃ち方・守りの挙動の変化。既定では何も変えない。
+    /// @brief 育つ戦車の試作の主武器の形態による、撃ち方の変化。既定では何も変えない。
     struct SurvivorPartEffects {
-        /// @brief 主砲1発ごとに足す熱（重弾頭）。
-        float extraHeatPerShot = 0.0f;
-        /// @brief 会心（威力2倍）の確率（弾頭の3段）。
-        float critChance = 0.0f;
-        /// @brief 撃ち続けるほど連射が速くなる（装填機の3段）。
+        /// @brief 撃ち続けるほど連射が速くなる（機関砲の形態）。
         bool loaderRamp = false;
-        /// @brief 車体のトゲ（衝角の3段）。触れた小さなシェイプを壊すのは SurvivorRunController が行い、ここは見た目に使う。
-        bool spikes = false;
-        /// @brief 被弾後の無敵時間の倍率（装甲板の3段）。
-        float invincibleScale = 1.0f;
-        /// @brief 余熱：熱0のときの威力の上がり幅（0.5 なら +50%）。熱が上限に近いほど0に近づく。
-        float residualHeat = 0.0f;
-        /// @brief 主砲1発の威力に掛ける倍率（戦意の積み上げ）。
-        float shotDamageScale = 1.0f;
-        /// @brief 衝角シールド：シールドが満タンのときの、体当たりの威力の上がり幅（1.5 なら +150%）。
-        float ramShield = 0.0f;
-        /// @brief 不動砲台：移動の入力が無い間の、主砲の威力の上がり幅（0.8 なら +80%）。
-        float stillDamageBonus = 0.0f;
-        /// @brief 不動砲台：ダッシュ（Shift・右クリック）を使えない。
-        bool noDash = false;
-        /// @brief 爆走：ダッシュの衝撃波の半径と威力の倍率、ダッシュのたびに回復するシールドの割合（上限に対する）。
-        float dashBlastRadiusScale = 1.0f;
-        float dashBlastDamageScale = 1.0f;
-        float dashShieldRefill = 0.0f;
     };
     void SetSurvivorPartEffects(const SurvivorPartEffects& effects)
     {
         partEffects_ = effects;
-    }
-    bool HasSpikes() const
-    {
-        return partEffects_.spikes;
-    }
-    /// @brief 不動砲台で止められたダッシュの回数と、止まって撃った主砲の回数（自動確認用）。
-    uint32_t GetDashBlocked() const
-    {
-        return dashBlocked_;
-    }
-    uint32_t GetStillShots() const
-    {
-        return stillShots_;
-    }
-    /// @brief 会心が出た回数（自動確認用）。
-    uint32_t GetCritShots() const
-    {
-        return critShots_;
-    }
-    /// @brief 衝撃放電（ダッシュの爆発）を出した回数。
-    uint32_t GetDashExplosionCount() const
-    {
-        return runDashExplosionsEmitted_;
     }
     /// @brief 熱の設定だけを替える（今の熱は保つ）。冷却器で冷える速さや上限が変わるときに使う。
     /// @brief 熱を控えた値に戻す（育つ戦車の試作で、武器を切り替えたとき）。
@@ -963,7 +635,7 @@ public:
     {
         return GetClassConfig(classId);
     }
-    /// @brief 今使っている機体設定（形態・遠征の進化を含む）を借用して返す。
+    /// @brief 今使っている機体設定（形態・ランの進化を含む）を借用して返す。
     const PlayerClassConfig* GetActiveClassConfig() const
     {
         return GetCurrentClassConfig();
@@ -1027,10 +699,6 @@ public:
         return inputDir_;
     }
 
-    /// @brief 主攻撃の実行フラグを返し、保留フラグを解除する。複数回の実行も1つのtrueにまとめる。
-    bool ConsumePrimaryAttackPerformedEvent();
-    /// @brief ダッシュ開始の有無を返し、保留フラグを解除する。
-    bool ConsumeDashStartedEvent();
 
     /// @brief ネオン描画する砲塔の位置・方向・形状を表す。
     struct NeonBarrelLayout {
@@ -1061,13 +729,12 @@ public:
     /// @brief 被ダメージ演出の残り時間を継続時間で割り、0～1に制限して返す。継続時間が0以下なら0。
     float GetDamageFeedbackRatio() const;
 
-    /// @brief 主攻撃と遠征用に使う弾管理先を借用し、条件が整っていれば護衛ドローンを揃える。
+    /// @brief 主攻撃とラン用に使う弾管理先を借用し、条件が整っていれば護衛ドローンを揃える。
     /// @note 所有権は移らない。攻撃中は有効な管理先を保つ。nullptrでは護衛ドローンを生成しない。
     void SetAttackControllerBulletManager(BulletManager* bulletManager)
     {
         attackController_.SetBulletManager(bulletManager);
         runBulletManager_ = bulletManager;
-        EnsureExpeditionDrones();
     }
 
     /// @brief 入力・装備・発射待ち時間に従って主攻撃を処理し、反動と実行イベントを更新する。
@@ -1090,27 +757,8 @@ public:
     /// @param amount 獲得した経験値。呼び出し側では非負の値を渡す。
     /// @note 通常方式ではレベル上限で加算を止める。通貨方式の保留上限は1000000。
     void AddExp(int amount);
-    /// @brief 撃破報酬をレベルへ加算せず、マップ所有の財布へ渡す通貨として保留する方式を切り替える。
-    /// @note 方式が変わると保留通貨を消去する。有効化時はレベル・経験値・強化ポイントを初期化し進化画面を閉じる。
-    void SetRunCurrencyMode(bool enabled);
 
-    /// @brief 未反映の獲得通貨を取り出し、取り出した分を消費済みにする。
-    int TakeRunCurrencyEarned()
-    {
-        const int earned = runCurrencyEarned_;
-        runCurrencyEarned_ = 0;
-        return earned;
-    }
 
-    /// @brief 制作データから遠征で使う機体設定を登録する。
-    /// @note Catalogの検証失敗なら変更しない。成功時は登録一覧を置き換え、適合する選択中の制作機体も更新する。
-    void InstallRunAuthoredClasses(const tankcontent::Catalog& catalog);
-    /// @brief 登録した制作機体から、現在の装備系統に合う未選択の候補を値で返す。遠征補正無効・死亡中は空。
-    std::vector<RunEvolutionChoice> GetRunAuthoredEvolutionChoices() const;
-    /// @brief 登録した制作機体を選び、装備と性能を更新して進化確定イベントを記録する。
-    /// @return 遠征補正有効・生存中でIDと装備系統が適合すればtrue。それ以外は変更せずfalse。
-    /// @note HPは新しい上限内に保ち、補充しない。ドローンと一部の特殊戦闘状態を作り直す。
-    bool ChooseRunAuthoredClass(const std::string& id);
 
     /// @brief レベルを返す。
     int GetLevel() const
@@ -1136,11 +784,6 @@ public:
         return skillPoints_;
     }
 
-    /// @brief 現在のレベルに対応する機体解放ランクを返す。
-    int GetCurrentRank() const
-    {
-        return GetRankFromLevel(level_);
-    }
 
     /// @brief 強化レベルを返す。
     /// @param index 強化項目の添字（0～6）。範囲外なら0。
@@ -1150,12 +793,10 @@ public:
     const char* GetCurrentClassName() const;
     /// @brief 通常方式の強化ポイントを1消費し、指定項目を1段階上げて性能と実行イベントを更新する。
     /// @param index 0: スタミナ回復、1: 最大HP、2: 接触ダメージ、3: 弾速、4: 弾の威力、5: 発射間隔、6: 移動速度。
-    /// @return 強化した場合true。遠征補正有効・範囲外・ポイント不足・上限到達なら変更せずfalse。
+    /// @return 強化した場合true。ラン補正有効・範囲外・ポイント不足・上限到達なら変更せずfalse。
     bool ApplyStatUpgrade(int index);
-    /// @brief 性能強化の実行フラグを返し、保留フラグを解除する。
-    bool ConsumeStatUpgradePerformedEvent();
     /// @brief 通常方式の指定強化を1段階戻し、ポイントを1返却して性能を再計算する。
-    /// @return 返却した場合true。遠征補正有効・添字の範囲外・未強化なら変更せずfalse。
+    /// @return 返却した場合true。ラン補正有効・添字の範囲外・未強化なら変更せずfalse。
     bool RefundStatUpgrade(int index);
 
     /// @brief 補正後の性能と現在のスタミナへの読み取り専用参照を返す。
@@ -1164,9 +805,6 @@ public:
         return stats_;
     }
 
-    /// @brief 指定機体のボタン表示情報をoutputへコピーする。
-    /// @return 設定が見つかればtrue。見つからなければoutputを変えずfalse。
-    bool GetTankButtonVisualData(const std::string& classId, TankButtonVisualData& output) const;
     /// @brief 機体設定を再読込し、現在の機体の砲塔と配置に反映する。
     /// @return 現在の機体を保ったまま再読込できた場合true。
     /// @note HPと成長状態を初期化しない。
@@ -1176,93 +814,11 @@ public:
     /// @brief 保留中のスロー要求があれば消費してtrueを返す。要求がなければfalse。
     bool RequestSlow();
 
-    /// @brief 図鑑を初期化する。
-    void InitializeEncyclopedia();
-
-    /// @brief 図鑑を更新する。
-    /// @param uiDeltaTime UI用の経過秒。戦闘の時間倍率と分けて渡す。
-    void UpdateEncyclopedia(float uiDeltaTime);
-
-    /// @brief 図鑑を描画する。
-    void DrawEncyclopedia();
-
-    /// @brief 制作用の機体図鑑で機体プレビューと発射デモを表示する。USE_IMGUIが有効な構成で使う。
-    void DrawTankCodex();
-
     /// @brief 機体設定の選択・複製・編集・JSON保存を行う制作画面を表示する。
     /// @note USE_IMGUIが有効な構成で表示する。戦闘の更新と分けて呼ぶ。
     void DrawPlayerClassEditor();
-    /// @brief 強化HUDの表示設定を編集する制作画面を表示する。USE_IMGUIが有効な構成で使う。
-    void DrawUpgradeHudDebugImGui();
-    /// @brief 進化UI外観編集画面を描画する。
-    void DrawEvolutionUiStyleEditor();
 
-    /// @brief 自機UIの更新・描画時間（ミリ秒）、描画件数、表示状態を保持する。
-    struct UiProfileStats {
-        float updateMs = 0.0f;
-        float spriteMs = 0.0f;
-        float textMs = 0.0f;
-        float totalMs = 0.0f;
-        int spriteDraws = 0;
-        int textDraws = 0;
-        bool visible = false;
 #if defined(USE_IMGUI) && !defined(NDEBUG)
-        bool baseTextRefreshed = false;
-        bool listTextRefreshed = false;
-        float baseTextRefreshMs = 0.0f;
-        float expLabelRefreshMs = 0.0f;
-        float levelLabelRefreshMs = 0.0f;
-        float baseTextSetStyleMs = 0.0f;
-        float baseTextSetTextMs = 0.0f;
-        float baseTextSetTextRebuildMs = 0.0f;
-        float baseTextRebuildTextureMs = 0.0f;
-        float baseTextGetOrCreateTextureMs = 0.0f;
-        float baseTextSpriteSetTextureMs = 0.0f;
-        int baseTextCacheFileExistedCount = 0;
-        int baseTextGeneratedPngCount = 0;
-        float listTextRefreshMs = 0.0f;
-        float listTextSetStyleMs = 0.0f;
-        float listTextSetTextMs = 0.0f;
-        float listTextSetTextRebuildMs = 0.0f;
-        float listTextRebuildTextureMs = 0.0f;
-        float listTextGetOrCreateTextureMs = 0.0f;
-        float listTextSpriteSetTextureMs = 0.0f;
-        int listTextCacheFileExistedCount = 0;
-        int listTextGeneratedPngCount = 0;
-#endif
-    };
-
-    /// @brief 強化HUDの処理時間と描画件数への読み取り専用参照を返す。
-    const UiProfileStats& GetUpgradeHudProfileStats() const;
-    /// @brief 進化UIの処理時間と描画件数への読み取り専用参照を返す。
-    const UiProfileStats& GetEvolutionUiProfileStats() const;
-#if defined(USE_IMGUI) && !defined(NDEBUG)
-    /// @brief 強化HUDの状態を、デバッグ表示と検証へ渡すための写し。
-    struct UpgradeHudDebugSnapshot {
-        int playerLevel = 0;
-        int exp = 0;
-        int skillPoints = 0;
-        bool visible = false;
-        float listVisibility = 0.0f;
-        bool hideListWithoutPoints = false;
-        bool drawListPanels = false;
-        bool drawListText = false;
-        bool drawBottomBars = false;
-        bool drawBottomText = false;
-        bool useRectBatch = false;
-        bool useNeonProgressBars = false;
-        bool useSegmentedUpgradeBars = false;
-        bool segmentedBarBloomEnabled = true;
-        bool listTextBloomEnabled = false;
-        bool listActuallyVisible = false;
-        bool isChangeMode = false;
-        bool playerIsDead = false;
-        int maxEnhancePoint = 0;
-    };
-
-    /// @brief 強化HUDの状態の写しを、デバッグ用に返す。
-    UpgradeHudDebugSnapshot GetUpgradeHudDebugSnapshot() const;
-
     /// @brief 主攻撃入力を継続させる開発用設定を切り替える。
     void SetDebugAutoFireEnabled(bool enabled)
     {
@@ -1285,22 +841,8 @@ public:
     /// @brief レベルから解放ランク（1～4）を返す。5・10・15以上でそれぞれランク2・3・4になる。
     int GetRankFromLevel(int level) const;
 
-    /// @brief 進化選択画面を開いているかを返す。
-    bool IsChangeMode()
-    {
-        return isChangeMode_;
-    }
-
-    /// @brief チュートリアルの進行に合わせて進化画面を閉じる。
-    void CloseEvolutionUiForTutorial();
-    /// @brief 進化確定の有無を返し、保留フラグを解除する。
-    bool ConsumeEvolutionConfirmed();
-    /// @brief 進化取消の有無を返し、保留フラグを解除する。
-    bool ConsumeEvolutionCancelled();
 
 private:
-    /// @brief 既存のダッシュ回避条件とslow/buff/capacitor/overdrive効果を共用する。
-    bool TryPerfectDodgeFromHostileContact(bool dodgeable);
 
     using PlayerClassConfig = ::PlayerClassConfig;
 
@@ -1322,12 +864,6 @@ private:
     static constexpr float kMuzzleFlashDuration = 0.06f;
     std::vector<BarrelModel> barrels_;
     PlayerClassCatalog classCatalog_;
-    std::unordered_map<std::string, PlayerClassConfig> runAuthoredClasses_;
-    std::unordered_map<std::string, tankbuild::Style> runAuthoredStyles_;
-    std::vector<RunEvolutionChoice> runAuthoredChoices_;
-    bool runCurrencyMode_ = false;
-    bool runAuthoredEvolutionActive_ = false;
-    int runCurrencyEarned_ = 0;
     // テクスチャハンドル
     uint32_t textureHandle_ = 0u;
 
@@ -1354,15 +890,12 @@ private:
     float accel_ = 2.5f;     // 加速
     float decel_ = 3.5f;     // 減速（ブレーキ）
 
-    float gravity_ = -2.0f;
-    float jumpPower_ = 1.0f;
 
     bool isOnGround_ = false;
 
     myEngine::Transform hpTransform_;
 
     // HPモデル
-    std::vector<std::unique_ptr<myEngine::Sprite>> hpSprites_;
     std::unique_ptr<myEngine::Sprite> hpFont;
     static constexpr uint32_t kDamageBlockDamage = 75;
     int hp_ = 10000;
@@ -1402,9 +935,6 @@ private:
     int survivorMaxHp_ = 0;
     /// @brief 体力の決まりで amount を削る（同じ相手の間隔・1回の上限・1秒の上限）。当たらないなら0。
     uint32_t LimitSurvivorDamage(uint32_t amount);
-    // 機体の「消える移動」の残りの秒・すり抜けた数・今の移動ですり抜けた相手。
-    float survivorPhaseTimer_ = 0.0f;
-    uint32_t survivorPhaseAvoided_ = 0;
     // 共通パーク（計画書 p8 の F4）：会心・大きさ、反応装甲、予備の動力の残りと立ち直る HP の割合、記録。
     SurvivorPerkEffects survivorPerkEffects_{};
     uint32_t survivorCrits_ = 0;
@@ -1414,16 +944,10 @@ private:
     float survivorReviveHp_ = 0.5f;
     uint32_t survivorRevivesUsed_ = 0;
     bool survivorRevived_ = false;
-    std::vector<uint64_t> survivorPhaseTouched_;
-    /// @brief 消える移動の間なら、すり抜けた相手を数えて真を返す（id 0 は床の危険）。
-    bool AvoidBySurvivorPhase(uint64_t id);
     SurvivorPartEffects partEffects_{};
     float loaderRamp_ = 0.0f;
-    uint32_t critShots_ = 0;
     bool shiftDashEnabled_ = false;
     bool rightClickDashEnabled_ = true;
-    uint32_t dashBlocked_ = 0;
-    uint32_t stillShots_ = 0;
     bool demoSpecialHold_ = false;
 
     // 無敵時間
@@ -1453,53 +977,15 @@ private:
     std::vector<uint64_t> dashImpactTargets_;
     uint32_t dashStartedCount_ = 0, damageTakenCount_ = 0;
     uint32_t primaryAttackCount_ = 0;
-    uint64_t perfectDodgeCount_ = 0;
     int meleeComboStep_ = 0;
     float meleeComboTimer_ = 0.0f;
     float saberCounterTimer_ = 0.0f;
     tankspecial::RailCharge railCharge_{};
-    tankspecial::LinkDamageClock linkDamageClock_{};
-    std::vector<DroneLaserLink> droneLaserLinks_;
     std::vector<SpecialCombatEvent> pendingSpecialCombatEvents_;
     SpecialCombatStats specialCombatStats_{};
-    MeleeSlashEvent specialMeleeSwing_{};
-    float specialMeleeElapsed_ = -1;
-    bool specialWaveEmitted_ = false, specialPerfectFeedback_ = false;
-    std::vector<uint64_t> specialParriedBullets_;
-    /// @brief レール砲の入力を蓄積し、離したときに弾を追加して待ち時間・反動・集計を更新する。
-    /// @param dt この処理で進める経過時間（秒）。
-    /// @note 発射待ち中やbulletsがnullptrならチャージをリセットする。Addの登録成功を確認するAPIではない。
-    void AttackRailCannon(BulletManager* bullets, bool pressed, float dt);
-    /// @brief 遠征の初期射撃装備へ追加砲身・扇状配置・交互射撃の補正を反映し、必要なら描画装備を作り直す。
-    void RefreshAdditiveArmaments();
-    /// @brief EMP・ドローン任務待ち時間・ロック・回転斬撃・ダッシュ斬撃・壁衝突候補を初期状態へ戻す。
+    /// @brief EMP妨害を初期状態へ戻す。
     void ResetAdditionalAbilities();
-    /// @brief ドローン任務とロック、ダッシュ斬撃・回転斬撃・壁衝突ダメージを更新する。
-    /// @param dt この処理で進める経過時間（秒）。
-    /// @note UpdateSpecialCombatから呼ぶ。bulletsは現在未使用で、敵のnullptrは対象なしを表す。
-    void UpdateAdditionalAbilities(Stage& stage, BulletManager* bullets, Enemy* boss, EnemyManager* enemies, float dt);
-    /// @brief 近接系統のフィニッシュ後、入力継続とスタミナの条件を満たせば回転斬撃を開始する。
-    /// @return 開始してスタミナ・攻撃待ち時間・演出イベントを更新した場合true。
-    bool TryStartSpinBlade(bool pressed);
-    float empJammerTimer_ = 0, droneChargeCooldown_ = 1.5f, droneBombCooldown_ = 4.0f, recentDashTimer_ = 0;
-    size_t nextMissionDrone_ = 0;
-    std::array<tankspecial::PainterLock, 128> painterLocks_{};
-    std::vector<TargetLockVisual> targetLockVisuals_;
-    tankspecial::SpinCycle spinCycle_{};
-    bool finisherSpinReady_ = false, dashSlashActive_ = false;
-    myEngine::Vector3 dashSlashPrevious_{}, dashSlashDirection_{1, 0, 0};
-    float dashSlashTimer_ = 0;
-    uint32_t dashSlashDamage_ = 1;
-    std::vector<uint64_t> dashSlashTargets_;
-
-    /// @brief 押し出した経験値敵の衝突ID、登録時の壁衝突回数、受付の残り秒数、記録した強さを保持する。
-    struct WallSmashTarget {
-        uint64_t id = 0;
-        uint32_t collision = 0;
-        float seconds = 0, strength = 1;
-    };
-
-    std::array<WallSmashTarget, 128> wallSmashTargets_{};
+    float empJammerTimer_ = 0;
 
     // プレイヤーの経験値とレベル
     int exp_ = 0;
@@ -1514,16 +1000,9 @@ private:
     PlayerStats stats_;
     PlayerStats baseStats_;
     TankRunModifiers runModifiers_{};
-    TankCombatStyleBalances combatStyleBalances_ = DefaultTankCombatStyleBalances();
-    /// @brief 発射間隔の基準値を60FPS相当のフレーム数で返す。選択済みの戦闘系統、または基礎値を使う。
+    /// @brief 発射間隔の基準値を60FPS相当のフレーム数で返す。基礎値を使う。
     float GetRunBaseReloadFrames() const;
-    tankbuild::Style expeditionCombatStyle_ = tankbuild::Style::Shooter;
-    bool expeditionCombatStyleSelected_ = false;
     BulletManager* runBulletManager_ = nullptr;
-    TankRunGrowth runGrowth_{};
-    uint32_t runDashExplosionsEmitted_ = 0;
-    std::string runStarterBranch_ = "Twin";
-    PlayerClassConfig runStarterConfig_{};
     bool demoInputEnabled_ = false, demoShoot_ = false, demoDash_ = false;
     // 自動で撃つ（SetAutoFire）。
     bool autoFireEnabled_ = false;
@@ -1531,30 +1010,17 @@ private:
     myEngine::Vector3 demoAim_{};
     myEngine::Vector3 runAimWorld_{};
     bool neonDepthAimEnabled_ = false;
-    TankExpeditionMaintenance runMaintenance_{};
     PlayerClassConfig runEvolutionConfig_{};
     bool runEvolutionActive_ = false;
-    bool runEvolutionPrepared_ = false;
-    float runSupportDroneTimer_ = 0.0f;
-    float runDashAttackTimer_ = 0.0f;
-    float runOverdriveTimer_ = 0.0f;
-    float runOverdriveCooldown_ = 0.0f;
-    bool runDashBurstPending_ = false;
     bool runRoomAwaitInputRelease_ = false;
-    bool runCheckpointEvolution_ = false;
     std::vector<myEngine::Vector3> runHomingTargets_;
-    /// @brief 現在の機体・遠征補正・EMPなどから、ドローンの射撃性能・発射間隔・追従設定を更新する。
+    /// @brief 現在の機体・ラン補正・EMPなどから、ドローンの射撃性能・発射間隔・追従設定を更新する。
     void ConfigureRunDrone(PlayerDrone& drone) const;
-    /// @brief ドローン系統の護衛機数を現在の上限に揃える。超過分を削除し、不足分を生成する。
-    /// @note 本体・弾管理先の未設定、死亡中、ドローン系統以外なら何もしない。
-    void EnsureExpeditionDrones();
-    /// @brief 遠征ドローン上限を返す。
-    int GetExpeditionDroneLimit() const;
     /// @brief 発射条件へ現在の射撃強化・反射・耐久度・貫通などを反映する。
     /// @param applyFan 互換用の未使用引数。
-    /// @note 遠征補正無効でも弾数を1、分裂数を0に設定する。自機の扇状配置は砲身で表す。
+    /// @note ラン補正無効でも弾数を1、分裂数を0に設定する。自機の扇状配置は砲身で表す。
     void ApplyRunProjectileRules(AttackParam& param, bool applyFan = true) const;
-    /// @brief 遠征の加速効果と突撃系統のダッシュ後の補正を含む、発射間隔に掛ける倍率を返す。
+    /// @brief ランの加速効果と突撃系統のダッシュ後の補正を含む、発射間隔に掛ける倍率を返す。
     float GetRunFireIntervalScale() const;
     /// @brief 登録した対象位置と誘導能力に従って、往路の自機弾の向きを更新する。弾の移動は行わない。
     /// @param deltaTime この処理で進める経過時間（秒）。
@@ -1573,19 +1039,11 @@ private:
     /// @brief 旧機体種類をIDへ変換し、EvolveByIdへ渡す。
     void Evolve(ClassType newClass);
     /// @brief 指定IDの機体へ進化し、装備と外観を反映する。
-    /// @note 設定がないか遠征で使用できない機体なら何もしない。ランク・進化経路の判定は呼び出し側で行う。
+    /// @note 設定がないかランで使用できない機体なら何もしない。ランク・進化経路の判定は呼び出し側で行う。
     void EvolveById(const std::string& classId);
-    /// @brief 進化条件を満たす機体へ切り替え、履歴と確定イベントを更新する。成功ならtrue。
-    bool TryConfirmEvolutionById(const std::string& classId);
-    /// @brief 指定機体が次ランクの接続先で、使用条件と必要ランクを満たすか判定する。
-    bool CanEvolveTo(const std::string& classId) const;
-    /// @brief 遠征で使用できるドローン機体または射撃砲塔を持つ機体か判定する。遠征補正無効ならtrue。
-    /// @note 遠征ではSmasherを対象外とする。
+    /// @brief ランで使用できるドローン機体または射撃砲塔を持つ機体か判定する。ラン補正無効ならtrue。
+    /// @note ランではSmasherを対象外とする。
     bool IsRunCompatibleClass(const PlayerClassConfig& config) const;
-    /// @brief 進化画面で機体を表示対象にするか判定する。遠征補正無効、または現在の機体IDならtrue。
-    bool IsEvolutionClassVisible(const std::string& classId) const;
-    /// @brief 読み込んだ進化経路にfromからtoへの接続があるか判定する。
-    bool HasEvolutionEdge(const std::string& from, const std::string& to) const;
     /// @brief 機体設定を一時Catalogへ読み、現在の機体IDを検証してから置き換える。
     /// @return 読み込みと現在の機体の検証に成功した場合true。
     /// @note 失敗時は現在の設定を保つ。実行中のHPや装備の再初期化は行わない。
@@ -1600,7 +1058,7 @@ private:
     /// @brief 機体IDからCatalogの設定を借用する。見つからなければnullptr。
     /// @note 読み込み成功・既定値へのリセット・対象の削除後は再取得する。
     const PlayerClassConfig* GetClassConfig(const std::string& classId) const;
-    /// @brief 現在使用する機体設定を借用する。遠征の進化設定・初期装備を優先し、なければCatalogを参照する。
+    /// @brief 現在使用する機体設定を借用する。ランの進化設定・初期装備を優先し、なければCatalogを参照する。
     /// @note 設定切り替えや再読込後は再取得する。Catalogに現在IDがなければnullptrになり得る。
     const PlayerClassConfig* GetCurrentClassConfig() const;
     /// @brief 指定IDのCatalog設定を編集用に借用する。見つからなければnullptr。寿命はGetClassConfigと同じ。
@@ -1635,7 +1093,7 @@ private:
     /// @brief ダメージフィードバックを発動させる。
     void TriggerDamageFeedback();
 
-    /// @brief 基礎性能または選択した戦闘系統に、強化・遠征・整備の補正を掛けて性能を再計算する。
+    /// @brief 基礎性能に、強化・ランの補正を掛けて性能を再計算する。
     /// @param healToFull HPを新しい最大値まで回復するか。
     /// @note falseでも再計算前が満タンなら新しい最大HPにする。それ以外は新しい上限内に保つ。
     void RecalculateStatsFromBase(bool healToFull);
@@ -1670,8 +1128,6 @@ private:
 
     // ダッシュ関連
     bool isDashing_ = false;
-    bool primaryAttackPerformedEvent_ = false;
-    bool dashStartedEvent_ = false;
     float dashTimer_ = 0.0f;    // ダッシュ持続時間
     float dashCooldown_ = 0.0f; // 再使用までの時間
     float movementParticleTimer_ = 0.0f;
@@ -1681,7 +1137,6 @@ private:
     const float kDashSpeed = 0.3f;    // ダッシュの強さ
 
     // ジャスト回避ができるかのスタミナ
-    float justEvadeStamina_ = 3.0f;
 
     // ジャスト回避判定用
     const float kJustEvadeWindow = 0.2f; // ダッシュ開始から何秒間が「ジャスト」か
@@ -1711,28 +1166,15 @@ private:
 
     myEngine::Vector2 mousePosition_;
 
-    bool isChangeMode_ = false;
-    bool evolutionConfirmedEvent_ = false;
-    bool evolutionCancelledEvent_ = false;
-    bool statUpgradePerformedEvent_ = false;
-    int evolutionSelectedIndex_ = 0;
-    float evolutionUiTimer_ = 0.0f;
 
     float stealthAlpha_ = 1.0f; // ステルス時の透明度 (1.0:不透明, 0.0:透明)
     bool isStealth_ = false;    // 現在ステルス中か
     float stealthTimer_ = 0.0f; // ステルス移行までの待機時間
 
-    std::unique_ptr<PlayerUiState> ui_;
-    // 各画面へ渡す窓口（定義はPlayerTargets.h）。入れ子クラスなので非公開メンバを使えるが、画面からは窓口の操作しか見えない。
+    // 制作画面へ渡す窓口（定義はPlayerTargets.h）。入れ子クラスなので非公開メンバを使えるが、画面からは窓口の操作しか見えない。
     // 画面より先に作り、画面より後に破棄するため、画面のメンバより前に置く。
-    class HudTarget;
-    class EvolutionTarget;
     class ClassEditorTarget;
-    std::unique_ptr<HudTarget> hudTarget_;
-    std::unique_ptr<EvolutionTarget> evolutionTarget_;
     std::unique_ptr<ClassEditorTarget> classEditorTarget_;
-    std::unique_ptr<PlayerHud> playerHud_;
-    std::unique_ptr<PlayerEvolution> playerEvolution_;
     std::unique_ptr<PlayerClassEditor> playerClassEditor_;
     std::unique_ptr<PlayerWeapons> playerWeapons_;
     std::unique_ptr<PlayerProgression> playerProgression_;

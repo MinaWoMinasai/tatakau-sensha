@@ -7,7 +7,6 @@
 #include "game/debug/MenuFlow.h"
 #include "game/settings/UserSettings.h"
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-#include "game/debug/GameplayScenarioSession.h"
 #include "game/debug/NeonShowcaseCapture.h"
 #endif
 
@@ -47,7 +46,7 @@ std::string_view Game::GetProgressiveStartupSceneName() const
 
 std::string_view Game::GetStartupValidationSceneName() const
 {
-    return "TANK_EXPEDITION";
+    return "TANK_SURVIVOR";
 }
 
 void Game::OnBeforeEngineInitialize(const std::string& startupScene)
@@ -66,29 +65,12 @@ void Game::OnLoadSharedAssets()
 bool Game::IsBackgroundValidationActive() const
 {
     // 非表示で行う決定的な検証は、ユーザーが別のアプリに切り替えても一時停止してはならない。
-    char experienceMode[8]{};
-    const bool experienceValidation =
-        GetEnvironmentVariableA("MYENGINE_TANK_EXPERIENCE_AUTOTEST", experienceMode, sizeof(experienceMode)) == 1 &&
-        (experienceMode[0] == '1' || experienceMode[0] == '2');
-    return menuflow::IsActive() || TestEnabled("MYENGINE_TITLE_AUTOTEST") || TestEnabled("MYENGINE_TANK_TUTORIAL_AUTOTEST") ||
-           TestEnabled("MYENGINE_TANK_AUTOTEST") || TestEnabled("MYENGINE_TANK_MAP_AUTOTEST") ||
-           TestEnabled("MYENGINE_TANK_COMBAT_AUTOTEST") || TestEnabled("MYENGINE_TANK_SPECIAL_AUTOTEST") ||
-           TestEnabled("MYENGINE_NEON_BOSS_AUTOTEST") || TestEnabled("MYENGINE_SUBMISSION_AUTOTEST") || experienceValidation
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-           || GameplayScenarioSession::Get().IsActive()
-#endif
-        ;
+    return menuflow::IsActive();
 }
 
 void Game::OnMainLoopStarting()
 {
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    if (GameplayScenarioSession::Get().IsActive() && SceneManager::GetInstance()->GetCurrentSceneName() != "TANK_EXPEDITION") {
-        auto& session = GameplayScenarioSession::Get();
-        session.Fail("Gameplay scenarios require TANK_EXPEDITION; launch with --project resources/projects/tank_expedition.project.json.");
-        session.Finish();
-        PostQuitMessage(9);
-    }
     startupCapture_ = std::make_unique<NeonShowcaseCapture>();
     captureStartup_ = TestEnabled("MYENGINE_STARTUP_CAPTURE");
 #endif
@@ -105,44 +87,6 @@ void Game::OnMainLoopFinished()
 void Game::OnFrameInputReady([[maybe_unused]] myEngine::Input& input)
 {
     menuflow::Step(input);
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    if (GameplayScenarioSession::Get().IsActive()) {
-        input.OverrideValidationFrame({640.0f, 360.0f});
-    }
-#endif
-}
-
-void Game::OnBeforeSceneUpdate()
-{
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    depthSceneEpochBefore_ = GameplayScenarioSession::Get().GetSceneEpoch();
-    depthSceneNameBefore_ = SceneManager::GetInstance()->GetCurrentSceneName();
-#endif
-}
-
-void Game::OnAfterSceneUpdate()
-{
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    auto& depthSession = GameplayScenarioSession::Get();
-    const auto& actualSceneName = SceneManager::GetInstance()->GetCurrentSceneName();
-    if (depthSession.IsActive() && gameplaytest::IsNeonDepthScenario(depthSession.GetSettings().scenario) &&
-        (actualSceneName != depthSceneNameBefore_ || depthSession.GetSceneEpoch() != depthSceneEpochBefore_)) {
-        if (depthSession.NotifyDepthSceneEntered(actualSceneName)) {
-            PostQuitMessage(depthSession.GetErrors().empty() ? 0 : 9);
-        }
-    }
-#endif
-}
-
-void Game::AdjustGrayscale([[maybe_unused]] float deltaTime, [[maybe_unused]] const myEngine::DeveloperShowcaseState& showcase,
-                           [[maybe_unused]] bool& grayscale)
-{
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    if (GameplayScenarioSession::Get().IsActive()) {
-        grayscale = gameplaytest::ScenarioGrayscaleEnabled(deltaTime, GameplayScenarioSession::Get().GetSettings().fixedDeltaTime,
-                                                           showcase.comparisonFreeze, showcase.active);
-    }
-#endif
 }
 
 void Game::OnStartupFrameRecorded([[maybe_unused]] myEngine::DirectXCommon& dx, [[maybe_unused]] bool firstFrame)

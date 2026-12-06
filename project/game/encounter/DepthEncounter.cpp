@@ -59,46 +59,6 @@ bool DepthEncounter::IsNeonDepthEncounterActive() const
            world_.resources.enemy_->GetNeonDepthSnapshot().phase != neondepth::Phase::Aborted;
 }
 
-void DepthEncounter::ConfigureNeonDepthEncounter([[maybe_unused]] bool completedFixtureRoomReset)
-{
-    if (!world_.resources.enemy_ || !world_.run.IsExpeditionRun() || world_.run.tankExpedition_.GetRoomKind() != tankexp::RoomKind::Boss) {
-        return;
-    }
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    const auto& session = GameplayScenarioSession::Get();
-    if (world_.resources.neonBossAutoTest_ ||
-        (session.IsActive() && (!gameplaytest::IsNeonDepthScenario(session.GetSettings().scenario) || !completedFixtureRoomReset))) {
-        return;
-    }
-#endif
-    world_.resources.neonDepthConfig_ = world_.resources.neonDepthPendingConfig_;
-    if (!world_.resources.neonDepthConfig_.enabled) {
-        return;
-    }
-    // 明示的に選ばれた古いDeveloper用フィクスチャのプロファイルは、
-    // フィクスチャのアダプタが保持する。通常の配置や順番どおりのボス登場ではDepthを選ぶ。
-    if (!world_.resources.neonDepthEffects_) {
-        world_.resources.neonDepthEffects_ = std::make_unique<NeonDepthEffects>();
-    }
-    auto* dx = myEngine::Object3dCommon::GetInstance()->GetDxCommon();
-    if (!dx->InitializeTrailSceneNoDepthPipeline() || !world_.resources.neonDepthEffects_->Initialize(dx)) {
-        world_.resources.neonDepthConfigStatus_ = "Depth floor cues could not initialize; encounter retains the existing safe policy.";
-        OutputDebugStringA((world_.resources.neonDepthConfigStatus_ + "\n").c_str());
-        return;
-    }
-    world_.resources.enemy_->EnableNeonDepthEncounter(true, world_.resources.neonDepthConfig_.combat);
-    if (!world_.resources.enemy_->IsNeonDepthEncounterEnabled()) {
-        return;
-    }
-    if (world_.resources.neonBossVisual_) {
-        world_.resources.neonBossVisual_->SetDepthProfile(world_.resources.neonDepthConfig_.visual);
-    }
-    if (world_.resources.neonDepthEffects_) {
-        world_.resources.neonDepthEffects_->ResetEncounter();
-    }
-    world_.combatFlow->SetEventCallout("床の投影コアを攻撃 / Enterで登場をスキップ", 2.4f);
-}
-
 bool DepthEncounter::UpdateNeonDepthCamera(float baseDeltaTime)
 {
     const bool wantScope = IsNeonDepthEncounterActive() && (world_.combat.combatFlow_.GetState() == GameFlowState::Playing ||
@@ -343,7 +303,7 @@ bool DepthEncounter::UpdateNeonDepthIntro(float baseDeltaTime)
         return false;
     }
     const bool permitted = world_.combat.combatFlow_.GetState() == GameFlowState::Playing && world_.combat.phase_ == Phase::kMain &&
-                           !world_.arenaRunController->IsTankRunMenuOpen() && !world_.resources.player_->IsChangeMode() &&
+                           !world_.survivorRunController->IsPaused() &&
                            !world_.resources.player_->IsDead();
     if (permitted && (world_.resources.neonDepthSkipRequested_ || world_.resources.input_->IsKeyTriggered(DIK_RETURN) ||
                       world_.resources.input_->IsKeyTriggered(DIK_SPACE))) {
@@ -354,9 +314,6 @@ bool DepthEncounter::UpdateNeonDepthIntro(float baseDeltaTime)
         world_.resources.neonDepthIntroDelta_ = permitted ? baseDeltaTime : 0;
         world_.resources.enemy_->Update(world_.resources.neonDepthIntroDelta_);
     }
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    world_.resources.gameplayScenarioCombatDt_ = world_.resources.neonDepthIntroDelta_;
-#endif
     // dtが0のPlayer::Updateでも攻撃は処理される。導入中のロックの間はどのアクターにも
     // 入力を渡さず、借りている描画用の変換だけを更新する。
     if (world_.resources.playerObject_) {

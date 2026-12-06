@@ -7,7 +7,7 @@ class RunVisualSettings {
 public:
     explicit RunVisualSettings(GameWorld& world) : world_(world) {}
 
-    /// @brief 戦車遠征表示情報を初期化する。
+    /// @brief ランの表示情報を初期化する。
     void InitializeTankRunVisuals();
 
 private:

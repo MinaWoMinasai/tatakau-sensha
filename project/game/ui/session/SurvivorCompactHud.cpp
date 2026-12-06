@@ -8,6 +8,13 @@ namespace gameplay {
 
 namespace {
 using Color = myEngine::Vector4;
+
+/// @brief 管の空いた所の色：中身と同じ色を暗くした色（黒だと、どこまでが満タンか分かりにくい。計画書 p12 の U1）。
+Color Track(const Color& color)
+{
+    constexpr float kTrack = 0.3f;
+    return {color.x * kTrack, color.y * kTrack, color.z * kTrack, 1.0f};
+}
 } // namespace
 
 void SurvivorCompactHud::Initialize()
@@ -55,20 +62,31 @@ void SurvivorCompactHud::Update(float dt, const State& state)
     const float hpY = anchor.y + state.offset + 4.0f * s;
     const float expY = hpY + 10.0f * s;
     const float danger = state.hpRatio < 0.3f ? 0.5f + 0.5f * std::sin(time_ * 10.0f) : 0.0f;
-    tube(left, hpY, width, 3.2f * s, state.hpRatio, {0.235f, 0.118f, 0.157f, 1.0f}, menucolor::kRed, 0.55f + 0.6f * danger, 0.80f);
+    // HP は緑（計画書 p12 の U1。少なくなったら点滅するのは今までどおり）。
+    tube(left, hpY, width, 3.2f * s, state.hpRatio, Track(menucolor::kGreen), menucolor::kGreen, 0.55f + 0.6f * danger, 0.80f);
     const float wound = width * (std::clamp)(state.woundRatio, 0.0f, 1.0f);
     if (wound > 1.0f) {
         const Color grey{0.5f, 0.5f, 0.56f, 1.0f};
         kit_.Tube({left + width - wound, hpY}, {left + width, hpY}, 3.2f * s, grey, grey, 0.0f, 0.0f);
     }
-    tube(left, expY, width, 2.6f * s, shownExp_, {0.098f, 0.176f, 0.235f, 1.0f}, menucolor::kCyan,
+    tube(left, expY, width, 2.6f * s, shownExp_, Track(menucolor::kCyan), menucolor::kCyan,
          0.45f + 0.8f * (std::max)(gainFlash_ / 0.18f * 0.6f, levelGlow), 0.80f + 0.2f * levelGlow);
     if (state.ultimateRatio >= 0.0f) {
         const bool full = state.ultimateRatio >= 1.0f;
         const myEngine::Vector2 center{left + width + 24.0f * s, (hpY + expY) * 0.5f};
         const float radius = 13.4f * s;
-        const Color track{0.235f, 0.216f, 0.353f, 1.0f};
+        const Color track = Track(menucolor::kGold);
         kit_.Ring(center, radius, 2.2f * s, track, track, 0.0f, 0.0f);
+        // チュートリアル：外側の点滅する輪と、上から指す矢印で、この輪が必殺技のゲージだと示す。
+        if (state.highlightUltimate) {
+            const float pulse = 0.5f + 0.5f * std::sin(time_ * 6.0f);
+            kit_.Ring(center, radius + (6.0f + 3.0f * pulse) * s, 2.0f * s, menucolor::Core(menucolor::kGold), menucolor::kGold, 0.4f + 0.6f * pulse, 18.0f);
+            const float tipY = center.y - radius - (12.0f + 4.0f * pulse) * s;
+            const Color arrow = menucolor::Core(menucolor::kGold);
+            kit_.Tube({center.x, tipY - 18.0f * s}, {center.x, tipY}, 2.4f * s, arrow, menucolor::kGold, 0.6f, 10.0f);
+            kit_.Tube({center.x - 6.0f * s, tipY - 7.0f * s}, {center.x, tipY}, 2.4f * s, arrow, menucolor::kGold, 0.6f, 10.0f);
+            kit_.Tube({center.x + 6.0f * s, tipY - 7.0f * s}, {center.x, tipY}, 2.4f * s, arrow, menucolor::kGold, 0.6f, 10.0f);
+        }
         if (full) {
             kit_.Ring(center, radius, 2.6f * s, menucolor::Core(menucolor::kGold), menucolor::kGold, 1.0f + 0.5f * std::sin(time_ * 6.0f), 14.0f);
         } else if (state.ultimateRatio > 0.01f) {
@@ -92,7 +110,7 @@ void SurvivorCompactHud::Update(float dt, const State& state)
     if (state.bossRatio >= 0.0f) {
         constexpr float kBossWidth = 320.0f;
         mark(topX - kBossWidth * 0.5f - 34.0f, kTopY);
-        tube(topX - kBossWidth * 0.5f, kTopY, kBossWidth, 5.0f, state.bossRatio, {0.235f, 0.118f, 0.157f, 1.0f}, menucolor::kRed, 0.7f, 0.80f);
+        tube(topX - kBossWidth * 0.5f, kTopY, kBossWidth, 5.0f, state.bossRatio, Track(menucolor::kRed), menucolor::kRed, 0.7f, 0.80f);
     } else if (state.secondsLeft >= 0.0f) {
         const int total = static_cast<int>(state.secondsLeft);
         const std::string seconds = std::to_string(total % 60);

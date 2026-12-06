@@ -8,7 +8,6 @@
 #include "StartupTrace.h"
 #include "SkinCluster.h"
 #include "TextRenderer.h"
-#include "game/run/TankSubmissionValidation.h"
 #include "game/debug/MenuFlow.h"
 #include "game/settings/UserSettings.h"
 #include <algorithm>
@@ -18,14 +17,6 @@
 #include <thread>
 
 namespace {
-/// @brief 遠征の入口を出すか（計画書 p11 の D2：隠す。コードは残す）。MYENGINE_SHOW_EXPEDITION=1 で戻せる。
-bool ExpeditionEntryVisible()
-{
-    wchar_t flag[4]{};
-    static const bool visible = GetEnvironmentVariableW(L"MYENGINE_SHOW_EXPEDITION", flag, 4) > 0 && flag[0] == L'1';
-    return visible;
-}
-
 // 非表示ワールドの初期化中にフォントを登録すると、古いラベルが無効になることがある。
 // Gameがタイトルの描画パスを記録し始める前に、テクスチャの作り直しを済ませる。
 void PrepareLabels(std::initializer_list<myEngine::TextLabel*> labels)
@@ -58,22 +49,14 @@ void TitleScene::Initialize()
     nextSceneName_.clear();
     phase_ = Phase::kFadeIn;
     blinkTimer_ = 0;
-    capturedStages_ = 0;
     menuMouse_ = input_->GetMousePosition();
     wchar_t test[8]{};
-    autoTest_ = GetEnvironmentVariableW(L"MYENGINE_TITLE_AUTOTEST", test, 8) > 0 && test[0] == L'1';
     // 1: デモの準備ができてから1秒後にゲームへ進む。2: タイトルを表示したらすぐ進む（デモ準備中の開始の確認用）。
     startupAutoTest_ = GetEnvironmentVariableW(L"MYENGINE_STARTUP_AUTOTEST", test, 8) > 0 && (test[0] == L'1' || test[0] == L'2');
     startupAutoTestEarly_ = startupAutoTest_ && test[0] == L'2';
-    expeditionDemo_ = autoTest_ || tanksubmission::Enabled();
-    if (autoTest_) {
-        std::filesystem::create_directories("generated/title_demo");
-        std::ofstream("generated/title_demo/validation.json") << "{\"completed\":false}\n";
-    }
     char asyncFlag[8]{};
     asyncStartup_ = !(GetEnvironmentVariableA("MYENGINE_ASYNC_STARTUP", asyncFlag, sizeof(asyncFlag)) == 1 && asyncFlag[0] == '0');
     engineReady_ = myEngine::SpriteCommon::GetInstance()->GetDxCommon()->ArePipelinesReady();
-    stageSamples_ = {};
     fade_ = std::make_unique<Fade>();
     fade_->Initialize();
     fade_->Start(Fade::Status::FadeIn, 0.65f);
@@ -148,13 +131,6 @@ void TitleScene::CreateLabels()
     menuKit_.Initialize(400);
     OpenMenu();
     QueueMenu();
-    if (tanksubmission::Enabled()) {
-        ++tanksubmission::state.titles;
-        tanksubmission::state.returned = tanksubmission::state.titles == 2;
-        tanksubmission::state.screens["title"] =
-            nlohmann::json::array({title_->GetText(), "はじめる", "おわる"});
-        tanksubmission::Write();
-    }
 }
 
 void TitleScene::StartAssetPreloads()
@@ -184,14 +160,13 @@ bool TitleScene::InitializeDemoStep()
     }
     if (!demo_) {
         // 後ろは本番の場面（計画書 p11 の R1）：無限の場を、戦車が自動で戦う。
-        demo_ = std::make_unique<GameScene>(expeditionDemo_ ? gameplay::RunMode::Expedition : gameplay::RunMode::Survivor);
+        demo_ = std::make_unique<GameScene>();
         demo_->EnableTitleDemo();
         myEngine::StartupTrace::Mark("demo.initialize_begin");
         myEngine::StartupTrace::Flush();
     }
     if (demo_->InitializeStep()) {
         demoReady_ = true;
-        stageSamples_[0].build = demo_->GetTitleDemoBuild().dump();
         // タイトルは既に出ている。デモは暗幕を薄くして後ろから見せる（DrawAfterPostEffect3D）。
         demoReveal_ = 0;
         blinkTimer_ = 0;
@@ -277,60 +252,14 @@ void TitleScene::Update()
     // 最初の入力でデモ内の射撃・移動・報酬の選択が起こることはない。
     if (phase_ != Phase::kFadeOut) {
         UpdateMenu(dt);
-        if (autoTest_ && demoReady_ && capturedStages_ == 15 && demo_->GetTitleDemoStatus().totalSeconds >= 81.0f) {
-            StartTransitionIfAvailable("TANK_EXPEDITION", 0.65f);
-        }
         if (startupAutoTest_ && (startupAutoTestEarly_ ? phase_ == Phase::kMain : demoReady_ && blinkTimer_ >= 1.0f)) {
-            StartTransitionIfAvailable("TANK_EXPEDITION", 0.65f);
-        }
-        if (tanksubmission::Enabled()) {
-            if (demoReady_ && !submissionCaptured_ && blinkTimer_ >= 0.8f) {
-                demo_->RequestTitleDemoCapture("submission_title_" + std::to_string(tanksubmission::state.titles));
-                submissionCaptured_ = true;
-            }
-            if (demoReady_ && blinkTimer_ >= 1.5f) {
-                StartTransitionIfAvailable("TANK_EXPEDITION", 0.65f);
-            }
+            StartTransitionIfAvailable("TANK_SURVIVOR", 0.65f);
         }
     }
     if (demoReady_) {
         demoReveal_ = (std::min)(1.0f, demoReveal_ + dt / 0.8f);
-        const auto before = demo_->GetTitleDemoStatus();
-        // ゲームが次の固定シーンを復元する前に、一時的なエフェクトをキャプチャする。
-        // 6秒時点の静止画1枚だけでは、Overdriveの発動を証明できない。
-        if (autoTest_) {
-            const auto combat = demo_->GetTitleDemoBuild();
-            maxObservedBurstAge_ = (std::max)(maxObservedBurstAge_, combat.value("oldestBurstAge", 0.0f));
-            auto& observed = stageSamples_[before.stage];
-            observed.maxHomingTurnRate = (std::max)(observed.maxHomingTurnRate, combat.value("homingTurnRate", 0.0f));
-            observed.maxDashExplosionsEmitted = (std::max)(observed.maxDashExplosionsEmitted, combat.value("dashExplosionsEmitted", 0u));
-            observed.wallBouncesObserved = (std::max)(observed.wallBouncesObserved, combat.value("wallBouncesObserved", uint64_t{0}));
-            observed.actorPiercesObserved = (std::max)(observed.actorPiercesObserved, combat.value("actorPiercesObserved", uint64_t{0}));
-            observed.splitChildrenObserved = (std::max)(observed.splitChildrenObserved, combat.value("splitChildrenObserved", uint64_t{0}));
-        }
         if (!demoFrozen_) {
             demo_->Update();
-        }
-        const auto& status = demo_->GetTitleDemoStatus();
-        if (autoTest_ && status.stage == 0 && status.stageSeconds > 19.85f && !capturedSceneFadeOut_) {
-            demo_->RequestTitleDemoCapture("scene_fade_out");
-            capturedSceneFadeOut_ = true;
-        }
-        if (autoTest_ && status.stage == 1 && status.stageSeconds < 0.10f && !capturedSceneFadeIn_) {
-            demo_->RequestTitleDemoCapture("scene_fade_in");
-            capturedSceneFadeIn_ = true;
-        }
-        auto& sample = stageSamples_[before.stage];
-        sample.shots += (std::max)(0, status.shots - before.shots);
-        sample.kills += (std::max)(0, status.kills - before.kills);
-        sample.dashes += (std::max)(0, status.dashes - before.dashes);
-        if (stageSamples_[status.stage].build.empty()) {
-            stageSamples_[status.stage].build = demo_->GetTitleDemoBuild().dump();
-        }
-        if (autoTest_ && status.stageSeconds >= 6 && !(capturedStages_ & (1u << status.stage))) {
-            demo_->RequestTitleDemoCapture("stage_" + std::to_string(status.stage));
-            capturedStages_ |= 1u << status.stage;
-            WriteDemoValidation(false);
         }
     }
     QueueMenu();
@@ -347,9 +276,6 @@ void TitleScene::Update()
                 phase_ = Phase::kMain;
             } else {
                 finished_ = true;
-                if (autoTest_ && demoReady_) {
-                    WriteDemoValidation(true);
-                }
             }
         }
     }
@@ -383,7 +309,7 @@ void TitleScene::DrawAfterPostEffect3D()
     // 動く壁や一斉射撃でメニューのラベルが白飛びすることはない。
     myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
     // デモの準備ができるまでは不透明。できたら demoReveal_ に合わせて通常の濃さまで薄くする。
-    const float demoVeil = !demoReady_ ? 1.0f : expeditionDemo_ ? 0.42f + 0.58f * demo_->GetTitleDemoFade() : 0.0f;
+    const float demoVeil = !demoReady_ ? 1.0f : 0.0f;
     backgroundVeil_->SetColor({0.004f, 0.009f, 0.016f, 1.0f + (demoVeil - 1.0f) * demoReveal_});
     backgroundVeil_->Update();
     backgroundVeil_->Draw();
@@ -425,7 +351,7 @@ void TitleScene::RecordDeveloperFrame(myEngine::DirectXCommon&)
 IScene::ArenaLookSettings TitleScene::GetArenaLookSettings() const
 {
     // 本番と同じ見た目（走査線・残像・にじみの設定）にする。
-    if (demoReady_ && !expeditionDemo_) {
+    if (demoReady_) {
         return demo_->GetArenaLookSettings();
     }
     ArenaLookSettings look = arenalook::Get();
@@ -435,7 +361,7 @@ IScene::ArenaLookSettings TitleScene::GetArenaLookSettings() const
 
 IScene::ScreenEffectState TitleScene::GetScreenEffectState() const
 {
-    if (demoReady_ && !expeditionDemo_) {
+    if (demoReady_) {
         ScreenEffectState live = demo_->GetScreenEffectState();
         live.suppressPostEffectDebugUi = true;
         return live;
@@ -464,10 +390,6 @@ void TitleScene::OpenMenu()
     choosingTutorial_ = false;
     std::vector<gameplay::NeonMenu::Item> items{{"はじめる", ""}};
     menuActions_ = {MenuAction::Start};
-    if (ExpeditionEntryVisible() && IsSceneAvailable("TANK_EXPEDITION")) {
-        items.push_back({"遠征", ""});
-        menuActions_.push_back(MenuAction::Expedition);
-    }
     items.push_back({"設定", ""});
     menuActions_.push_back(MenuAction::Settings);
     items.push_back({"おわる", "もう一度きめると、おわる"});
@@ -518,9 +440,6 @@ void TitleScene::UpdateMenu(float dt)
     case MenuAction::Settings:
         settings_.Open(in, false);
         break;
-    case MenuAction::Expedition:
-        StartTransitionIfAvailable("TANK_EXPEDITION", 0.65f);
-        break;
     case MenuAction::Quit:
         menuflow::SetScreen("quit");
         PostQuitMessage(0);
@@ -557,36 +476,8 @@ bool TitleScene::StartTransitionIfAvailable(std::string_view name, float duratio
     }
     myEngine::StartupTrace::Mark("transition.request." + std::string(name));
     demoFrozen_ = true;
-    frozenAt_ = demoReady_ ? demo_->GetTitleDemoStatus().totalSeconds : 0;
     nextSceneName_ = name;
-    if (name == "TANK_EXPEDITION") {
-        GameStartSession::SetMode(GameStartMode::Normal);
-    }
     fade_->Start(Fade::Status::FadeOut, duration);
     phase_ = Phase::kFadeOut;
     return true;
-}
-
-void TitleScene::WriteDemoValidation(bool fadeComplete)
-{
-    const auto& s = demo_->GetTitleDemoStatus();
-    std::ofstream report("generated/title_demo/validation.json");
-    report << "{\"completed\":false,\"testMode\":true,\"fixedSeed\":20260925,\"stagesVisited\":" << s.stagesVisitedMask
-           << ",\"sceneFadeCaptured\":" << (capturedSceneFadeOut_ && capturedSceneFadeIn_ ? "true" : "false")
-           << ",\"maxBurstAge\":" << maxObservedBurstAge_ << ",\"capturedStages\":" << capturedStages_ << ",\"seconds\":" << s.totalSeconds
-           << ",\"projectileEmissionSamples\":" << s.shots << ",\"dashes\":" << s.dashes << ",\"kills\":" << s.kills
-           << ",\"rewards\":" << s.rewards << ",\"routes\":" << s.routes << ",\"maxPlayerBullets\":" << s.maxPlayerBullets
-           << ",\"fadeComplete\":" << (fadeComplete ? "true" : "false")
-           << ",\"demoFrozenDuringFade\":" << (demoFrozen_ && s.totalSeconds == frozenAt_ ? "true" : "false")
-           << ",\"transitionRequested\":\"" << nextSceneName_ << "\",\"stageSamples\":[";
-    for (size_t i = 0; i < stageSamples_.size(); ++i) {
-        const auto& sample = stageSamples_[i];
-        report << (i ? "," : "") << "{\"build\":" << (sample.build.empty() ? "{}" : sample.build)
-               << ",\"projectileEmissionSamples\":" << sample.shots << ",\"kills\":" << sample.kills << ",\"dashes\":" << sample.dashes
-               << ",\"maxHomingTurnRate\":" << sample.maxHomingTurnRate
-               << ",\"maxDashExplosionsEmitted\":" << sample.maxDashExplosionsEmitted
-               << ",\"wallBouncesObserved\":" << sample.wallBouncesObserved << ",\"actorPiercesObserved\":" << sample.actorPiercesObserved
-               << ",\"splitChildrenObserved\":" << sample.splitChildrenObserved << "}";
-    }
-    report << "]}\n";
 }

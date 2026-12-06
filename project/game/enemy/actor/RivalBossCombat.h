@@ -3,7 +3,7 @@
 #include <array>
 #include <cmath>
 
-/// @brief 遠征ライバルの照準・残弾・行動時計を保持し、連射・突進・再装填の状態と発射要求を計算する。
+/// @brief ライバルの照準・残弾・行動時計を保持し、連射・突進・再装填の状態と発射要求を計算する。
 /// @note 描画・弾生成・経路探索・位置更新・衝突処理はEnemy側の担当。
 class RivalBossCombat {
 public:

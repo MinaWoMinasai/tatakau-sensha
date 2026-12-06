@@ -134,14 +134,6 @@ struct NeonPresentationState {
     std::string performanceCaptureStatus_;
 #endif
 
-#if defined(USE_IMGUI) && !defined(NDEBUG)
-    Player::UpgradeHudDebugSnapshot upgradeHudAfterPlayerUpdate_{};
-#endif
-
-#if defined(USE_IMGUI) && !defined(NDEBUG)
-    Player::UpgradeHudDebugSnapshot upgradeHudAfterCollision_{};
-#endif
-
     bool stagePostCacheValid_ = false;
 
     myEngine::Vector3 stagePostCacheCameraPos_{};
@@ -176,7 +168,7 @@ struct NeonPresentationState {
 
     float cameraShakePower_ = 0.0f;
 
-    /// @brief 遠征の熱の高まり（0〜1、オーバーヒート中は脈打つ）。床の格子・壁・自機の色と画面の赤みに使う。
+    /// @brief 熱の高まり（0〜1、オーバーヒート中は脈打つ）。床の格子・壁・自機の色と画面の赤みに使う。
     float heatTint_ = 0.0f;
 
     bool showCollisionDebug_ = false;
@@ -251,17 +243,13 @@ struct NeonPresentationState {
 
     myEngine::Vector4 playerGridColor_ = {0.50f, 1.0f, 0.35f, 1.0f};
 
-    /// @brief 自機の武器の切り替えのディゾルブの進み（0 で無し、大きいほど消えている）と、境目の光の色（育つ戦車の試作）。
-    float playerSwapDissolve_ = 0.0f;
     // 育つ戦車の試作のスタミナの割合（負なら出さない）と、尽きて張れない間か。
     float playerStaminaRatio_ = -1.0f;
     bool playerStaminaExhausted_ = false;
-    // 機体の技の表示（計画書 p4 の K0）。右クリック・Shift・E の使えるまでの進み（1 で使える、負なら出さない）と、Q のゲージ（負なら出さない）。
-    std::array<float, 3> heroAbilityReady_{-1.0f, -1.0f, -1.0f};
+    // 機体の Q のゲージの表示（計画書 p4 の K0。負なら出さない）。
     float heroUltimateRatio_ = -1.0f;
     // Q のゲージが満タンの間の明るさ（脈打つ。進行側が毎フレーム決める）。
     float heroUltimateGlow_ = 1.0f;
-    myEngine::Vector4 playerSwapDissolveColor_ = {1.9f, 0.35f, 1.3f, 1.0f};
 
     myEngine::Vector4 enemyGridColor_ = {1.0f, 0.18f, 0.24f, 1.0f};
 

@@ -44,17 +44,13 @@ IScene::ScreenEffectState GameplayQueries::GetScreenEffectState() const
         state.suppressOutlines = true;
         return state;
     }
-    const bool evolutionUiOpen = world_.resources.player_ && world_.resources.player_->IsChangeMode();
-    state.bloomScale = (evolutionUiOpen ? 0.38f : 1.0f) * world_.presentation.runNeonLook_.bloom;
-    state.suppressPostEffectDebugUi = evolutionUiOpen || world_.presentation.runNeonLook_.hideDevWindows;
-    state.suppressOutlines = world_.run.UsesPrototypeRules();
+    state.bloomScale = world_.presentation.runNeonLook_.bloom;
+    state.suppressPostEffectDebugUi = world_.presentation.runNeonLook_.hideDevWindows;
+    state.suppressOutlines = true;
     state.suppressTemporal = world_.resources.neonDepthCameraScoped_ || !world_.presentation.runNeonLook_.temporal;
     state.active = world_.combat.screenEffectDirector_.IsActive();
     if (state.active) {
         world_.combat.screenEffectDirector_.ApplyTo(state.param);
-    }
-    if (world_.run.IsExpeditionRun() && world_.expeditionOverdrive) {
-        world_.expeditionOverdrive->ApplyScreenEffect(state);
     }
     return state;
 }
@@ -82,9 +78,7 @@ IScene::DeveloperShowcaseState GameplayQueries::GetDeveloperShowcaseState()
         state.ssrOverride = world_.presentation.developerStageSurfaceSSR_;
         state.bloomComparisonMode = world_.presentation.developerBloomComparisonMode_;
         state.toneMappingMode = world_.presentation.developerToneMappingMode_;
-        // 連続したシナリオの読み戻しでは、どちらの比較フラグも立てない。
-        // 未解決の記録用フェンスがあれば、保持したテンポラル描画をもう一度行う前に失敗させる。
-        state.comparisonFreeze = world_.presentation.developerBloomFreeze_ || world_.resources.neonBossDeveloperFreeze_;
+        state.comparisonFreeze = world_.presentation.developerBloomFreeze_;
     }
 #endif
     return state;
@@ -106,8 +100,6 @@ void GameplayQueries::RecordDeveloperFrame(myEngine::DirectXCommon& dx)
     if (world_.resources.neonSkinnedPreview_) {
         world_.resources.neonSkinnedPreview_->RecordShowcaseCapture(dx);
     }
-    world_.bossPresentation->RecordNeonBossDeveloperFrame(dx);
-    world_.gameplayScenarioRunner->RecordGameplayScenarioCapture(dx);
     if (world_.presentation.developerGameCapture_.HasRequest()) {
         world_.presentation.developerGameCapture_.SetFrameMetadata(MakeDeveloperGameCaptureMetadata(dx));
     }
@@ -124,7 +116,7 @@ nlohmann::json GameplayQueries::MakeDeveloperGameCaptureMetadata(myEngine::Direc
         return nlohmann::json::array({value.x, value.y, value.z});
     };
     const auto& post = world_.presentation.developerCompositeParams_;
-    const bool surfaceTrail = world_.run.UsesPrototypeRules() && world_.presentation.stageSurface_.enabled;
+    const bool surfaceTrail = world_.presentation.stageSurface_.enabled;
     const auto counts = world_.resources.bulletManager_->GetBulletCounts();
     nlohmann::json metadata = {
         {"schemaVersion", 1},
@@ -281,7 +273,7 @@ float GameplayQueries::GetFinalDeltaTime() const
         return myEngine::kFixedStepSeconds;
     }
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    if (world_.presentation.developerBloomFreeze_ || world_.resources.neonBossDeveloperFreeze_) {
+    if (world_.presentation.developerBloomFreeze_) {
         return myEngine::kFixedStepSeconds; // 停止は比較用であり、グレースケールのスローモーション効果ではない。
     }
 #endif
@@ -290,15 +282,13 @@ float GameplayQueries::GetFinalDeltaTime() const
     }
     // 育つ戦車の試作で3択を開いている間のスローは、色を残す（グレースケールはジャスト回避などの演出だけに使う）。
     // 3択の倍率だけを割り戻すので、ジャスト回避の減速が重なっていれば、その分はグレースケールになる。
-    if (world_.run.IsSurvivorRun()) {
-        // 形態を選ぶ間と調整パネルでの停止も、スロー演出ではないので色を残す。
-        if (world_.survivorRunController->IsPaused()) {
-            return myEngine::kFixedStepSeconds;
-        }
-        const float choiceScale = world_.survivorRunController->GetTimeScale();
-        if (choiceScale < 1.0f) {
-            return world_.combat.finalDeltaTime / choiceScale;
-        }
+    // 形態を選ぶ間と調整パネルでの停止も、スロー演出ではないので色を残す。
+    if (world_.survivorRunController->IsPaused()) {
+        return myEngine::kFixedStepSeconds;
+    }
+    const float choiceScale = world_.survivorRunController->GetTimeScale();
+    if (choiceScale < 1.0f) {
+        return world_.combat.finalDeltaTime / choiceScale;
     }
     return world_.combat.finalDeltaTime;
 }
@@ -330,15 +320,10 @@ bool GameplayQueries::IsNeonShowcaseActive() const
 #endif
 }
 
-/// @brief 遠征以外、または遠征でライバルが有効な場合true。死亡判定は別に必要。
+/// @brief ラン以外、またはランでライバルが有効な場合true。死亡判定は別に必要。
 bool GameplayQueries::IsRunRivalActive() const
 {
-    return world_.run.IsLegacyArenaRun() || world_.run.tankExpeditionRivalActive_;
+    return world_.run.rivalActive_;
 }
 
-/// @brief 通常チュートリアルが有効で、敵AI・特殊戦闘・通常衝突を抑制する場合true。
-bool GameplayQueries::IsTutorialCombatSuppressed() const
-{
-    return world_.combat.tutorialConfig_.enabled;
-}
 } // namespace gameplay

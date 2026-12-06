@@ -49,28 +49,6 @@ public:
         runWantsAttack_ = attack;
     }
 
-    /// @brief 自機のワールド座標へ加える追従先のオフセットを設定する。
-    void SetRunFollowOffset(const myEngine::Vector3& offset)
-    {
-        runFollowOffset_ = offset;
-    }
-
-    /// @brief 追従の基準速度・追い付き速度の上限・指数補間の応答係数を設定する。
-    /// @note speed・catchupは60FPS相当の基準1フレームの移動量、responseは毎秒の応答係数。
-    void SetRunFollowTuning(float speed, float catchup, float response)
-    {
-        runFollowSpeed_ = speed;
-        runCatchupSpeed_ = catchup;
-        runFollowResponse_ = response;
-    }
-
-    /// @brief 射撃の待ち時間を解除し、次の護衛射撃を要求する。入力の上書き中はそちらの射撃入力を使う。
-    void RallyRunAttack()
-    {
-        runShotCooldown_ = 0.0f;
-        runRallyShotPending_ = true;
-    }
-
     /// @brief 生成する弾へ渡す自機の借用先とドローンの添字を設定する。所有権は移らない。
     void SetRunOwner(Player* player, int index)
     {
@@ -78,53 +56,16 @@ public:
         runAttackParam_.sourceDroneIndex = index;
     }
 
-    /// @brief 護衛中なら対象のワールド座標を記録して突撃の予告を開始し、trueを返す。
-    /// @note 開始できなければ対象位置も変更しない。bombがtrueなら到着後に再構築へ進む。
-    bool StartRunMission(const myEngine::Vector3& target, bool bomb)
-    {
-        if (!mission_.Start(bomb)) {
-            return false;
-        }
-        missionTarget_ = target;
-        return true;
-    }
 
-    /// @brief 現在の任務状態への読み取り専用参照を返す。
-    const tankspecial::DroneMission& GetRunMission() const
-    {
-        return mission_;
-    }
 
-    /// @brief 任務開始時に記録した対象のワールド座標への読み取り専用参照を返す。
-    const myEngine::Vector3& GetRunMissionTarget() const
-    {
-        return missionTarget_;
-    }
 
-    /// @brief 死亡中・再構築中でなければtrue。新しい任務を開始できるかとは別の判定。
-    bool IsRunAvailable() const
-    {
-        return !isDead_ && mission_.Available();
-    }
 
-    /// @brief 遠征任務衝撃の未処理分を取り出し、内部の保留分を消費済みにする。
-    bool ConsumeRunMissionImpact()
-    {
-        return mission_.ConsumeImpact();
-    }
 
-    /// @brief 再構築完了の有無を返し、保留フラグを解除する。
-    bool ConsumeRunRebuilt()
-    {
-        const bool value = rebuilt_;
-        rebuilt_ = false;
-        return value;
-    }
 
-    /// @brief 遠征射撃の入力上書き中は指定したワールド座標へ、それ以外はマウスの照準へ向きを更新する。
+    /// @brief ラン射撃の入力上書き中は指定したワールド座標へ、それ以外はマウスの照準へ向きを更新する。
     void RotateToMouse(myEngine::Camera* viewProjection);
 
-    /// @brief 指定済み遠征照準以外のマウス入力にも、Depth専用の表示VP床投影を使う。
+    /// @brief 指定済みラン照準以外のマウス入力にも、Depth専用の表示VP床投影を使う。
     void SetNeonDepthAimEnabled(bool enabled)
     {
         neonDepthAimEnabled_ = enabled;
@@ -135,7 +76,7 @@ public:
     /// @param position 初期座標
     void Initialize(const myEngine::Vector3& position, const myEngine::Vector3& velocity);
 
-    /// @brief 任務を進めて自機または突撃先へ移動し、地形との衝突を解決して射撃する。
+    /// @brief 自機の周りへ移動し、地形との衝突を解決して射撃する。
     /// @param deltaTime この処理で進める経過時間（秒）。
     void Update(myEngine::Camera* viewProjection, Stage& stage, const myEngine::Vector3& playerPosition,
                 float deltaTime = myEngine::kFixedStepSeconds);
@@ -155,7 +96,7 @@ public:
         return neonVisual_;
     }
 
-    /// @brief 死亡・再構築と無敵時間の点滅条件から、現在の表示可否を返す。
+    /// @brief 死亡と無敵時間の点滅条件から、現在の表示可否を返す。
     bool IsVisualVisible() const;
 
     /// @brief 照準方向を返す。
@@ -178,7 +119,7 @@ public:
     void DrawSprite();
 
     /// @brief 成立した接触を受け、対象の属性に応じてHPと押し出し速度を更新する。
-    /// @note otherはnullptr不可。死亡中・再構築中と資源は対象外。HP減少時に無敵時間は検査しない。
+    /// @note otherはnullptr不可。死亡中と資源は対象外。HP減少時に無敵時間は検査しない。
     /// HPが0になればその通知内で死亡し、以降の移動・射撃・接触を止める。
     void OnCollision(Collider* other) override;
 
@@ -237,7 +178,7 @@ public:
         return kMaxHp;
     }
 
-    /// @brief 通常射撃と遠征射撃で使う弾管理先を借用する。射撃中は有効な管理先を保つ。
+    /// @brief 通常射撃とラン射撃で使う弾管理先を借用する。射撃中は有効な管理先を保つ。
     void SetAttackControllerBulletManager(BulletManager* bulletManager)
     {
         attackController_.SetBulletManager(bulletManager);
@@ -292,9 +233,6 @@ private:
 
     bool isDead_ = false;
     bool neonVisual_ = false;
-    tankspecial::DroneMission mission_{};
-    myEngine::Vector3 missionTarget_{};
-    bool rebuilt_ = false;
 
     // 攻撃コントローラ
     AttackController attackController_;

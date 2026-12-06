@@ -16,7 +16,7 @@ struct AudioCue {
     int voices = 3;
 };
 
-/// @brief 育つ戦車の試作の BGM と効果音（survivor_proto.json の audio）。
+/// @brief 育つ戦車の試作の BGM と効果音（survivor_endless.json の audio）。
 /// @note music は場面ごとの曲（base 拠点・stage1・stage2・boss・rest 休憩部屋）。cues は場面ごとの効果音。
 /// 音源を差し替えるときは、resources/audio/ の下にファイルを置き、file を書き換える。
 struct AudioConfig {
@@ -30,11 +30,11 @@ struct AudioConfig {
     std::map<std::string, AudioCue> cues;
 };
 
-/// @brief 仮の音（遠征版のために合成した音）を当てた既定値。好きな音源が見つかったら、設定の file を差し替える。
+/// @brief 仮の音（resources/audio/tank に合成した音）を当てた既定値。好きな音源が見つかったら、設定の file を差し替える。
 inline AudioConfig DefaultAudioConfig()
 {
     AudioConfig config;
-    const std::string base = "tank_expedition/";
+    const std::string base = "tank/";
     auto music = [&](const char* key, const char* file, float volume) {
         config.music[key] = {base + file, volume, 1.0f, 0.0f, 0.0f, 1};
     };
@@ -60,16 +60,8 @@ inline AudioConfig DefaultAudioConfig()
     cue("kill", "kill.wav", 0.35f, 1.0f, 0.05f);
     cue("explosion", "armor_break.wav", 0.4f, 0.8f, 0.08f);
     cue("player_hurt", "armor_break.wav", 0.55f, 1.0f, 0.2f, 2);
-    // 武器の操作。
-    cue("reload", "dash.wav", 0.3f, 1.3f, 0.1f, 2);
-    cue("swap", "dash.wav", 0.35f, 0.9f, 0.1f, 2);
-    // バリア。
-    cue("barrier_on", "upgrade.wav", 0.25f, 0.8f, 0.2f, 2);
-    cue("barrier_block", "hit.wav", 0.35f, 0.7f, 0.05f);
-    cue("stamina_out", "warning.wav", 0.45f, 1.0f, 0.5f, 1);
     // 拾う。
     cue("pickup", "hit.wav", 0.2f, 1.5f, 0.05f);
-    cue("pickup_rare", "upgrade.wav", 0.45f, 1.2f, 0.2f, 2);
     // ステージ2からの敵。
     cue("mine_explode", "armor_break.wav", 0.45f, 0.9f, 0.1f);
     cue("warp", "dash.wav", 0.3f, 0.6f, 0.1f, 2);
@@ -77,10 +69,7 @@ inline AudioConfig DefaultAudioConfig()
     // 画面。
     cue("ui_click", "hit.wav", 0.3f, 1.8f, 0.03f, 2);
     cue("ui_drop", "dash.wav", 0.35f, 1.1f, 0.05f, 2);
-    cue("sell", "upgrade.wav", 0.35f, 1.4f, 0.05f, 2);
-    cue("craft", "upgrade.wav", 0.45f, 1.0f, 0.1f, 2);
     cue("evolve", "upgrade.wav", 0.5f, 0.85f, 0.1f, 2);
-    cue("sortie", "upgrade.wav", 0.45f, 0.9f, 0.3f, 1);
     // 流れ。
     cue("stage_clear", "upgrade.wav", 0.5f, 1.0f, 0.5f, 1);
     cue("boss_appear", "warning.wav", 0.55f, 0.7f, 0.5f, 1);

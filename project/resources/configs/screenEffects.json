@@ -11,13 +11,11 @@
     "bossDefeatHitStop": 0.14,
     "bossDefeatImpactDelay": 0.3,
     "gameOver": 1.1,
-    "dash": 0.18,
-    "upgradeConfirm": 0.24
+    "dash": 0.18
   },
   "intensity": {
     "lowHpThreshold": 0.3,
     "lowHpVignette": 0.28,
-    "upgradeGaussian": 0.34,
     "phaseBoxFilter": 0.2,
     "phaseNoiseIntensity": 0.15,
     "phaseRandomIntensity": 0.15,

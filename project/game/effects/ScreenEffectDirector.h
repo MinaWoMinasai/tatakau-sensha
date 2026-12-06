@@ -24,11 +24,9 @@ public:
         float bossDefeatImpactDelay = 0.30f;
         float gameOverDuration = 1.10f;
         float dashDuration = 0.18f;
-        float upgradeConfirmDuration = 0.24f;
 
         float lowHpThreshold = 0.30f;
         float lowHpVignette = 0.28f;
-        float upgradeGaussian = 0.34f;
         float phaseBoxFilter = 0.20f;
         float phaseNoiseIntensity = 0.15f;
         float phaseRandomIntensity = 0.15f;
@@ -95,10 +93,6 @@ public:
     void TriggerBossPhaseChange();
     /// @brief ボス撃破を発動させる。
     void TriggerBossDefeat(const myEngine::Vector2& screenPosition);
-    /// @brief 強化メニューが開いているかを設定する。
-    void SetUpgradeMenuOpen(bool open);
-    /// @brief 強化を決定したときの演出を始める。
-    void TriggerUpgradeConfirmed(const myEngine::Vector2& screenPosition);
     /// @brief ダッシュを発動させる。
     void TriggerDash(const myEngine::Vector2& screenPosition);
     /// @brief ゲームオーバーの演出を始める。
@@ -146,8 +140,6 @@ private:
     TimedEffect bossDefeat_{};
     TimedEffect gameOver_{};
     TimedEffect dash_{};
-    TimedEffect upgradeConfirm_{};
     myEngine::Vector2 damageDirection_{};
     float lowHpRatio_ = 1.0f;
-    bool upgradeMenuOpen_ = false;
 };

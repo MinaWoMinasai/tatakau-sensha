@@ -24,9 +24,8 @@ void SurvivorRunController::RebuildHero(bool heal)
         return;
     }
     heroDef_ = config_.heroes.heroes[static_cast<size_t>(hero_)];
-    // 技の強化（SurvivorShop.h の ApplyUpgradeTiers。遠征の工房と同じ計算）。3段目の挙動は使うところで見る。
+    // 技の強化（SurvivorShop.h の ApplyUpgradeTiers）。3段目の挙動は使うところで見る。
     survivor::ApplyUpgradeTiers(heroDef_, upgradeTiers_);
-    StripLockedAbilities();
     // 主武器が武器なら、威力（1段ごとに ×1.15、2段まで）と、3段目の小さな爆発。
     heroPrimaryDamage_ = survivor::PrimaryWeaponDamageScale(upgradeTiers_[0]);
     heroPrimaryBlast_ = survivor::PrimaryWeaponBlastRadius(upgradeTiers_[0]);
@@ -50,18 +49,8 @@ void SurvivorRunController::RebuildHero(bool heal)
     }
     // 主武器の値（熱・威力・爆発）を入れ直す。今の熱は控えて戻す。
     if (weaponEquipped_) {
-        weaponHeat_[activeSlot_] = player.GetHeat().Save();
-        RefreshSlotsAfterChange(survivor::kWeaponSlots);
-    }
-}
-
-void SurvivorRunController::StripLockedAbilities()
-{
-    if (!config_.heroes.onlyUltimate) {
-        return;
-    }
-    for (const auto slot : {survivor::AbilitySlot::Secondary, survivor::AbilitySlot::Mobility, survivor::AbilitySlot::Skill}) {
-        heroDef_.abilities[static_cast<size_t>(slot)] = {};
+        SyncPrimaryWeapon();
+        EquipPrimary(true);
     }
 }
 
@@ -148,7 +137,7 @@ std::string SurvivorRunController::OfferText(const ShopOffer& offer) const
             return std::string(info.text) + "\nLv" + std::to_string(next) + "/" + std::to_string(PerkMaxTierOf(static_cast<size_t>(offer.index))) + "：" +
                    survivor::PerkTierText(static_cast<PerkId>(offer.index), config_.shop.perkValues[static_cast<size_t>(offer.index)], next);
         }
-        return std::string(info.text) + (info.hero[0] != '\0' ? "（" + Hero().name + "だけ）" : std::string("（どの機体でも）"));
+        return std::string(info.text);
     }
     return survivor::UpgradeOfferText(Hero(), offer.index, UpgradeTier(offer.index));
 }
@@ -166,7 +155,7 @@ bool SurvivorRunController::OfferAwakens(const ShopOffer& offer) const
 
 std::vector<SurvivorRunController::ShopOffer> SurvivorRunController::ShopOfferPool(bool withSubWeapons) const
 {
-    // 候補：3段まで上がっていない技の強化と、まだ持っていないパーク（共通と、この機体の物）。
+    // 候補：3段まで上がっていない技の強化と、まだ持っていないパーク。
     std::vector<ShopOffer> pool;
     for (int target = 0; target < static_cast<int>(survivor::kUpgradeTargets); ++target) {
         const bool usable = target == 0 || UpgradeAbility(target).kind != AbilityKind::None;
@@ -181,13 +170,10 @@ std::vector<SurvivorRunController::ShopOffer> SurvivorRunController::ShopOfferPo
     }
     const bool perksFull = config_.heroes.perkSlots > 0 && ownedPerks >= config_.heroes.perkSlots;
     for (size_t i = 0; i < survivor::kPerkCount; ++i) {
-        const auto& info = survivor::GetPerkInfo(static_cast<PerkId>(i));
-        // 右クリック・Shift・E を使わない遊び方では、機体専用のパークと「連鎖の冷却」（技の待ち時間）は効かないので並べない。
-        const bool locked = config_.heroes.onlyUltimate && (info.hero[0] != '\0' || static_cast<PerkId>(i) == PerkId::KillCooldown);
         const bool open = (perks_[i] > 0 || !perksFull) &&
                           // スパナの落ちない設定では、整備の手配は効かないので並べない。
                           (static_cast<PerkId>(i) != PerkId::HealDrop || (config_.heroes.healDropChance > 0.0f && config_.heroes.healDropHeal > 0.0f));
-        if (perks_[i] < PerkMaxTierOf(i) && open && !locked && (info.hero[0] == '\0' || Hero().key == info.hero)) {
+        if (perks_[i] < PerkMaxTierOf(i) && open) {
             pool.push_back({false, static_cast<int>(i)});
         }
     }

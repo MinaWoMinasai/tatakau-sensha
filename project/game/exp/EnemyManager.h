@@ -10,7 +10,7 @@ class Stage;
 class BulletManager;
 class Enemy;
 
-/// @brief 経験値敵・移動戦闘敵・遠征資源・召喚個体を所有し、生成、更新、死亡個体の削除を管理する。
+/// @brief 経験値敵・移動戦闘敵・ラン資源・召喚個体を所有し、生成、更新、死亡個体の削除を管理する。
 class EnemyManager {
 public:
     /// @brief 倒れた敵の描画用の Object3d を使い回す置き場を使い始める。
@@ -51,11 +51,11 @@ public:
     /// @return 登録した場合true。未対応prefabなら生成せずfalse。壁や自機との重なり・管理個体数の上限は判定しない。
     bool SpawnLevelEnemy(const myEngine::Vector3& position, const std::string& prefab, int hp = -1);
 
-    /// @brief 遠征の制作カタログをコピーして保持し、以後の生成時に使う。既存個体の設定は変えない。
-    void SetExpeditionContent(const tankcontent::Catalog& catalog)
+    /// @brief 敵の種類の表をコピーして保持し、以後の生成時に使う。既存個体の設定は変えない。
+    void SetEnemyCatalog(const tankcontent::Catalog& catalog)
     {
-        expeditionContent_ = catalog;
-        useExpeditionContent_ = true;
+        enemyCatalog_ = catalog;
+        useEnemyCatalog_ = true;
     }
 
     /// @brief 指定位置へ資源を生成して所有し、その個体への借用ポインターを返す。HPは最低1。
@@ -109,8 +109,8 @@ private:
     int CountEnemiesInArea(const SpawnArea& spawnArea) const;
 
     std::vector<std::unique_ptr<ExpEnemy>> enemies_;
-    tankcontent::Catalog expeditionContent_;
-    bool useExpeditionContent_ = false;
+    tankcontent::Catalog enemyCatalog_;
+    bool useEnemyCatalog_ = false;
     std::vector<SpawnArea> spawnAreas_;
     Player* player_ = nullptr;
     BulletManager* bulletManager_ = nullptr;

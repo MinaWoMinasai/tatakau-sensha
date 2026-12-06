@@ -19,7 +19,7 @@ class Player;
 class Stage;
 class EnemyManager;
 
-/// @brief ボスのHP・移動・射撃・死亡演出を管理する。通常AI、試作戦闘、遠征ライバルの行動を切り替える。
+/// @brief ボスのHP・移動・射撃・死亡演出を管理する。通常AI、試作戦闘、ライバルの行動を切り替える。
 /// @note 機体モデル・Player・Stage・各管理クラスは借用し、利用中は呼び出し側で有効に保つ。
 class Enemy : public Collider {
 public:
@@ -347,7 +347,7 @@ public:
 
     /// @brief 生存中の有効な試作戦闘で資源優先が有効なら、資源取得による回復・成長を反映する。
     void RegisterRunResourceClaim();
-    /// @brief 試作戦闘または遠征ライバルの現在の攻撃予告を値で返す。状態は消費しない。
+    /// @brief 試作戦闘またはライバルの現在の攻撃予告を値で返す。状態は消費しない。
     PrototypeTelegraph GetPrototypeTelegraph() const;
     /// @brief ボスの遭遇戦を切り替える。無効化時は移動速度と捕食モード・資源を狙うフラグを解除し、試作攻撃時計をリセットする。
     /// @note HP・死亡フラグ・射撃設定・目標座標・ライバルの行動状態は保持する。再開時の初期化はResetRunEncounterを使う。
@@ -379,7 +379,7 @@ public:
 
     /// @brief ボスを指定位置・HPの試作遭遇戦として復活させ、移動・死亡演出・成長・通常AI/試作戦闘を初期化する。
     /// @note Initialize後、アクター更新・衝突通知の外で呼ぶ。借用先と射撃設定は保持し、ダメージは初回に保存した基準値へ戻す。
-    /// ライバルは無効化し、必要ならEnableExpeditionRivalで別に初期化する。
+    /// ライバルは無効化し、必要ならEnableRivalで別に初期化する。
     void ResetRunEncounter(const myEngine::Vector3& position, int hp, int pressure, bool resourceFocus);
 
     /// @brief ライバルボスの行動状態を表示・検証へ提供する。
@@ -397,14 +397,14 @@ public:
         float dashDistance = 0.0f;
     };
 
-    /// @brief 遠征ライバルの有効状態を設定し、ライバルの時計・移動を初期化する。
+    /// @brief ライバルの有効状態を設定し、ライバルの時計・移動を初期化する。
     /// @note ResetRunEncounterの後に呼ぶ。有効化時は通常敵への敵対・捕食を止める。無効化だけでは捕食設定を復元しない。
-    void EnableExpeditionRival(bool enabled);
+    void EnableRival(bool enabled);
 
-    /// @brief 遠征ライバル有効であるか判定する。
-    bool IsExpeditionRivalEnabled() const
+    /// @brief ライバル有効であるか判定する。
+    bool IsRivalEnabled() const
     {
-        return expeditionRivalEnabled_;
+        return rivalEnabled_;
     }
 
     /// @brief ライバル戦闘状態を返す。
@@ -454,7 +454,7 @@ public:
 
     /// @brief 登場だけを終了し、通常終了と同じ位置取り初期状態に進める。
     void SkipNeonDepthIntro();
-    /// @brief 遠征のネオンボスの攻撃を外（ExpeditionBossDirector）から動かすか。真の間は奥行きボスの攻撃計画と
+    /// @brief ネオンボスの攻撃を外から動かすか。真の間は奥行きボスの攻撃計画と
     /// 自動の位置取りを止め、登場・被弾できる状態・見た目と視点だけを奥行きボスの仕組みに任せる。
     void SetNeonDepthExternalControl(bool external)
     {
@@ -530,7 +530,7 @@ private:
     /// @brief 試作戦闘の時計を進め、予告中の停止・旋回と、発射要求からの弾生成を行う。
     /// @param deltaTime この処理で進める経過時間（秒）。
     void UpdatePrototypeCombat(float deltaTime);
-    /// @brief 遠征ライバルの照準・行動時計・速度を更新し、発射要求から弾を生成する。位置はUpdate側で進める。
+    /// @brief ライバルの照準・行動時計・速度を更新し、発射要求から弾を生成する。位置はUpdate側で進める。
     /// @param deltaTime この処理で進める経過時間（秒）。
     void UpdateRivalCombat(float deltaTime);
     /// @brief 通行判定を通る突進方向と距離を候補から選ぶ。候補なしなら距離を0のまま保つ。
@@ -624,7 +624,7 @@ private:
     bool prototypeResourceFocus_ = false;
     bool prototypeResourceTargetActive_ = false;
     PrototypeBossCombat prototypeCombat_{};
-    bool expeditionRivalEnabled_ = false;
+    bool rivalEnabled_ = false;
     RivalBossCombat rivalCombat_{};
     myEngine::Vector3 rivalDashDirection_{0.0f, 1.0f, 0.0f};
     myEngine::Vector3 rivalPathDirection_{};

@@ -47,7 +47,7 @@ void GameplayRenderer::DrawPostEffect3D()
     if (world_.resources.player_) {
         for (PlayerDrone* drone : world_.resources.player_->GetDronePtrs()) {
             if (drone) {
-                drone->SetNeonVisual(world_.run.UsesPrototypeRules() && world_.presentation.playerNeonRenderMode_ == 1);
+                drone->SetNeonVisual(world_.presentation.playerNeonRenderMode_ == 1);
             }
         }
     }
@@ -78,7 +78,7 @@ void GameplayRenderer::DrawPostEffect3D()
     };
 
     stagesurface::Settings surface = world_.presentation.stageSurface_;
-    surface.enabled = surface.enabled && world_.run.UsesPrototypeRules();
+    surface.enabled = surface.enabled;
     stagesurface::Sanitize(surface);
     // 床の明かり（自機のまわりの光）も、ランの見た目で弱められる（計画書 p9 の H1）。
     surface.floorLocalIntensity *= world_.presentation.runNeonLook_.floorLight;
@@ -104,7 +104,6 @@ void GameplayRenderer::DrawPostEffect3D()
     }
     world_.bossPresentation->DrawNeonBossVisual();
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    world_.depthValidation->DrawNeonDepthValidation();
 #endif
 
     if (world_.presentation.expEnemyNeonRenderMode_ == 3) {
@@ -154,13 +153,11 @@ void GameplayRenderer::DrawPostEffect3D()
 
     profile("Base Objects", true, [&]() {
         world_.resources.player_->Draw(world_.presentation.playerNeonRenderMode_ == 0);
-        if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() && !world_.gameplayQueries->IsTutorialCombatSuppressed() &&
+        if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() &&
             world_.combat.combatFlow_.GetState() != GameFlowState::BossDefeatSequence) {
             world_.resources.enemy_->Draw(world_.presentation.bossNeonRenderMode_ == 0);
         }
-        if (!world_.gameplayQueries->IsTutorialCombatSuppressed()) {
-            world_.resources.enemyManager_->Draw(true);
-        }
+        world_.resources.enemyManager_->Draw(true);
         world_.resources.bulletManager_->Draw();
         world_.levelRuntime->DrawLevelItems();
         if (!surfaceBlocks) {
@@ -262,11 +259,11 @@ void GameplayRenderer::DrawPostEffect3D()
                 !(world_.presentation.slowMotionPostActive_ && world_.presentation.keepPlayerColorDuringSlow_)) {
                 world_.resources.player_->DrawBodyOnly();
             }
-            if (useEnemyPost && !world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() && !world_.gameplayQueries->IsTutorialCombatSuppressed() &&
+            if (useEnemyPost && !world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() &&
                 world_.presentation.bossNeonRenderMode_ == 0 && world_.combat.combatFlow_.GetState() != GameFlowState::BossDefeatSequence) {
                 world_.resources.enemy_->DrawBodyOnly();
             }
-            if (useExpEnemyPost && !world_.gameplayQueries->IsTutorialCombatSuppressed()) {
+            if (useExpEnemyPost) {
                 world_.resources.enemyManager_->DrawBodyOnlyVisible(currentCameraPos, world_.presentation.expEnemyPostVisibleHalfWidth_,
                                                                     world_.presentation.expEnemyPostVisibleHalfHeight_);
             }
@@ -319,12 +316,6 @@ void GameplayRenderer::DrawAfterPostEffect3D()
 {
     if (world_.gameplayQueries->IsNeonShowcaseActive()) {
         return;
-    }
-    if (world_.resources.player_) {
-        world_.resources.player_->DrawEvolutionAfterPostEffects();
-        if (world_.run.IsLegacyArenaRun()) {
-            world_.resources.player_->DrawUpgradeHudAfterPostEffects();
-        }
     }
     world_.gameplayHud->DrawGameTextBloom();
     if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() && world_.combat.combatFlow_.GetState() == GameFlowState::BossDefeatSequence &&

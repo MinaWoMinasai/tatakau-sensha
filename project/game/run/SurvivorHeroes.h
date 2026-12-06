@@ -4,61 +4,20 @@
 #include <vector>
 
 namespace survivor {
-/// @brief 機体の技の枠（計画書 p4 の0章）。ボタンの意味は全機体で同じにする。
-enum class AbilitySlot {
-    Secondary, // 右クリック：もう一つの攻撃か守り
-    Mobility,  // Shift：移動の技
-    Skill,     // E：技
-    Ultimate,  // Q：アルティメット（ゲージが満タンで使える）
-    Count
-};
-inline constexpr size_t kAbilitySlotCount = static_cast<size_t>(AbilitySlot::Count);
-
-/// @brief 技の部品の種類（計画書 p4 の4章）。
+/// @brief 技の部品の種類（計画書 p4 の4章）。今の遊び方で使う物だけ残す（計画書 p14 の C2）。
 enum class AbilityKind {
-    None,      // 何もしない（空きの枠）
-    Sprint,    // 走る：duration 秒、移動の速さを power 倍にする
-    Barrier,   // バリア：押している間、扇のバリアを張る（設定の barrier とスタミナを使う）。待ち時間は使わない
-    Rocket,    // 爆発する弾：照準の方へ1発。威力は主砲1発の power 倍、当たると半径 radius で爆発する
-    HealZone,  // 回復の場：使った場所に半径 radius の場を duration 秒置き、中にいる間は毎秒 最大HPの power 倍を回復する
-    Barrage,   // 自動で狙う弾幕：duration 秒、半径 radius の中の敵へ毎秒 rate 発、主砲1発の power 倍の弾を撃つ（熱は使わない）
-    DrainBeam, // 吸い付く光線（主武器）：押している間、照準の近くで届く距離 radius の中の敵1体に吸い付き、毎秒 主砲1発の power 倍を与える。
-               // 与えた威力1ごとに吸収ゲージを gain 秒ぶん溜める。size は光線の太さ
-    SelfHeal, // 吸収ゲージで自分を回復：押している間、ゲージを毎秒1秒ぶん使い、毎秒 最大HPの power 倍を回復する。ゲージの上限は duration 秒
-    Phase,    // 消える移動：duration 秒、無敵で敵をすり抜け、移動の速さを power 倍にする
-    BounceOrb, // 跳ねる球：duration 秒、毎秒 rate の速さで進み、敵に触れると次の近い敵へ跳ねる。触れている敵に毎秒 主砲1発の power 倍。
-               // size は球の半径
-    Charge,    // 突進：duration 秒、移動の速さを power 倍にし、触れた敵を rate の強さで押し飛ばして 主砲1発の size 倍を与える
-    Shockwave, // 衝撃波：自機のまわり半径 radius の敵を rate の強さで押し返し、主砲1発の power 倍を与える
-    Fortress,  // 大きな盾（Q）：duration 秒、自機のまわり半径 radius に全周のバリア（敵の弾を消し、敵を縁まで押し出す）。
-               // 終わりに半径 radius×1.6 で爆発し、主砲1発の power 倍 ＋ 止めた弾1つごとに rate 倍を与える
-    Lance,     // 太い光線（Q）：duration 秒、向いている方へ長さ radius・太さ size の光線を出し、触れた敵すべてに毎秒 主砲1発の power 倍。
-               // 与えた威力1ごとに吸収ゲージを gain 秒ぶん溜める
-    BurstGun,  // 拡散連射（主武器。計画書 p7 の E5）：押している間（自動で撃つなら いつも）、毎秒 rate 発で duration 発を撃ち、撃ち終えたら
-               // cooldown 秒待つ。弾は向いている方から ±radius 度ばらけ、威力は主砲1発の power 倍、大きさは size 倍。
-               // 強化は7段（SurvivorShop.h の BurstGunAt）で、貫通・待ち時間・連射・爆発・覚醒（燃える）が付く
+    None,     // 何もしない（空きの枠。主武器なら primary の武器で撃つ）
+    Barrage,  // 自動で狙う弾幕（Q）：duration 秒、半径 radius の中の敵へ毎秒 rate 発、主砲1発の power 倍の弾を撃つ（熱は使わない）
+    BurstGun, // 拡散連射（主武器。計画書 p7 の E5）：押している間（自動で撃つなら いつも）、毎秒 rate 発で duration 発を撃ち、撃ち終えたら
+              // cooldown 秒待つ。弾は向いている方から ±radius 度ばらけ、威力は主砲1発の power 倍、大きさは size 倍。
+              // 強化は7段（SurvivorShop.h の BurstGunAt）で、貫通・待ち時間・連射・爆発・覚醒（燃える）が付く
     Count
 };
-
-/// @brief 枠の設定での名前。
-inline const char* AbilitySlotKey(AbilitySlot slot)
-{
-    static constexpr std::array<const char*, kAbilitySlotCount> kKeys{"secondary", "mobility", "skill", "ultimate"};
-    return kKeys[static_cast<size_t>(slot)];
-}
-
-/// @brief 枠のボタンの名前（画面と案内に出す）。
-inline const char* AbilitySlotButton(AbilitySlot slot)
-{
-    static constexpr std::array<const char*, kAbilitySlotCount> kButtons{"右クリック", "Shift", "E", "Q"};
-    return kButtons[static_cast<size_t>(slot)];
-}
 
 /// @brief 技の種類の設定での名前。
 inline const char* AbilityKindKey(AbilityKind kind)
 {
-    static constexpr std::array<const char*, static_cast<size_t>(AbilityKind::Count)> kKeys{
-        "none", "sprint", "barrier", "rocket", "healZone", "barrage", "drainBeam", "selfHeal", "phase", "bounceOrb", "charge", "shockwave", "fortress", "lance", "burstGun"};
+    static constexpr std::array<const char*, static_cast<size_t>(AbilityKind::Count)> kKeys{"none", "barrage", "burstGun"};
     return kKeys[static_cast<size_t>(kind)];
 }
 
@@ -73,34 +32,26 @@ inline AbilityKind FindAbilityKind(const std::string& key)
     return AbilityKind::None;
 }
 
-/// @brief 押している間だけ効く種類か（待ち時間ではなく資源を使う）。
-inline bool IsHeldAbility(AbilityKind kind)
-{
-    return kind == AbilityKind::Barrier || kind == AbilityKind::SelfHeal || kind == AbilityKind::DrainBeam;
-}
-
 /// @brief 1つの技（部品＋数値）。どの値を使うかは種類で決まる。
 struct AbilityDefinition {
     AbilityKind kind = AbilityKind::None;
     /// @brief 画面と案内に出す名前。
     std::string name;
-    /// @brief 使ってから次に使えるまでの秒（Q は使わず、ゲージで決まる）。
+    /// @brief 撃ち終えてから次の連射までの秒（拡散連射。Q は使わず、ゲージで決まる）。
     float cooldown = 0.0f;
-    /// @brief 効いている秒（走るなど）。
+    /// @brief 効いている秒（弾幕）・一度の連射の弾の数（拡散連射）。
     float duration = 0.0f;
-    /// @brief 種類ごとの強さ（走るなら速さの倍率、弾なら主砲1発に対する威力の倍率、回復の場なら毎秒の回復の割合）。
+    /// @brief 主砲1発に対する威力の倍率。
     float power = 1.0f;
-    /// @brief 種類ごとの半径（爆発・回復の場・弾幕の狙う範囲。ワールド単位）。
+    /// @brief 弾幕の狙う範囲（ワールド単位）・拡散連射のばらけ（度）。
     float radius = 0.0f;
-    /// @brief 1秒あたりの発射数（弾幕）・速さ（跳ねる球）。
+    /// @brief 1秒あたりの発射数。
     float rate = 0.0f;
-    /// @brief 太さ・大きさ（光線の太さ・跳ねる球の半径。ワールド単位）。
+    /// @brief 弾の大きさの倍率（拡散連射）。
     float size = 0.0f;
-    /// @brief 与えた威力1ごとに溜まる吸収ゲージの秒（吸い付く光線・太い光線）。
-    float gain = 0.0f;
 };
 
-/// @brief 機体（ヒーロー）。主武器は weapons のキーで指し、技は4つの枠に部品を入れる（計画書 p4 の4章）。
+/// @brief 機体（ヒーロー）。主武器は weapons のキーか技の部品で、必殺技は Q の1つ（計画書 p4 の4章、p14 の C2）。
 struct HeroDefinition {
     std::string key;
     std::string name;
@@ -108,32 +59,27 @@ struct HeroDefinition {
     std::string primary = "cannon";
     /// @brief 主武器の1発の熱の倍率の上書き（0 なら武器の値のまま）。弾を数えないので、撃ち続けられる長さはこれで決まる。
     float primaryHeatScale = 0.0f;
-    /// @brief 主武器を技の部品にする（吸い付く光線）。kind が None なら primary の武器で撃つ。
+    /// @brief 主武器を技の部品にする（拡散連射）。kind が None なら primary の武器で撃つ。
     /// 部品のときも primary の武器は車体と砲塔の見た目に使い、弾は撃たない。
     AbilityDefinition primaryAbility{};
-    std::array<AbilityDefinition, kAbilitySlotCount> abilities{};
+    /// @brief Q（コントローラーは B）の必殺技。
+    AbilityDefinition ultimate{};
     /// @brief Q のゲージが満タンになるまでに要る量（与えたダメージ＋回復した量）。
     float ultimateCharge = 600.0f;
     /// @brief 最大HP（0 なら自機の値のまま）。
     int maxHp = 0;
+    /// @brief 歩きの最高速度（毎秒。0 なら全機体共通の heroes.walkSpeed。計画書 p13 の A1）。
+    float walkSpeed = 0.0f;
+    /// @brief 会心率の土台（パーク「会心の照準」の値に足す。合計の上限は 0.9）。
+    float critChance = 0.0f;
+    /// @brief 固有パッシブ：最初から持っているパークの鍵（空なら無し）と段。その機体では、パークの段にこの段を足す。
+    std::string innatePerk;
+    int innatePerkTier = 1;
     /// @brief 解放に要る解放ポイント（0 なら最初から使える。計画書 p4 の K6）。
     int unlockCost = 0;
     /// @brief 最初に解放する機体か（まだなら、次に解放できるのはこの機体だけ）。
     bool unlockFirst = false;
 };
-
-/// @brief 古い機体の鍵を今の鍵へ読み替える（2026-11 に、標準型を "standard"、吸収型を "drainer" に替えた）。
-/// 古いセーブ・設定・環境変数 MYENGINE_SURVIVOR_HERO も読めるように、読む所で通す。
-inline std::string CanonicalHeroKey(const std::string& key)
-{
-    if (key == "soldier") {
-        return "standard";
-    }
-    if (key == "moira") {
-        return "drainer";
-    }
-    return key;
-}
 
 /// @brief 機体の設定。enabled なら、武器の枠の遊び方の上で機体を使う（枠は主武器1つ、ホイールとリロードなし）。
 struct HeroesConfig {
@@ -154,9 +100,6 @@ struct HeroesConfig {
     bool levelUps = false;
     /// @brief レベルアップの3択に副武器（勝手に動く武器。SurvivorSubWeapons.h）も並べるか（計画書 p7 の E4。levelUps のときだけ）。
     bool subWeapons = false;
-    /// @brief 右クリック・Shift・E の技を使わず、主武器・副武器・Q（コントローラーは B）だけで遊ぶか（計画書 p7 の E5。操作を減らす）。
-    /// 技の強化の候補からも外し、外した技に関わるパーク（機体専用と「連鎖の冷却」）も並べない。
-    bool onlyUltimate = false;
     /// @brief パークの段の上限（計画書 p8 の F1。段で強くなる）。1 なら今までどおり段なし。
     /// 段ごとに、パークの強さ（shop.perks の value）が足される（Lv3 なら value×3）。
     int perkMaxTier = 1;
@@ -183,53 +126,20 @@ struct HeroesConfig {
     float subWeaponPower = 1.0f;
 };
 
-/// @brief 設定ファイルが無いときの機体。標準型（K1）・吸収型（K2）・タンク型（K7。最初に解放する）。
+/// @brief 設定ファイルが無いときの機体。標準型（K1）。
 inline std::vector<HeroDefinition> DefaultHeroes()
 {
-
-    // 標準型（計画書 p4 の3章）：連射砲は熱だけで撃つ。群れへの答えはロケット、硬い敵への答えは連射砲。
+    // 標準型（計画書 p4 の3章、p7 の E5）：拡散連射で撃ち、Q で自動で狙う弾幕。
     HeroDefinition standard;
     standard.key = "standard";
     standard.name = "標準型";
     standard.primary = "machineGun";
     standard.primaryHeatScale = 1.0f;
-    standard.abilities[static_cast<size_t>(AbilitySlot::Secondary)] = {AbilityKind::Rocket, "小型ロケット", 6.0f, 0.0f, 6.0f, 3.0f};
-    standard.abilities[static_cast<size_t>(AbilitySlot::Mobility)] = {AbilityKind::Sprint, "全力で走る", 8.0f, 3.0f, 1.5f};
-    standard.abilities[static_cast<size_t>(AbilitySlot::Skill)] = {AbilityKind::HealZone, "回復の場", 15.0f, 5.0f, 0.04f, 4.0f};
-    standard.abilities[static_cast<size_t>(AbilitySlot::Ultimate)] = {AbilityKind::Barrage, "弾幕", 0.0f, 5.0f, 0.8f, 18.0f, 14.0f};
+    standard.primaryAbility = {AbilityKind::BurstGun, "拡散連射", 1.0f, 5.0f, 3.5f, 8.0f, 2.5f, 1.0f};
+    standard.ultimate = {AbilityKind::Barrage, "弾幕", 0.0f, 5.0f, 0.8f, 18.0f, 14.0f};
     standard.ultimateCharge = 2000.0f;
     standard.maxHp = 100;
-
-    // 吸収型（計画書 p4 の3章）：近づいて吸い取る。攻める → 吸収ゲージが溜まる → 生き残る。
-    // 群れへの答えは跳ねる球、硬い敵への答えは吸い付く光線。
-    HeroDefinition drainer;
-    drainer.key = "drainer";
-    drainer.name = "吸収型";
-    drainer.primary = "beam";
-    drainer.primaryAbility = {AbilityKind::DrainBeam, "吸収ビーム", 0.0f, 0.0f, 2.6f, 8.0f, 0.0f, 0.22f, 0.012f};
-    drainer.abilities[static_cast<size_t>(AbilitySlot::Secondary)] = {AbilityKind::SelfHeal, "自分を回復", 0.0f, 6.0f, 0.06f};
-    drainer.abilities[static_cast<size_t>(AbilitySlot::Mobility)] = {AbilityKind::Phase, "消える移動", 6.0f, 0.8f, 1.6f};
-    drainer.abilities[static_cast<size_t>(AbilitySlot::Skill)] = {AbilityKind::BounceOrb, "跳ねる球", 10.0f, 4.0f, 1.4f, 12.0f, 9.0f, 1.1f};
-    drainer.abilities[static_cast<size_t>(AbilitySlot::Ultimate)] = {
-        AbilityKind::Lance, "太い光線", 0.0f, 4.0f, 4.0f, 20.0f, 0.0f, 1.4f, 0.006f};
-    drainer.ultimateCharge = 1800.0f;
-    drainer.maxHp = 90;
-
-    // タンク型（計画書 p4 の3章、K7）：受け止めて押し返す。最初に解放する機体。
-    // 群れへの答えは衝撃波、硬い敵への答えは重い砲。
-    HeroDefinition tank;
-    tank.key = "tank";
-    tank.name = "タンク型";
-    tank.primary = "cannon";
-    tank.abilities[static_cast<size_t>(AbilitySlot::Secondary)] = {AbilityKind::Barrier, "バリア"};
-    tank.abilities[static_cast<size_t>(AbilitySlot::Mobility)] = {AbilityKind::Charge, "突進", 7.0f, 0.35f, 3.0f, 0.0f, 0.7f, 2.0f};
-    tank.abilities[static_cast<size_t>(AbilitySlot::Skill)] = {AbilityKind::Shockwave, "衝撃波", 10.0f, 0.0f, 3.0f, 6.0f, 0.8f};
-    tank.abilities[static_cast<size_t>(AbilitySlot::Ultimate)] = {AbilityKind::Fortress, "大きな盾", 0.0f, 6.0f, 4.0f, 5.0f, 0.6f};
-    tank.ultimateCharge = 1800.0f;
-    tank.maxHp = 150;
-    tank.unlockCost = 1500;
-    tank.unlockFirst = true;
-    return {standard, drainer, tank};
+    return {standard};
 }
 
 /// @brief キーから機体の番号を探す。無ければ -1。
