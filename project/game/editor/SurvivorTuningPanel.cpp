@@ -20,11 +20,11 @@ std::string Clock(float seconds)
     return text.str();
 }
 
-/// @brief 熱とシールド。
-bool DrawHeatAndShield(SpawnConfig& config)
+/// @brief 熱。
+bool DrawHeat(SpawnConfig& config)
 {
     bool changed = false;
-    if (!ImGui::CollapsingHeader("熱とシールド", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (!ImGui::CollapsingHeader("熱", ImGuiTreeNodeFlags_DefaultOpen)) {
         return false;
     }
     auto& heat = config.heat;
@@ -36,10 +36,6 @@ bool DrawHeatAndShield(SpawnConfig& config)
     changed |= ImGui::DragFloat("撃ちながらの冷え（毎秒）", &heat.coolPerSecondWhileFiring, 0.25f, 0.0f, 100.0f, "%.2f");
     changed |= ImGui::DragFloat("オーバーヒート（秒）", &heat.overheatSeconds, 0.05f, 0.0f, 10.0f, "%.2f");
     heat.maxHeat = (std::max)(1.0f, heat.maxHeat);
-    ImGui::Separator();
-    changed |= ImGui::DragFloat("シールド：最大HPに対する割合", &config.shieldMaxHpRatio, 0.01f, 0.0f, 2.0f, "%.2f");
-    changed |= ImGui::DragFloat("シールド：回復までの秒", &config.shieldRegenDelay, 0.05f, 0.0f, 20.0f, "%.2f");
-    changed |= ImGui::DragFloat("シールド：毎秒の回復（上限比）", &config.shieldRegenPerSecond, 0.01f, 0.0f, 5.0f, "%.2f");
     return changed;
 }
 
@@ -160,8 +156,6 @@ bool DrawExperience(SpawnConfig& config)
     changed |= ImGui::DragFloat("power", &config.levelPower, 0.01f, 0.5f, 3.0f, "%.2f");
     changed |= ImGui::DragInt("欠片1つの経験値", &config.valuePerShard, 0.2f, 1, 500);
     changed |= ImGui::DragFloat("引き寄せの半径", &config.magnetRadius, 0.05f, 0.5f, 30.0f, "%.2f");
-    changed |= ImGui::DragInt("形態を選ぶ Lv", &config.formLevel, 0.1f, 2, 30);
-    changed |= ImGui::DragInt("進化（第2段）の Lv", &config.stage2Level, 0.1f, 3, 40);
     changed |= ImGui::DragInt("Lv の上限", &config.maxLevel, 0.2f, 2, 99);
     if (ImGui::BeginTable("levelCurve", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit)) {
         ImGui::TableSetupColumn("Lv");
@@ -190,55 +184,13 @@ bool DrawExperience(SpawnConfig& config)
     return changed;
 }
 
-/// @brief 部品の1段の上がり幅と、3択。
-bool DrawPartsAndChoices(SpawnConfig& config)
+/// @brief ダメージの数字と、主武器の形態の値。
+bool DrawNumbersAndForms(SpawnConfig& config)
 {
     bool changed = false;
-    if (!ImGui::CollapsingHeader("部品と3択")) {
+    if (!ImGui::CollapsingHeader("ダメージの数字と形態")) {
         return false;
     }
-    changed |= ImGui::Checkbox("3択を開いている間は止める", &config.choicePause);
-    changed |= ImGui::SliderFloat("止めないときの時間", &config.choiceSlowTimeScale, 0.05f, 1.0f, "×%.2f");
-    changed |= ImGui::DragFloat("1枚目に軽い部品が出やすい倍率", &config.choiceLightBias, 0.05f, 0.0f, 10.0f, "%.2f");
-    changed |= ImGui::DragFloat("合体の札が出やすい倍率", &config.choiceFusionBias, 0.05f, 0.0f, 20.0f, "%.2f");
-    changed |= ImGui::Checkbox("レベルが上がったらすぐ開く", &config.choiceAutoOpen);
-    ImGui::SeparatorText("排熱砲（Q）");
-    changed |= ImGui::DragFloat("待ち時間（秒）", &config.heatVent.cooldown, 0.05f, 0.0f, 30.0f, "%.2f");
-    changed |= ImGui::DragFloat("使える熱の下限", &config.heatVent.minHeat, 0.5f, 0.0f, 200.0f, "%.0f");
-    changed |= ImGui::DragFloat("熱1あたりの威力", &config.heatVent.damagePerHeat, 0.002f, 0.0f, 2.0f, "x%.3f");
-    ImGui::SeparatorText("余熱・衝角シールド・戦意・緊急放出（Lv1 の値）");
-    auto& tuning = config.partTuning;
-    changed |= ImGui::DragFloat("余熱：熱0での威力の上がり幅", &tuning.residualHeatBonus, 0.01f, 0.0f, 5.0f, "+%.2f");
-    changed |= ImGui::DragFloat("衝角シールド：満タンでの体当たりの上がり幅", &tuning.ramShieldBonus, 0.02f, 0.0f, 10.0f, "+%.2f");
-    changed |= ImGui::DragFloat("戦意：1体ごとの威力の上がり幅", &tuning.moralePerKill, 0.0005f, 0.0f, 0.2f, "+%.4f");
-    changed |= ImGui::DragFloat("緊急放出：半径（基本）", &tuning.purgeRadiusBase, 0.1f, 0.0f, 40.0f, "%.1f");
-    changed |= ImGui::DragFloat("緊急放出：半径（重さ1ごと）", &tuning.purgeRadiusPerWeight, 0.1f, 0.0f, 20.0f, "%.1f");
-    changed |= ImGui::DragFloat("緊急放出：威力（重さ1ごと）", &tuning.purgeDamagePerWeight, 0.5f, 0.0f, 200.0f, "x%.1f");
-    ImGui::SeparatorText("積載量（base + Lv / perLevels）");
-    changed |= ImGui::DragInt("最初の積載量", &config.load.base, 0.1f, 1, 40);
-    changed |= ImGui::DragInt("何レベルごとに+1", &config.load.perLevels, 0.1f, 1, 20);
-    changed |= ImGui::DragInt("外したときの欠片（Lv あたり）", &config.load.refundPerLevel, 1.0f, 0, 1000);
-    ImGui::SeparatorText("1段の上がり幅（軽い部品は割合、ほかは効果の強さ）と重さ");
-    for (auto& part : config.parts) {
-        ImGui::PushID(part.key);
-        ImGui::SetNextItemWidth(180.0f);
-        changed |= ImGui::DragFloat("##perLevel", &part.perLevel, 0.005f, 0.0f, 3.0f, "%.3f");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(70.0f);
-        // 合体の部品の重さは、元の2つから決まる（下の SyncFusionWeights）ので、ここでは変えない。
-        if (IsFusion(part)) {
-            ImGui::Text("重さ %d", part.weight);
-            ImGui::SameLine();
-            ImGui::Text("%s（合体：%s＋%s）", part.name, config.parts[static_cast<size_t>(part.fuseA)].name,
-                        config.parts[static_cast<size_t>(part.fuseB)].name);
-        } else {
-            changed |= ImGui::DragInt("##weight", &part.weight, 0.05f, 0, 9, "重さ %d");
-            ImGui::SameLine();
-            ImGui::Text("%s%s", part.name, part.light ? "（軽）" : "");
-        }
-        ImGui::PopID();
-    }
-    SyncFusionWeights(config.parts);
     ImGui::SeparatorText("ダメージの数字");
     changed |= ImGui::Checkbox("数字を出す", &config.damageNumbers.enabled);
     changed |= ImGui::DragInt("同時に出す数", &config.damageNumbers.maxActive, 0.2f, 1, 80);
@@ -246,27 +198,11 @@ bool DrawPartsAndChoices(SpawnConfig& config)
     changed |= ImGui::DragFloat("文字の大きさ", &config.damageNumbers.scale, 0.01f, 0.3f, 3.0f, "x%.2f");
     changed |= ImGui::DragFloat("大きな数字（主砲の何倍から）", &config.damageNumbers.bigRatio, 0.05f, 1.0f, 20.0f, "x%.2f");
     changed |= ImGui::DragFloat("まとめる秒数", &config.damageNumbers.mergeSeconds, 0.01f, 0.0f, 1.0f, "%.2f");
-    ImGui::SeparatorText("合体");
-    changed |= ImGui::DragInt("雷鳴：放電の届く数（足す）", &config.fusions.thunderExtraTargets, 0.1f, 0, 5);
-    changed |= ImGui::DragFloat("雷鳴：届く距離の倍率", &config.fusions.thunderRadiusScale, 0.02f, 0.5f, 3.0f, "x%.2f");
-    changed |= ImGui::DragFloat("爆走：衝撃波の半径の倍率", &config.fusions.rampageRadiusScale, 0.02f, 0.5f, 5.0f, "x%.2f");
-    changed |= ImGui::DragFloat("爆走：衝撃波の威力の倍率", &config.fusions.rampageDamageScale, 0.05f, 0.1f, 10.0f, "x%.2f");
-    changed |= ImGui::DragFloat("爆走：ダッシュで回復するシールド", &config.fusions.rampageShieldRefill, 0.01f, 0.0f, 1.0f, "%.2f");
-    changed |= ImGui::DragFloat("臨界点：爆発の半径", &config.fusions.criticalRadius, 0.1f, 1.0f, 30.0f, "%.1f");
-    changed |= ImGui::DragFloat("臨界点：爆発の威力（主砲の倍）", &config.fusions.criticalDamage, 0.5f, 0.0f, 200.0f, "x%.1f");
-    ImGui::SeparatorText("特性（冷却炉）");
-    changed |= ImGui::DragFloat("熱の上限の倍率", &config.traits.furnaceHeatMax, 0.05f, 0.1f, 5.0f, "x%.2f");
-    changed |= ImGui::DragFloat("冷える速さの倍率", &config.traits.furnaceCool, 0.01f, 0.0f, 3.0f, "x%.2f");
-    ImGui::SeparatorText("レリック（宝箱）");
-    changed |= ImGui::DragFloat("一発屋：主砲の威力", &config.relics.oneShotDamage, 0.05f, 0.1f, 20.0f, "x%.2f");
-    changed |= ImGui::DragFloat("一発屋：1秒の発射数", &config.relics.oneShotFireRate, 0.01f, 0.05f, 2.0f, "x%.2f");
-    changed |= ImGui::DragFloat("不動砲台：止まっている間の威力", &config.relics.turretDamage, 0.02f, 0.0f, 10.0f, "+%.2f");
     ImGui::SeparatorText("形態（倍率・扇・ばらつき・太さは次に選んだときから、印・跳ね返り・放電はすぐ効く）");
     for (auto& form : config.forms) {
         ImGui::PushID(form.key);
         if (form.stage >= 2) {
-            ImGui::Text("%s（%s から%s）", form.name, config.forms[static_cast<size_t>(form.parent)].name,
-                        form.keyPart != PartId::Count ? "・鍵付き" : "");
+            ImGui::Text("%s（%s から）", form.name, config.forms[static_cast<size_t>(form.parent)].name);
         } else {
             ImGui::TextUnformatted(form.name);
         }
@@ -296,28 +232,6 @@ bool DrawPartsAndChoices(SpawnConfig& config)
         }
         ImGui::PopID();
     }
-    return changed;
-}
-
-/// @brief レア度ごとの値を1行ずつ。
-template <class T, class Draw>
-bool DrawByRarity(std::array<T, kRarityCount>& values, Draw draw)
-{
-    bool changed = false;
-    for (size_t i = 0; i < kRarityCount; ++i) {
-        changed |= draw(RarityName(static_cast<Rarity>(i)), values[i]);
-    }
-    return changed;
-}
-
-/// @brief 素材4種とお金の組。
-bool DrawCost(CraftCost& cost)
-{
-    bool changed = false;
-    for (size_t i = 0; i < kMaterialCount; ++i) {
-        changed |= ImGui::DragInt(MaterialName(static_cast<MaterialId>(i)), &cost.materials[i], 0.2f, 0, 999);
-    }
-    changed |= ImGui::DragInt("お金", &cost.money, 2.0f, 0, 99999);
     return changed;
 }
 
@@ -436,10 +350,6 @@ bool DrawWeapons(SpawnConfig& config)
             changed |= ImGui::DragFloat("弾速の倍率", &weapon.speedScale, 0.01f, 0.1f, 6.0f, "%.2f");
             changed |= ImGui::DragFloat("熱の倍率", &weapon.heatScale, 0.01f, 0.0f, 8.0f, "%.2f");
             changed |= ImGui::DragFloat("ばらつき（度。負は形態のまま）", &weapon.spreadDeg, 0.1f, -1.0f, 45.0f, "%.1f");
-            changed |= ImGui::DragInt("弾倉（0は弾倉なし）", &weapon.magazine, 0.2f, 0, 300);
-            changed |= ImGui::DragFloat("切り替え（秒）", &weapon.swapSeconds, 0.02f, 0.0f, 6.0f, "%.2f");
-            changed |= ImGui::DragFloat("リロード（秒）", &weapon.reloadSeconds, 0.02f, 0.0f, 8.0f, "%.2f");
-            changed |= ImGui::DragInt("チップ枠（レア度の分とは別）", &weapon.chipSlots, 0.05f, 0, 6);
             changed |= ImGui::DragFloat("爆発の半径（0はなし）", &weapon.blastRadius, 0.05f, 0.0f, 20.0f, "%.2f");
             if (weapon.blastRadius > 0.0f) {
                 changed |= ImGui::DragFloat("爆発：当たった敵の倍率", &weapon.blastCenter, 0.01f, 0.0f, 10.0f, "%.2f");
@@ -450,133 +360,17 @@ bool DrawWeapons(SpawnConfig& config)
         }
         ImGui::PopID();
     }
-    ImGui::SeparatorText("レア度の効き");
-    changed |= DrawByRarity(config.crafting.rarityDamage, [](const char* name, float& value) {
-        return ImGui::DragFloat((std::string("威力：") + name).c_str(), &value, 0.01f, 0.1f, 10.0f, "x%.2f");
-    });
-    changed |= DrawByRarity(config.crafting.rarityMagazine, [](const char* name, float& value) {
-        return ImGui::DragFloat((std::string("弾倉：") + name).c_str(), &value, 0.01f, 0.1f, 10.0f, "x%.2f");
-    });
     return changed;
 }
 
-/// @brief 落とす物と値段。
-bool DrawLoot(SpawnConfig& config)
+/// @brief 群れと包囲の数の倍率。
+bool DrawStages(SpawnConfig& config)
 {
     bool changed = false;
-    if (!ImGui::CollapsingHeader("落とす物と値段")) {
-        return false;
-    }
-    auto& loot = config.loot;
-    changed |= ImGui::DragFloat("お金（経験値に掛ける）", &loot.moneyPerExp, 0.005f, 0.0f, 5.0f, "%.3f");
-    changed |= ImGui::DragFloat("素材の確率", &loot.materialChance, 0.005f, 0.0f, 1.0f, "%.3f");
-    changed |= ImGui::DragFloat("ボスの素材の確率（敵戦車）", &loot.bossMaterialChance, 0.005f, 0.0f, 1.0f, "%.3f");
-    changed |= ImGui::DragFloat("チップの確率", &loot.chipChance, 0.001f, 0.0f, 1.0f, "%.3f");
-    changed |= ImGui::DragFloat("武器の確率", &loot.weaponChance, 0.001f, 0.0f, 1.0f, "%.3f");
-    changed |= ImGui::DragFloat("大きな敵の確率の倍率", &loot.bigScale, 0.05f, 0.0f, 50.0f, "x%.2f");
-    changed |= ImGui::DragFloat("寄ってくる距離", &loot.magnetRadius, 0.05f, 0.0f, 30.0f, "%.2f");
-    changed |= ImGui::DragFloat("弾と素材が残る秒", &loot.lifetime, 0.5f, 1.0f, 300.0f, "%.0f");
-    for (size_t i = 0; i < kAmmoTypeCount; ++i) {
-        const std::string name = AmmoName(static_cast<AmmoType>(i));
-        ImGui::SeparatorText(name.c_str());
-        ImGui::PushID(static_cast<int>(i));
-        changed |= ImGui::DragFloat("落ちる確率", &loot.ammoChance[i], 0.002f, 0.0f, 1.0f, "%.3f");
-        changed |= ImGui::DragInt("1つで増える数", &loot.ammoAmount[i], 0.2f, 1, 300);
-        changed |= ImGui::DragInt("予備の上限", &loot.reserveMax[i], 1.0f, 1, 9999);
-        changed |= ImGui::DragInt("区画の始めの予備", &config.startReserve[i], 1.0f, 0, 9999);
-        ImGui::PopID();
-    }
-    ImGui::SeparatorText("レア度の出やすさ（重み）");
-    changed |= DrawByRarity(loot.rarityWeights, [](const char* name, float& value) {
-        return ImGui::DragFloat(name, &value, 0.1f, 0.0f, 1000.0f, "%.1f");
-    });
-    ImGui::SeparatorText("売る値段");
-    changed |= DrawByRarity(loot.weaponPrice, [](const char* name, int& value) {
-        return ImGui::DragInt((std::string("武器：") + name).c_str(), &value, 1.0f, 0, 99999);
-    });
-    changed |= DrawByRarity(loot.chipPrice, [](const char* name, int& value) {
-        return ImGui::DragInt((std::string("チップ：") + name).c_str(), &value, 1.0f, 0, 99999);
-    });
-    for (size_t i = 0; i < kMaterialCount; ++i) {
-        changed |= ImGui::DragInt((std::string("1つ：") + MaterialName(static_cast<MaterialId>(i))).c_str(), &loot.materialPrice[i], 0.2f, 0, 9999);
-    }
-    return changed;
-}
-
-/// @brief 作る・進化・枝に要る物。
-bool DrawCrafting(SpawnConfig& config)
-{
-    bool changed = false;
-    if (!ImGui::CollapsingHeader("作る・派生の木")) {
-        return false;
-    }
-    auto& crafting = config.crafting;
-    for (auto& recipe : crafting.recipes) {
-        if (!recipe.craftable) {
-            continue;
-        }
-        ImGui::PushID(recipe.key.c_str());
-        if (ImGui::TreeNode((std::string("作る：") + recipe.key).c_str())) {
-            changed |= DrawCost(recipe.cost);
-            ImGui::TreePop();
-        }
-        ImGui::PopID();
-    }
-    for (size_t i = 1; i < kRarityCount; ++i) {
-        ImGui::PushID(static_cast<int>(i));
-        if (ImGui::TreeNode((std::string("進化：") + RarityName(static_cast<Rarity>(i))).c_str())) {
-            changed |= ImGui::DragInt("主な素材の数", &crafting.evolveMain[i], 0.2f, 0, 999);
-            changed |= DrawCost(crafting.evolve[i]);
-            ImGui::TreePop();
-        }
-        ImGui::PopID();
-    }
-    for (size_t i = 0; i < crafting.branches.size(); ++i) {
-        WeaponBranch& branch = crafting.branches[i];
-        ImGui::PushID(static_cast<int>(100 + i));
-        if (ImGui::TreeNode((std::string("枝：") + branch.from + " → " + branch.to).c_str())) {
-            int rarity = static_cast<int>(branch.minRarity);
-            if (ImGui::SliderInt("必要なレア度（0 コモン〜4 レジェンド）", &rarity, 0, static_cast<int>(kRarityCount) - 1)) {
-                branch.minRarity = static_cast<Rarity>(rarity);
-                changed = true;
-            }
-            changed |= DrawCost(branch.cost);
-            ImGui::TreePop();
-        }
-        ImGui::PopID();
-    }
-    return changed;
-}
-
-/// @brief ステージ・バリア・新しい敵。
-bool DrawStagesAndEnemies(SpawnConfig& config)
-{
-    bool changed = false;
-    if (!ImGui::CollapsingHeader("ステージとバリア")) {
+    if (!ImGui::CollapsingHeader("群れ")) {
         return changed;
     }
-    auto& stages = config.stages;
-    for (size_t i = 0; i < stages.exitSeconds.size(); ++i) {
-        ImGui::PushID(static_cast<int>(i));
-        ImGui::SeparatorText(i + 1 == stages.exitSeconds.size() ? "ボスステージ" : (std::string("ステージ ") + std::to_string(i + 1)).c_str());
-        changed |= ImGui::DragFloat(i + 1 == stages.exitSeconds.size() ? "ボスが出るまで（秒）" : "出口が開くまで（秒）", &stages.exitSeconds[i], 1.0f, 1.0f, 900.0f, "%.0f");
-        changed |= ImGui::DragInt("脅威の上乗せ", &stages.threatOffset[i], 0.05f, 0, 8);
-        changed |= ImGui::DragFloat("敵のHPの倍率", &stages.enemyHp[i], 0.01f, 0.1f, 10.0f, "x%.2f");
-        ImGui::PopID();
-    }
-    changed |= ImGui::DragFloat("群れと包囲の数の倍率", &stages.swarmScale, 0.01f, 0.05f, 3.0f, "x%.2f");
-    changed |= ImGui::DragInt("ボスの素材の数", &stages.bossMaterials, 0.1f, 0, 99);
-    auto& barrier = config.barrier;
-    ImGui::SeparatorText("バリアとスタミナ");
-    changed |= ImGui::DragFloat("半径", &barrier.radius, 0.05f, 1.0f, 20.0f, "%.2f");
-    changed |= ImGui::DragFloat("開き（度）", &barrier.arcDegrees, 0.5f, 10.0f, 360.0f, "%.0f");
-    changed |= ImGui::DragFloat("スタミナの上限", &barrier.staminaMax, 0.5f, 1.0f, 1000.0f, "%.0f");
-    changed |= ImGui::DragFloat("張っている間の減り（毎秒）", &barrier.drainPerSecond, 0.1f, 0.0f, 200.0f, "%.1f");
-    changed |= ImGui::DragFloat("弾を止めたときの減り", &barrier.hitCost, 0.1f, 0.0f, 100.0f, "%.1f");
-    changed |= ImGui::DragFloat("敵1体が触れている間の減り（毎秒）", &barrier.contactPerSecond, 0.05f, 0.0f, 50.0f, "%.2f");
-    changed |= ImGui::DragFloat("回復（毎秒）", &barrier.regenPerSecond, 0.1f, 0.0f, 200.0f, "%.1f");
-    changed |= ImGui::DragFloat("回復が始まるまで（秒）", &barrier.regenDelay, 0.02f, 0.0f, 10.0f, "%.2f");
-    changed |= ImGui::DragFloat("尽きた後に張れない秒", &barrier.exhaustedSeconds, 0.02f, 0.0f, 10.0f, "%.2f");
+    changed |= ImGui::DragFloat("群れと包囲の数の倍率", &config.stages.swarmScale, 0.01f, 0.05f, 3.0f, "x%.2f");
     return changed;
 }
 
@@ -1131,22 +925,18 @@ TuningPanelResult DrawTuningPanel(SpawnConfig& config, bool& open, bool& pauseWh
         ImGui::TextUnformatted(status.c_str());
     }
     result.changed |= DrawEndless(config, snapshot, result.timelineChanged);
-    if (config.weaponsEnabled) {
-        result.changed |= DrawHeroes(config);
-        result.changed |= DrawWavesAndShop(config);
-        result.changed |= DrawWeapons(config);
-        result.changed |= DrawLoot(config);
-        result.changed |= DrawCrafting(config);
-        result.changed |= DrawStagesAndEnemies(config);
-        result.changed |= DrawElites(config);
-        result.changed |= DrawGlow(config);
-        ImGui::SeparatorText("ここから下は、これまでの遊び方と共通の値");
-    }
-    result.changed |= DrawHeatAndShield(config);
+    result.changed |= DrawHeroes(config);
+    result.changed |= DrawWavesAndShop(config);
+    result.changed |= DrawWeapons(config);
+    result.changed |= DrawStages(config);
+    result.changed |= DrawElites(config);
+    result.changed |= DrawGlow(config);
+    ImGui::SeparatorText("ここから下は、前からある値");
+    result.changed |= DrawHeat(config);
     result.changed |= DrawExperience(config);
     result.changed |= DrawThreatAndRival(config, snapshot.elapsed);
     result.changed |= DrawSpawns(config);
-    result.changed |= DrawPartsAndChoices(config);
+    result.changed |= DrawNumbersAndForms(config);
     ImGui::End();
 #else
     (void)config;

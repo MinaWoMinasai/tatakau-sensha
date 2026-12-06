@@ -1,12 +1,11 @@
 #pragma once
 #include "game/session/GameWorld.h"
-#include "game/run/SurvivorSave.h"
+#include "game/run/SurvivorLoot.h"
 #include "game/run/SurvivorHeroSave.h"
 #include "game/run/SurvivorSpawnConfig.h"
 #include "game/run/hero/HeroAbilityCore.h"
 #include "game/run/session/SurvivorAudio.h"
 #include "game/run/session/SurvivorPickups.h"
-#include "game/ui/session/SurvivorLoadoutHud.h"
 #include "game/ui/session/SurvivorDamageNumbers.h"
 #include "game/ui/session/NeonMenuKit.h"
 #include "game/ui/session/SettingsScreen.h"
@@ -14,7 +13,6 @@
 #include "game/ui/session/SurvivorPlayerNumbers.h"
 #include "game/ui/session/SurvivorLevelUpScreen.h"
 #include "game/ui/session/SurvivorItemScreen.h"
-#include "game/ui/session/SurvivorWeaponHud.h"
 #include <chrono>
 #include <deque>
 #include <map>
@@ -165,17 +163,8 @@ private:
     void RefreshHud();
     /// @brief 拾った経験値を足し、必要な分が貯まるたびにレベルを上げる。
     void AddExperience(int amount);
-    /// @brief 3択を閉じる（選択は貯まったまま）。
-    /// @brief 部品の Lv から自機の性能の倍率を作り直して渡す。
+    /// @brief 主武器の形態の固有の能力・熱・シールドの設定を自機と弾に渡し直す。
     void ApplyParts();
-    /// @brief 衝角の3段：車体に触れた小さなシェイプを壊す。
-    void UpdateSpikes();
-    /// @brief 今のレベルでの積載量を返す。
-    int Capacity() const;
-    /// @brief 部品の Lv と戦意の撃破数から、自機の撃ち方・守りの変化を作る。
-    Player::SurvivorPartEffects MakePartEffects() const;
-    /// @brief 戦意の撃破数が増えていれば、0.5秒ごとに自機の効果を差し替える。
-    void RefreshMorale(float dt);
     /// @brief 欠片の引き寄せと拾う範囲を、設定から渡し直す。
     void ConfigurePickups();
     /// @brief F2 で調整パネルを開閉して描き、変えた値を自機と欠片に反映する。保存と再読込もここで行う。
@@ -331,15 +320,11 @@ private:
     float neonCrowd_ = 0.0f;
     // 最小の案内（U3）。それぞれ初めて出てきたときに1回だけ、画面の下に短く出す。
     enum class Hint {
-        Move,      // 始め：移動・射撃・ダッシュ
-        Choice,    // 選択が貯まった：Tab で3択
-        Load,      // 初めて3択を開いた：重さと積載
-        Heat,      // 熱が7割を超えた
-        Swarm,     // 群れの予告
-        Ring,      // 包囲の輪の予告
-        QSkill,    // Q の部品を積んだ
-        Rival,     // 宿敵が現れた
-        Reload,    // 弾倉が初めて空になった（武器の枠を使う遊び方）
+        Move,  // 始め：機体の操作（HeroControlsText で書き換える）
+        Heat,  // 熱が7割を超えた
+        Swarm, // 群れの予告
+        Ring,  // 包囲の輪の予告
+        Rival, // 宿敵が現れた
         Count
     };
     /// @brief 1つの案内を出す秒数（実時間）。
@@ -409,9 +394,6 @@ private:
     float rivalDefeatedAt_ = -1.0f;
     myEngine::Vector3 exitPosition_{};
     SurvivorPickups pickups_;
-    survivor::PartLevels partLevels_{};
-    int spikeKills_ = 0;
-    SurvivorLoadoutHud loadoutHud_;
     // 敵に当てたときのダメージの数字。
     SurvivorDamageNumbers damageNumbers_;
     // 文字を減らした HUD（計画書 p9 の H4）。
@@ -566,16 +548,10 @@ private:
     void ShowHeroRevived() override;
     /// @brief 設定からダメージの数字の見た目を渡す（始めと、調整パネルで変えたとき）。
     void ApplyDamageNumberConfig();
-    int maxLoad_ = 0;
     // 合体した回数と、最後に合体した区画の秒（-1 は合体していない）。
     // 戦意：積んでいる間に倒した数と、自機に渡し済みの数。
-    int moraleKills_ = 0;
-    int moraleApplied_ = 0;
-    float moraleRefresh_ = 0.0f;
     // 緊急放出で壊した部品（その区画の間、3択に出さない）。
     // 臨界点：前のフレームまでのオーバーヒートの回数と、爆発した回数。
-    int lastOverheats_ = 0;
-    int criticalBlasts_ = 0;
     std::unique_ptr<myEngine::TextLabel> qText_;
     // 特性。区画の始めに2択を開き、選ぶまで止める。
     // 形態の段（0：基本砲、1：Lv5 の形態、2：進化した形態）と、今の形態（基本砲は Count）・開いている選択の候補・たどった道。
@@ -631,54 +607,19 @@ private:
     std::unordered_map<uint64_t, myEngine::Vector3> autoEnemyLast_;
     std::array<std::vector<float>, 3> autoShapeSpeeds_;
     std::vector<float> autoPlayerSpeeds_;
-    /// @brief slot 番目の枠の武器を自機に入れる（すぐに替わる。切り替えの演出と待ちは StartSwap）。今の武器の弾は控えてから替える。
-    void EquipWeapon(size_t slot);
-    /// @brief ホイールを notches 刻み回したときの切り替え（正で次の枠、負で前の枠。空きは飛ばす）。
-    void HandleWeaponWheel(int notches);
-    /// @brief slot 番目の枠への切り替えを始める。切り替え中・同じ枠・空きなら何もしない。リロード中なら、リロードはやめる。
-    void StartSwap(size_t slot);
-    /// @brief リロードを始める。弾倉が満タン・予備が無い・弾倉の無い武器・切り替え中なら何もしない。始めたら真。
-    bool StartReload();
-    /// @brief 切り替えとリロードの時間を進め、撃てない間を自機に渡し、ディゾルブの進みを決める。dt は区画の時間。
-    void UpdateWeaponTimers(float dt);
-    /// @brief 自機が撃って減らした弾を、今の枠の弾倉（弾倉の無い武器は予備）へ戻す。
-    void SyncAmmoFromPlayer();
-    /// @brief 今の枠の弾倉（弾倉の無い武器は予備）を、撃てる残りとして自機に渡す。
-    void LoadAmmoToPlayer();
-    /// @brief 右下の武器の輪に枠の武器を渡す（武器が変わったときだけ）。
-    void RefreshWeaponSlots();
-    /// @brief 構えている枠の武器の値（レア度を効かせたもの）。空きなら nullptr。
+    /// @brief 主武器を自機に入れ直す（形・部品・弾）。keepHeat なら今の熱を控えて戻し、偽なら熱を 0 にする。
+    void EquipPrimary(bool keepHeat);
+    /// @brief 主武器の値を作り直す（機体の熱の倍率・ショップの威力と爆発を効かせる）。
+    void SyncPrimaryWeapon();
+    /// @brief 主武器の値。機体を選ぶ前は nullptr。
     const survivor::WeaponDefinition* ActiveWeapon() const
     {
-        return activeSlot_ < weaponSlots_.size() && weaponSlots_[activeSlot_] >= 0 ? &slotDefs_[activeSlot_] : nullptr;
+        return primaryWeapon_ >= 0 ? &primaryDef_ : nullptr;
     }
-    /// @brief slot 番目の枠の武器の値（レア度を効かせたもの。weaponSlots_ が空きでない枠だけ）。
-    const survivor::WeaponDefinition& SlotWeapon(size_t slot) const
-    {
-        return slotDefs_[slot];
-    }
-    /// @brief 枠の武器を runSlots_ から入れ直す（weaponSlots_ と、レア度を効かせた slotDefs_）。
-    void SyncSlotWeapons();
-    // 枠ごとの武器（config_.weapons の番号、-1 は空き）と、使っている枠・切り替えた回数。
-    std::array<int, survivor::kWeaponSlots> weaponSlots_{-1, -1, -1};
-    size_t activeSlot_ = 0;
+    // 主武器（config_.weapons の番号、-1 はまだ無し）と、機体の値を効かせた主武器の値（SyncPrimaryWeapon で作る）・入れたか。
+    int primaryWeapon_ = -1;
+    survivor::WeaponDefinition primaryDef_{};
     bool weaponEquipped_ = false;
-    int weaponSwaps_ = 0;
-    // 枠ごとの弾倉の中身と、弾の種類ごとの予備。
-    std::array<int, survivor::kWeaponSlots> magazines_{};
-    std::array<int, survivor::kAmmoTypeCount> reserves_{};
-    // 枠ごとの熱（構えている枠は自機の熱。しまってある枠は撃っていないときの速さで冷えていく）。
-    std::array<PlayerHeat::Snapshot, survivor::kWeaponSlots> weaponHeat_{};
-    // 切り替え：行き先の枠（-1 は切り替えていない）・経った秒・かかる秒・半分で武器を入れたか。
-    int swapTarget_ = -1;
-    float swapTimer_ = 0.0f;
-    float swapDuration_ = 0.0f;
-    bool swapEquipped_ = false;
-    // リロード：残りの秒（負ならしていない）・かかる秒・回数。
-    float reloadTimer_ = -1.0f;
-    float reloadDuration_ = 0.0f;
-    int reloads_ = 0;
-    SurvivorWeaponHud weaponHud_;
 
     // 落とす物と出撃中の袋（計画書 p3 の W3）。SurvivorRunLoot.cpp。
     /// @brief 床の物を動かして触れた物を拾い、袋の文字を更新する。dt は区画の時間。
@@ -700,20 +641,12 @@ private:
     /// @brief マスの中身の種類（SurvivorItemScreen::Item::kind）。
     enum class ScreenItem {
         None,
-        BaseWeapon,
-        BagWeapon,
-        BagChip,
-        SlotChip,
-        Material,
-        Recipe,
-        TreeNode,
-        TreeBranch,
         ShopOffer
     };
     /// @brief 読み込んでおくアイコンの画像の場所。
     std::vector<std::string> ScreenIconPaths() const;
     /// @brief 上の列（お金・素材・弾）とシールド・補助を埋めた画面の土台。
-    SurvivorItemScreen::View BuildScreenBase(const std::array<int, survivor::kMaterialCount>& materials, int money, bool showAmmo) const;
+    SurvivorItemScreen::View BuildScreenBase(const std::array<int, survivor::kMaterialCount>& materials, int money) const;
     void RefreshInventoryScreen();
     /// @brief 画面で起きた事象（ドラッグ・クリック・右クリック・ボタン）を実行する。
     void HandleScreenEvent(const SurvivorItemScreen::Event& event);
@@ -761,19 +694,6 @@ private:
     // 自動確認：拠点の画面の段階と、解放の確認の結果。
     int autoHeroBaseState_ = 0;
     bool autoUnlockOk_ = false;
-    int baseCursor_ = 0;
-    // 右の欄（0 武器・1 作る・2 派生の木）。baseCursor_ は派生の木で見ている武器。作った数・進化させた数（自動確認と記録）。
-    // 出撃中の枠の武器（レア度と付けているチップも持つ）。baseIndex は拠点の武器の番号（-1 は袋から付け替えた武器）。
-    // baseChips は拠点から付いてきたチップの数（それより後ろが、この出撃で付けたチップ。外せるのはそちらだけ）。
-    // 拠点へ書くのはクリアして持ち帰るときだけなので、倒れたら、袋から付けた武器とチップは失い、拠点の武器は元のまま。
-    struct RunSlot {
-        int baseIndex = -1;
-        size_t baseChips = 0;
-        survivor::BaseWeapon weapon;
-    };
-    std::array<RunSlot, survivor::kWeaponSlots> runSlots_{};
-    // 枠ごとの、レア度を効かせた武器の値（SyncSlotWeapons で作る）。
-    std::array<survivor::WeaponDefinition, survivor::kWeaponSlots> slotDefs_{};
 
     // 休憩部屋（W6・G6）。SurvivorRunRest.cpp。区画をクリアすると開き、袋の整理・売る・捨てる、袋の武器への付け替え、
     // チップの付け外しをして、「帰る」で結果画面へ（拠点へ持ち帰る）。「次へ進む」は3ステージの流れ（W8）で入る。開いている間は止まる。
@@ -782,8 +702,6 @@ private:
     void RefreshRestRoom();
     /// @brief 休憩部屋を閉じて結果画面へ（結果画面で拠点へ持ち帰ってセーブする）。
     void LeaveRestRoom();
-    /// @brief 枠を変えた後：枠の武器を入れ直し（変えた枠の弾倉は満タン）、構えている武器のチップを効かせ直す。
-    void RefreshSlotsAfterChange(size_t changedSlot);
     // 3ステージの流れ（W8）。stage_ は今のステージ（0 ステージ1・1 ステージ2・2 ボスステージ）。
     /// @brief stage 番目のステージの設定（出口の秒・宿敵を出すか）を入れる。
     void ApplyStageSettings(int stage);
@@ -1048,8 +966,6 @@ private:
         int kills = 0;
         uint64_t blasts = 0;
         int hp = 0;
-        int reloads = 0;
-        bool swapping = false;
         int mines = 0;
         int warps = 0;
         int heals = 0;
@@ -1196,16 +1112,11 @@ private:
     std::string autoForm2Key_;
     bool autoTourForm_ = false;
     // トゲの確認：0 未実施、2 壊れた、3 壊れなかった、-1 置けなかった。
-    int autoSpikeProbe_ = 0;
     bool autoRingCaptured_ = false;
-    float autoFusionShotAt_ = -1.0f;
-    std::array<int, 2> autoFusionLoad_{-1, -1};
     // 特性の2択を開いていた秒と、選ぶ札（MYENGINE_SURVIVOR_TRAIT=standard なら標準、ほかは冷却炉）。
     // レリックの2択を開いていた秒・画面を保存したか。
     // 撃破バーストの発動・再発動・子弾の数（区画を出る前の値）と、連鎖崩壊を積んでいた秒・その間の再発動の数。
     std::array<uint64_t, 3> autoBurstStats_{};
-    float autoFusedSeconds_ = 0.0f;
-    uint64_t autoRepeatsWhileFused_ = 0;
     // 連鎖放電が当たった数（区画を出る前の値）。
     uint64_t autoChainHits_ = 0;
     // 印の爆破と、壁で跳ね返った回数（区画を出る前の値）。
@@ -1214,7 +1125,6 @@ private:
     uint64_t autoPierces_ = 0;
     // Q の画面を保存する時刻。-1 はまだ使っていない、0 は保存済み。
     // 部品を指定して始めたか（START_PARTS）。真なら、自動確認のボットは緊急放出を使わない。
-    bool autoKeepParts_ = false;
     bool autoSwarmWarningCaptured_ = false;
     bool autoRingWarningCaptured_ = false;
     int autoMaxChasers_ = 0;
@@ -1238,35 +1148,6 @@ private:
     };
     std::array<PerfPhase, 2> perfPhases_{};
     float perfNextSample_ = 1.0f;
-    // 武器の確認：枠ごとに使った秒・撃った回数・砲門の数・威力・連射と、画面を保存したか。
-    struct AutoWeaponStat {
-        float seconds = 0.0f;
-        uint32_t attacks = 0;
-        size_t barrels = 0;
-        float damageScale = 0.0f;
-        // 1発のダメージの数字（倍率を掛けて丸めたもの）。
-        uint32_t shotDamage = 0;
-        float reloadScale = 0.0f;
-        uint32_t railShots = 0;
-        int overheats = 0;
-        uint64_t blasts = 0;
-        bool captured = false;
-        float captureAt = -1.0f;
-    };
-    std::array<AutoWeaponStat, survivor::kWeaponSlots> autoWeaponStats_{};
-    // 撃てないはずの間（切り替え・リロード・弾倉が空）に撃った回数と、その長さ。弾倉が空のまま続いた秒（予備がある間だけ数える。自動でリロードするので、ほぼ0）。
-    uint32_t autoLockedAttacks_ = 0;
-    float autoLockedSeconds_ = 0.0f;
-    uint32_t autoEmptyAttacks_ = 0;
-    float autoEmptySeconds_ = 0.0f;
-    float autoEmptyTimer_ = 0.0f;
-    // 前のフレームの終わりに撃てない間だったか（このフレームの射撃はその状態で行われる）。
-    bool autoWasLocked_ = false;
-    // 切り替えを始めてから撃てるようになるまでの実際の秒（枠ごとに最後の値）と、画面を保存したか。
-    std::array<float, survivor::kWeaponSlots> autoSwapMeasured_{};
-    float autoSwapStartedAt_ = -1.0f;
-    bool autoSwapCaptured_ = false;
-    bool autoReloadCaptured_ = false;
     // 持ち物の画面の確認：0 まだ・1 開いた・2 画面を頼んだ・3 閉じた。開いた時の区画の時計と、閉じる時に同じだったか。
     int autoInventoryState_ = 0;
     float autoInventoryTimer_ = 0.0f;
@@ -1284,10 +1165,6 @@ private:
     int autoHomingTurns_ = 0;
     // 休憩部屋の確認：0 まだ・1 画面を頼んだ・2 操作して画面を頼んだ・3 帰った。チップを付けた武器を構えた時の部品の段の合計。
     int autoRestState_ = 0;
-    uint32_t autoWeaponAttacks_ = 0;
-    uint32_t autoWeaponRailShots_ = 0;
-    int autoWeaponOverheats_ = 0;
-    uint64_t autoWeaponBlasts_ = 0;
     bool perfCrowded_ = false;
     std::ostringstream perfLog_;
 };

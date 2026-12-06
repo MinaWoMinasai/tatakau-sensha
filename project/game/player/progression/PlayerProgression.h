@@ -87,10 +87,6 @@ public:
     /// @note 方式が変わると保留通貨を消去する。有効化時はレベル・経験値・強化ポイントを初期化し進化画面を閉じる。
     void SetRunCurrencyMode(bool enabled);
 
-    /// @brief 制作データから遠征で使う機体設定を登録する。
-    /// @note Catalogの検証失敗なら変更しない。成功時は登録一覧を置き換え、適合する選択中の制作機体も更新する。
-    void InstallRunAuthoredClasses(const tankcontent::Catalog& catalog);
-
     /// @brief 登録した制作機体から、現在の装備系統に合う未選択の候補を値で返す。遠征補正無効・死亡中は空。
     std::vector<RunEvolutionChoice> GetRunAuthoredEvolutionChoices() const;
 

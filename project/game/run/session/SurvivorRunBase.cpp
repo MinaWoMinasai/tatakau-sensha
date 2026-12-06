@@ -14,26 +14,23 @@ namespace gameplay {
 
 using namespace survivorrun;
 
-void SurvivorRunController::SyncSlotWeapons()
+void SurvivorRunController::SyncPrimaryWeapon()
 {
-    for (size_t i = 0; i < weaponSlots_.size(); ++i) {
-        weaponSlots_[i] = runSlots_[i].weapon.key.empty() ? -1 : survivor::FindWeapon(config_.weapons, runSlots_[i].weapon.key);
-        slotDefs_[i] = weaponSlots_[i] >= 0 ? survivor::ApplyRarity(config_.weapons[static_cast<size_t>(weaponSlots_[i])], runSlots_[i].weapon.rarity,
-                                                                  config_.crafting)
-                                            : survivor::WeaponDefinition{};
+    if (primaryWeapon_ < 0 || static_cast<size_t>(primaryWeapon_) >= config_.weapons.size()) {
+        primaryDef_ = {};
+        return;
     }
+    primaryDef_ = config_.weapons[static_cast<size_t>(primaryWeapon_)];
     // 機体の主武器は、機体の熱の倍率で上書きする（弾を数えないので、撃ち続けられる長さをここで決める）。
-    if (weaponSlots_[0] >= 0 && Hero().primaryHeatScale > 0.0f) {
-        slotDefs_[0].heatScale = Hero().primaryHeatScale;
+    if (Hero().primaryHeatScale > 0.0f) {
+        primaryDef_.heatScale = Hero().primaryHeatScale;
     }
-    // ショップの強化とパーク（K4）：主武器の威力、3段目の小さな爆発、冷却材の熱。
-    if (weaponSlots_[0] >= 0) {
-        slotDefs_[0].damageScale *= heroPrimaryDamage_;
-        if (heroPrimaryBlast_ > 0.0f && slotDefs_[0].blastRadius <= 0.0f) {
-            slotDefs_[0].blastRadius = heroPrimaryBlast_;
-            slotDefs_[0].blastCenter = 1.0f;
-            slotDefs_[0].blastSplash = 0.5f;
-        }
+    // ショップの強化とパーク（K4）：主武器の威力、3段目の小さな爆発。
+    primaryDef_.damageScale *= heroPrimaryDamage_;
+    if (heroPrimaryBlast_ > 0.0f && primaryDef_.blastRadius <= 0.0f) {
+        primaryDef_.blastRadius = heroPrimaryBlast_;
+        primaryDef_.blastCenter = 1.0f;
+        primaryDef_.blastSplash = 0.5f;
     }
 }
 

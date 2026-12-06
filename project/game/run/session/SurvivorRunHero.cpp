@@ -79,20 +79,10 @@ void SurvivorRunController::StartHero()
             }
         }
     }
-    // 枠は1つ目だけを使う（コモン・チップなし）。弾は数えない（LoadAmmoToPlayer）。
-    for (size_t i = 0; i < weaponSlots_.size(); ++i) {
-        runSlots_[i] = {};
-        magazines_[i] = 0;
-        weaponHeat_[i] = {};
-    }
-    runSlots_[0].weapon.key = config_.weapons[static_cast<size_t>(weapon)].key;
-    SyncSlotWeapons();
-    reserves_ = config_.startReserve;
-    weaponEquipped_ = false;
-    activeSlot_ = 0;
-    EquipWeapon(0);
-    world_.resources.player_->RestoreHeat({});
-    RefreshWeaponSlots();
+    // 主武器を入れる（弾は数えない。熱は 0 から）。
+    primaryWeapon_ = weapon;
+    SyncPrimaryWeapon();
+    EquipPrimary(false);
     ResetHeroState();
     // 機体の最大HP（満タンにする）と、体力の決まり（H6・H7）。
     RebuildHero(true);

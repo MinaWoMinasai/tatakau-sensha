@@ -267,28 +267,12 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
         if (world_.resources.player_->IsDashing()) {
             color.w *= world_.presentation.playerDashCurrentAlpha_;
         }
-        // 武器の切り替えの間は、本体と砲の輪郭をディゾルブで消して（現して）いく。
-        BeginPlayerSwapDissolve(cameraRight, cameraUp);
         // 履帯戦車のときは DrawPlayerTank が描く。
         if (!world_.presentation.runNeonLook_.playerTank) {
             queueTankBillboard(world_.resources.player_->GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f},
                                world_.resources.player_->GetDirection(), world_.presentation.playerNeonBillboardRadius_ * (1.0f + pulse),
                                world_.presentation.actorNeonBillboardLineWidth_, color, &playerBody, &playerBarrels, true, true,
                                world_.presentation.playerNeonEmission_);
-        }
-        world_.resources.neonGridRenderer_->EndLineDissolve();
-        if (world_.resources.player_->HasSpikes()) {
-            // 衝角の3段：車体のまわりに8本のトゲ。砲と重ならないよう、向きから半分ずらして車体と一緒に回す。
-            const myEngine::Vector3 center = world_.resources.player_->GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f};
-            const myEngine::Vector3 facing = world_.resources.player_->GetDirection();
-            const float base = std::atan2(myEngine::Dot(facing, cameraUp), myEngine::Dot(facing, cameraRight));
-            const float radius = world_.presentation.playerNeonBillboardRadius_;
-            for (int i = 0; i < 8; ++i) {
-                const float angle = base + 3.14159265f / 8.0f + static_cast<float>(i) * 3.14159265f / 4.0f;
-                const myEngine::Vector3 radial = cameraRight * std::cos(angle) + cameraUp * std::sin(angle);
-                world_.resources.neonGridRenderer_->QueueLine(center + radial * (radius * 0.98f), center + radial * (radius * 1.34f),
-                                                              radius * 0.10f, color);
-            }
         }
         if (drawBarrels && world_.combat.showFollowHpBars_) {
             // 浮かんだHP/スタミナバーの代わりに、本体に沿った分割ゲージを表示する。
@@ -482,7 +466,7 @@ void ActorNeonRenderer::DrawPlayerTank(const myEngine::Vector3& cameraForward, c
     tank.treadRight = look.tankTreadRight;
     tank.speed = look.tankSpeed;
     tank.barrels = player.GetNeonBarrelLayouts();
-    DrawTank(tank, cameraForward, viewProjection, noDepth, overlay, true);
+    DrawTank(tank, cameraForward, viewProjection, noDepth, overlay);
 }
 
 void ActorNeonRenderer::DrawBossTank(const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth, bool overlay)
@@ -519,11 +503,11 @@ void ActorNeonRenderer::DrawBossTank(const myEngine::Vector3& cameraForward, con
     tank.treadRight = look.bossTreadRight;
     tank.speed = look.bossSpeed;
     tank.barrels = {Player::NeonBarrelLayout{}};
-    DrawTank(tank, cameraForward, viewProjection, noDepth, overlay, false);
+    DrawTank(tank, cameraForward, viewProjection, noDepth, overlay);
 }
 
 void ActorNeonRenderer::DrawTank(const TankDraw& tank, const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth,
-                                 bool overlay, bool playerSwap)
+                                 bool overlay)
 {
     const auto& look = world_.presentation.runNeonLook_;
     auto& renderer = *world_.resources.neonGridRenderer_;
@@ -662,10 +646,6 @@ void ActorNeonRenderer::DrawTank(const TankDraw& tank, const myEngine::Vector3& 
         }
     };
 
-    // 武器の切り替えの間は、線をディゾルブで消して（現して）いく（自機だけ）。
-    if (playerSwap) {
-        BeginPlayerSwapDissolve({1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
-    }
     bool treadsDrawn = false, barrelsDrawn = false;
     for (const playertank::Part& part : shape.parts) {
         // 砲身は車体の上・砲塔の下に入れる。
@@ -692,25 +672,7 @@ void ActorNeonRenderer::DrawTank(const TankDraw& tank, const myEngine::Vector3& 
     if (!barrelsDrawn) {
         drawBarrels();
     }
-    renderer.EndLineDissolve();
     flushLines();
-}
-
-void ActorNeonRenderer::BeginPlayerSwapDissolve(const myEngine::Vector3& cameraRight, const myEngine::Vector3& cameraUp)
-{
-    const float swapDissolve = world_.presentation.playerSwapDissolve_;
-    if (swapDissolve <= 0.0f || !world_.resources.player_) {
-        return;
-    }
-    const float radius = world_.presentation.playerNeonBillboardRadius_;
-    myEngine::NeonGridRenderer::LineDissolve dissolve{};
-    dissolve.origin = world_.resources.player_->GetWorldPosition();
-    dissolve.direction = myEngine::Normalize(cameraRight - cameraUp);
-    dissolve.extent = radius * 1.7f;
-    dissolve.progress = swapDissolve;
-    dissolve.pieceLength = radius * 0.16f;
-    dissolve.edgeColor = world_.presentation.playerSwapDissolveColor_;
-    world_.resources.neonGridRenderer_->BeginLineDissolve(dissolve);
 }
 
 void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet bodies)
@@ -833,8 +795,6 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
         !world_.presentation.runNeonLook_.playerTank) {
         const float feedback = world_.resources.player_->GetDamageFeedbackRatio();
         const float pulse = std::sin(feedback * 3.14159265f) * 0.10f;
-        // 中の機体（砲のブロックと本体の塗り）も、輪郭と同じディゾルブで消して（現して）いく。
-        BeginPlayerSwapDissolve(cameraRight, cameraUp);
         queueBarrelBlocks(world_.resources.player_->GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.345f},
                           world_.resources.player_->GetDirection(), world_.presentation.playerNeonBillboardRadius_ * (1.0f + pulse),
                           world_.resources.player_->GetNeonBarrelLayouts(), world_.presentation.playerGridColor_);
@@ -842,7 +802,6 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
                       world_.resources.player_->GetDirection(),
                       world_.presentation.playerNeonBillboardRadius_ * (1.0f + pulse) * 0.96f * roundBodyScale,
                       world_.resources.player_->GetNeonBodyLayout(), world_.presentation.actorNeonBodyFillColor_);
-        world_.resources.neonGridRenderer_->EndLineDissolve();
     }
     if (drawRound && !world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() &&
         world_.presentation.bossNeonRenderMode_ == 1 &&

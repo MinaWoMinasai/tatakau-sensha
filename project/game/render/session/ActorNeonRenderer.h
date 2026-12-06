@@ -41,11 +41,8 @@ private:
         float speed = 0.0f;
         std::vector<Player::NeonBarrelLayout> barrels;
     };
-    /// @brief 履帯戦車1台を、黒い面と線で部品の奥から順に描く。playerSwap なら、自機の武器の切り替えのディゾルブを掛ける。
-    void DrawTank(const TankDraw& tank, const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth, bool overlay,
-                  bool playerSwap);
-    /// @brief 武器の切り替えの間なら、自機の線と塗りへディゾルブを掛け始める（EndLineDissolve で外す）。
-    void BeginPlayerSwapDissolve(const myEngine::Vector3& cameraRight, const myEngine::Vector3& cameraUp);
+    /// @brief 履帯戦車1台を、黒い面と線で部品の奥から順に描く。
+    void DrawTank(const TankDraw& tank, const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth, bool overlay);
 
     GameWorld& world_;
 };

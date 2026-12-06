@@ -56,7 +56,6 @@ void SurvivorRunController::FinishWave()
     heroLevelUpOpen_ = false;
     levelUpDelay_ = 0.0f;
     cleared_ = true;
-    world_.presentation.playerSwapDissolve_ = 0.0f;
     pickups_.Clear();
     damageNumbers_.Clear();
     world_.resources.enemyManager_->ClearRunActors();

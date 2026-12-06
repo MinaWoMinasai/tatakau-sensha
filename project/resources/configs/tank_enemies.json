@@ -1,0 +1,309 @@
+{
+  "comment": "敵戦車の種類（survivor_endless.json の tanks.types が id で選ぶ）。behavior は行動の種類、creditDrop は倒したときの通貨、色は RGBA。",
+  "enemies": [
+    {
+      "behavior": "Square",
+      "bulletDamage": 10,
+      "color": [
+        1,
+        0.8600000143051147,
+        0.20000000298023224,
+        1
+      ],
+      "contactDamage": 8,
+      "creditDrop": 2,
+      "fireIntervalScale": 1,
+      "hp": 6,
+      "id": "Square",
+      "magazineSize": 0,
+      "moveSpeedScale": 1,
+      "name": "四角資源",
+      "reloadSeconds": 0
+    },
+    {
+      "behavior": "Triangle",
+      "bulletDamage": 10,
+      "color": [
+        1,
+        0.30000001192092896,
+        0.3499999940395355,
+        1
+      ],
+      "contactDamage": 8,
+      "creditDrop": 3,
+      "fireIntervalScale": 1,
+      "hp": 10,
+      "id": "Triangle",
+      "magazineSize": 0,
+      "moveSpeedScale": 1,
+      "name": "三角資源",
+      "reloadSeconds": 0
+    },
+    {
+      "behavior": "Pentagon",
+      "bulletDamage": 10,
+      "color": [
+        0.3499999940395355,
+        0.47999998927116394,
+        1,
+        1
+      ],
+      "contactDamage": 8,
+      "creditDrop": 7,
+      "fireIntervalScale": 1,
+      "hp": 24,
+      "id": "Pentagon",
+      "magazineSize": 0,
+      "moveSpeedScale": 1,
+      "name": "五角資源",
+      "reloadSeconds": 0
+    },
+    {
+      "behavior": "Shooter",
+      "bulletDamage": 10,
+      "color": [
+        0.949999988079071,
+        0.25,
+        0.18000000715255737,
+        1
+      ],
+      "contactDamage": 8,
+      "creditDrop": 5,
+      "fireIntervalScale": 1,
+      "hp": 14,
+      "id": "Shooter",
+      "magazineSize": 0,
+      "moveSpeedScale": 1,
+      "name": "射撃砲台",
+      "reloadSeconds": 0
+    },
+    {
+      "behavior": "Charger",
+      "bulletDamage": 10,
+      "color": [
+        1.600000023841858,
+        0.36000001430511475,
+        0.10000000149011612,
+        1
+      ],
+      "contactDamage": 8,
+      "creditDrop": 6,
+      "fireIntervalScale": 1,
+      "hp": 30,
+      "id": "Charger",
+      "magazineSize": 0,
+      "moveSpeedScale": 1,
+      "name": "突進兵",
+      "reloadSeconds": 0
+    },
+    {
+      "behavior": "Sniper",
+      "bulletDamage": 10,
+      "color": [
+        1.399999976158142,
+        0.1599999964237213,
+        0.7200000286102295,
+        1
+      ],
+      "contactDamage": 8,
+      "creditDrop": 6,
+      "fireIntervalScale": 1,
+      "hp": 24,
+      "id": "Sniper",
+      "magazineSize": 0,
+      "moveSpeedScale": 1,
+      "name": "狙撃兵",
+      "reloadSeconds": 0
+    },
+    {
+      "behavior": "Skirmisher",
+      "bulletDamage": 10,
+      "color": [
+        0.20000000298023224,
+        1.4500000476837158,
+        1.75,
+        1
+      ],
+      "contactDamage": 8,
+      "creditDrop": 6,
+      "fireIntervalScale": 1,
+      "hp": 28,
+      "id": "Skirmisher",
+      "magazineSize": 0,
+      "moveSpeedScale": 1,
+      "name": "機動射撃兵",
+      "reloadSeconds": 0
+    },
+    {
+      "behavior": "Flanker",
+      "bulletDamage": 6,
+      "color": [
+        1.75,
+        0.25,
+        0.800000011920929,
+        1
+      ],
+      "contactDamage": 8,
+      "creditDrop": 7,
+      "fireIntervalScale": 1,
+      "hp": 32,
+      "id": "Flanker",
+      "magazineSize": 0,
+      "moveSpeedScale": 1,
+      "name": "接近散弾兵",
+      "reloadSeconds": 0
+    },
+    {
+      "behavior": "Suppressor",
+      "bulletDamage": 7,
+      "color": [
+        1.600000023841858,
+        0.949999988079071,
+        0.1599999964237213,
+        1
+      ],
+      "contactDamage": 8,
+      "creditDrop": 9,
+      "fireIntervalScale": 1,
+      "hp": 42,
+      "id": "Suppressor",
+      "magazineSize": 0,
+      "moveSpeedScale": 1,
+      "name": "制圧射撃兵",
+      "reloadSeconds": 0
+    },
+    {
+      "behavior": "Charger",
+      "bulletDamage": 10,
+      "color": [
+        1.399999976158142,
+        0.800000011920929,
+        0.10000000149011612,
+        1
+      ],
+      "contactDamage": 8,
+      "creditDrop": 12,
+      "fireIntervalScale": 1,
+      "hp": 65,
+      "id": "ArmoredCharger",
+      "magazineSize": 0,
+      "moveSpeedScale": 0.75,
+      "name": "重装突進兵",
+      "reloadSeconds": 0
+    },
+    {
+      "behavior": "Sniper",
+      "bulletDamage": 10,
+      "color": [
+        0.5,
+        0.30000001192092896,
+        1.7000000476837158,
+        1
+      ],
+      "contactDamage": 8,
+      "creditDrop": 10,
+      "fireIntervalScale": 0.7200000286102295,
+      "hp": 32,
+      "id": "RapidSniper",
+      "magazineSize": 0,
+      "moveSpeedScale": 1,
+      "name": "高速狙撃兵",
+      "reloadSeconds": 0
+    },
+    {
+      "id": "ShieldGuard",
+      "name": "シールド兵",
+      "behavior": "ShieldGuard",
+      "hp": 80,
+      "contactDamage": 8,
+      "bulletDamage": 8,
+      "creditDrop": 12,
+      "moveSpeedScale": 1,
+      "fireIntervalScale": 1,
+      "magazineSize": 0,
+      "reloadSeconds": 0,
+      "color": [
+        0.18,
+        1.2,
+        1.6,
+        1
+      ]
+    },
+    {
+      "id": "BladeGuard",
+      "name": "ブレード兵",
+      "behavior": "BladeGuard",
+      "hp": 65,
+      "contactDamage": 18,
+      "bulletDamage": 10,
+      "creditDrop": 12,
+      "moveSpeedScale": 1,
+      "fireIntervalScale": 1,
+      "magazineSize": 0,
+      "reloadSeconds": 0,
+      "color": [
+        1.6,
+        0.38,
+        0.12,
+        1
+      ]
+    },
+    {
+      "id": "SummonerCommander",
+      "name": "召喚指揮兵",
+      "behavior": "SummonerCommander",
+      "hp": 75,
+      "contactDamage": 8,
+      "bulletDamage": 5,
+      "creditDrop": 12,
+      "color": [
+        0.85,
+        0.45,
+        1.7,
+        1
+      ],
+      "moveSpeedScale": 1,
+      "fireIntervalScale": 1,
+      "magazineSize": 0,
+      "reloadSeconds": 0
+    },
+    {
+      "id": "EMPJammer",
+      "name": "EMP妨害兵",
+      "behavior": "EMPJammer",
+      "hp": 60,
+      "contactDamage": 8,
+      "bulletDamage": 10,
+      "creditDrop": 12,
+      "color": [
+        0.3,
+        0.9,
+        1.7,
+        1
+      ],
+      "moveSpeedScale": 1,
+      "fireIntervalScale": 1,
+      "magazineSize": 0,
+      "reloadSeconds": 0
+    },
+    {
+      "id": "ReflectArmor",
+      "name": "反射装甲兵",
+      "behavior": "ReflectArmor",
+      "hp": 90,
+      "contactDamage": 10,
+      "bulletDamage": 8,
+      "creditDrop": 14,
+      "color": [
+        1.5,
+        0.25,
+        0.9,
+        1
+      ],
+      "moveSpeedScale": 1,
+      "fireIntervalScale": 1,
+      "magazineSize": 0,
+      "reloadSeconds": 0
+    }
+  ]
+}

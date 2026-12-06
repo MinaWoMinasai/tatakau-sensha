@@ -32,7 +32,7 @@
 #include "game/player/TankSpecialCombat.h"
 #include "game/player/TankCombatStyleBalance.h"
 #include "game/player/TankExpeditionLoadout.h"
-#include "game/run/TankExpeditionContent.h"
+#include "game/run/TankEnemyCatalog.h"
 #include "game/run/TankBuildStyle.h"
 
 class PlayerWeapons;
@@ -872,54 +872,14 @@ public:
         heat_.AddHeat(amount);
     }
 
-    /// @brief 育つ戦車の試作の部品による、撃ち方・守りの挙動の変化。既定では何も変えない。
+    /// @brief 育つ戦車の試作の主武器の形態による、撃ち方の変化。既定では何も変えない。
     struct SurvivorPartEffects {
-        /// @brief 主砲1発ごとに足す熱（重弾頭）。
-        float extraHeatPerShot = 0.0f;
-        /// @brief 会心（威力2倍）の確率（弾頭の3段）。
-        float critChance = 0.0f;
-        /// @brief 撃ち続けるほど連射が速くなる（装填機の3段）。
+        /// @brief 撃ち続けるほど連射が速くなる（機関砲の形態）。
         bool loaderRamp = false;
-        /// @brief 車体のトゲ（衝角の3段）。触れた小さなシェイプを壊すのは SurvivorRunController が行い、ここは見た目に使う。
-        bool spikes = false;
-        /// @brief 被弾後の無敵時間の倍率（装甲板の3段）。
-        float invincibleScale = 1.0f;
-        /// @brief 余熱：熱0のときの威力の上がり幅（0.5 なら +50%）。熱が上限に近いほど0に近づく。
-        float residualHeat = 0.0f;
-        /// @brief 主砲1発の威力に掛ける倍率（戦意の積み上げ）。
-        float shotDamageScale = 1.0f;
-        /// @brief 衝角シールド：シールドが満タンのときの、体当たりの威力の上がり幅（1.5 なら +150%）。
-        float ramShield = 0.0f;
-        /// @brief 不動砲台：移動の入力が無い間の、主砲の威力の上がり幅（0.8 なら +80%）。
-        float stillDamageBonus = 0.0f;
-        /// @brief 不動砲台：ダッシュ（Shift・右クリック）を使えない。
-        bool noDash = false;
-        /// @brief 爆走：ダッシュの衝撃波の半径と威力の倍率、ダッシュのたびに回復するシールドの割合（上限に対する）。
-        float dashBlastRadiusScale = 1.0f;
-        float dashBlastDamageScale = 1.0f;
-        float dashShieldRefill = 0.0f;
     };
     void SetSurvivorPartEffects(const SurvivorPartEffects& effects)
     {
         partEffects_ = effects;
-    }
-    bool HasSpikes() const
-    {
-        return partEffects_.spikes;
-    }
-    /// @brief 不動砲台で止められたダッシュの回数と、止まって撃った主砲の回数（自動確認用）。
-    uint32_t GetDashBlocked() const
-    {
-        return dashBlocked_;
-    }
-    uint32_t GetStillShots() const
-    {
-        return stillShots_;
-    }
-    /// @brief 会心が出た回数（自動確認用）。
-    uint32_t GetCritShots() const
-    {
-        return critShots_;
     }
     /// @brief 衝撃放電（ダッシュの爆発）を出した回数。
     uint32_t GetDashExplosionCount() const
@@ -1085,9 +1045,6 @@ public:
         return earned;
     }
 
-    /// @brief 制作データから遠征で使う機体設定を登録する。
-    /// @note Catalogの検証失敗なら変更しない。成功時は登録一覧を置き換え、適合する選択中の制作機体も更新する。
-    void InstallRunAuthoredClasses(const tankcontent::Catalog& catalog);
     /// @brief 登録した制作機体から、現在の装備系統に合う未選択の候補を値で返す。遠征補正無効・死亡中は空。
     std::vector<RunEvolutionChoice> GetRunAuthoredEvolutionChoices() const;
     /// @brief 登録した制作機体を選び、装備と性能を更新して進化確定イベントを記録する。
@@ -1396,11 +1353,8 @@ private:
     bool survivorRevived_ = false;
     SurvivorPartEffects partEffects_{};
     float loaderRamp_ = 0.0f;
-    uint32_t critShots_ = 0;
     bool shiftDashEnabled_ = false;
     bool rightClickDashEnabled_ = true;
-    uint32_t dashBlocked_ = 0;
-    uint32_t stillShots_ = 0;
     bool demoSpecialHold_ = false;
 
     // 無敵時間

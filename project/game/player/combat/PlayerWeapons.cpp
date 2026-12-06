@@ -194,7 +194,6 @@ void PlayerWeapons::Attack(BulletManager* bulletManager, float deltaTime)
                     --player_.survivorRounds_;
                 }
                 player_.heat_.AddShot(player_.formTuning_.heatScale);
-                player_.heat_.AddHeat(player_.partEffects_.extraHeatPerShot);
                 // 遠征のドローン生成では射撃を記録しない。Player::Updateでドローン射撃による弾数増加を記録する。
                 if (!player_.runCheckpointEvolution_ || !config->usesDrone) {
                     player_.primaryAttackPerformedEvent_ = true;
@@ -1261,27 +1260,6 @@ bool PlayerWeapons::FireConfiguredClass(const PlayerClassConfig& config, BulletM
             }
             mountParam.bulletCount = (std::min)(mountParam.bulletCount, static_cast<int>(240 - active));
             mountParam.bulletSpeed *= barrelConfig.projectileSpeedScale;
-            // 試作の弾頭の3段：ときどき威力2倍（会心）。会心の確率が0なら乱数を引かない。
-            if (player_.partEffects_.critChance > 0.0f && myEngine::Rand(0.0f, 1.0f) < player_.partEffects_.critChance) {
-                mountParam.damage *= 2;
-                ++player_.critShots_;
-            }
-            // 試作の余熱（熱が低いほど威力↑）と戦意（撃破で積み上がる倍率）。どちらも無ければ何もしない。
-            const auto& effects = player_.partEffects_;
-            float shotScale = effects.shotDamageScale;
-            if (effects.residualHeat > 0.0f) {
-                const float heatMax = (std::max)(1.0f, player_.heat_.GetMaxHeat());
-                shotScale *= 1.0f + effects.residualHeat * (1.0f - (std::clamp)(player_.heat_.GetHeat() / heatMax, 0.0f, 1.0f));
-            }
-            // 試作の不動砲台：移動の入力が無い間は威力が上がる。
-            if (effects.stillDamageBonus > 0.0f && myEngine::Length(player_.inputDir_) < 0.1f) {
-                shotScale *= 1.0f + effects.stillDamageBonus;
-                ++player_.stillShots_;
-            }
-            if (shotScale != 1.0f) {
-                mountParam.damage =
-                    static_cast<uint32_t>((std::max)(1.0f, std::round(static_cast<float>(mountParam.damage) * shotScale)));
-            }
             player_.attackController_.FireFromMuzzle(muzzle, fireDir, mountParam, BulletOwner::kPlayer);
             if (index < player_.barrels_.size()) {
                 player_.barrels_[index].muzzleFlashTimer = player_.kMuzzleFlashDuration;

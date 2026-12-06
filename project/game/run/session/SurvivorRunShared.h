@@ -1,5 +1,6 @@
 #pragma once
 #include "Struct.h"
+#include "game/run/TankEnemyCatalog.h"
 #include <algorithm>
 #include <array>
 #include <filesystem>
@@ -26,7 +27,7 @@ inline std::string ConfigPath()
     }
     return kEndlessConfigPath;
 }
-inline constexpr const char* kContentPath = "resources/configs/expedition_content.json";
+inline constexpr const char* kContentPath = tankcontent::kCatalogPath;
 // 格子 45×30 全体を外壁で囲んだ部屋（約90×60）。画面の約2×2.4倍の広さ。
 inline constexpr const char* kArenaMap = "resources/maps/survivor_arena.csv";
 inline const myEngine::Vector3 kPlayerStart{44.0f, 28.0f, 0.0f};

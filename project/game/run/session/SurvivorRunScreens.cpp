@@ -60,7 +60,7 @@ std::vector<std::string> SurvivorRunController::ScreenIconPaths() const
     return icons;
 }
 
-SurvivorItemScreen::View SurvivorRunController::BuildScreenBase(const std::array<int, survivor::kMaterialCount>& materials, int money, bool showAmmo) const
+SurvivorItemScreen::View SurvivorRunController::BuildScreenBase(const std::array<int, survivor::kMaterialCount>& materials, int money) const
 {
     SurvivorItemScreen::View view;
     Item coin;
@@ -79,30 +79,6 @@ SurvivorItemScreen::View SurvivorRunController::BuildScreenBase(const std::array
         item.body = "武器を作る・進化させるのに使う。";
         view.header.push_back(item);
     }
-    if (showAmmo) {
-        static const std::array<myEngine::Vector4, survivor::kAmmoTypeCount> kColors{myEngine::Vector4{1.0f, 0.92f, 0.45f, 1.0f}, myEngine::Vector4{1.0f, 0.55f, 0.2f, 1.0f},
-                                                                                    myEngine::Vector4{0.35f, 0.9f, 1.0f, 1.0f}};
-        for (size_t i = 0; i < survivor::kAmmoTypeCount; ++i) {
-            Item item;
-            const auto type = static_cast<survivor::AmmoType>(i);
-            item.icon = Icon(std::string("ammo_") + survivor::AmmoKey(type));
-            item.color = kColors[i];
-            item.count = reserves_[i];
-            item.title = survivor::AmmoName(type);
-            item.body = "予備 " + std::to_string(reserves_[i]) + " / 上限 " + std::to_string(config_.loot.reserveMax[i]);
-            view.header.push_back(item);
-        }
-    }
-    view.shield.icon = Icon("shield_barrier");
-    view.shield.color = {0.55f, 1.0f, 0.9f, 1.0f};
-    view.shield.title = "網目のバリア";
-    view.shield.body = "右クリックを押している間、前に開き " + Fixed(config_.barrier.arcDegrees, 0) + " 度・半径 " + Fixed(config_.barrier.radius, 1) +
-                       " の扇を張る。\n敵の弾と敵を止める。張っている間と、弾を止めたときにスタミナが減る。";
-    view.support.icon = Icon("support_empty");
-    view.support.color = {0.5f, 0.56f, 0.64f, 1.0f};
-    view.support.dim = true;
-    view.support.title = "補助（空き）";
-    view.support.body = "レリックや回復キットを入れる枠。中身は後で入る。";
     return view;
 }
 
@@ -230,7 +206,6 @@ void SurvivorRunController::OpenInventory()
     if (inventoryOpen_) {
         return;
     }
-    SyncAmmoFromPlayer();
     RefreshInventoryScreen();
     inventoryOpen_ = true;
     ++inventoryOpens_;
@@ -243,7 +218,7 @@ void SurvivorRunController::CloseInventory()
 
 SurvivorItemScreen::View SurvivorRunController::HeroBuildView() const
 {
-    SurvivorItemScreen::View view = BuildScreenBase(bag_.materials, bag_.money, false);
+    SurvivorItemScreen::View view = BuildScreenBase(bag_.materials, bag_.money);
     // 右の上の列は、レベルポイントだけ（素材は使わない）。
     view.header.resize(1);
     view.header[0].title = "レベルポイント";
@@ -406,7 +381,7 @@ void SurvivorRunController::RefreshShop()
 void SurvivorRunController::RefreshHeroSelect()
 {
     // 機体の遊び方の拠点（計画書 p4 の K6）：3枚の札に機体を並べ、クリックで選ぶ。まだの機体は解放ポイントで解放する。
-    SurvivorItemScreen::View view = BuildScreenBase(bag_.materials, heroSave_.points, false);
+    SurvivorItemScreen::View view = BuildScreenBase(bag_.materials, heroSave_.points);
     view.header.resize(1);
     view.header[0].title = "解放ポイント";
     view.header[0].body = "出撃のスコアから入る（倒れても入る）。機体の解放に使う。";

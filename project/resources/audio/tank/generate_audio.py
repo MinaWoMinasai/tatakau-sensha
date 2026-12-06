@@ -1,8 +1,7 @@
-"""Original Tank Expedition audio. Python + NumPy; no recordings or sample bank.
+"""Original tank game audio. Python + NumPy; no recordings or sample bank.
 
 Run this file to regenerate PCM16 assets and numerical validation measurements.
-The first three SE adapt the project's earlier expedition_review/audio_demo
-oscillator recipes. Music is a modest original 8-bar, 128 BPM prototype.
+The first three SE adapt the project's earlier audio demo oscillator recipes. Music is a modest original 8-bar, 128 BPM prototype.
 """
 from pathlib import Path
 import json

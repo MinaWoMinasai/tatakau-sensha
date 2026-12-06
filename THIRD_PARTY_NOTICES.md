@@ -48,7 +48,7 @@ Assimp の `include/assimp/fast_atof.h` には、Nikolaus Gebhardt、Irrlicht / 
 
 ## 音声
 
-`project/resources/audio/tank_expedition/` の音声は、このプロジェクト向けに波形合成したもので、外部の録音やサンプルは使っていません（[説明](project/resources/audio/tank_expedition/README.md)、`generate_audio.py`、`measurements.json`）。
+`project/resources/audio/tank/` の音声は、このプロジェクト向けに波形合成したもので、外部の録音やサンプルは使っていません（[説明](project/resources/audio/tank/README.md)、`generate_audio.py`、`measurements.json`）。
 
 ## 配布時の扱い
 

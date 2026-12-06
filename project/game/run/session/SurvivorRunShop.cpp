@@ -49,8 +49,8 @@ void SurvivorRunController::RebuildHero(bool heal)
     }
     // 主武器の値（熱・威力・爆発）を入れ直す。今の熱は控えて戻す。
     if (weaponEquipped_) {
-        weaponHeat_[activeSlot_] = player.GetHeat().Save();
-        RefreshSlotsAfterChange(survivor::kWeaponSlots);
+        SyncPrimaryWeapon();
+        EquipPrimary(true);
     }
 }
 

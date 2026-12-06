@@ -7,7 +7,7 @@
 #include "ExpEnemyMagazineCycle.h"
 #include "ExpGuardCombat.h"
 #include <functional>
-#include "game/run/TankExpeditionContent.h"
+#include "game/run/TankEnemyCatalog.h"
 
 class Player;
 class Stage;

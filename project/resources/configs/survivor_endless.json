@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "comment": "無限の場の試作（計画書 docs/local/p7-endless-field-prototype-estimate-2026-11-20.md）。survivor_proto.json を写して、柱の無い広い部屋・絶えず湧く弱い敵・敵とほぼ同じ速さ・自動で撃つに寄せたもの。前の試作に戻すときは MYENGINE_SURVIVOR_CONFIG=resources/configs/survivor_proto.json。",
+  "comment": "無限の場（計画書 docs/local/p7-endless-field-prototype-estimate-2026-11-20.md）。柱の無い広い部屋・絶えず湧く弱い敵・敵とほぼ同じ速さ・自動で撃つ。",
   "arenaMap": "resources/maps/survivor_open.csv",
   "exitOpenSeconds": 180.0,
   "exitRadius": 3.0,
@@ -38,7 +38,7 @@
     "spread": 5.0
   },
   "tanks": {
-    "comment": "敵戦車。同時にいる数は maxAlive まで。種類は expedition_content.json の id。",
+    "comment": "敵戦車。同時にいる数は maxAlive まで。種類は tank_enemies.json の id。",
     "from": 99999.0,
     "interval": 4.0,
     "maxAlive": 7,
@@ -108,20 +108,6 @@
     "maxShards": 600,
     "valuePerShard": 30
   },
-  "load": {
-    "comment": "積載量 = base + Lv / perLevels（3レベルごとに+1）。積んでいる部品の重さの合計がこれを超える部品は、何かを外さないと積めない。外した部品は Lv × refundPerLevel の経験値の欠片を落とす。",
-    "base": 6,
-    "perLevels": 3,
-    "refundPerLevel": 60
-  },
-  "choices": {
-    "comment": "毎レベルの3択。Tab で開き、pause が true なら開いている間はゲームを止める（遊んだ感想から。読む時間を取るため）。false なら slowTimeScale 倍のスローにする。autoOpen が true なら、レベルが上がったらすぐ開く。lightBias は1枚目に軽い部品が出やすくなる倍率。fusionBias は合体の札（元の2つが最大 Lv のとき）が出やすくなる倍率。",
-    "autoOpen": false,
-    "fusionBias": 3.0,
-    "lightBias": 2.0,
-    "pause": true,
-    "slowTimeScale": 0.25
-  },
   "heat": {
     "comment": "撃つたびに上がる熱。上限を超えると overheatSeconds 秒撃てない。最後に撃ってから coolDelay 秒で coolPerSecond に速く冷える。撃ち続けている間も coolPerSecondWhileFiring で冷える（基本の連射と釣り合わせる）。",
     "coolDelay": 0.5,
@@ -131,41 +117,30 @@
     "overheatSeconds": 2.0,
     "perShot": 3.0
   },
-  "shield": {
-    "comment": "シールドの上限は最大HP×maxHpRatio。被弾でHPより先に減り、regenDelay 秒被弾しないと、毎秒 上限×regenPerSecond ずつ戻る。",
-    "maxHpRatio": 0.2,
-    "regenDelay": 3.0,
-    "regenPerSecond": 0.25
-  },
   "forms": {
-    "comment": "level に上がったら止めて形態を選ぶ（第1段：連装・長砲身）。stage2Level に上がったら、今の形態の子へ進化する（連装→三連・機関砲・雷砲［鍵：連鎖放電 Lv3］、長砲身→狙撃・反射砲・光線砲［鍵：貫通 Lv3］。鍵付きは鍵の部品が Lv3 のときだけ出る）。第2段の数値は、ここに無ければ既定値（保存すると書き出す）。倍率は基本砲に対する値（連装は砲2本なので、1発の威力を下げてある）。長砲身は右クリック長押しでため撃ち（熱 = railHeatBase + railHeatPerCharge × ためた秒数、最大1秒）。",
+    "comment": "主武器の武器が砲塔と固有の能力を借りる形態の数値（weapons の form で選ぶ）。倍率は基本砲に対する値。長砲身は右クリック長押しでため撃ち（熱 = railHeatBase + railHeatPerCharge × ためた秒数、最大1秒）。ここに無い形態は既定値（保存すると書き出す）。",
     "beam": {"barrelLength":1.9,"damageScale":1.9,"heatScale":1.2,"railHeatBase":10.0,"railHeatPerCharge":25.0,"railPierce":5,"railPower":1.6,"railWidth":2.2,"reloadScale":1.35,"speedScale":1.8},
-    "level": 5,
     "longBarrel": {"barrelLength":1.7,"damageScale":1.8,"heatScale":1.2,"railHeatBase":10.0,"railHeatPerCharge":25.0,"railPower":1.0,"reloadScale":1.35,"speedScale":1.6},
     "machineGun": {"barrelLength":1.0,"damageScale":0.45,"heatScale":0.7,"reloadScale":0.55,"speedScale":1.0,"spreadDeg":12.0},
     "ricochet": {"barrelLength":1.6,"damageScale":1.6,"heatScale":1.2,"railHeatBase":10.0,"railHeatPerCharge":25.0,"railPower":1.0,"reloadScale":1.2,"speedScale":1.4,"wallBounces":2},
     "sniper": {"barrelLength":2.0,"damageScale":2.6,"heatScale":1.3,"markHits":2,"railHeatBase":10.0,"railHeatPerCharge":25.0,"railPower":1.0,"reloadScale":1.6,"speedScale":2.0},
-    "stage2Level": 12,
     "thunder": {"barrelLength":1.0,"chainExtraTargets":4,"chainRadiusScale":1.5,"damageScale":0.75,"heatScale":1.1,"reloadScale":0.9,"speedScale":1.0},
     "triple": {"barrelLength":1.0,"damageScale":0.62,"fanAngle":16.0,"heatScale":1.15,"reloadScale":1.0,"speedScale":1.0},
     "twin": {"barrelLength":1.0,"damageScale":0.7,"heatScale":1.1,"reloadScale":0.9,"speedScale":1.0}
   },
   "weapons": {
-    "comment": "カスタマイズシューティング（計画書 p3）の武器。enabled が true なら、3択・レベル・形態の選択・特性・レリックを止め、start の武器3つを持って始める（1〜3キーで切り替え）。false ならこれまでの育つ戦車の試作。form は砲塔と固有の能力を借りる形態（basic は基本砲）。倍率は基本砲に対する値で、形態の倍率の代わりに使う。ammo は light・heavy・energy、rarity は common〜legendary。magazine は弾倉の弾の数（0 は弾倉なし＝予備から直接撃つ）、swapSeconds は切り替え（ホイールか1〜3キー、その間は撃てない）、spreadDeg は撃つ向きのばらつき（度）、reloadSeconds はリロード（弾倉が空になると自動で始まる。R で早めにも入れ直せる）、railCharge が true なら形態の右クリックのため撃ちを使い（既定は false で、右クリックは Shift と同じダッシュ）、railAmmoCost はため撃ち1発で使う弾。reserve は区画の始めの予備の弾。熱は武器ごと（heatScale は1発の熱の倍率、しまってある武器は冷えていく）。blastRadius があると当たった場所で爆発し、当たった敵に blastCenter、まわりに blastSplash の倍率で当てる。homingPower があると弾が近くの敵へ曲がる。starter が true の武器は、初めて遊ぶときに拠点にある（ほかは拾うか派生の木で手に入れる）。",
-    "beam": {"ammo":"energy","chipSlots":0,"damageScale":1.9,"form":"beam","heatScale":2.2,"magazine":0,"name":"光線砲","railAmmoCost":8,"rarity":"common","reloadScale":1.35,"reloadSeconds":1.4,"speedScale":1.8,"starter":true,"swapSeconds":1.6},
-    "cannon": {"ammo":"light","chipSlots":0,"damageScale":1.4,"form":"basic","heatScale":0.6,"magazine":30,"name":"単発の砲","railAmmoCost":1,"rarity":"common","reloadScale":0.5,"reloadSeconds":1.4,"speedScale":2.0,"spreadDeg":3.0,"starter":true,"swapSeconds":0.8},
-    "enabled": true,
-    "grenade": {"ammo":"heavy","blastCenter":1.0,"blastRadius":3.2,"blastSplash":0.8,"chipSlots":0,"damageScale":0.8,"form":"basic","heatScale":1.0,"heavyBarrel":true,"magazine":4,"name":"榴弾砲","railAmmoCost":1,"rarity":"common","reloadScale":2.2,"reloadSeconds":2.2,"speedScale":0.7,"starter":true,"swapSeconds":1.4},
-    "homing": {"ammo":"light","chipSlots":0,"damageScale":0.9,"form":"basic","heatScale":0.7,"homingPower":2.5,"magazine":24,"name":"誘導砲","railAmmoCost":1,"rarity":"common","reloadScale":0.8,"reloadSeconds":1.8,"speedScale":0.9,"starter":false,"swapSeconds":1.0},
-    "machineGun": {"ammo":"light","chipSlots":0,"damageScale":0.45,"form":"machineGun","heatScale":0.35,"magazine":40,"name":"機関砲","railAmmoCost":1,"rarity":"common","reloadScale":0.55,"reloadSeconds":2.0,"speedScale":1.0,"starter":true,"swapSeconds":1.0},
-    "reserve": {"energy":300,"heavy":40,"light":600},
-    "ricochet": {"ammo":"light","chipSlots":0,"damageScale":1.2,"form":"ricochet","heatScale":0.6,"magazine":20,"name":"反射砲","railAmmoCost":1,"rarity":"common","reloadScale":0.8,"reloadSeconds":1.6,"speedScale":1.6,"starter":false,"swapSeconds":1.0},
-    "shotgun": {"ammo":"light","chipSlots":0,"damageScale":0.9,"form":"triple","heatScale":0.8,"magazine":8,"name":"散弾砲","railAmmoCost":1,"rarity":"common","reloadScale":1.6,"reloadSeconds":1.8,"speedScale":1.2,"spreadDeg":4.0,"starter":false,"swapSeconds":1.0},
-    "sniper": {"ammo":"heavy","chipSlots":0,"damageScale":5.0,"form":"sniper","heatScale":1.0,"magazine":5,"name":"狙撃砲","railAmmoCost":1,"rarity":"common","reloadScale":2.6,"reloadSeconds":2.4,"speedScale":2.6,"starter":false,"swapSeconds":1.4},
-    "start": ["cannon","grenade","beam"]
+    "comment": "機体の主武器が使う武器（heroes の primary で選ぶ）。form は砲塔と固有の能力を借りる形態（basic は基本砲）。倍率は基本砲に対する値で、形態の倍率の代わりに使う。heatScale は1発の熱の倍率、spreadDeg は撃つ向きのばらつき（度）。railCharge が true なら形態の右クリックのため撃ちを使い（既定は false）、railAmmoCost はため撃ち1発で使う弾。blastRadius があると当たった場所で爆発し、当たった敵に blastCenter、まわりに blastSplash の倍率で当てる。homingPower があると弾が近くの敵へ曲がる。",
+    "beam": {"damageScale":1.9,"form":"beam","heatScale":2.2,"name":"光線砲","railAmmoCost":8,"reloadScale":1.35,"speedScale":1.8},
+    "cannon": {"damageScale":1.4,"form":"basic","heatScale":0.6,"name":"単発の砲","railAmmoCost":1,"reloadScale":0.5,"speedScale":2.0,"spreadDeg":3.0},
+    "grenade": {"blastCenter":1.0,"blastRadius":3.2,"blastSplash":0.8,"damageScale":0.8,"form":"basic","heatScale":1.0,"heavyBarrel":true,"name":"榴弾砲","railAmmoCost":1,"reloadScale":2.2,"speedScale":0.7},
+    "homing": {"damageScale":0.9,"form":"basic","heatScale":0.7,"homingPower":2.5,"name":"誘導砲","railAmmoCost":1,"reloadScale":0.8,"speedScale":0.9},
+    "machineGun": {"damageScale":0.45,"form":"machineGun","heatScale":0.35,"name":"機関砲","railAmmoCost":1,"reloadScale":0.55,"speedScale":1.0},
+    "ricochet": {"damageScale":1.2,"form":"ricochet","heatScale":0.6,"name":"反射砲","railAmmoCost":1,"reloadScale":0.8,"speedScale":1.6},
+    "shotgun": {"damageScale":0.9,"form":"triple","heatScale":0.8,"name":"散弾砲","railAmmoCost":1,"reloadScale":1.6,"speedScale":1.2,"spreadDeg":4.0},
+    "sniper": {"damageScale":5.0,"form":"sniper","heatScale":1.0,"name":"狙撃砲","railAmmoCost":1,"reloadScale":2.6,"speedScale":2.6}
   },
   "heroes": {
-    "comment": "機体（計画書 p4）。enabled が true なら、武器の枠の遊び方の上で機体を使う（枠は主武器1つ、ホイール・リロード・拠点の画面・お金以外の落とし物を止める）。start は出撃する機体。機体ごとに、name は名前、primary は主武器（weapons のキー。弾は数えず熱だけで撃つ）、primaryHeatScale は主武器の1発の熱の倍率の上書き（0 なら武器の値。撃ち続けられる長さが決まる）、ultimateCharge は Q のゲージが満タンになるまでに要る量（与えたダメージ＋回復した量）。maxHp は最大HP（0 なら自機の値のまま）。unlockCost は解放に要る解放ポイント（0 なら最初から使える）、unlockFirst は最初に解放する機体（まだなら次に解放できるのはその機体だけ。それ以外は2〜3体から選ぶ）。primaryAbility を書くと、主武器は弾ではなく技の部品になる（primary の武器は見た目だけ）。ultimate は Q（コントローラーは B）の必殺技。どちらも kind は種類（none・burstGun 拡散連射（主武器）・barrage 自動で狙う弾幕（Q））、name は画面の名前、burstGun は duration 発を毎秒 rate 発で撃ち、撃ち終えたら cooldown 秒待つ。弾は ±radius 度ばらけ、威力は主砲1発の power 倍、大きさは size 倍。barrage は duration 秒、半径 radius の中の敵へ毎秒 rate 発、主砲1発の power 倍の弾を撃つ。mainOfferPity（計画書 p11 の B2b）：主武器の札。最初のレベルアップと、(この値 - 1) 回続けて出なかった次は必ず並べる。Q などは主武器と別の種類として引く。0 で今までどおり。subWeaponPower：副武器7つの威力の倍率（爆発・炎・燃えも）。1 でそのまま。timeline の ring の gap は輪の切れ目の幅（度。進む向きでない側に空く。0 で無し）、warn は出る何秒前に切れ目の位置を見せるか。",
+    "comment": "機体（計画書 p4）。enabled は true のまま使う。start は出撃する機体。機体ごとに、name は名前、primary は主武器（weapons のキー。弾は数えず熱だけで撃つ）、primaryHeatScale は主武器の1発の熱の倍率の上書き（0 なら武器の値。撃ち続けられる長さが決まる）、ultimateCharge は Q のゲージが満タンになるまでに要る量（与えたダメージ＋回復した量）。maxHp は最大HP（0 なら自機の値のまま）。unlockCost は解放に要る解放ポイント（0 なら最初から使える）、unlockFirst は最初に解放する機体（まだなら次に解放できるのはその機体だけ。それ以外は2〜3体から選ぶ）。primaryAbility を書くと、主武器は弾ではなく技の部品になる（primary の武器は見た目だけ）。ultimate は Q（コントローラーは B）の必殺技。どちらも kind は種類（none・burstGun 拡散連射（主武器）・barrage 自動で狙う弾幕（Q））、name は画面の名前、burstGun は duration 発を毎秒 rate 発で撃ち、撃ち終えたら cooldown 秒待つ。弾は ±radius 度ばらけ、威力は主砲1発の power 倍、大きさは size 倍。barrage は duration 秒、半径 radius の中の敵へ毎秒 rate 発、主砲1発の power 倍の弾を撃つ。mainOfferPity（計画書 p11 の B2b）：主武器の札。最初のレベルアップと、(この値 - 1) 回続けて出なかった次は必ず並べる。Q などは主武器と別の種類として引く。0 で今までどおり。subWeaponPower：副武器7つの威力の倍率（爆発・炎・燃えも）。1 でそのまま。timeline の ring の gap は輪の切れ目の幅（度。進む向きでない側に空く。0 で無し）、warn は出る何秒前に切れ目の位置を見せるか。",
     "autoFire": true,
     "mainOfferPity": 4,
     "single": true,
@@ -189,40 +164,9 @@
     "subWeapons": true,
     "walkSpeed": 4.5
   },
-  "loot": {
-    "comment": "敵が落とす物（計画書 p3 の W3）。欠片はお金になり（経験値 × moneyPerExp）、自動で拾う。落ちている物は magnetRadius まで近づくと寄ってきて、触れると拾う。弾は ammoChance の確率で ammoAmount ずつ、予備は reserveMax まで（上限の弾は残る）。素材（倒した形の素材を materialChance、敵戦車はボスの素材を bossMaterialChance）・チップ（今の部品、chipChance）・武器（weaponChance）は出撃中の袋へ入る。確率は敵1体ごとで、大きな敵（敵戦車・大五角・重い四角）は bigScale 倍。チップと武器のレア度は rarityWeights の重みで選ぶ。弾と素材は lifetime 秒で消える。休憩部屋で売る値段は weaponPrice・chipPrice（レア度ごと）と materialPrice（素材1つごと）。",
-    "ammoAmount": {"energy":15,"heavy":4,"light":30},
-    "ammoChance": {"energy":0.04,"heavy":0.05,"light":0.1},
-    "bigScale": 5.0,
-    "bossMaterialChance": 0.3,
-    "chipChance": 0.01,
-    "chipPrice": {"common":10,"epic":80,"legendary":160,"rare":40,"uncommon":20},
-    "lifetime": 45.0,
-    "magnetRadius": 5.0,
-    "materialChance": 0.15,
-    "materialPrice": {"boss":20,"pentagon":3,"square":2,"triangle":2},
-    "moneyPerExp": 0.1,
-    "rarityWeights": {"common":60.0,"epic":4.0,"legendary":1.0,"rare":10.0,"uncommon":25.0},
-    "reserveMax": {"energy":450,"heavy":60,"light":900},
-    "weaponChance": 0.004,
-    "weaponPrice": {"common":30,"epic":240,"legendary":480,"rare":120,"uncommon":60}
-  },
-  "crafting": {
-    "comment": "素材で作る・派生の木（計画書 p3 の W7）。拠点の画面で、recipes の素材とお金を払ってコモンの武器を作り、evolve でレア度を1段ずつ上げる（そのレア度へ上げるのに要る物に、武器の主な素材 main を main 個足す）。レア度ごとに威力 rarityDamage・弾倉 rarityMagazine の倍率がかかり、チップ枠も増える。branches は別の武器へ分かれる枝で、from の武器が minRarity 以上なら、要る物を払って to の武器へ変わる（レア度とチップはそのまま）。craftable が false のレシピは作れず、進化の主な素材だけを決める。",
-    "branches": [{"from":"cannon","minRarity":"uncommon","money":200,"square":30,"to":"ricochet"},{"from":"cannon","minRarity":"rare","money":400,"pentagon":10,"square":40,"to":"sniper"},{"from":"machineGun","minRarity":"uncommon","money":200,"to":"shotgun","triangle":30},{"from":"machineGun","minRarity":"rare","money":400,"pentagon":10,"to":"homing","triangle":40}],
-    "evolve": {"epic":{"boss":3,"main":60,"money":800,"pentagon":10},"legendary":{"boss":10,"main":80,"money":2000,"pentagon":15},"rare":{"main":40,"money":300,"pentagon":5},"uncommon":{"main":20,"money":100}},
-    "rarityDamage": {"common":1.0,"epic":1.35,"legendary":1.5,"rare":1.2,"uncommon":1.1},
-    "rarityMagazine": {"common":1.0,"epic":1.35,"legendary":1.5,"rare":1.2,"uncommon":1.1},
-    "recipes": {"beam":{"main":"pentagon","pentagon":5,"triangle":10},"cannon":{"main":"square","square":10,"triangle":5},"grenade":{"main":"square","pentagon":3,"square":10},"homing":{"craftable":false,"main":"triangle"},"machineGun":{"main":"triangle","triangle":15},"ricochet":{"craftable":false,"main":"square"},"shotgun":{"craftable":false,"main":"triangle"},"sniper":{"craftable":false,"main":"pentagon"}}
-  },
   "stages": {
-    "comment": "3ステージの流れ（計画書 p3 の W8）。武器の枠を使う遊び方だけ。ステージ1 → 休憩部屋 → ステージ2 → 休憩部屋 → ボスステージ。exitSeconds はステージ1・2では出口が開くまでの秒、ボスステージではボス（宿敵）が出るまでの秒。threatOffset はステージごとの脅威の段階の上乗せ、enemyHp は湧く敵のHPの倍率。swarmScale は寄ってくる三角の群れと包囲の数の倍率。ボスを倒すと出口が開き、ボスの素材 bossMaterials 個と武器を1つ落とす。休憩部屋で次へ進むと、HPが戻る。tier は難しさの段（今は段1の入口だけ）。",
-    "bossMaterials": 5,
-    "enemyHp": [0.8,0.96,1.12],
-    "exitSeconds": [180.0,180.0,15.0],
-    "swarmScale": 0.67,
-    "threatOffset": [0,1,2],
-    "tier": 1
+    "comment": "swarmScale は寄ってくる三角の群れと包囲の数の倍率。",
+    "swarmScale": 0.67
   },
   "waves": {
     "comment": "機体の遊び方の出撃の流れ（計画書 p4 の H1）。seconds 秒の波を count 回、そのあとボスの波。波が終わると敵と弾を片付け、落ちている欠片は拾ったことにして、波の間の画面を開く。ボスの波では bossDelay 秒でボスが出て、倒すと出撃を終える。threatOffset と enemyHp は波ごと（最後がボスの波）の脅威の段階の上乗せと敵のHPの倍率（足りなければ最後の値）。points は倒した敵の種類ごとのレベルポイント（H2）：triangle 三角・square 四角・pentagon 五角・heavySquare 重い四角・bigPentagon 大五角・tank 敵戦車・boss ボス。score は結果画面のスコア＝解放ポイント（K6）：進んだ波1つごと perWave・稼いだポイント1ごと perPoint・ボス撃破 boss、その機体で初めてボスを倒すと firstClear を足す。",
@@ -246,27 +190,15 @@
     "woundRatio": 0.3
   },
   "shop": {
-    "comment": "波の間のショップ（計画書 p4 の K4）。offerCount 個がランダムに並ぶ（修理はいつも別のボタン）。引き直しは rerollCost で、引くたびに rerollStep 高くなる（波ごとに戻る）。技の強化（主武器・右クリック・Shift・E・Q）は3段で、値段は upgradePrices（段ごと）。1段目は威力 ×1.25（武器の主武器は ×1.15）、2段目は待ち時間 ×0.8（待ち時間の無い技は効く時間 ×1.25）、3段目で挙動が変わる。perks はパークごとの値段 price と強さ value：lifesteal 与えたダメージの value 倍を回復、killCooldown 倒すたびに技の待ち時間 -value 秒、armor 最大HP +value、speed 移動 +value 倍、magnet 欠片を引き寄せる範囲 +value 倍、ultCharge Q のゲージの溜まり方 +value 倍、coolant（標準型）主武器の熱 ×value、rocketRefund（標準型）爆発で倒すたびにロケットの待ち時間 -value 秒、fieldMedic（標準型）回復の場で回復した量の value 倍だけ傷も治る、beamKill（吸収型）光線で倒すと吸収ゲージ +value 秒、phaseHeal（吸収型）消える移動の終わりに最大HPの value 倍を回復、orbAbsorb（吸収型）跳ねる球の威力でも吸収ゲージが溜まる（光線の value 倍）、chargeShock（タンク）突進の終わりに半径 value の小さな衝撃波、barrierHeal（タンク）バリアで弾を止めるたびに HP +value、quake（タンク）衝撃波で押し返した数だけ衝撃波の待ち時間 -value 秒。計画書 p8 の F4 で足した共通の5つ：crit value の確率で威力2倍（会心）、area 弾・爆発・炎・衝撃の輪の大きさ +value 倍、expGain レベルの経験値 +value 倍、guard (16 - value) 秒ごとに1回当たりを防ぐ（3秒より短くならない）、revive 1回だけ倒れる当たりで HP を最大の value 倍にして立ち直る（段なし）、healDrop 敵がスパナ（heroes.healDropChance）を落とす確率 +value 倍（計画書 p8 の F5）。段のある遊び方では value は1段ぶんの強さ。",
+    "comment": "波の間のショップ（計画書 p4 の K4）。offerCount 個がランダムに並ぶ（修理はいつも別のボタン）。引き直しは rerollCost で、引くたびに rerollStep 高くなる（波ごとに戻る）。技の強化（主武器・Q）は3段で、値段は upgradePrices（段ごと）。1段目は威力 ×1.25（武器の主武器は ×1.15）、2段目は待ち時間 ×0.8（待ち時間の無い技は効く時間 ×1.25）、3段目で挙動が変わる。perks はパークごとの値段 price と強さ value：lifesteal 与えたダメージの value 倍を回復、killCooldown 倒すたびに技の待ち時間 -value 秒、armor 最大HP +value、speed 移動 +value 倍、magnet 欠片を引き寄せる範囲 +value 倍、ultCharge Q のゲージの溜まり方 +value 倍。計画書 p8 の F4 で足した共通の5つ：crit value の確率で威力2倍（会心）、area 弾・爆発・炎・衝撃の輪の大きさ +value 倍、expGain レベルの経験値 +value 倍、guard (16 - value) 秒ごとに1回当たりを防ぐ（3秒より短くならない）、revive 1回だけ倒れる当たりで HP を最大の value 倍にして立ち直る（段なし）、healDrop 敵がスパナ（heroes.healDropChance）を落とす確率 +value 倍（計画書 p8 の F5）。段のある遊び方では value は1段ぶんの強さ。",
     "offerCount": 5,
     "perks": {"area":{"price":200,"value":0.08},"armor":{"price":150,"value":15.0},"barrierHeal":{"price":300,"value":1.0},"beamKill":{"price":300,"value":0.5},"chargeShock":{"price":300,"value":3.5},"coolant":{"price":300,"value":0.75},"crit":{"price":200,"value":0.06},"expGain":{"price":150,"value":0.08},"fieldMedic":{"price":300,"value":0.5},"guard":{"price":250,"value":2.0},"healDrop":{"price":150,"value":0.3},"killCooldown":{"price":200,"value":0.25},"lifesteal":{"price":250,"value":0.01},"magnet":{"price":150,"value":0.4},"orbAbsorb":{"price":300,"value":0.5},"phaseHeal":{"price":300,"value":0.08},"quake":{"price":300,"value":0.3},"revive":{"price":400,"value":0.5},"rocketRefund":{"price":300,"value":1.0},"speed":{"price":150,"value":0.04},"ultCharge":{"price":200,"value":0.15}},
     "rerollCost": 50,
     "rerollStep": 25,
     "upgradePrices": [120,250,400]
   },
-  "barrier": {
-    "comment": "右クリックのバリアとスタミナ（計画書 p3 の X3）。武器の枠を使う遊び方だけ。押している間、自機の前に半径 radius・開き arcDegrees 度の扇を張り、敵の弾を消し、敵を縁まで押し返す。張っている間は毎秒 drainPerSecond、弾を止めると hitCost、敵に触れていると1体ごとに毎秒 contactPerSecond 減る（上限 staminaMax）。尽きると exhaustedSeconds 秒は張れない。放して regenDelay 秒たつと毎秒 regenPerSecond 戻る。",
-    "arcDegrees": 110.0,
-    "contactPerSecond": 2.0,
-    "drainPerSecond": 15.0,
-    "exhaustedSeconds": 1.5,
-    "hitCost": 6.0,
-    "radius": 6.0,
-    "regenDelay": 0.6,
-    "regenPerSecond": 25.0,
-    "staminaMax": 100.0
-  },
   "elites": {
-    "comment": "ステージ fromStage（1から数える）から出る新しい敵（計画書 p3 の W9）。武器の枠を使う遊び方だけ。三角の群れと包囲の erraticRatio の割合が、ばらばらな軌道の水色の三角になる。緑の四角は healInterval 秒ごとに半径 healRadius の味方を最大HPの healRatio だけ回復する。紫の五角は warpInterval 秒ごとにディゾルブで消え、自機から warpDistance の所へ移る。橙の三角は layInterval 秒ごとに地雷（小さな赤い五角、HP mineHp）を置く。地雷は mineArmSeconds 秒たつと、自機が mineTriggerRadius に入るか mineLifeSeconds で爆発し、半径 mineBlastRadius に mineDamage を与える（バリアの中なら自機には届かない）。各敵はステージの始めから first 秒後、その後 interval 秒ごとに、同時に maxAlive 体まで湧く。hpScale はふつうの形のHPに掛ける。",
+    "comment": "ステージ fromStage（1から数える）から出る新しい敵（計画書 p3 の W9）。三角の群れと包囲の erraticRatio の割合が、ばらばらな軌道の水色の三角になる。緑の四角は healInterval 秒ごとに半径 healRadius の味方を最大HPの healRatio だけ回復する。紫の五角は warpInterval 秒ごとにディゾルブで消え、自機から warpDistance の所へ移る。橙の三角は layInterval 秒ごとに地雷（小さな赤い五角、HP mineHp）を置く。地雷は mineArmSeconds 秒たつと、自機が mineTriggerRadius に入るか mineLifeSeconds で爆発し、半径 mineBlastRadius に mineDamage を与える（バリアの中なら自機には届かない）。各敵はステージの始めから first 秒後、その後 interval 秒ごとに、同時に maxAlive 体まで湧く。hpScale はふつうの形のHPに掛ける。",
     "erraticFrequency": 5.0,
     "erraticRatio": 0.5,
     "erraticStrength": 1.6,
@@ -299,16 +231,16 @@
     "warperMaxAlive": 3
   },
   "audio": {
-    "comment": "BGM と効果音（武器の枠を使う遊び方だけ）。file は resources/audio/ からの場所（wav か mp3、英数字の名前）。今は遠征版のために合成した仮の音を当ててある。集めた音源は resources/audio/survivor/ に置いて file を書き換え、resources/audio/CREDITS.md に出どころとクレジットを書く。music は場面の曲（base 拠点・stage1・stage2・boss・rest 休憩部屋）、cues は効果音（fire_武器の名前・hit・kill・explosion・player_hurt・reload・swap・barrier_on・barrier_block・stamina_out・pickup・pickup_rare・mine_explode・warp・heal・ui_click・ui_drop・sell・craft・evolve・sortie・stage_clear・boss_appear・boss_defeat・機体の技 ability_技の種類（無ければ ability）・Q のゲージが満タン ultimate_ready。fire_ の無い武器は fire）。volume は音量、pitch は高さ、pitchJitter は鳴らすたびの揺れ、cooldown は次に鳴らせるまでの秒、voices は重ねて鳴らせる数。musicVolume・effectsVolume は全体の音量、fadeSeconds は曲を替える秒、duckRatio は持ち物の画面などで曲を下げる割合。",
-    "cues": {"ability":{"cooldown":0.1,"file":"tank_expedition/dash.wav","pitch":1.1,"pitchJitter":0.05,"voices":2,"volume":0.4},"ability_barrage":{"cooldown":0.5,"file":"tank_expedition/warning.wav","pitch":1.3,"pitchJitter":0.0,"voices":1,"volume":0.5},"ability_healZone":{"cooldown":0.3,"file":"tank_expedition/upgrade.wav","pitch":1.4,"pitchJitter":0.03,"voices":1,"volume":0.45},"ability_rocket":{"cooldown":0.1,"file":"tank_expedition/shot.wav","pitch":0.55,"pitchJitter":0.05,"voices":2,"volume":0.55},"barrier_block":{"cooldown":0.05,"file":"tank_expedition/hit.wav","pitch":0.7,"pitchJitter":0.03,"voices":3,"volume":0.35},"barrier_on":{"cooldown":0.2,"file":"tank_expedition/upgrade.wav","pitch":0.8,"pitchJitter":0.03,"voices":2,"volume":0.25},"boss_appear":{"cooldown":0.5,"file":"tank_expedition/warning.wav","pitch":0.7,"pitchJitter":0.03,"voices":1,"volume":0.55},"boss_defeat":{"cooldown":0.5,"file":"tank_expedition/kill.wav","pitch":0.7,"pitchJitter":0.03,"voices":1,"volume":0.6},"craft":{"cooldown":0.1,"file":"tank_expedition/upgrade.wav","pitch":1.0,"pitchJitter":0.03,"voices":2,"volume":0.45},"evolve":{"cooldown":0.1,"file":"tank_expedition/upgrade.wav","pitch":0.85,"pitchJitter":0.03,"voices":2,"volume":0.5},"explosion":{"cooldown":0.08,"file":"tank_expedition/armor_break.wav","pitch":0.8,"pitchJitter":0.03,"voices":3,"volume":0.4},"fire":{"cooldown":0.05,"file":"tank_expedition/shot.wav","pitch":1.0,"pitchJitter":0.03,"voices":3,"volume":0.35},"fire_barrage":{"cooldown":0.06,"file":"tank_expedition/shot.wav","pitch":1.35,"pitchJitter":0.08,"voices":3,"volume":0.25},"fire_beam":{"cooldown":0.06,"file":"tank_expedition/shot.wav","pitch":0.8,"pitchJitter":0.03,"voices":3,"volume":0.4},"fire_cannon":{"cooldown":0.05,"file":"tank_expedition/shot.wav","pitch":1.0,"pitchJitter":0.03,"voices":3,"volume":0.35},"fire_grenade":{"cooldown":0.1,"file":"tank_expedition/shot.wav","pitch":0.65,"pitchJitter":0.03,"voices":3,"volume":0.45},"fire_homing":{"cooldown":0.06,"file":"tank_expedition/shot.wav","pitch":1.1,"pitchJitter":0.03,"voices":3,"volume":0.3},"fire_machineGun":{"cooldown":0.06,"file":"tank_expedition/shot.wav","pitch":1.2,"pitchJitter":0.03,"voices":3,"volume":0.25},"fire_ricochet":{"cooldown":0.06,"file":"tank_expedition/shot.wav","pitch":1.05,"pitchJitter":0.03,"voices":3,"volume":0.35},"fire_shotgun":{"cooldown":0.08,"file":"tank_expedition/shot.wav","pitch":0.85,"pitchJitter":0.03,"voices":3,"volume":0.45},"fire_sniper":{"cooldown":0.1,"file":"tank_expedition/shot.wav","pitch":0.6,"pitchJitter":0.03,"voices":3,"volume":0.55},"heal":{"cooldown":0.3,"file":"tank_expedition/upgrade.wav","pitch":1.3,"pitchJitter":0.03,"voices":2,"volume":0.25},"hit":{"cooldown":0.04,"file":"tank_expedition/hit.wav","pitch":1.0,"pitchJitter":0.03,"voices":3,"volume":0.25},"kill":{"cooldown":0.05,"file":"tank_expedition/kill.wav","pitch":1.0,"pitchJitter":0.03,"voices":3,"volume":0.35},"mine_explode":{"cooldown":0.1,"file":"tank_expedition/armor_break.wav","pitch":0.9,"pitchJitter":0.03,"voices":3,"volume":0.45},"pickup":{"cooldown":0.05,"file":"tank_expedition/hit.wav","pitch":1.5,"pitchJitter":0.03,"voices":3,"volume":0.2},"pickup_rare":{"cooldown":0.2,"file":"tank_expedition/upgrade.wav","pitch":1.2,"pitchJitter":0.03,"voices":2,"volume":0.45},"player_hurt":{"cooldown":0.2,"file":"tank_expedition/armor_break.wav","pitch":1.0,"pitchJitter":0.03,"voices":2,"volume":0.55},"reload":{"cooldown":0.1,"file":"tank_expedition/dash.wav","pitch":1.3,"pitchJitter":0.03,"voices":2,"volume":0.3},"sell":{"cooldown":0.05,"file":"tank_expedition/upgrade.wav","pitch":1.4,"pitchJitter":0.03,"voices":2,"volume":0.35},"sortie":{"cooldown":0.3,"file":"tank_expedition/upgrade.wav","pitch":0.9,"pitchJitter":0.03,"voices":1,"volume":0.45},"stage_clear":{"cooldown":0.5,"file":"tank_expedition/upgrade.wav","pitch":1.0,"pitchJitter":0.03,"voices":1,"volume":0.5},"stamina_out":{"cooldown":0.5,"file":"tank_expedition/warning.wav","pitch":1.0,"pitchJitter":0.03,"voices":1,"volume":0.45},"swap":{"cooldown":0.1,"file":"tank_expedition/dash.wav","pitch":0.9,"pitchJitter":0.03,"voices":2,"volume":0.35},"ui_click":{"cooldown":0.03,"file":"tank_expedition/hit.wav","pitch":1.8,"pitchJitter":0.03,"voices":2,"volume":0.3},"ui_drop":{"cooldown":0.05,"file":"tank_expedition/dash.wav","pitch":1.1,"pitchJitter":0.03,"voices":2,"volume":0.35},"ultimate_ready":{"cooldown":0.5,"file":"tank_expedition/upgrade.wav","pitch":1.25,"pitchJitter":0.0,"voices":1,"volume":0.5},"warp":{"cooldown":0.1,"file":"tank_expedition/dash.wav","pitch":0.6,"pitchJitter":0.03,"voices":2,"volume":0.3}},
+    "comment": "BGM と効果音。file は resources/audio/ からの場所（wav か mp3、英数字の名前）。今は resources/audio/tank/ に合成した仮の音を当ててある。集めた音源は resources/audio/survivor/ に置いて file を書き換え、resources/audio/CREDITS.md に出どころとクレジットを書く。music は場面の曲（base 機体を選ぶ画面・stage1・stage2・boss・rest 波の間）、cues は効果音（fire_武器の名前・hit・kill・explosion・player_hurt・pickup・mine_explode・warp・heal・ui_click・ui_drop・evolve・stage_clear・boss_appear・boss_defeat・機体の技 ability_技の種類（無ければ ability）・Q のゲージが満タン ultimate_ready。fire_ の無い武器は fire）。volume は音量、pitch は高さ、pitchJitter は鳴らすたびの揺れ、cooldown は次に鳴らせるまでの秒、voices は重ねて鳴らせる数。musicVolume・effectsVolume は全体の音量、fadeSeconds は曲を替える秒、duckRatio は持ち物の画面などで曲を下げる割合。",
+    "cues": {"ability":{"cooldown":0.1,"file":"tank/dash.wav","pitch":1.1,"pitchJitter":0.05,"voices":2,"volume":0.4},"ability_barrage":{"cooldown":0.5,"file":"tank/warning.wav","pitch":1.3,"pitchJitter":0.0,"voices":1,"volume":0.5},"boss_appear":{"cooldown":0.5,"file":"tank/warning.wav","pitch":0.7,"pitchJitter":0.03,"voices":1,"volume":0.55},"boss_defeat":{"cooldown":0.5,"file":"tank/kill.wav","pitch":0.7,"pitchJitter":0.03,"voices":1,"volume":0.6},"evolve":{"cooldown":0.1,"file":"tank/upgrade.wav","pitch":0.85,"pitchJitter":0.03,"voices":2,"volume":0.5},"explosion":{"cooldown":0.08,"file":"tank/armor_break.wav","pitch":0.8,"pitchJitter":0.03,"voices":3,"volume":0.4},"fire":{"cooldown":0.05,"file":"tank/shot.wav","pitch":1.0,"pitchJitter":0.03,"voices":3,"volume":0.35},"fire_barrage":{"cooldown":0.06,"file":"tank/shot.wav","pitch":1.35,"pitchJitter":0.08,"voices":3,"volume":0.25},"fire_beam":{"cooldown":0.06,"file":"tank/shot.wav","pitch":0.8,"pitchJitter":0.03,"voices":3,"volume":0.4},"fire_cannon":{"cooldown":0.05,"file":"tank/shot.wav","pitch":1.0,"pitchJitter":0.03,"voices":3,"volume":0.35},"fire_grenade":{"cooldown":0.1,"file":"tank/shot.wav","pitch":0.65,"pitchJitter":0.03,"voices":3,"volume":0.45},"fire_homing":{"cooldown":0.06,"file":"tank/shot.wav","pitch":1.1,"pitchJitter":0.03,"voices":3,"volume":0.3},"fire_machineGun":{"cooldown":0.06,"file":"tank/shot.wav","pitch":1.2,"pitchJitter":0.03,"voices":3,"volume":0.25},"fire_ricochet":{"cooldown":0.06,"file":"tank/shot.wav","pitch":1.05,"pitchJitter":0.03,"voices":3,"volume":0.35},"fire_shotgun":{"cooldown":0.08,"file":"tank/shot.wav","pitch":0.85,"pitchJitter":0.03,"voices":3,"volume":0.45},"fire_sniper":{"cooldown":0.1,"file":"tank/shot.wav","pitch":0.6,"pitchJitter":0.03,"voices":3,"volume":0.55},"heal":{"cooldown":0.3,"file":"tank/upgrade.wav","pitch":1.3,"pitchJitter":0.03,"voices":2,"volume":0.25},"hit":{"cooldown":0.04,"file":"tank/hit.wav","pitch":1.0,"pitchJitter":0.03,"voices":3,"volume":0.25},"kill":{"cooldown":0.05,"file":"tank/kill.wav","pitch":1.0,"pitchJitter":0.03,"voices":3,"volume":0.35},"mine_explode":{"cooldown":0.1,"file":"tank/armor_break.wav","pitch":0.9,"pitchJitter":0.03,"voices":3,"volume":0.45},"pickup":{"cooldown":0.05,"file":"tank/hit.wav","pitch":1.5,"pitchJitter":0.03,"voices":3,"volume":0.2},"player_hurt":{"cooldown":0.2,"file":"tank/armor_break.wav","pitch":1.0,"pitchJitter":0.03,"voices":2,"volume":0.55},"stage_clear":{"cooldown":0.5,"file":"tank/upgrade.wav","pitch":1.0,"pitchJitter":0.03,"voices":1,"volume":0.5},"ui_click":{"cooldown":0.03,"file":"tank/hit.wav","pitch":1.8,"pitchJitter":0.03,"voices":2,"volume":0.3},"ui_drop":{"cooldown":0.05,"file":"tank/dash.wav","pitch":1.1,"pitchJitter":0.03,"voices":2,"volume":0.35},"ultimate_ready":{"cooldown":0.5,"file":"tank/upgrade.wav","pitch":1.25,"pitchJitter":0.0,"voices":1,"volume":0.5},"warp":{"cooldown":0.1,"file":"tank/dash.wav","pitch":0.6,"pitchJitter":0.03,"voices":2,"volume":0.3}},
     "duckRatio": 0.45,
     "effectsVolume": 0.8,
     "fadeSeconds": 1.0,
-    "music": {"base":{"cooldown":0.0,"file":"tank_expedition/music_base.wav","pitch":1.0,"pitchJitter":0.0,"voices":1,"volume":0.35},"boss":{"cooldown":0.0,"file":"tank_expedition/music_intensity.wav","pitch":1.0,"pitchJitter":0.0,"voices":1,"volume":0.6},"rest":{"cooldown":0.0,"file":"tank_expedition/music_base.wav","pitch":1.0,"pitchJitter":0.0,"voices":1,"volume":0.3},"stage1":{"cooldown":0.0,"file":"tank_expedition/music_base.wav","pitch":1.0,"pitchJitter":0.0,"voices":1,"volume":0.5},"stage2":{"cooldown":0.0,"file":"tank_expedition/music_base.wav","pitch":1.0,"pitchJitter":0.0,"voices":1,"volume":0.55}},
+    "music": {"base":{"cooldown":0.0,"file":"tank/music_base.wav","pitch":1.0,"pitchJitter":0.0,"voices":1,"volume":0.35},"boss":{"cooldown":0.0,"file":"tank/music_intensity.wav","pitch":1.0,"pitchJitter":0.0,"voices":1,"volume":0.6},"rest":{"cooldown":0.0,"file":"tank/music_base.wav","pitch":1.0,"pitchJitter":0.0,"voices":1,"volume":0.3},"stage1":{"cooldown":0.0,"file":"tank/music_base.wav","pitch":1.0,"pitchJitter":0.0,"voices":1,"volume":0.5},"stage2":{"cooldown":0.0,"file":"tank/music_base.wav","pitch":1.0,"pitchJitter":0.0,"voices":1,"volume":0.55}},
     "musicVolume": 0.5
   },
   "glow": {
-    "comment": "光り方（武器の枠を使う遊び方だけ）。trailBloom* は弾の軌跡のにじみ（強さ・明るさ・広がり 0〜0.9・半径 0.25〜2）。trailTailBrightness は先端に対する尾の明るさ（1 で同じ色合い）、trailFadeCurve は色の薄れ方（大きいほど尾の近くまで先端の色を保つ）、trailTailWidth は先端に対する尾の太さ、trailSeconds は軌跡が残る秒。lootRing* は拾い物を囲む輪の半径と太さ（敵と見分ける印、0 で無し）。lootTrail* は吸い込まれる物の光の尾の秒と太さ。collectFlash* は拾ったところに広がる輪の秒と半径。neon（計画書 p9 の H1。無限の場）はネオン管の見た目：enabled のときだけ、敵の輪郭の芯の白さ・芯の明るさ・にじみの明るさと幅・色の明るさ、敵の中を陰影の無い黒い平面にするか（flatBody）、敵の線の太さ（enemyLine、倍）、背景の雲（nebula、倍）、画面の端の色ずれ（colorShift、倍）、画面全体の残像（persistence、倍。0 で無し）と走査線（scanline、倍）、前のコマと混ぜてなじませるか（temporal。動く線が二重に見えるので切る）、敵の線のまわりの近いにじみの強さ（nearGlow、0 で無し）と広さ（nearGlowRadius）、敵のまわりの格子（enemyGrid、localGrid にさらに掛ける倍。0 で無し）、（tank は自機の履帯戦車：線・明るさ・近いにじみ・大きさの倍率、車体が回る速さ turn、履帯の流れ flow、色。形は player_tank_shape.json。effects は爆発・破片・副武器の管の線：線の太さ・明るさ・破片と火花の数・倒したときの輪・自機のまわりを薄くする半径と残す濃さ・自機を光の上に重ねるか topMost、近いにじみ glow（敵に対する倍）、生まれた瞬間の明るさ birth、撃破の閃光 flash、管の辺が割れて飛ぶか edges、敵が多いときの数 crowd、自機の黒い面の濃さ plate と縁のぼかし plateFeather。edge* は倒した敵の割れて飛ぶ辺：速さ・ばらつき・光っている秒・ちかちかの回数と間・消える時刻のずれ・明るさ・減速・大きい敵で伸ばす上限。calmBlink で点滅を弱める。soft・softLife は輪・欠け・火花の明るさと寿命、overlap は重なった撃破の割り引き。needle は自機の弾の細い針：太さ・先の後ろと前・尾の長さと明るさ・色の明るさ・近いにじみ・ブルームの倍率）、床の格子・自機と敵のまわりの格子・壁の線・床の明かりの明るさ（倍）、ブルームの強さ（倍）と、敵が crowdCount 体いるときに crowdBloom 倍まで弱める自動の露出合わせ。bossTank（計画書 p12 の E1）は、宿敵を自機と同じ履帯戦車の形で描く：scale は自機の見た目に対する大きさ、red・green・blue は色、bulletScale・bulletSpeed・bulletRed など は弾（自機と同じ針）の大きさ・速さ・色。弾の当たりは針の先の長さ（needle.front × bulletScale）に合わせる。enabled が false なら 3D のボス。",
+    "comment": "光り方。trailBloom* は弾の軌跡のにじみ（強さ・明るさ・広がり 0〜0.9・半径 0.25〜2）。trailTailBrightness は先端に対する尾の明るさ（1 で同じ色合い）、trailFadeCurve は色の薄れ方（大きいほど尾の近くまで先端の色を保つ）、trailTailWidth は先端に対する尾の太さ、trailSeconds は軌跡が残る秒。lootRing* は拾い物を囲む輪の半径と太さ（敵と見分ける印、0 で無し）。lootTrail* は吸い込まれる物の光の尾の秒と太さ。collectFlash* は拾ったところに広がる輪の秒と半径。neon（計画書 p9 の H1。無限の場）はネオン管の見た目：enabled のときだけ、敵の輪郭の芯の白さ・芯の明るさ・にじみの明るさと幅・色の明るさ、敵の中を陰影の無い黒い平面にするか（flatBody）、敵の線の太さ（enemyLine、倍）、背景の雲（nebula、倍）、画面の端の色ずれ（colorShift、倍）、画面全体の残像（persistence、倍。0 で無し）と走査線（scanline、倍）、前のコマと混ぜてなじませるか（temporal。動く線が二重に見えるので切る）、敵の線のまわりの近いにじみの強さ（nearGlow、0 で無し）と広さ（nearGlowRadius）、敵のまわりの格子（enemyGrid、localGrid にさらに掛ける倍。0 で無し）、（tank は自機の履帯戦車：線・明るさ・近いにじみ・大きさの倍率、車体が回る速さ turn、履帯の流れ flow、色。形は player_tank_shape.json。effects は爆発・破片・副武器の管の線：線の太さ・明るさ・破片と火花の数・倒したときの輪・自機のまわりを薄くする半径と残す濃さ・自機を光の上に重ねるか topMost、近いにじみ glow（敵に対する倍）、生まれた瞬間の明るさ birth、撃破の閃光 flash、管の辺が割れて飛ぶか edges、敵が多いときの数 crowd、自機の黒い面の濃さ plate と縁のぼかし plateFeather。edge* は倒した敵の割れて飛ぶ辺：速さ・ばらつき・光っている秒・ちかちかの回数と間・消える時刻のずれ・明るさ・減速・大きい敵で伸ばす上限。calmBlink で点滅を弱める。soft・softLife は輪・欠け・火花の明るさと寿命、overlap は重なった撃破の割り引き。needle は自機の弾の細い針：太さ・先の後ろと前・尾の長さと明るさ・色の明るさ・近いにじみ・ブルームの倍率）、床の格子・自機と敵のまわりの格子・壁の線・床の明かりの明るさ（倍）、ブルームの強さ（倍）と、敵が crowdCount 体いるときに crowdBloom 倍まで弱める自動の露出合わせ。bossTank（計画書 p12 の E1）は、宿敵を自機と同じ履帯戦車の形で描く：scale は自機の見た目に対する大きさ、red・green・blue は色、bulletScale・bulletSpeed・bulletRed など は弾（自機と同じ針）の大きさ・速さ・色。弾の当たりは針の先の長さ（needle.front × bulletScale）に合わせる。enabled が false なら 3D のボス。",
     "collectFlashRadius": 1.3,
     "collectFlashSeconds": 0.25,
     "lootRingRadius": 0.5,
@@ -328,67 +260,6 @@
     "trailSeconds": 0.24,
     "trailTailBrightness": 1.0,
     "trailTailWidth": 0.35
-  },
-  "traits": {
-    "comment": "特性。区画の始めに止めて、標準と冷却炉の2択を出す。冷却炉は熱の上限を furnaceHeatMax 倍、冷える速さ（撃っていない間と撃っている間の両方）を furnaceCool 倍にする。",
-    "furnaceCool": 0.7,
-    "furnaceHeatMax": 2.0
-  },
-  "relics": {
-    "comment": "レリック。大五角の宝箱を倒すと、まだ持っていないレリックの2択が出る（1つしか残っていなければ、もう1枚は質の高い選択）。重さ0で積載を使わない。一発屋：主砲の威力 oneShotDamage 倍、1秒の発射数 oneShotFireRate 倍。不動砲台：移動の入力が無い間は主砲の威力 +turretDamage、ダッシュできない。",
-    "oneShotDamage": 3.5,
-    "oneShotFireRate": 0.3,
-    "turretDamage": 0.8
-  },
-  "fusions": {
-    "comment": "合体の部品の強さ（元の2つを最大 Lv にすると3択に出る。元の2つの効果も残る）。雷鳴（連鎖放電＋戦意）：放電の届く数 +thunderExtraTargets・届く距離 ×thunderRadiusScale。爆走（衝撃放電＋衝角シールド）：ダッシュの衝撃波の半径 ×rampageRadiusScale・威力 ×rampageDamageScale、ダッシュのたびにシールドを上限の rampageShieldRefill 回復。臨界点（重弾頭＋余熱）：オーバーヒートした瞬間に、半径 criticalRadius・威力 主砲1発 × criticalDamage の爆発。",
-    "criticalDamage": 20.0,
-    "criticalRadius": 9.0,
-    "rampageDamageScale": 2.0,
-    "rampageRadiusScale": 1.8,
-    "rampageShieldRefill": 0.5,
-    "thunderExtraTargets": 3,
-    "thunderRadiusScale": 1.4
-  },
-  "parts": {
-    "comment": "軽い部品（Lv1〜5）は1段ごとの上がり幅。0.12 なら +12%。装填機は1秒あたりの発射数、冷却器は冷える速さ（撃っている間も）を上げる。ほかの部品（Lv1〜3）は Lv2 から1段ごとに効果の強さへ足す量。weight は積載に使う重さ（Lv を上げても変わらない）。",
-    "armor": {"perLevel":0.12,"weight":1},
-    "chainCollapse": {"perLevel":0.5,"weight":2},
-    "chainLightning": {"perLevel":0.5,"weight":2},
-    "collector": {"perLevel":0.25,"weight":1},
-    "cooler": {"perLevel":0.2,"weight":1},
-    "criticalPoint": {"perLevel":0.5,"weight":1},
-    "dashBurst": {"perLevel":0.5,"weight":1},
-    "emergencyPurge": {"perLevel":0.5,"weight":0},
-    "heatVent": {"perLevel":0.5,"weight":2},
-    "heavyWarhead": {"perLevel":0.5,"weight":1},
-    "killBurst": {"perLevel":0.5,"weight":2},
-    "loader": {"perLevel":0.12,"weight":1},
-    "morale": {"perLevel":0.5,"weight":1},
-    "pierce": {"perLevel":0.5,"weight":1},
-    "ram": {"perLevel":0.2,"weight":1},
-    "ramShield": {"perLevel":0.5,"weight":2},
-    "rampage": {"perLevel":0.5,"weight":2},
-    "residualHeat": {"perLevel":0.5,"weight":1},
-    "shieldCapacity": {"perLevel":0.25,"weight":1},
-    "thruster": {"perLevel":0.08,"weight":1},
-    "thunderclap": {"perLevel":0.5,"weight":2},
-    "warhead": {"perLevel":0.1,"weight":1}
-  },
-  "heatVent": {
-    "comment": "排熱砲（Q）。Q で今の熱を全部0にし、熱に比例した威力の太い貫通弾を撃つ（オーバーヒート中も使え、解ける）。熱が minHeat 未満なら使えない。威力は 主砲1発 × 熱 × damagePerHeat × 効果の強さ（Lv1 で1）。使うと cooldown 秒待つ。",
-    "cooldown": 3.0,
-    "damagePerHeat": 0.12,
-    "minHeat": 15.0
-  },
-  "partTuning": {
-    "comment": "部品の強さ（Lv1。Lv2・3 は効果の強さを掛ける）。余熱は熱0のときの主砲の威力の上がり幅（熱が上限に近いほど0）。衝角シールドはシールド満タンのときの体当たりの上がり幅。戦意は1体倒すごとの主砲の威力の上がり幅（区画の間ずっと。設計案は +1% だが、区画で千体以上倒すので +0.1% にした）。緊急放出（Q・使い切り）は一番重い部品を壊し、半径 purgeRadiusBase + 重さ × purgeRadiusPerWeight、威力 主砲1発 × 重さ × purgeDamagePerWeight の爆発。壊した部品はその区画の間、3択に出ない。",
-    "moralePerKill": 0.001,
-    "purgeDamagePerWeight": 15.0,
-    "purgeRadiusBase": 6.0,
-    "purgeRadiusPerWeight": 2.0,
-    "ramShieldBonus": 1.5,
-    "residualHeatBonus": 0.5
   },
   "bigPentagon": {
     "comment": "五角を大きく硬くしたもの。",

@@ -596,18 +596,6 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
     myEngine::Vector3 move{goal.x - position.x, goal.y - position.y, 0.0f};
     const float length = myEngine::Length(move);
     move = length > 0.5f ? move / length : myEngine::Vector3{};
-    // トゲ：5秒で一度、自機のすぐ横に四角を置き、すぐにトゲの判定をして壊れるかを見る
-    // （同じフレームの体当たりや弾で壊れる前に確かめる）。
-    if (player.HasSpikes() && autoSpikeProbe_ == 0 && autoTestTime_ >= 5.0f) {
-        const myEngine::Vector3 beside = position + myEngine::Vector3{0.0f, -(player.GetRadius() + 0.5f), 0.0f};
-        const int before = spikeKills_;
-        if (SpawnShape("Square", beside, false)) {
-            UpdateSpikes();
-            autoSpikeProbe_ = spikeKills_ > before ? 2 : 3;
-        } else {
-            autoSpikeProbe_ = -1;
-        }
-    }
     // 3秒ごとに1回ダッシュする（衝撃放電・推進器の確認）。
     const bool dash = false;
     // 誘導：誘導の武器を構えている間、自機の弾の向きが飛んでいる途中で変わった回数を数える。
@@ -720,10 +708,8 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
     player.SetDemoInput(true, myEngine::Vector2{move.x, move.y}, aim, true, dash);
     autoMaxHeat_ = (std::max)(autoMaxHeat_, player.GetHeat().GetHeat());
 
-    // 武器の枠：15秒ごとに次の枠へ切り替え、枠ごとに使った秒・撃った回数を足す。構えて0.5秒後に砲門の数・威力と発射間隔の倍率を控え、
-    // 1.5秒後にその武器の画面を保存する（枠ごとに最初の1回）。
     // 持ち物の画面：2:30 に1回開き、画面を保存して1秒後に閉じる。開いている間に区画の時計が進まないかを見る。
-    if (autoInventoryState_ == 0 && elapsed_ >= 150.0f && swapTarget_ < 0) {
+    if (autoInventoryState_ == 0 && elapsed_ >= 150.0f) {
         OpenInventory();
         autoInventoryElapsed_ = elapsed_;
         autoInventoryTimer_ = 0.0f;
@@ -739,78 +725,6 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             autoInventoryFrozen_ = elapsed_ == autoInventoryElapsed_;
             CloseInventory();
             autoInventoryState_ = 3;
-        }
-    }
-    if (!inventoryOpen_) {
-        // 15秒ごとに、ホイールを1刻み回したのと同じ切り替えで次の枠へ。切り替えの途中の画面を1回保存する。
-        // このフレームの射撃は、切り替えや（自動の）リロードが始まる前に済んでいるので、撃てない間かは前のフレームの終わりの状態で見る。
-        const bool lockedBefore = autoWasLocked_;
-        const size_t slot = static_cast<size_t>(autoTestTime_ / 15.0f) % weaponSlots_.size();
-        if (slot != activeSlot_ && swapTarget_ < 0 && weaponSlots_[slot] >= 0) {
-            HandleWeaponWheel(1);
-            autoSwapStartedAt_ = autoTestTime_;
-        }
-        if (swapTarget_ >= 0 && !autoSwapCaptured_ && swapTimer_ >= swapDuration_ * 0.3f && world_.run.tankRunCapturePath_.empty()) {
-            RequestCapture("weapon_swap");
-            autoSwapCaptured_ = true;
-        }
-        // 切り替えが終わって撃てるようになった時刻から、実際にかかった秒を測る。
-        if (autoSwapStartedAt_ >= 0.0f && swapTarget_ < 0) {
-            autoSwapMeasured_[activeSlot_] = autoTestTime_ - autoSwapStartedAt_;
-            autoSwapStartedAt_ = -1.0f;
-        }
-        AutoWeaponStat& stat = autoWeaponStats_[activeSlot_];
-        if (stat.seconds < 0.5f && stat.seconds + dt >= 0.5f) {
-            const PlayerClassConfig* active = player.GetActiveClassConfig();
-            stat.barrels = active ? active->barrels.size() : 0;
-            stat.damageScale = active ? active->bulletDamageScale : 0.0f;
-            stat.shotDamage = static_cast<uint32_t>((std::max)(1.0f, std::round(player.GetStats().bulletDamage * stat.damageScale)));
-            stat.reloadScale = active ? active->reloadScale : 0.0f;
-            stat.captureAt = autoTestTime_ + 1.0f;
-        }
-        stat.seconds += dt;
-        const uint32_t attacks = player.GetPrimaryAttackCount();
-        const uint32_t rails = static_cast<uint32_t>(player.GetSpecialCombatStats().railShots);
-        const uint32_t shot = (attacks >= autoWeaponAttacks_ ? attacks - autoWeaponAttacks_ : 0) +
-                              (rails >= autoWeaponRailShots_ ? rails - autoWeaponRailShots_ : 0);
-        stat.attacks += attacks >= autoWeaponAttacks_ ? attacks - autoWeaponAttacks_ : 0;
-        stat.railShots += rails >= autoWeaponRailShots_ ? rails - autoWeaponRailShots_ : 0;
-        autoWeaponAttacks_ = attacks;
-        autoWeaponRailShots_ = rails;
-        // 武器ごとのオーバーヒートと、榴弾砲の爆発の回数（区画を出る前の値から差を取る）。
-        const int overheats = player.GetHeat().GetOverheatCount();
-        const uint64_t blasts = world_.resources.bulletManager_->GetShooterStats().impactBlasts;
-        stat.overheats += overheats >= autoWeaponOverheats_ ? overheats - autoWeaponOverheats_ : 0;
-        stat.blasts += blasts >= autoWeaponBlasts_ ? blasts - autoWeaponBlasts_ : 0;
-        autoWeaponOverheats_ = overheats;
-        autoWeaponBlasts_ = blasts;
-        // 撃てないはずの間（切り替え・リロード）に撃っていないか。
-        if (lockedBefore) {
-            autoLockedAttacks_ += shot;
-            autoLockedSeconds_ += dt;
-        }
-        // 弾倉が空のまま（リロードも切り替えもしていない）の間を数える。予備がある限り自動でリロードが始まるので、ほぼ0になるはず。
-        const survivor::WeaponDefinition* weapon = ActiveWeapon();
-        if (weapon && weapon->magazine > 0 && swapTarget_ < 0 && reloadTimer_ < 0.0f && player.GetSurvivorRounds() == 0 &&
-            reserves_[static_cast<size_t>(weapon->ammo)] > 0) {
-            // 空になった最初のフレームの1発は、空にした1発なので数えない。
-            if (autoEmptyTimer_ > 0.0f) {
-                autoEmptyAttacks_ += shot;
-            }
-            autoEmptyTimer_ += dt;
-            autoEmptySeconds_ += dt;
-        } else {
-            autoEmptyTimer_ = 0.0f;
-        }
-        autoWasLocked_ = swapTarget_ >= 0 || reloadTimer_ >= 0.0f;
-        if (reloadTimer_ >= 0.0f && !autoReloadCaptured_ && reloadTimer_ <= reloadDuration_ * 0.5f &&
-            world_.run.tankRunCapturePath_.empty()) {
-            RequestCapture("weapon_reload");
-            autoReloadCaptured_ = true;
-        }
-        if (!stat.captured && stat.captureAt > 0.0f && autoTestTime_ >= stat.captureAt && world_.run.tankRunCapturePath_.empty()) {
-            RequestCapture("weapon_" + formKey_);
-            stat.captured = true;
         }
     }
     // 長砲身：5秒ごとに0.7秒、右クリックを押してため撃ちする。
@@ -849,16 +763,6 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         autoPierces_ = (std::max)(autoPierces_, world_.resources.bulletManager_->GetGrowthStats().actorPierces);
         autoBurstStats_ = {(std::max)(autoBurstStats_[0], stats.burstTriggers), (std::max)(autoBurstStats_[1], stats.burstRepeats),
                            (std::max)(autoBurstStats_[2], stats.burstChildren)};
-        if (survivor::LevelOf(partLevels_, survivor::PartId::ChainCollapse) > 0) {
-            autoFusedSeconds_ += dt;
-            autoRepeatsWhileFused_ = (std::max)(autoRepeatsWhileFused_, stats.burstRepeats);
-        }
-    }
-    // 合体の4秒後（再発動が起きている頃）の画面を保存する。
-    if (autoFusionShotAt_ > 0.0f && autoTestTime_ >= autoFusionShotAt_ && world_.run.tankRunCapturePath_.empty()) {
-        RequestCapture("fusion_after");
-        autoFusionShotAt_ = -1.0f;
-        autoFusionLoad_[1] = survivor::LoadOf(config_.parts, partLevels_);
     }
 
     // 案内：それぞれの案内が出て0.8秒の画面を保存する。
@@ -1007,14 +911,11 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             if (survivor::SaveSpawnConfig(path, ConfigForSaving(), error) && survivor::LoadSpawnConfig(path, loaded, error)) {
                 roundTrip = loaded.ExpToNextLevel(10) == config_.ExpToNextLevel(10) && loaded.heat.maxHeat == config_.heat.maxHeat &&
                             loaded.heat.coolPerSecondWhileFiring == config_.heat.coolPerSecondWhileFiring &&
-                            loaded.shapeTargetAlive == config_.shapeTargetAlive && loaded.choiceSlowTimeScale == config_.choiceSlowTimeScale &&
-                            loaded.parts[0].perLevel == config_.parts[0].perLevel && loaded.forms[1].damageScale == config_.forms[1].damageScale &&
-                            loaded.tankTypes == config_.tankTypes && loaded.weaponsEnabled == config_.weaponsEnabled &&
+                            loaded.shapeTargetAlive == config_.shapeTargetAlive && loaded.forms[1].damageScale == config_.forms[1].damageScale &&
+                            loaded.tankTypes == config_.tankTypes &&
                             loaded.weapons.size() == config_.weapons.size() && loaded.weapons[1].damageScale == config_.weapons[1].damageScale &&
-                            loaded.weapons[2].ammo == config_.weapons[2].ammo && loaded.startWeapons == config_.startWeapons &&
-                            loaded.loot.weaponPrice == config_.loot.weaponPrice && loaded.stages.swarmScale == config_.stages.swarmScale &&
-                            loaded.barrier.radius == config_.barrier.radius && loaded.elites.healRatio == config_.elites.healRatio &&
-                            loaded.crafting.branches.size() == config_.crafting.branches.size() && loaded.exitOpenSeconds == fileExitOpenSeconds_ &&
+                            loaded.weapons[2].heatScale == config_.weapons[2].heatScale && loaded.stages.swarmScale == config_.stages.swarmScale &&
+                            loaded.elites.healRatio == config_.elites.healRatio && loaded.exitOpenSeconds == fileExitOpenSeconds_ &&
                             loaded.rival.enabled == fileRivalEnabled_ && loaded.heroes.start == fileHeroStart_ &&
                             loaded.heroes.heroes.size() == config_.heroes.heroes.size() && !config_.heroes.heroes.empty() &&
                             loaded.heroes.heroes[0].primaryAbility.cooldown == config_.heroes.heroes[0].primaryAbility.cooldown &&
@@ -1126,7 +1027,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             << ",\"resultState\":" << static_cast<int>(world_.combat.combatFlow_.GetState()) << ",\"level\":" << level_
             << ",\"maxHp\":" << player.GetMaxHp()
             << ",\"expCollected\":" << expCollected_ << ",\"expDropped\":" << expDropped_ << ",\"maxHeat\":" << autoMaxHeat_
-            << ",\"overheats\":" << player.GetHeat().GetOverheatCount() << ",\"critShots\":" << player.GetCritShots()
+            << ",\"overheats\":" << player.GetHeat().GetOverheatCount()
             << ",\"heatMax\":" << player.GetHeat().GetMaxHeat() << ",\"shake\":" << ShakeRecord().dump() << ",\"build\":" << BuildRecord().dump()
             << ",\"threatStage\":" << threatStage_ << ",\"rings\":" << ringsSpawned_ << ",\"rivalSpawnedAt\":" << rivalSpawnedAt_
             << ",\"rivalDefeatedAt\":" << rivalDefeatedAt_ << ",\"wavesSkipped\":" << wavesSkipped_
@@ -1227,19 +1128,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             << ",\"gained\":" << heroAwardGained_ << ",\"bonus\":" << heroAwardBonus_ << ",\"unlocked\":" << heroSave_.unlocked.size()
             << ",\"selected\":\"" << heroSave_.selected << "\",\"sorties\":" << heroSave_.sorties << ",\"next\":\"" << NextHeroText() << "\"}"
             << ",\"inventoryOpens\":" << inventoryOpens_ << ",\"inventoryFrozen\":" << (autoInventoryFrozen_ ? "true" : "false")
-            << ",\"money\":" << bag_.money << ",\"weapons\":[" <<
-            [&] {
-                std::ostringstream weapons;
-                for (size_t i = 0; i < weaponSlots_.size(); ++i) {
-                    const AutoWeaponStat& stat = autoWeaponStats_[i];
-                    weapons << (i ? "," : "") << "{\"key\":\""
-                            << (weaponSlots_[i] >= 0 ? config_.weapons[static_cast<size_t>(weaponSlots_[i])].key : std::string())
-                            << "\",\"seconds\":" << stat.seconds << ",\"attacks\":" << stat.attacks << ",\"barrels\":" << stat.barrels
-                            << ",\"damageScale\":" << stat.damageScale << ",\"shotDamage\":" << stat.shotDamage << ",\"reloadScale\":" << stat.reloadScale
-                            << ",\"railShots\":" << stat.railShots << ",\"overheats\":" << stat.overheats << ",\"blasts\":" << stat.blasts << ",\"captured\":" << (stat.captured ? "true" : "false") << "}";
-                }
-                return weapons.str();
-            }() << "]"
+            << ",\"money\":" << bag_.money << ""
             << ",\"samples\":[" << autoTestLog_.str() << "]}\n";
         autoTest_ = AutoTest::None;
         PostQuitMessage(0);

@@ -118,7 +118,7 @@ try {
 | `.github/workflows/` | ビルドと不要ファイルの検査 |
 | `generated/` | ローカルのビルド・テスト成果物 |
 
-[作戦ルート](project/game/run/TankExpeditionMap.h)、[強化候補](project/game/run/TankExpeditionContent.h)、[プレイヤー](project/game/player/actor/Player.cpp)がゲーム進行と戦闘を読む入口です。プレイヤーは`actor/`、`combat/`、`progression/`、`ui/`、`editor/`へ役割ごとに分離しています。
+[ゲームの進行](project/game/run/session/SurvivorRunController.h)、[設定](project/game/run/SurvivorSpawnConfig.h)、[プレイヤー](project/game/player/actor/Player.cpp)がゲーム進行と戦闘を読む入口です。プレイヤーは`actor/`、`combat/`、`progression/`、`ui/`、`editor/`へ役割ごとに分離しています。
 
 `docs/`、`project/tools/`、ルートの`tools/`は**フォルダー全体をローカル専用**にしています。既存の調査資料・補助ツール・回帰テストは作者の手元に残し、新しく追加するファイルとサブフォルダーも自動でGit対象外になります。クローンには含まれません。GitHub Actionsは共有ソースのビルドと、これらのローカルファイルが混入していないことを検査します。
 

@@ -14,8 +14,6 @@ SurvivorRunController::AudioCounters SurvivorRunController::ReadAudioCounters() 
     counters.kills = world_.combat.defeatedEnemies_;
     counters.blasts = world_.resources.bulletManager_->GetShooterStats().impactBlasts;
     counters.hp = player.GetHp();
-    counters.reloads = reloads_;
-    counters.swapping = swapTarget_ >= 0;
     counters.mines = eliteStats_.mineExplosions;
     counters.warps = eliteStats_.warps;
     counters.heals = eliteStats_.heals;
@@ -53,12 +51,6 @@ void SurvivorRunController::UpdateAudio(float dt)
         }
         if (now.hp < before.hp) {
             audio_.Play("player_hurt");
-        }
-        if (now.reloads > before.reloads) {
-            audio_.Play("reload");
-        }
-        if (now.swapping && !before.swapping) {
-            audio_.Play("swap");
         }
         // Q：技の種類ごとの音（ability_barrage など）が無ければ、共通の ability を鳴らす。
         if (now.ultimateUses > before.ultimateUses && !audio_.Play(std::string("ability_") + survivor::AbilityKindKey(Ultimate().kind))) {

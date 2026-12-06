@@ -318,11 +318,6 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
             shield_ += shieldMax * shieldConfig_.regenPerSecond * deltaTime;
         }
         shield_ = (std::clamp)(shield_, 0.0f, shieldMax);
-        // 衝角シールド：今のシールドの割合に比例して、体当たりの威力を上げる（部品を持っているときだけ書き換える）。
-        if (partEffects_.ramShield > 0.0f) {
-            const float ratio = shieldMax > 0.0f ? shield_ / shieldMax : 0.0f;
-            SetDamage(static_cast<uint32_t>((std::max)(1.0f, std::round(stats_.bodyDamage * (1.0f + partEffects_.ramShield * ratio)))));
-        }
     }
     if (damageFeedbackTimer_ > 0.0f) {
         damageFeedbackTimer_ = (std::max)(0.0f, damageFeedbackTimer_ - deltaTime);
@@ -356,12 +351,7 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
     const bool shiftDash = shiftDashEnabled_ && input_->IsTrigger(input_->GetKey()[DIK_LSHIFT], input_->GetPreKey()[DIK_LSHIFT]);
     if (!runRoomAwaitInputRelease_ && (demoInputEnabled_ ? demoDash_ : rightClickDash || shiftDash)) {
         demoDash_ = false;
-        // 試作の不動砲台はダッシュできない（押しても何もしない）。
-        if (partEffects_.noDash) {
-            ++dashBlocked_;
-        } else {
-            TryActivateSpecialAction();
-        }
+        TryActivateSpecialAction();
     }
     if (saberCounterTimer_ > 0.0f) {
         saberCounterTimer_ = (std::max)(0.0f, saberCounterTimer_ - deltaTime);
@@ -434,15 +424,11 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
             {
                 MineDropEvent explosion{};
                 explosion.position = GetWorldPosition();
-                // 試作の爆走は、衝撃波を大きく強くし、シールドを回復する（既定は倍率1・回復0で変わらない）。
-                explosion.radius = synergy.explosionRadius * partEffects_.dashBlastRadiusScale;
+                explosion.radius = synergy.explosionRadius;
                 explosion.fuseTime = 0.06f;
                 explosion.lifeTime = 0.12f;
                 explosion.damage = static_cast<uint32_t>(
-                    (std::max)(1.0f, std::round(stats_.bulletDamage * synergy.explosionDamageScale * partEffects_.dashBlastDamageScale)));
-                if (partEffects_.dashShieldRefill > 0.0f && shieldConfig_.enabled) {
-                    shield_ = (std::min)(GetShieldMax(), shield_ + GetShieldMax() * partEffects_.dashShieldRefill);
-                }
+                    (std::max)(1.0f, std::round(stats_.bulletDamage * synergy.explosionDamageScale)));
                 explosion.color = {1.8f, 0.65f, 0.14f, 1.0f};
                 pendingMineDrops_.push_back(explosion);
                 ++runDashExplosionsEmitted_;
@@ -838,7 +824,7 @@ void Player::TakeDamage(uint32_t amount, float invincibleTime)
                                     survivorWound_ + static_cast<float>(amount) * survivorDamageRules_.woundRatio);
     }
     TriggerDamageFeedback();
-    invincibleTimer_ = invincibleTime * partEffects_.invincibleScale;
+    invincibleTimer_ = invincibleTime;
     // 予備の動力（計画書 p8 の F4）：倒れる当たりなら、残りがあれば立ち直る。
     if (hp_ <= 0 && survivorRevives_ > 0) {
         --survivorRevives_;
@@ -1293,11 +1279,6 @@ void Player::AddExp(int amount)
 void Player::SetRunCurrencyMode(bool enabled)
 {
     playerProgression_->SetRunCurrencyMode(enabled);
-}
-
-void Player::InstallRunAuthoredClasses(const tankcontent::Catalog& catalog)
-{
-    playerProgression_->InstallRunAuthoredClasses(catalog);
 }
 
 std::vector<RunEvolutionChoice> Player::GetRunAuthoredEvolutionChoices() const

@@ -57,7 +57,7 @@ void SurvivorRunController::Initialize()
     config_.rival.enabled = false;
     tankcontent::Catalog content = tankcontent::DefaultCatalog();
     if (tankcontent::LoadCatalog(kContentPath, content, error)) {
-        world_.resources.enemyManager_->SetExpeditionContent(content);
+        world_.resources.enemyManager_->SetEnemyCatalog(content);
     }
 
     // レベルデータが置いた敵と出現領域を片付け、宿敵も出さない。
@@ -72,13 +72,9 @@ void SurvivorRunController::Initialize()
     }
     world_.presentation.stagePostCacheValid_ = false;
     world_.resources.player_->ResetRunRoomState(kPlayerStart);
-    // 試作では熱とシールドを基本で持つ。シールドの上限は最大HPに合わせて変わる。
+    // 熱は基本で持つ。全周のシールドとダッシュは使わない。
     Player::ShieldConfig shield{};
-    // 全周のシールドとダッシュは使わない。
     shield.enabled = false;
-    shield.maxHpRatio = config_.shieldMaxHpRatio;
-    shield.regenDelay = config_.shieldRegenDelay;
-    shield.regenPerSecond = config_.shieldRegenPerSecond;
     world_.resources.player_->ConfigureSurvivorResources(config_.heat, shield);
     world_.resources.player_->SetShiftDashEnabled(false);
     world_.resources.player_->SetRightClickDashEnabled(false);
@@ -160,31 +156,21 @@ void SurvivorRunController::Initialize()
     lootText_ = std::make_unique<myEngine::TextLabel>();
     lootText_->Initialize(myEngine::SpriteCommon::GetInstance(), " ", style);
     lootText_->SetPosition({24.0f, 48.0f});
-    // 武器の輪と弾の数（右下）。
-    weaponHud_.Initialize();
     itemScreen_.Initialize(ScreenIconPaths());
-    world_.presentation.playerSwapDissolve_ = 0.0f;
     // 最小の案内。文字は案内ごとに作り、遊んでいる間は書き換えない（描画中の SetText は落ちる原因になるため）。
     hintPanel_ = bar({190.0f, 548.0f}, {900.0f, 46.0f}, {0.01f, 0.03f, 0.05f, 0.80f});
     style.fontSize = 21;
     style.color = {0.92f, 0.98f, 1.0f, 1.0f};
     // 選択の案内は、3択の間に止めるかスローにするか（choices.pause）で文を変える。2番目と3番目のどちらかを使う。
-    static constexpr std::array<const char*, static_cast<size_t>(Hint::Count) + 2> kHintTexts{
-        "WASD で移動　／　マウスで狙い、左クリックで撃つ　／　Shift でダッシュ",
-        "レベルが上がると部品を選べる。Tab で開く（開いている間はスロー）。貯めておいてもよい",
-        "レベルが上がると部品を選べる。Tab で開く（開いている間は止まる）。貯めておいてもよい",
-        "部品には重さがある。左下の積載を超える部品は、何かを外してから積む",
+    static constexpr std::array<const char*, static_cast<size_t>(Hint::Count)> kHintTexts{
+        "WASD 移動 ／ 左クリック 撃つ",
         "撃ち続けると熱がたまる。上限を超えるとオーバーヒートで少しの間撃てない",
         "画面の端の「！」の方向から、三角の群れが来る",
         "赤い破線の円：まわりを三角に囲まれる。早めに円の外へ抜ける",
-        "Q で Q の部品を使う（状態は画面の下に出る）",
-        "宿敵を倒すと出口が開く",
-        "弾倉が空になると自動でリロード（その間は撃てない）。R で早めにも入れ直せる",
-        "WASD 移動 ／ 左クリック 撃つ ／ ホイール 武器 ／ 右クリック バリア ／ R リロード ／ E 持ち物"};
+        "宿敵を倒すと出口が開く"};
     for (size_t i = 0; i < hintTexts_.size(); ++i) {
         hintTexts_[i] = std::make_unique<myEngine::TextLabel>();
-        const size_t text = i == 0 ? (kHintTexts.size() - 1) : i == 1 ? (config_.choicePause ? 2 : 1) : i + 1;
-        hintTexts_[i]->Initialize(myEngine::SpriteCommon::GetInstance(), kHintTexts[text], style);
+        hintTexts_[i]->Initialize(myEngine::SpriteCommon::GetInstance(), kHintTexts[i], style);
         hintTexts_[i]->SetAnchorPoint({0.5f, 0.5f});
         hintTexts_[i]->SetPosition({640.0f, 571.0f});
     }
@@ -214,8 +200,6 @@ void SurvivorRunController::Initialize()
         warning = std::make_unique<myEngine::TextLabel>();
         warning->Initialize(myEngine::SpriteCommon::GetInstance(), "！", style);
     }
-    loadoutHud_.Initialize();
-    loadoutHud_.SetLoadout(config_.parts, partLevels_, Capacity());
 
     // 結果画面：暗い板の上に、生き延びた時間・レベル・撃破数・形態・部品と、もう1回／タイトルへ。
     resultPanel_ = bar({240.0f, 205.0f}, {800.0f, 500.0f}, {0.01f, 0.03f, 0.05f, 0.82f});
@@ -296,7 +280,6 @@ void SurvivorRunController::Initialize()
         config_.tanks = {0.0f, 1.0f, 8};
         config_.bigPentagon = {0.0f, 4.0f, 3};
         config_.exitOpenSeconds = 9999.0f;
-        config_.choiceAutoOpen = false;
         formStage_ = 2;
     }
     // 自動確認は決まった種で同じ出撃にする。MYENGINE_SURVIVOR_SEED=数 なら、その種にする（機体ごとに何回か通して比べる。K8）。
@@ -330,76 +313,18 @@ void SurvivorRunController::Initialize()
         }
         // 四隅の確認では、指定があれば最初から形態に変えて、止まった自機の形を写す。
         autoTourForm_ = formLength > 0;
-        // MYENGINE_SURVIVOR_LIGHT3=1：軽い部品をすべて3段から始め、3段の変化をまとめて確かめる。
-        wchar_t light3[4]{};
-        if (GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_LIGHT3", light3, 4) > 0 && light3[0] == L'1') {
-            for (size_t i = 0; i < survivor::kPartCount; ++i) {
-                if (config_.parts[i].light) {
-                    partLevels_[i] = survivor::kLightChangeLevel;
-                }
-            }
-            ApplyParts();
-        }
         // MYENGINE_SURVIVOR_RIVAL_AT=秒：宿敵が現れる区画の時刻を早める（宿敵の演出の確認用）。
         wchar_t rivalAt[16]{};
         if (GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_RIVAL_AT", rivalAt, 16) > 0) {
             config_.exitOpenSeconds = (std::max)(1.0f, static_cast<float>(_wtof(rivalAt)));
         }
-        // MYENGINE_SURVIVOR_START_PARTS=heatVent=1,pierce=3：指定した部品を、その Lv で積んだ状態から始める（部品ごとの確認用）。
-        wchar_t startParts[256]{};
-        const DWORD startLength = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_START_PARTS", startParts, 256);
-        if (startLength > 0 && startLength < 256) {
-            autoKeepParts_ = true;
-            std::wstringstream list(startParts);
-            std::wstring item;
-            while (std::getline(list, item, L',')) {
-                const size_t equal = item.find(L'=');
-                // 部品の名前は英字だけなので、1文字ずつ char に移す。
-                std::string key;
-                for (size_t c = 0; c < (equal == std::wstring::npos ? item.size() : equal); ++c) {
-                    key.push_back(static_cast<char>(item[c]));
-                }
-                const int level = equal == std::wstring::npos ? 1 : _wtoi(item.c_str() + equal + 1);
-                for (size_t i = 0; i < survivor::kPartCount; ++i) {
-                    if (key == config_.parts[i].key) {
-                        partLevels_[i] = (std::clamp)(level, 0, config_.parts[i].maxLevel);
-                    }
-                }
-            }
-            ApplyParts();
-        }
     }
     // 形態の選択は無い（武器の形のまま）。
     formStage_ = 2;
-    // MYENGINE_SURVIVOR_START_WEAPONS=machineGun,grenade,cannon：自動確認で、枠に入れる武器を替える。
-    wchar_t startWeapons[96]{};
-    const DWORD startWeaponsLength = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_START_WEAPONS", startWeapons, 96);
-    if (autoTest_ != AutoTest::None && startWeaponsLength > 0 && startWeaponsLength < 96) {
-        std::wstringstream list(startWeapons);
-        std::wstring item;
-        for (size_t i = 0; i < config_.startWeapons.size() && std::getline(list, item, L','); ++i) {
-            std::string key;
-            for (wchar_t c : item) {
-                key.push_back(static_cast<char>(c));
-            }
-            config_.startWeapons[i] = key;
-        }
-    }
     // MYENGINE_SURVIVOR_FULL_RUN=1：自動確認で3ステージを通す（ステージ1・2は45秒で出口が開く）。
     wchar_t fullRun[4]{};
     if (autoTest_ == AutoTest::Sector && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_FULL_RUN", fullRun, 4) > 0 && fullRun[0] == L'1') {
         autoFullRun_ = true;
-        config_.stages.exitSeconds[0] = 45.0f;
-        config_.stages.exitSeconds[1] = 45.0f;
-    }
-    // MYENGINE_SURVIVOR_LOOT_BOOST=20：自動確認で、チップ・武器・ボスの素材の落ちる確率を何倍かにする（全種類が落ちるかを短い時間で見る）。
-    wchar_t lootBoost[16]{};
-    const DWORD lootBoostLength = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_LOOT_BOOST", lootBoost, 16);
-    if (autoTest_ != AutoTest::None && lootBoostLength > 0 && lootBoostLength < 16) {
-        const float boost = (std::max)(1.0f, static_cast<float>(_wtof(lootBoost)));
-        config_.loot.chipChance *= boost;
-        config_.loot.weaponChance *= boost;
-        config_.loot.bossMaterialChance = (std::min)(1.0f, config_.loot.bossMaterialChance * boost);
     }
     baseBulletDamage_ = world_.resources.player_->GetStats().bulletDamage;
     ResetEliteTimers();
@@ -498,7 +423,8 @@ void SurvivorRunController::Update(float dt)
         // 試す場（計画書 p13 の A3）も、時計と湧きと欠片を止める。
         const bool guiding = tutorialStep_ >= 0 || practiceOn_;
         elapsed_ += guiding ? 0.0f : gameDt;
-        UpdateWeaponTimers(gameDt);
+        // 主武器が技の部品（拡散連射）の機体は、主武器の武器の弾を撃たない（UpdateBurstGun が出す）。
+        world_.resources.player_->SetSurvivorFireLocked(HeroPrimaryLocked());
         UpdateHeroAbilities(gameDt);
         runSeconds_ += guiding ? 0.0f : gameDt;
         if (tutorialStep_ >= 0 && gameDt > 0.0f) {
@@ -523,25 +449,10 @@ void SurvivorRunController::Update(float dt)
         myEngine::RuntimeProfiler::CpuScope shardScope("Survivor Shards / Q / Separation");
         if (!guiding) {
             AddExperience(pickups_.Update(gameDt, world_.resources.player_->GetWorldPosition(),
-                                      survivor::CollectorMagnetScale(config_.parts, partLevels_) *
-                                          (HasPerk(survivor::PerkId::Magnet) ? 1.0f + PerkValue(survivor::PerkId::Magnet) : 1.0f),
-                                      survivor::HasChange(partLevels_, survivor::PartId::Collector)));
+                                      HasPerk(survivor::PerkId::Magnet) ? 1.0f + PerkValue(survivor::PerkId::Magnet) : 1.0f, false));
         }
         UpdateBagText(gameDt);
         UpdateHealPickups(gameDt);
-        if (gameDt > 0.0f && survivor::HasChange(partLevels_, survivor::PartId::Ram)) {
-            UpdateSpikes();
-        }
-        RefreshMorale(dt);
-        // 合体の臨界点：オーバーヒートした瞬間に、周りへ大爆発。
-        const int overheats = heat.GetOverheatCount();
-        if (overheats > lastOverheats_ && survivor::LevelOf(partLevels_, survivor::PartId::CriticalPoint) > 0) {
-            world_.resources.player_->TriggerSurvivorBlast(config_.fusions.criticalRadius, config_.fusions.criticalDamage);
-            world_.presentation.cameraShakeDuration_ = 0.35f;
-            world_.combatFlow->SetEventCallout("臨界点", 0.6f);
-            ++criticalBlasts_;
-        }
-        lastOverheats_ = overheats;
         // 案内のきっかけ：熱が7割を超えた。
         if (heat.GetHeat() >= heat.GetMaxHeat() * 0.7f) {
             QueueHint(Hint::Heat);
@@ -580,26 +491,6 @@ void SurvivorRunController::Update(float dt)
     }
     {
         myEngine::RuntimeProfiler::CpuScope numbersScope("Survivor Damage Numbers");
-        // 弾の数は自機が撃って減らすので、毎フレーム控えてから表示する。
-        SyncAmmoFromPlayer();
-        SurvivorWeaponHud::State state{};
-        state.active = swapTarget_ >= 0 && !swapEquipped_ ? static_cast<size_t>(swapTarget_) : activeSlot_;
-        // 切り替えの前半は、もう替える先の武器の弾の数を出す（弾の種類の名前と合わせる）。
-        if (weaponSlots_[state.active] >= 0) {
-            const survivor::WeaponDefinition& weapon = SlotWeapon(state.active);
-            state.magazineMax = weapon.magazine;
-            state.magazine = weapon.magazine > 0 ? magazines_[state.active] : 0;
-            state.reserve = reserves_[static_cast<size_t>(weapon.ammo)];
-        }
-        state.reloadRatio = reloadTimer_ >= 0.0f ? 1.0f - reloadTimer_ / reloadDuration_ : -1.0f;
-        state.swapRatio = swapTarget_ >= 0 ? swapTimer_ / swapDuration_ : -1.0f;
-        const PlayerHeat& heat = world_.resources.player_->GetHeat();
-        for (size_t i = 0; i < weaponSlots_.size(); ++i) {
-            const PlayerHeat::Snapshot snapshot = i == activeSlot_ ? heat.Save() : weaponHeat_[i];
-            state.heat[i] = snapshot.overheatTimer > 0.0f ? 1.0f : snapshot.heat / (std::max)(1.0f, heat.GetMaxHeat());
-            state.overheated[i] = snapshot.overheatTimer > 0.0f;
-        }
-        weaponHud_.Update(dt, state);
         damageNumbers_.Update(
             dt,
             [this](const myEngine::Vector3& world) {
@@ -1096,8 +987,6 @@ void SurvivorRunController::ApplyTuningResult(const survivor::TuningPanelResult&
         survivor::SpawnConfig loaded;
         std::string error;
         if (survivor::LoadSpawnConfig(ConfigPath(), loaded, error)) {
-            // 武器の枠を使うかは起動の設定（環境変数）のままにする。
-            loaded.weaponsEnabled = config_.weaponsEnabled;
             config_ = loaded;
             fileExitOpenSeconds_ = config_.exitOpenSeconds;
             fileRivalEnabled_ = config_.rival.enabled;
@@ -1124,8 +1013,8 @@ void SurvivorRunController::ApplyTuningResult(const survivor::TuningPanelResult&
         ApplyParts();
         // 武器の値：構えている武器へ入れ直す（今の熱は控えて戻す）。出口の秒もステージの値を入れる。
         if (weaponEquipped_) {
-            weaponHeat_[activeSlot_] = world_.resources.player_->GetHeat().Save();
-            RefreshSlotsAfterChange(survivor::kWeaponSlots);
+            SyncPrimaryWeapon();
+            EquipPrimary(true);
             ApplyStageSettings(stage_);
         }
         if (result.changed) {
@@ -1144,10 +1033,6 @@ void SurvivorRunController::ApplyTuningResult(const survivor::TuningPanelResult&
 void SurvivorRunController::OnEnemyDefeated(const myEngine::Vector3& position)
 {
     world_.combat.screenEffectDirector_.TriggerEnemyDefeat(world_.gameplayQueries->WorldToScreenUv(position), 1.0f);
-    // 戦意：積んでいる間に倒した数を数える（倍率への反映は RefreshMorale がまとめて行う）。
-    if (survivor::LevelOf(survivor::EffectiveLevels(config_.parts, partLevels_), survivor::PartId::Morale) > 0) {
-        ++moraleKills_;
-    }
 }
 
 void SurvivorRunController::QueueWorldVisuals()

@@ -47,7 +47,7 @@
 #include "game/flow/CombatFlowController.h"
 #include "game/ui/NeonTextEffect.h"
 #include "game/run/TankCardId.h"
-#include "game/run/TankExpeditionContent.h"
+#include "game/run/TankEnemyCatalog.h"
 
 
 namespace gameplay {

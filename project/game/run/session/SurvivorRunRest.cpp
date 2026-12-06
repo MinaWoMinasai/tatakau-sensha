@@ -10,7 +10,6 @@ namespace gameplay {
 void SurvivorRunController::OpenRestRoom()
 {
     restRoomOpen_ = true;
-    SyncAmmoFromPlayer();
     RefreshRestRoom();
 }
 
@@ -30,7 +29,7 @@ void SurvivorRunController::StartNextStage()
     }
     restRoomOpen_ = false;
     ApplyStageSettings(stage_ + 1);
-    // 区画の時計・湧き方・脅威・出口・宿敵・床の物を、区画の始めの状態へ戻す（拾った物の袋と枠の武器・弾はそのまま）。
+    // 区画の時計・湧き方・脅威・出口・宿敵・床の物を、区画の始めの状態へ戻す（Q のゲージと主武器はそのまま）。
     elapsed_ = 0.0f;
     timelineNext_ = 0;
     ringWarning_.at = -1.0f;
@@ -67,8 +66,7 @@ void SurvivorRunController::StartNextStage()
     waveCappedStart_ = player.GetSurvivorDamageCapped();
     world_.resources.camera->SetTranslate({survivorrun::kPlayerStart.x, survivorrun::kPlayerStart.y, world_.resources.camera->GetTranslate().z});
     world_.resources.camera->Update();
-    weaponEquipped_ = false;
-    EquipWeapon(activeSlot_);
+    EquipPrimary(false);
     // 機体の移動の速さは戻す（Q のゲージは持ち越す）。
     player.SetSurvivorMoveScale(1.0f);
     const std::string name = (IsBossStage() ? std::string("ボスの波") : "波 " + std::to_string(stage_ + 1));
@@ -83,20 +81,6 @@ void SurvivorRunController::LeaveRestRoom()
 {
     restRoomOpen_ = false;
     world_.combatFlow->EnterResultState(true);
-}
-
-void SurvivorRunController::RefreshSlotsAfterChange(size_t changedSlot)
-{
-    SyncAmmoFromPlayer();
-    SyncSlotWeapons();
-    if (changedSlot < weaponSlots_.size()) {
-        magazines_[changedSlot] = weaponSlots_[changedSlot] >= 0 ? SlotWeapon(changedSlot).magazine : 0;
-        weaponHeat_[changedSlot] = {};
-    }
-    // 構えている武器を入れ直して、形・弾・チップを効かせ直す（替えた回数には数えない）。
-    weaponEquipped_ = false;
-    EquipWeapon(activeSlot_);
-    RefreshWeaponSlots();
 }
 
 } // namespace gameplay
