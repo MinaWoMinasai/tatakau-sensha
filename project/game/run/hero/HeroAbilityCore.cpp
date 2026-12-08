@@ -29,17 +29,7 @@ void HeroAbilityCore::ResetHeroState()
     steadyTimer_ = 0.0f;
     battleStacks_ = 0;
     battleTimer_ = 0.0f;
-    orbitTick_ = 0.0f;
-    turretTimer_ = 0.5f;
-    mineTimer_ = 1.0f;
-    mines_.clear();
-    mortarTimer_ = 1.5f;
-    mortarShells_.clear();
-    dronesPlaced_ = false;
-    droneTimer_ = 0.5f;
-    flameTimer_ = 0.0f;
-    flameWait_ = 0.5f;
-    pulseTimer_ = 1.0f;
+    ResetSubWeapons();
     // 反応装甲は、取ったらすぐに構える（構え直すまでの秒を先に満たしておく）。
     guardTimer_ = survivor::kGuardBaseCooldown;
     guardSeen_ = heroWorld_.resources.player_->GetSurvivorGuardBlocks();

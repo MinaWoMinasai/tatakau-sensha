@@ -88,6 +88,9 @@
     <Filter Include="game\run\hero">
       <UniqueIdentifier>{d2c9b10b-e14c-b030-69eb-9322539b9ab8}</UniqueIdentifier>
     </Filter>
+    <Filter Include="game\run\hero\subweapons">
+      <UniqueIdentifier>{da508d83-b200-1fb4-9621-71ecd29875b7}</UniqueIdentifier>
+    </Filter>
     <Filter Include="game\run\session">
       <UniqueIdentifier>{e77139dc-f2cd-f9ed-9e1b-6ac5bd778a2c}</UniqueIdentifier>
     </Filter>
@@ -311,6 +314,30 @@
     </ClCompile>
     <ClCompile Include="game\run\hero\HeroSubWeapons.cpp">
       <Filter>game\run\hero</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\subweapons\Drone.cpp">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\subweapons\Flame.cpp">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\subweapons\Mine.cpp">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\subweapons\Mortar.cpp">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\subweapons\Orbit.cpp">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\subweapons\Pulse.cpp">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\subweapons\SubWeaponRegistry.cpp">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\subweapons\Turret.cpp">
+      <Filter>game\run\hero\subweapons</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\RunCapture.cpp">
       <Filter>game\run\session</Filter>
@@ -784,6 +811,12 @@
     </ClInclude>
     <ClInclude Include="game\run\hero\HeroAbilityCore.h">
       <Filter>game\run\hero</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\hero\subweapons\SubWeaponBehavior.h">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\hero\subweapons\SubWeaponCommon.h">
+      <Filter>game\run\hero\subweapons</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\RunCapture.h">
       <Filter>game\run\session</Filter>

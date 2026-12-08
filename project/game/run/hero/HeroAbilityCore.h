@@ -5,6 +5,7 @@
 #include "game/run/SurvivorShop.h"
 #include "game/run/SurvivorSpawnConfig.h"
 #include "game/run/SurvivorSubWeapons.h"
+#include "game/run/hero/subweapons/SubWeaponBehavior.h"
 #include <array>
 #include <cstdint>
 #include <string>
@@ -23,9 +24,9 @@ struct GameWorld;
 /// @note 育つ戦車の試作（SurvivorRunController）がこれを受け継いで使う。ランでも同じ処理を使えるよう、モードごとに違う所
 /// （機体で遊んでいるか・ボスを狙ってよいか・時計・バリアの設定・ショップの強化の段とパーク）は仮想関数で受ける。
 /// 機体を選ぶ・入力を読む・記録を書き出すのは、受け継いだ側が行う。実装は HeroAbilityCore.cpp（技）。
-class HeroAbilityCore {
+class HeroAbilityCore : protected subweapon::SubWeaponHost {
 public:
-    explicit HeroAbilityCore(GameWorld& world) : heroWorld_(world) {}
+    explicit HeroAbilityCore(GameWorld& world) : subWeapons_(subweapon::CreateAll()), heroWorld_(world) {}
 
     virtual ~HeroAbilityCore() = default;
     HeroAbilityCore(const HeroAbilityCore&) = delete;
@@ -189,69 +190,50 @@ protected:
     // 左クリックを押しているか（押している間の技。受け継いだ側が入力を読んで入れる）。
     bool primaryHeld_ = false;
 
-    // 副武器（計画書 p7 の E4）。HeroSubWeapons.cpp。段が0の副武器は動かない（ランでは全部0のまま）。
+    // 副武器（計画書 p7 の E4。p15 の S1 で1種1ファイルに分けた：subweapons/）。HeroSubWeapons.cpp。段が0の副武器は動かない（ランでは全部0のまま）。
     /// @brief 持っている副武器を動かす。UpdateHeroAbilities から呼ぶ。dt は区画の時間。
     void UpdateSubWeapons(float dt);
-    /// @brief 迫撃砲・随伴機・火炎放射・衝撃の輪（計画書 p8 の F3）。UpdateSubWeapons から呼ぶ。
-    void UpdateNewSubWeapons(float dt);
     /// @brief 共通パーク（計画書 p8 の F4）：会心・大きさを自機へ渡し、反応装甲を構え直し、予備の動力を持たせる。
     void UpdateHeroPerks(float dt);
-    /// @brief 衛星の球と置いた地雷を積む。QueueHeroVisuals から呼ぶ。
+    /// @brief 副武器と反応装甲の見た目を積む。QueueHeroVisuals から呼ぶ。
     void QueueSubWeapons(myEngine::NeonGridRenderer& renderer, const myEngine::Vector3& cameraForward) const;
-    /// @brief 衛星の球の位置（段で数と輪の半径が変わる）。
-    size_t OrbitPositions(std::array<myEngine::Vector3, 4>& out) const;
+    /// @brief 副武器を区画の始めの状態にする。ResetHeroState から呼ぶ。
+    void ResetSubWeapons();
+    /// @brief 副武器の記録（自動確認）を `,"名前":値` の形で書き足す。
+    void AppendSubWeaponRecords(std::ostream& out) const;
     int SubWeaponTier(survivor::SubWeapon weapon) const
     {
         return subWeaponTiers_[static_cast<size_t>(weapon)];
     }
     std::array<int, survivor::kSubWeaponCount> subWeaponTiers_{};
-    // 衛星：回った角度・次に当てるまでの秒。見張りの砲：次に撃つまでの秒。地雷：次に置くまでの秒と、置いた地雷（位置と経った秒）。
+    // 副武器の働きを、列挙の順に1つずつ。
+    std::array<std::unique_ptr<subweapon::SubWeaponBehavior>, survivor::kSubWeaponCount> subWeapons_;
+    // 衛星の回った角度。地雷の覚醒の爆発の向きと、反応装甲の六角の向きにも使う。
     float orbitAngle_ = 0.0f;
-    float orbitTick_ = 0.0f;
-    float turretTimer_ = 0.0f;
-    float mineTimer_ = 0.0f;
-    struct SubMine {
-        myEngine::Vector3 position{};
-        float age = 0.0f;
-    };
-    std::vector<SubMine> mines_;
-    // 迫撃砲（計画書 p8 の F3）：次に撃つまでの秒と、落ちてくる砲弾（落ちる所・落ちるまでの秒）。
-    float mortarTimer_ = 0.0f;
-    struct MortarShell {
-        myEngine::Vector3 position{};
-        float timer = 0.0f;
-        float radius = 0.0f;
-        float damage = 0.0f;
-    };
-    std::vector<MortarShell> mortarShells_;
-    // 随伴機：位置（自機を追う）・回る角度・次に撃つまでの秒。
-    std::array<myEngine::Vector3, 3> dronePositions_{};
-    bool dronesPlaced_ = false;
-    float droneAngle_ = 0.0f;
-    float droneTimer_ = 0.0f;
-    // 火炎放射：出している残り秒・次に出すまでの秒・次に当てるまでの秒・出している向きと経った秒（見た目）。
-    float flameTimer_ = 0.0f;
-    float flameWait_ = 0.0f;
-    float flameTick_ = 0.0f;
-    float flameAge_ = 0.0f;
-    myEngine::Vector3 flameDirection_{1.0f, 0.0f, 0.0f};
-    // 衝撃の輪：次に出すまでの秒。
-    float pulseTimer_ = 0.0f;
+
+    // 副武器に渡す、機体の側の働き（subweapon::SubWeaponHost）。HeroSubWeapons.cpp。
+    GameWorld& SubWorld() const override { return heroWorld_; }
+    bool SubBossTarget() const override { return HeroBossTargetActive(); }
+    float SubDamageUnit(float scale) const override { return HeroDamageUnit(scale * SubWeaponPower()); }
+    float SubShotPower() const override { return SubPowerScale(); }
+    float SubAreaScale() const override { return HeroAreaScale(); }
+    uint32_t SubDealDamage(Collider* target, bool rival, uint32_t amount, const myEngine::Vector3& from) override
+    {
+        return DealHeroDamage(target, rival, amount, from);
+    }
+    void SubShockwave(const myEngine::Vector3& origin, float radius, float damage, float strength, bool clearBullets) override
+    {
+        TriggerShockwave(origin, radius, damage, strength, clearBullets);
+    }
+    uint32_t NextSubRandom() override;
+    float SubSpinAngle() const override { return orbitAngle_; }
+    void SetSubSpinAngle(float angle) override { orbitAngle_ = angle; }
+
     // 共通パーク（F4）：反応装甲を構え直すまでの秒・防いだ数（光らせる）・光る残り秒、予備の動力を渡したか。
     float guardTimer_ = 0.0f;
     uint32_t guardSeen_ = 0;
     float guardFlash_ = 0.0f;
     bool reviveGranted_ = false;
-    // 副武器の記録（自動確認）：衛星で与えた量と消した弾、砲の発射数、地雷の爆発数。
-    uint64_t orbitDamage_ = 0;
-    int orbitBulletsCleared_ = 0;
-    int turretShots_ = 0;
-    int mineBlasts_ = 0;
-    int mortarBlasts_ = 0;
-    int droneShots_ = 0;
-    uint64_t flameDamage_ = 0;
-    int pulses_ = 0;
-
 
     /// @brief 同じプレイの共有状態（自機・敵・弾・画面の表示）。受け継いだ側の world_ と同じもの。
     GameWorld& heroWorld_;

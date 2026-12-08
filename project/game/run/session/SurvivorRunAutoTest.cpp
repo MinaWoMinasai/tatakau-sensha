@@ -1073,9 +1073,11 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                        tiers << (i ? "," : "") << subWeaponTiers_[i];
                    }
                    return tiers.str();
-               }() << "],\"mortarBlasts\":" << mortarBlasts_ << ",\"droneShots\":" << droneShots_ << ",\"flameDamage\":" << flameDamage_
-            << ",\"pulses\":" << pulses_ << ",\"orbitDamage\":" << orbitDamage_
-            << ",\"orbitBulletsCleared\":" << orbitBulletsCleared_ << ",\"turretShots\":" << turretShots_ << ",\"mineBlasts\":" << mineBlasts_ << ",\"timelineEvents\":" << timelineEvents_ << ",\"spawnSectors\":[" << spawnSectors_[0] << "," << spawnSectors_[1] << "," << spawnSectors_[2] << "," << spawnSectors_[3]
+               }() << "]" << [&] {
+                   std::ostringstream records;
+                   AppendSubWeaponRecords(records);
+                   return records.str();
+               }() << ",\"timelineEvents\":" << timelineEvents_ << ",\"spawnSectors\":[" << spawnSectors_[0] << "," << spawnSectors_[1] << "," << spawnSectors_[2] << "," << spawnSectors_[3]
             << "],\"separationDeepPairsAvg\":" << (separationCalls_ > 0 ? static_cast<double>(separationDeepPairs_) / static_cast<double>(separationCalls_) : 0.0)
             << ",\"separationDeepPairsMax\":" << separationDeepPairsMax_ << ",\"midBossKills\":" << midBossKills_ << ",\"burstShots\":" << burstShots_ << ",\"burstVolleys\":" << burstVolleys_
             << ",\"ultimateCharge\":" << ultimateCharge_
