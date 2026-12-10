@@ -4,15 +4,6 @@
 
 namespace gameplay::subweapon {
 namespace {
-// 間隔・半径・威力・押す強さ。
-struct PulseTier {
-    float interval;
-    float radius;
-    float damage;
-    float push;
-};
-constexpr std::array<PulseTier, survivor::kMaxSubWeaponTier> kPulse{{{4.0f, 3.5f, 1.5f, 6.0f}, {3.5f, 3.9f, 1.8f, 7.0f}, {3.0f, 3.9f, 2.2f, 8.0f}, {2.6f, 4.5f, 2.4f, 9.0f}, {2.2f, 5.3f, 2.8f, 10.0f}}};
-
 class PulseWeapon final : public SubWeaponBehavior {
 public:
     void Reset() override { timer_ = 1.0f; }
@@ -22,7 +13,7 @@ public:
         if (tier <= 0) {
             return;
         }
-        const PulseTier& t = TierOf(kPulse, tier);
+        const auto& t = TierOf(host.SubNumbers().pulse.tiers, tier);
         timer_ -= dt;
         if (timer_ > 0.0f) {
             return;

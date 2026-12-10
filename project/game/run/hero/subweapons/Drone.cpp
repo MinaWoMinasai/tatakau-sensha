@@ -4,18 +4,10 @@
 
 namespace gameplay::subweapon {
 namespace {
-// 数・撃つ間隔・威力・貫く数。
-struct DroneTier {
-    int count;
-    float interval;
-    float damage;
-    int pierce;
-};
-constexpr std::array<DroneTier, survivor::kMaxSubWeaponTier> kDrone{{{1, 0.9f, 0.9f, 0}, {1, 0.7f, 1.0f, 0}, {2, 0.7f, 1.0f, 0}, {2, 0.55f, 1.2f, 1}, {3, 0.5f, 1.3f, 2}}};
-constexpr float kDroneRange = 13.0f;
-constexpr float kDroneRing = 2.2f;
 const myEngine::Vector4 kDroneColor{2.2f, 1.9f, 0.4f, 1.0f};
-constexpr size_t kMaxDrones = 3;
+// 輪の上を回る速さ（ラジアン/秒）と、追いつく速さ。
+constexpr float kSpinSpeed = 0.9f;
+constexpr float kFollowSpeed = 6.0f;
 
 class DroneWeapon final : public SubWeaponBehavior {
 public:
@@ -34,12 +26,13 @@ public:
         GameWorld& world = host.SubWorld();
         auto& player = *world.resources.player_;
         const myEngine::Vector3 self = player.GetWorldPosition();
-        const DroneTier& t = TierOf(kDrone, tier);
-        angle_ = std::fmod(angle_ + 0.9f * dt, SubWeaponDraw::kTwoPi);
-        const float follow = 1.0f - std::exp(-6.0f * dt);
+        const survivor::DroneNumbers& numbers = host.SubNumbers().drone;
+        const auto& t = TierOf(numbers.tiers, tier);
+        angle_ = std::fmod(angle_ + kSpinSpeed * dt, SubWeaponDraw::kTwoPi);
+        const float follow = 1.0f - std::exp(-kFollowSpeed * dt);
         for (int i = 0; i < t.count; ++i) {
             const float a = angle_ + SubWeaponDraw::kTwoPi * static_cast<float>(i) / static_cast<float>(t.count);
-            const myEngine::Vector3 goal = self + myEngine::Vector3{std::cos(a) * kDroneRing, std::sin(a) * kDroneRing, 0.0f};
+            const myEngine::Vector3 goal = self + myEngine::Vector3{std::cos(a) * numbers.ring, std::sin(a) * numbers.ring, 0.0f};
             myEngine::Vector3& position = positions_[static_cast<size_t>(i)];
             position = placed_ ? position + (goal - position) * follow : goal;
         }
@@ -53,7 +46,7 @@ public:
         const auto enemies = world.resources.enemyManager_->GetEnemyPtrs();
         for (int i = 0; i < t.count; ++i) {
             const myEngine::Vector3 from = positions_[static_cast<size_t>(i)];
-            float nearest = kDroneRange;
+            float nearest = numbers.range;
             myEngine::Vector3 target{};
             bool found = false;
             for (const ExpEnemy* enemy : enemies) {
@@ -77,8 +70,8 @@ public:
             Player::SurvivorShot shot;
             shot.direction = myEngine::Vector3{target.x - from.x, target.y - from.y, 0.0f};
             shot.damageScale = t.damage * host.SubShotPower();
-            shot.speedScale = 1.5f;
-            shot.size = 0.6f;
+            shot.speedScale = numbers.shotSpeed;
+            shot.size = numbers.shotSize;
             shot.pierce = t.pierce;
             shot.color = kDroneColor;
             shot.useOrigin = true;
@@ -90,12 +83,12 @@ public:
     }
 
     // 黄色の小さな三角（回りながら）。管の線では、自機から見て外を向いた矢じり。
-    void Draw(const SubWeaponHost&, int tier, const SubWeaponDraw& draw) const override
+    void Draw(const SubWeaponHost& host, int tier, const SubWeaponDraw& draw) const override
     {
         if (tier <= 0 || !placed_) {
             return;
         }
-        for (int i = 0; i < TierOf(kDrone, tier).count; ++i) {
+        for (int i = 0; i < TierOf(host.SubNumbers().drone.tiers, tier).count; ++i) {
             const myEngine::Vector3& p = positions_[static_cast<size_t>(i)];
             if (draw.tubes) {
                 // 敵のいる外側へ撃つ機体に見えるように。
@@ -120,7 +113,7 @@ public:
 
 private:
     // 位置（自機を追う）・置いたか・回る角度・次に撃つまでの秒。
-    std::array<myEngine::Vector3, kMaxDrones> positions_{};
+    std::array<myEngine::Vector3, survivor::kMaxDrones> positions_{};
     bool placed_ = false;
     float angle_ = 0.0f;
     float timer_ = 0.0f;

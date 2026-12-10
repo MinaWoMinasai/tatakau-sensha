@@ -1002,6 +1002,28 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                             std::abs(ownLoaded.heroes.heroes[0].critChance - 0.2f) < 0.001f && ownLoaded.heroes.heroes[0].innatePerk == "crit" &&
                             ownLoaded.heroes.heroes[0].innatePerkTier == 2;
             }
+            // 副武器の数値と説明文（計画書 p15 の S2）：今の値のままと、全部の値を上限に変えた物が、保存して読み直しても同じか。
+            if (roundTrip) {
+                auto written = [](const survivor::SubWeaponConfig& subWeapons) {
+                    nlohmann::json out = nlohmann::json::object();
+                    survivor::WriteSubWeapons(out, subWeapons);
+                    return out;
+                };
+                survivor::SpawnConfig moved = ConfigForSaving();
+                survivor::SubWeaponConfig::ForEach(moved.subWeapons, [](survivor::SubWeapon, auto& numbers) {
+                    using Numbers = std::remove_reference_t<decltype(numbers)>;
+                    auto toHigh = [](const char*, const char*, auto& value, auto, auto high) {
+                        value = high;
+                    };
+                    Numbers::Fields(numbers, toHigh);
+                    for (auto& tier : numbers.tiers) {
+                        Numbers::Tier::Fields(tier, toHigh);
+                    }
+                });
+                survivor::SpawnConfig movedLoaded;
+                roundTrip = written(loaded.subWeapons) == written(config_.subWeapons) && survivor::SaveSpawnConfig(path, moved, error) &&
+                            survivor::LoadSpawnConfig(path, movedLoaded, error) && written(movedLoaded.subWeapons) == written(moved.subWeapons);
+            }
         }
         std::ofstream(std::string(kAutoTestDirectory) + "/autotest.json")
             << "{\"configRoundTrip\":" << (roundTrip ? "true" : "false")

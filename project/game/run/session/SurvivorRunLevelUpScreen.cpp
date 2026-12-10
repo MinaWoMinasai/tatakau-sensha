@@ -63,7 +63,7 @@ LevelUpCard SurvivorRunController::OfferCard(const ShopOffer& offer) const
         card.icon = std::string("sub_") + info.key;
         card.color = kSubColor;
         card.name = info.name;
-        card.effect = survivor::SubWeaponEffect(static_cast<SubWeapon>(offer.index), before);
+        card.effect = survivor::SubWeaponEffect(config_.subWeapons, static_cast<SubWeapon>(offer.index), before);
     } else if (offer.upgrade) {
         const auto& ability = survivor::UpgradeTargetAbility(Hero(), offer.index);
         before = UpgradeTier(offer.index) + 1; // 技は始めから持っているので、Lv1 が段0
@@ -173,7 +173,7 @@ void SurvivorRunController::OpenInventoryView()
         if (subWeaponTiers_[i] > 0) {
             const auto& info = survivor::GetSubWeaponInfo(static_cast<SubWeapon>(i));
             add(std::string("sub_") + info.key, kSubColor, info.name, subWeaponTiers_[i], survivor::kMaxSubWeaponTier,
-                survivor::SubWeaponEffect(static_cast<SubWeapon>(i), subWeaponTiers_[i] - 1));
+                survivor::SubWeaponEffect(config_.subWeapons, static_cast<SubWeapon>(i), subWeaponTiers_[i] - 1));
         }
     }
     for (size_t i = 0; i < survivor::kHeroSkillCount; ++i) {

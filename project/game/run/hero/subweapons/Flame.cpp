@@ -4,23 +4,16 @@
 
 namespace gameplay::subweapon {
 namespace {
-// 間隔（0 なら出し続ける）・出す秒・届く長さ・扇の半分の角度（度）・0.25秒ごとの威力・燃える毎秒の威力。
-struct FlameTier {
-    float interval;
-    float duration;
-    float range;
-    float halfAngle;
-    float damage;
-    float burn;
-};
-constexpr std::array<FlameTier, survivor::kMaxSubWeaponTier> kFlame{{{3.0f, 1.2f, 4.5f, 25.0f, 0.5f, 0.4f},
-                                                                     {2.8f, 1.6f, 5.0f, 25.0f, 0.6f, 0.45f},
-                                                                     {2.6f, 1.6f, 5.0f, 32.0f, 0.7f, 0.6f},
-                                                                     {2.0f, 1.6f, 6.0f, 32.0f, 0.8f, 0.7f},
-                                                                     {0.0f, 0.0f, 6.5f, 42.0f, 0.9f, 0.9f}}};
-constexpr float kFlameTick = 0.25f;
-constexpr float kFlameBurnSeconds = 2.0f;
 constexpr float kDegToRad = 3.14159265f / 180.0f;
+// 自機のすぐそばは、向きに関わらず当てる（自機の縁からの距離）。
+constexpr float kCloseRange = 0.6f;
+// 見た目：炎の筋の数、自機からの離れ、芯と外の色と太さ。
+constexpr int kStreaks = 14;
+constexpr float kStreakStart = 0.9f;
+const myEngine::Vector4 kCoreColor{2.4f, 1.9f, 0.5f, 0.85f};
+const myEngine::Vector4 kOuterColor{2.4f, 0.75f, 0.15f, 0.7f};
+constexpr float kCoreWidth = 0.16f;
+constexpr float kOuterWidth = 0.22f;
 
 class FlameWeapon final : public SubWeaponBehavior {
 public:
@@ -38,7 +31,8 @@ public:
         GameWorld& world = host.SubWorld();
         auto& player = *world.resources.player_;
         const myEngine::Vector3 self = player.GetWorldPosition();
-        const FlameTier& t = TierOf(kFlame, tier);
+        const survivor::FlameNumbers& numbers = host.SubNumbers().flame;
+        const auto& t = TierOf(numbers.tiers, tier);
         const bool always = t.interval <= 0.0f;
         if (!always && timer_ <= 0.0f) {
             wait_ -= dt;
@@ -59,7 +53,7 @@ public:
         if (tick_ > 0.0f) {
             return;
         }
-        tick_ += kFlameTick;
+        tick_ += numbers.hitInterval;
         const float cosHalf = std::cos(t.halfAngle * kDegToRad);
         const uint32_t amount = DamageAmount(host.SubDamageUnit(t.damage));
         const float burn = host.SubDamageUnit(t.burn);
@@ -70,7 +64,7 @@ public:
             if (distance > reach + radius) {
                 return false;
             }
-            if (distance < radius + 0.6f) {
+            if (distance < radius + kCloseRange) {
                 return true;
             }
             return (to.x * direction_.x + to.y * direction_.y) / distance >= cosHalf;
@@ -79,7 +73,7 @@ public:
             if (enemy && !enemy->IsDead() && !enemy->IsRunResource() && inside(enemy->GetWorldPosition(), enemy->GetRadius())) {
                 damage_ += host.SubDealDamage(enemy, false, amount, self);
                 if (!enemy->IsDead()) {
-                    enemy->ApplyBurn(burn, kFlameBurnSeconds);
+                    enemy->ApplyBurn(burn, numbers.burnSeconds);
                 }
             }
         }
@@ -94,7 +88,7 @@ public:
         if (tier <= 0) {
             return;
         }
-        const FlameTier& t = TierOf(kFlame, tier);
+        const auto& t = TierOf(host.SubNumbers().flame.tiers, tier);
         if (t.interval > 0.0f && timer_ <= 0.0f) {
             return;
         }
@@ -102,15 +96,15 @@ public:
         const myEngine::Vector3 floor{0.0f, 0.0f, SubWeaponDraw::kFloorOffset};
         const float base = std::atan2(direction_.y, direction_.x);
         const float half = t.halfAngle * kDegToRad;
-        for (int n = 0; n < 14; ++n) {
+        for (int n = 0; n < kStreaks; ++n) {
             // 時間と筋の番号から、ゆらぎを作る。
             const float wobble = std::sin(age_ * 23.0f + static_cast<float>(n) * 2.7f);
-            const float a = base + half * (static_cast<float>(n) / 6.5f - 1.0f) + 0.08f * wobble;
+            const float a = base + half * (2.0f * static_cast<float>(n) / static_cast<float>(kStreaks - 1) - 1.0f) + 0.08f * wobble;
             const float length = t.range * host.SubAreaScale() * (0.55f + 0.45f * std::fabs(std::sin(age_ * 17.0f + static_cast<float>(n) * 1.3f)));
             const myEngine::Vector3 dir{std::cos(a), std::sin(a), 0.0f};
-            const myEngine::Vector3 start = self + dir * 0.9f;
+            const myEngine::Vector3 start = self + dir * kStreakStart;
             const bool core = n % 3 == 1;
-            const myEngine::Vector4 color = core ? myEngine::Vector4{2.4f, 1.9f, 0.5f, 0.85f} : myEngine::Vector4{2.4f, 0.75f, 0.15f, 0.7f};
+            const myEngine::Vector4 color = core ? kCoreColor : kOuterColor;
             if (draw.tubes) {
                 // 管の線：自機のすぐ前から、1本おきに長さと太さを変えた細い筋を出す。
                 const bool thin = n % 2 == 1;
@@ -119,7 +113,7 @@ public:
                              {color.x * 0.3f, color.y * 0.3f, color.z * 0.3f, 0.7f}, draw.cameraForward, 0.8f);
                 continue;
             }
-            draw.renderer.QueueLine(start + floor, self + dir * length + floor, core ? 0.16f : 0.22f, color);
+            draw.renderer.QueueLine(start + floor, self + dir * length + floor, core ? kCoreWidth : kOuterWidth, color);
         }
     }
 

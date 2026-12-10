@@ -7,6 +7,8 @@
 #include <cstdio>
 #include <iomanip>
 #include <sstream>
+#include <string_view>
+#include <type_traits>
 
 namespace survivor {
 
@@ -331,6 +333,87 @@ bool DrawWavesAndShop(SpawnConfig& config)
         }
         ImGui::TreePop();
     }
+    return changed;
+}
+
+/// @brief 副武器（計画書 p15 の S2）：段で変わらない値と、Lv1〜5 の表と、説明文。値の並びは SurvivorSubWeaponConfig.h の Fields。
+bool DrawSubWeapons(SpawnConfig& config)
+{
+    bool changed = false;
+    if (!config.heroes.enabled || !ImGui::CollapsingHeader("副武器")) {
+        return false;
+    }
+    // ラベルを空にしたいとき（表の中）は showLabel を偽にする。ctrl＋クリックで打ち込んだ値も、下限と上限で止める。
+    auto drag = [&](const char* key, const char* label, auto& value, auto low, auto high, bool showLabel) {
+        ImGui::PushID(key);
+        const char* shown = showLabel ? label : "##value";
+        if constexpr (std::is_same_v<std::remove_reference_t<decltype(value)>, int>) {
+            changed |= ImGui::DragInt(shown, &value, 0.05f, low, high, "%d", ImGuiSliderFlags_AlwaysClamp);
+        } else {
+            changed |= ImGui::DragFloat(shown, &value, 0.01f, low, high, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        }
+        ImGui::PopID();
+    };
+    auto editText = [&](const char* label, std::string& text) {
+        char buffer[512];
+        std::snprintf(buffer, sizeof(buffer), "%s", text.c_str());
+        if (ImGui::InputText(label, buffer, sizeof(buffer))) {
+            text = buffer;
+            changed = true;
+        }
+    };
+    SubWeaponConfig::ForEach(config.subWeapons, [&](SubWeapon weapon, auto& numbers) {
+        using Numbers = std::remove_reference_t<decltype(numbers)>;
+        const SubWeaponInfo& info = GetSubWeaponInfo(weapon);
+        if (!ImGui::TreeNode(info.key, "%s", info.name)) {
+            return;
+        }
+        Numbers::Fields(numbers, [&](const char* key, const char* label, auto& value, auto low, auto high) {
+            drag(key, label, value, low, high, true);
+        });
+        if (ImGui::BeginTable("tiers", kMaxSubWeaponTier + 1, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+            ImGui::TableSetupColumn("値", ImGuiTableColumnFlags_WidthStretch, 2.2f);
+            for (int tier = 1; tier <= kMaxSubWeaponTier; ++tier) {
+                ImGui::TableSetupColumn(("Lv" + std::to_string(tier)).c_str(), ImGuiTableColumnFlags_WidthStretch, 1.0f);
+            }
+            ImGui::TableHeadersRow();
+            // 値ごとに1行、段ごとに1列。行の名前は Lv1 の一覧から取り、各列では同じ名前の値だけを描く。
+            Numbers::Tier::Fields(numbers.tiers[0], [&](const char* rowKey, const char* rowLabel, auto&, auto, auto) {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextWrapped("%s", rowLabel);
+                ImGui::PushID(rowKey);
+                for (size_t i = 0; i < numbers.tiers.size(); ++i) {
+                    ImGui::TableNextColumn();
+                    ImGui::PushID(static_cast<int>(i));
+                    ImGui::SetNextItemWidth(-FLT_MIN);
+                    Numbers::Tier::Fields(numbers.tiers[i], [&](const char* key, const char* label, auto& value, auto low, auto high) {
+                        if (std::string_view(key) == rowKey) {
+                            drag(key, label, value, low, high, false);
+                        }
+                    });
+                    ImGui::PopID();
+                }
+                ImGui::PopID();
+            });
+            ImGui::EndTable();
+        }
+        if (ImGui::TreeNode("説明文")) {
+            ImGui::TextDisabled("{interval} のように書くと、上の表の値が入る（{prev.interval} は1つ前の段）。");
+            SubWeaponText& text = config.subWeapons.texts[static_cast<size_t>(weapon)];
+            for (int tier = 0; tier < kMaxSubWeaponTier; ++tier) {
+                ImGui::PushID(tier);
+                ImGui::Text("Lv%d", tier + 1);
+                editText("札の1行", text.effect[static_cast<size_t>(tier)]);
+                ImGui::TextWrapped("→ %s", SubWeaponEffect(config.subWeapons, weapon, tier).c_str());
+                editText("詳しい説明", text.detail[static_cast<size_t>(tier)]);
+                ImGui::TextWrapped("→ %s", FillSubWeaponText(config.subWeapons, weapon, tier, text.detail[static_cast<size_t>(tier)]).c_str());
+                ImGui::PopID();
+            }
+            ImGui::TreePop();
+        }
+        ImGui::TreePop();
+    });
     return changed;
 }
 
@@ -927,6 +1010,7 @@ TuningPanelResult DrawTuningPanel(SpawnConfig& config, bool& open, bool& pauseWh
     result.changed |= DrawEndless(config, snapshot, result.timelineChanged);
     result.changed |= DrawHeroes(config);
     result.changed |= DrawWavesAndShop(config);
+    result.changed |= DrawSubWeapons(config);
     result.changed |= DrawWeapons(config);
     result.changed |= DrawStages(config);
     result.changed |= DrawElites(config);

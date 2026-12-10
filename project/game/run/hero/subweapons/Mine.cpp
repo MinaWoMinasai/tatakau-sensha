@@ -4,17 +4,11 @@
 
 namespace gameplay::subweapon {
 namespace {
-// 置く間隔・威力・爆発の半径。
-struct MineTier {
-    float interval;
-    float damage;
-    float radius;
-};
-constexpr std::array<MineTier, survivor::kMaxSubWeaponTier> kMine{{{2.5f, 2.5f, 2.4f}, {2.1f, 3.0f, 2.5f}, {1.7f, 3.5f, 2.6f}, {1.5f, 3.8f, 2.9f}, {1.5f, 4.0f, 3.4f}}};
-constexpr size_t kMineMax = 6;
-constexpr float kMineArm = 0.6f;
-constexpr float kMineTrigger = 1.4f;
 const myEngine::Vector4 kMineColor{2.2f, 0.9f, 0.25f, 1.0f};
+constexpr float kMineSize = 0.45f;
+// 覚醒の小さな爆発が、元の爆発から遅れる秒と、1つごとのずれ。
+constexpr float kClusterDelay = 0.15f;
+constexpr float kClusterStep = 0.05f;
 
 class MineWeapon final : public SubWeaponBehavior {
 public:
@@ -31,11 +25,13 @@ public:
         }
         GameWorld& world = host.SubWorld();
         auto& player = *world.resources.player_;
-        const MineTier& t = TierOf(kMine, tier);
+        const survivor::MineNumbers& numbers = host.SubNumbers().mine;
+        const auto& t = TierOf(numbers.tiers, tier);
         timer_ -= dt;
         if (timer_ <= 0.0f) {
             timer_ += t.interval;
-            if (mines_.size() >= kMineMax) {
+            // F2 で数を減らしたときは、減った分もまとめて消す。
+            while (mines_.size() >= static_cast<size_t>(numbers.maxPlaced)) {
                 mines_.erase(mines_.begin());
             }
             mines_.push_back({player.GetWorldPosition(), 0.0f});
@@ -43,17 +39,17 @@ public:
         for (auto it = mines_.begin(); it != mines_.end();) {
             it->age += dt;
             bool trigger = false;
-            if (it->age >= kMineArm) {
+            if (it->age >= numbers.armSeconds) {
                 for (const ExpEnemy* enemy : world.resources.enemyManager_->GetEnemyPtrs()) {
                     if (enemy && !enemy->IsDead() && !enemy->IsRunResource() &&
-                        Planar(it->position, enemy->GetWorldPosition()) <= kMineTrigger + enemy->GetRadius()) {
+                        Planar(it->position, enemy->GetWorldPosition()) <= numbers.triggerRadius + enemy->GetRadius()) {
                         trigger = true;
                         break;
                     }
                 }
                 if (!trigger && host.SubBossTarget()) {
                     const Enemy& rival = *world.resources.enemy_;
-                    trigger = Planar(it->position, rival.GetWorldPosition()) <= kMineTrigger + rival.GetRadius();
+                    trigger = Planar(it->position, rival.GetWorldPosition()) <= numbers.triggerRadius + rival.GetRadius();
                 }
             }
             if (!trigger) {
@@ -63,13 +59,13 @@ public:
             const float mineRadius = t.radius * host.SubAreaScale();
             player.TriggerBlastAt(it->position, mineRadius, t.damage * host.SubShotPower(), kMineColor, 0.0f);
             ++blasts_;
-            // 覚醒：まわりに小さな爆発が3つ続く。
+            // 覚醒：まわりに小さな爆発が続く。
             if (IsAwakened(tier)) {
-                for (int i = 0; i < 3; ++i) {
-                    const float a = host.SubSpinAngle() + SubWeaponDraw::kTwoPi * static_cast<float>(i) / 3.0f;
-                    const myEngine::Vector3 offset{std::cos(a) * mineRadius * 0.9f, std::sin(a) * mineRadius * 0.9f, 0.0f};
-                    player.TriggerBlastAt(it->position + offset, mineRadius * 0.6f, t.damage * 0.5f * host.SubShotPower(), kMineColor,
-                                          0.15f + 0.05f * static_cast<float>(i));
+                for (int i = 0; i < numbers.clusterCount; ++i) {
+                    const float a = host.SubSpinAngle() + SubWeaponDraw::kTwoPi * static_cast<float>(i) / static_cast<float>(numbers.clusterCount);
+                    const myEngine::Vector3 offset{std::cos(a) * mineRadius * numbers.clusterDistance, std::sin(a) * mineRadius * numbers.clusterDistance, 0.0f};
+                    player.TriggerBlastAt(it->position + offset, mineRadius * numbers.clusterRadius, t.damage * numbers.clusterDamage * host.SubShotPower(), kMineColor,
+                                          kClusterDelay + kClusterStep * static_cast<float>(i));
                 }
             }
             it = mines_.erase(it);
@@ -77,12 +73,12 @@ public:
     }
 
     // 橙の小さな四角。動き出したら点滅する。
-    void Draw(const SubWeaponHost&, int, const SubWeaponDraw& draw) const override
+    void Draw(const SubWeaponHost& host, int, const SubWeaponDraw& draw) const override
     {
         for (const Placed& mine : mines_) {
-            const bool armed = mine.age >= kMineArm;
+            const bool armed = mine.age >= host.SubNumbers().mine.armSeconds;
             const float blink = armed ? 0.55f + 0.45f * std::sin(mine.age * 10.0f) : 0.35f;
-            draw.Circle(mine.position, 0.45f, 0.14f, {kMineColor.x, kMineColor.y, kMineColor.z, blink}, 0.785398f, 4);
+            draw.Circle(mine.position, kMineSize, 0.14f, {kMineColor.x, kMineColor.y, kMineColor.z, blink}, 0.785398f, 4);
         }
     }
 

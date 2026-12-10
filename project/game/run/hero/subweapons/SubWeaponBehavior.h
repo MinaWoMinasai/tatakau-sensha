@@ -1,7 +1,7 @@
 #pragma once
 #include "Struct.h"
 #include "game/render/session/TubeEffects.h"
-#include "game/run/SurvivorSubWeapons.h"
+#include "game/run/SurvivorSubWeaponConfig.h"
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -16,8 +16,8 @@ struct GameWorld;
 
 // 副武器の共通の型（計画書 p15 の S1）。副武器は1種1ファイル（このフォルダーの Orbit.cpp など）で、
 // 機体の技の土台（HeroAbilityCore）は一覧を回して呼ぶだけにする。
-// 新しい副武器を足すとき：SurvivorSubWeapons.h の列挙と説明の表に1行ずつ、このフォルダーに1ファイル、
-// SubWeaponRegistry.cpp の一覧に1行。
+// 新しい副武器を足すとき：SurvivorSubWeapons.h の列挙と名前の表に1行ずつ、SurvivorSubWeaponConfig.h に数値の構造体と一覧の1行、
+// 設定の subWeapons に説明文、このフォルダーに1ファイル、SubWeaponRegistry.cpp の一覧に1行。
 namespace gameplay::subweapon {
 
 /// @brief 副武器が使う、機体の側の働き。HeroAbilityCore が受け持つ。
@@ -25,6 +25,8 @@ class SubWeaponHost {
 public:
     /// @brief 同じプレイの共有状態（自機・敵・弾・画面の表示）。
     virtual GameWorld& SubWorld() const = 0;
+    /// @brief 副武器の数値（設定の subWeapons）。F2 で変わるので、控えずに毎回ここから読む。
+    virtual const survivor::SubWeaponConfig& SubNumbers() const = 0;
     /// @brief ボス（world の enemy_）を狙ってよいか。
     virtual bool SubBossTarget() const = 0;
     /// @brief 主砲1発に scale を掛けた、副武器の威力（副武器の威力の倍率込み）。直接削る副武器が使う。

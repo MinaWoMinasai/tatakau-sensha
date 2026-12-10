@@ -917,6 +917,11 @@ private:
     {
         return config_.heroes.subWeaponPower;
     }
+    /// @brief 副武器の数値。調整パネル（F2）で変えた値がその場で効くよう、写さずに設定をそのまま渡す。
+    const survivor::SubWeaponConfig& SubNumbers() const override
+    {
+        return config_.subWeapons;
+    }
     /// @brief 波の間のショップの画面を作る。
     void RefreshShop();
     /// @brief 機体の今の組み立て（左の3枚に技の段とパーク、左下に HP と Q）を入れた画面の土台。ショップと Tab の画面で使う。

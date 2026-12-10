@@ -5,17 +5,10 @@
 
 namespace gameplay::subweapon {
 namespace {
-// 間隔・一度に落ちる数・威力（主砲1発に対する倍率）・爆発の半径。
-struct MortarTier {
-    float interval;
-    int shells;
-    float damage;
-    float radius;
-};
-constexpr std::array<MortarTier, survivor::kMaxSubWeaponTier> kMortar{{{3.0f, 1, 3.0f, 2.6f}, {3.0f, 1, 3.6f, 2.9f}, {2.6f, 2, 3.6f, 2.9f}, {2.2f, 2, 4.2f, 3.0f}, {2.0f, 3, 4.5f, 3.7f}}};
-constexpr float kMortarRange = 16.0f;
-constexpr float kMortarFall = 0.7f;
 const myEngine::Vector4 kMortarColor{2.3f, 0.5f, 0.3f, 1.0f};
+// 狙う所を選ぶときに見比べる敵の数。届く範囲に敵がいないとき、次に見るまでの秒。
+constexpr int kAimSamples = 10;
+constexpr float kRetrySeconds = 0.2f;
 
 class MortarWeapon final : public SubWeaponBehavior {
 public:
@@ -45,10 +38,10 @@ public:
     }
 
     // 落ちる所に、赤い輪が縮みながら点滅する。
-    void Draw(const SubWeaponHost&, int, const SubWeaponDraw& draw) const override
+    void Draw(const SubWeaponHost& host, int, const SubWeaponDraw& draw) const override
     {
         for (const Shell& shell : shells_) {
-            const float t = (std::clamp)(shell.timer / kMortarFall, 0.0f, 1.0f);
+            const float t = (std::clamp)(shell.timer / host.SubNumbers().mortar.fallSeconds, 0.0f, 1.0f);
             const float blink = 0.55f + 0.45f * std::sin(shell.timer * 40.0f);
             draw.Circle(shell.position, shell.radius * (0.35f + 0.65f * t), 0.12f, {kMortarColor.x, kMortarColor.y, kMortarColor.z, 0.85f * blink}, 0.0f, 20);
             draw.Circle(shell.position, shell.radius, 0.06f, {kMortarColor.x, kMortarColor.y, kMortarColor.z, 0.4f}, 0.0f, 20);
@@ -66,22 +59,23 @@ private:
     {
         GameWorld& world = host.SubWorld();
         const myEngine::Vector3 self = world.resources.player_->GetWorldPosition();
-        const MortarTier& t = TierOf(kMortar, tier);
+        const survivor::MortarNumbers& numbers = host.SubNumbers().mortar;
+        const auto& t = TierOf(numbers.tiers, tier);
         timer_ -= dt;
         if (timer_ > 0.0f) {
             return;
         }
         std::vector<myEngine::Vector3> candidates;
         for (const ExpEnemy* enemy : world.resources.enemyManager_->GetEnemyPtrs()) {
-            if (enemy && !enemy->IsDead() && !enemy->IsRunResource() && Planar(self, enemy->GetWorldPosition()) <= kMortarRange) {
+            if (enemy && !enemy->IsDead() && !enemy->IsRunResource() && Planar(self, enemy->GetWorldPosition()) <= numbers.range) {
                 candidates.push_back(enemy->GetWorldPosition());
             }
         }
-        if (host.SubBossTarget() && Planar(self, world.resources.enemy_->GetWorldPosition()) <= kMortarRange) {
+        if (host.SubBossTarget() && Planar(self, world.resources.enemy_->GetWorldPosition()) <= numbers.range) {
             candidates.push_back(world.resources.enemy_->GetWorldPosition());
         }
         if (candidates.empty()) {
-            timer_ = 0.2f;
+            timer_ = kRetrySeconds;
             return;
         }
         timer_ += t.interval;
@@ -90,7 +84,7 @@ private:
             // 何体かを選び、まわりの敵の数で比べる（同じ所に落ちないよう、もう印のある所の近くは避ける）。
             myEngine::Vector3 best = candidates[0];
             int bestCount = -1;
-            for (int sample = 0; sample < 10; ++sample) {
+            for (int sample = 0; sample < kAimSamples; ++sample) {
                 const myEngine::Vector3& point = candidates[host.NextSubRandom() % candidates.size()];
                 bool taken = false;
                 for (const Shell& other : shells_) {
@@ -105,7 +99,7 @@ private:
                     best = point;
                 }
             }
-            shells_.push_back({best, kMortarFall + 0.12f * static_cast<float>(shell), t.radius * host.SubAreaScale(), t.damage});
+            shells_.push_back({best, numbers.fallSeconds + numbers.shellGap * static_cast<float>(shell), t.radius * host.SubAreaScale(), t.damage});
         }
     }
 

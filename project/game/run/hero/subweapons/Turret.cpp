@@ -4,16 +4,9 @@
 
 namespace gameplay::subweapon {
 namespace {
-// 撃つ間隔・威力・一度に狙う数・貫く数。
-struct TurretTier {
-    float interval;
-    float damage;
-    int targets;
-    int pierce;
-};
-constexpr std::array<TurretTier, survivor::kMaxSubWeaponTier> kTurret{{{1.0f, 1.0f, 1, 0}, {0.8f, 1.15f, 1, 0}, {0.65f, 1.3f, 1, 0}, {0.65f, 1.3f, 2, 0}, {0.55f, 1.4f, 3, 1}}};
-constexpr float kTurretRange = 15.0f;
 const myEngine::Vector4 kTurretColor{0.4f, 2.0f, 1.2f, 1.0f};
+// 届く範囲に敵がいないとき、次に見るまでの秒。
+constexpr float kRetrySeconds = 0.1f;
 
 class TurretWeapon final : public SubWeaponBehavior {
 public:
@@ -27,16 +20,17 @@ public:
         GameWorld& world = host.SubWorld();
         auto& player = *world.resources.player_;
         const myEngine::Vector3 self = player.GetWorldPosition();
-        const TurretTier& t = TierOf(kTurret, tier);
+        const survivor::TurretNumbers& numbers = host.SubNumbers().turret;
+        const auto& t = TierOf(numbers.tiers, tier);
         timer_ -= dt;
         if (timer_ > 0.0f) {
             return;
         }
-        std::array<std::pair<float, myEngine::Vector3>, 4> targets{};
+        std::array<std::pair<float, myEngine::Vector3>, survivor::kMaxTurretTargets> targets{};
         size_t found = 0;
         auto consider = [&](const myEngine::Vector3& position) {
             const float distance = Planar(self, position);
-            if (distance > kTurretRange) {
+            if (distance > numbers.range) {
                 return;
             }
             if (found < targets.size()) {
@@ -59,7 +53,7 @@ public:
             consider(world.resources.enemy_->GetWorldPosition());
         }
         if (found == 0) {
-            timer_ = 0.1f;
+            timer_ = kRetrySeconds;
             return;
         }
         timer_ += t.interval;
@@ -71,8 +65,8 @@ public:
             Player::SurvivorShot shot;
             shot.direction = myEngine::Vector3{targets[i].second.x - self.x, targets[i].second.y - self.y, 0.0f};
             shot.damageScale = t.damage * host.SubShotPower();
-            shot.speedScale = 1.6f;
-            shot.size = 0.7f;
+            shot.speedScale = numbers.shotSpeed;
+            shot.size = numbers.shotSize;
             shot.pierce = t.pierce;
             shot.color = kTurretColor;
             if (player.FireSurvivorShot(shot)) {

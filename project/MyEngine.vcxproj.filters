@@ -857,6 +857,9 @@
     <ClInclude Include="game\run\SurvivorSpawnConfig.h">
       <Filter>game\run</Filter>
     </ClInclude>
+    <ClInclude Include="game\run\SurvivorSubWeaponConfig.h">
+      <Filter>game\run</Filter>
+    </ClInclude>
     <ClInclude Include="game\run\SurvivorSubWeapons.h">
       <Filter>game\run</Filter>
     </ClInclude>

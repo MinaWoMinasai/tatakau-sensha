@@ -128,7 +128,7 @@ std::string SurvivorRunController::OfferText(const ShopOffer& offer) const
     }
     if (offer.sub) {
         const auto weapon = static_cast<survivor::SubWeapon>(offer.index);
-        return survivor::SubWeaponOfferText(weapon, SubWeaponTier(weapon));
+        return survivor::SubWeaponOfferText(config_.subWeapons, weapon, SubWeaponTier(weapon));
     }
     if (!offer.upgrade) {
         const auto& info = survivor::GetPerkInfo(static_cast<PerkId>(offer.index));

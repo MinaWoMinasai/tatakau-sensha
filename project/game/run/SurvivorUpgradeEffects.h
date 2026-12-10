@@ -1,32 +1,16 @@
 #pragma once
 #include "game/run/SurvivorHeroSkills.h"
 #include "game/run/SurvivorShop.h"
-#include "game/run/SurvivorSubWeapons.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <string>
 
 // 強化の画面（計画書 p9 の L1）の札に出す、1行の効果。変わる所だけを短く、数字は「前 → 後」で書く。
-// 詳しい説明は SurvivorSubWeapons.h・SurvivorShop.h・SurvivorHeroSkills.h の文（持ち物の古い画面とショップが使う）。
+// 副武器の文は設定の subWeapons にある（SurvivorSubWeaponConfig.h の SubWeaponEffect。計画書 p15 の S2）。
+// 詳しい説明は SurvivorShop.h・SurvivorHeroSkills.h の文（持ち物の古い画面とショップが使う）。
 
 namespace survivor {
-
-/// @brief 副武器（tier は今の段。0 は手に入れるとき、最後は覚醒）。
-inline const char* SubWeaponEffect(SubWeapon weapon, int tier)
-{
-    static constexpr std::array<std::array<const char*, kMaxSubWeaponTier>, kSubWeaponCount> kTexts{{
-        {"球が2つ回り、触れた敵を削る", "威力アップ", "球 2 → 3つ", "輪が広がり、威力アップ", "球 4つ・押し返し・敵の弾も消す"},
-        {"1秒ごとに近い敵を撃つ", "間隔 1.0 → 0.8秒・威力アップ", "間隔 0.8 → 0.65秒・威力アップ", "一度に 1 → 2体へ撃つ", "3体へ撃ち、1体を貫く"},
-        {"2.5秒ごとに地雷を置く", "間隔 2.5 → 2.1秒・爆発が強い", "間隔 2.1 → 1.7秒・爆発が強い", "間隔 1.7 → 1.5秒・爆発が広い",
-         "大きな爆発＋小さな爆発 3つ"},
-        {"3秒ごとに敵の多い所へ砲弾", "爆発が強く、広く", "砲弾 1 → 2発・2.6秒ごと", "間隔 2.6 → 2.2秒・爆発が強い", "砲弾 2 → 3発・大きな爆発"},
-        {"ついて来て、近い敵を撃つ", "撃つ間隔が縮む", "機体 1 → 2機", "弾が1体を貫く・間隔が縮む", "機体 2 → 3機・2体を貫く"},
-        {"3秒ごとに扇の炎・当たると燃える", "炎が長く、少し遠くへ", "扇が広い・燃える威力アップ", "間隔 3 → 2秒・遠くまで", "炎が出続け、大きく広がる"},
-        {"4秒ごとに押し返して削る", "間隔が縮み、輪が広がる", "間隔 3秒・威力アップ", "間隔 3 → 2.6秒・輪が広がる", "間隔 2.2秒・敵の弾も消す"},
-    }};
-    return kTexts[static_cast<size_t>(weapon)][static_cast<size_t>((std::clamp)(tier, 0, kMaxSubWeaponTier - 1))];
-}
 
 /// @brief 機体専用スキル（tier は今の段）。
 inline const char* HeroSkillEffect(HeroSkill skill, int tier)

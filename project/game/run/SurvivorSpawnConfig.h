@@ -10,6 +10,7 @@
 #include "game/run/SurvivorHeroes.h"
 #include "game/run/SurvivorShop.h"
 #include "game/run/SurvivorLoot.h"
+#include "game/run/SurvivorSubWeaponConfig.h"
 #include "game/run/SurvivorWeapons.h"
 #include <string>
 #include <utility>
@@ -341,6 +342,8 @@ struct SpawnConfig {
     HealthConfig health{};
     /// @brief 波の間のショップ（計画書 p4 の K4）。
     ShopConfig shop{};
+    /// @brief 副武器の段ごとの数値と説明文（計画書 p15 の S2）。
+    SubWeaponConfig subWeapons{};
 
     /// @brief ステージ fromStage（1から数える）から出る新しい敵（計画書 p3 の W9）。武器の枠を使う遊び方だけ。
     /// @note 三角の群れと包囲の erraticRatio の割合が、ばらばらな軌道になる。回復する敵・ワープする敵・地雷をまく敵は、
@@ -1038,6 +1041,9 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
         config.shop.rerollCost = (std::max)(0, config.shop.rerollCost);
         config.shop.rerollStep = (std::max)(0, config.shop.rerollStep);
     }
+    if (data.contains("subWeapons")) {
+        ReadSubWeapons(data.at("subWeapons"), config.subWeapons);
+    }
     if (data.contains("health") && data.at("health").is_object()) {
         const auto& health = data.at("health");
         number(health, "maxHitRatio", config.health.maxHitRatio);
@@ -1702,6 +1708,7 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
         perk["price"] = config.shop.perkPrices[i];
         perk["value"] = round(config.shop.perkValues[i]);
     }
+    WriteSubWeapons(section("subWeapons"), config.subWeapons);
     auto& audio = section("audio");
     audio["musicVolume"] = round(config.audio.musicVolume);
     audio["effectsVolume"] = round(config.audio.effectsVolume);
@@ -1882,10 +1889,10 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
     rival["dashShake"] = round(config.rival.dashShake);
 
     // 上の段は決まった順に、2段目は1行ずつ（comment を先に）書く。それより深いものは1行にまとめる。
-    static constexpr std::array<const char*, 31> kOrder{
+    static constexpr std::array<const char*, 32> kOrder{
         "schemaVersion", "comment",   "arenaMap", "exitOpenSeconds", "exitRadius", "spawnRing", "separation", "shapes", "triangleSwarm", "tanks",
         "threat",        "telegraph", "heavySquare", "lungePentagon", "rival",    "experience", "heat",       "forms",  "weapons",       "heroes",
-        "stages",        "waves",     "health",   "shop",            "elites",     "audio",     "glow",       "bigPentagon", "damageNumbers", "hud",
+        "stages",        "waves",     "health",   "shop",            "subWeapons", "elites",     "audio",     "glow",       "bigPentagon", "damageNumbers", "hud",
         "timeline"};
     std::vector<std::string> keys(kOrder.begin(), kOrder.end());
     for (const auto& item : data.items()) {
