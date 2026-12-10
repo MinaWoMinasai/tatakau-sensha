@@ -15,6 +15,8 @@ namespace gameplay::survivorrun {
 
 /// @brief 自動確認と遊んだ記録の出力先。
 inline constexpr const char* kAutoTestDirectory = "generated/tank_survivor";
+/// @brief 機体の遊び方のセーブ（解放・前に選んだ機体）。
+inline constexpr const char* kHeroSavePath = "save/survivor_heroes.json";
 /// @brief 無限の場（計画書 p7）の設定。
 inline constexpr const char* kEndlessConfigPath = "resources/configs/survivor_endless.json";
 

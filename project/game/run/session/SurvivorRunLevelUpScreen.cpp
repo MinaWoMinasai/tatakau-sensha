@@ -24,9 +24,9 @@ constexpr myEngine::Vector4 kSkillColor{0.75f, 0.48f, 1.0f, 1.0f};
 constexpr myEngine::Vector4 kMainColor{1.0f, 0.70f, 0.28f, 1.0f};
 constexpr myEngine::Vector4 kFillerColor{0.82f, 0.80f, 0.92f, 1.0f};
 
-std::string UpgradeIcon(int target)
+std::string UpgradeIcon(const survivor::HeroDefinition& hero, int target)
 {
-    return target == 0 ? "main" : target == survivor::kUltimateTarget ? "ultimate" : "ability";
+    return survivor::GetAbilityInfo(survivor::UpgradeTargetAbility(hero, target).kind).icon;
 }
 std::string LevelChange(int before)
 {
@@ -66,7 +66,7 @@ LevelUpCard SurvivorRunController::OfferCard(const ShopOffer& offer) const
     } else if (offer.upgrade) {
         const auto& ability = survivor::UpgradeTargetAbility(Hero(), offer.index);
         before = UpgradeTier(offer.index) + 1; // 技は始めから持っているので、Lv1 が段0
-        card.icon = UpgradeIcon(offer.index);
+        card.icon = UpgradeIcon(Hero(), offer.index);
         card.color = kMainColor;
         card.name = ability.kind != survivor::AbilityKind::None ? ability.name : std::string("主武器");
         card.effect = survivor::UpgradeEffect(Hero(), offer.index, UpgradeTier(offer.index));
@@ -93,7 +93,7 @@ std::vector<SurvivorLevelUpScreen::Group> SurvivorRunController::OwnedGroups() c
     for (const int target : {0, survivor::kUltimateTarget}) {
         const bool has = target == 0 || survivor::UpgradeTargetAbility(Hero(), target).kind != survivor::AbilityKind::None;
         if (has) {
-            main.slots.push_back({UpgradeIcon(target), kMainColor, UpgradeTier(target) + 1, survivor::MaxUpgradeTier(Hero(), target) + 1});
+            main.slots.push_back({UpgradeIcon(Hero(), target), kMainColor, UpgradeTier(target) + 1, survivor::MaxUpgradeTier(Hero(), target) + 1});
         }
     }
     for (size_t i = 0; i < survivor::kSubWeaponCount; ++i) {
@@ -138,6 +138,7 @@ void SurvivorRunController::OpenLevelUpView()
         view.cards.push_back(OfferCard(offer));
     }
     view.groups = OwnedGroups();
+    levelUpScreen_.SetHero(UpgradeIcon(Hero(), 0), Hero().look.shape, HeroColor());
     levelUpScreen_.Open(view);
     levelUpMouse_ = world_.resources.input_->GetMousePosition();
 }
@@ -165,7 +166,7 @@ void SurvivorRunController::OpenInventoryView()
             continue;
         }
         const int tier = UpgradeTier(target);
-        add(UpgradeIcon(target), kMainColor, ability.kind != survivor::AbilityKind::None ? ability.name : std::string("主武器"), tier + 1,
+        add(UpgradeIcon(Hero(), target), kMainColor, ability.kind != survivor::AbilityKind::None ? ability.name : std::string("主武器"), tier + 1,
             survivor::MaxUpgradeTier(Hero(), target) + 1, tier > 0 ? survivor::UpgradeEffect(Hero(), target, tier - 1) : std::string(" "));
     }
     for (size_t i = 0; i < survivor::kSubWeaponCount; ++i) {
@@ -189,6 +190,7 @@ void SurvivorRunController::OpenInventoryView()
             add(perk.Icon(), kPerkColor, perk.name, PerkTier(i), PerkMaxTierOf(i), PerkMaxTierOf(i) > 1 ? survivor::PerkTotalText(perk, PerkTier(i)) : perk.text);
         }
     }
+    levelUpScreen_.SetHero(UpgradeIcon(Hero(), 0), Hero().look.shape, HeroColor());
     levelUpScreen_.Open(view);
     levelUpMouse_ = world_.resources.input_->GetMousePosition();
 }

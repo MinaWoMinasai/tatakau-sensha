@@ -23,6 +23,7 @@ public:
             .label = "三日月斬り",
             .slot = survivor::AbilitySlot::Primary,
             .icon = "main_slash",
+            .summary = "向いている方を広く斬り、敵を押し返す",
             .tiers = {{"斬った所の敵の弾を消す", "敵の弾も斬って消す"},
                       {"斬る間隔 ×0.75", "斬る間隔 ×0.75"},
                       {"届く距離 ×1.2", "届く距離 ×1.2"},

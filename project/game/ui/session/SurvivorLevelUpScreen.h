@@ -91,6 +91,12 @@ public:
         return age_;
     }
 
+    /// @brief 試し見せに出す機体（主武器のアイコン・形・色）。Open の前に呼ぶ。
+    void SetHero(const std::string& primaryIcon, const std::string& shape, const myEngine::Vector4& color)
+    {
+        preview_.SetHero(primaryIcon, shape, color);
+    }
+
 private:
     static constexpr float kLockSeconds = 0.3f;
     struct Rect {

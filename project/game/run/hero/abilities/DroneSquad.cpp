@@ -28,6 +28,7 @@ public:
             .label = "ドローン編隊",
             .slot = survivor::AbilitySlot::Primary,
             .icon = "main_drone",
+            .summary = "ドローンが近い敵を撃つ。向いている方を優先する",
             .tiers = {{"弾が1体を貫く", "弾が1体を貫く"},
                       {"撃つ間隔 ×0.75", "撃つ間隔 ×0.75"},
                       {"威力 ×1.25", "威力 ×1.25"},

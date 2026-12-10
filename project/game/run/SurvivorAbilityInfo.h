@@ -24,6 +24,8 @@ struct AbilityInfo {
     AbilitySlot slot;
     /// @brief 強化の札のアイコン（resources/endless_ui）。左の試し見せもこの名前で選ぶ。
     const char* icon;
+    /// @brief 何をする技かの1行（機体を選ぶ画面）。
+    const char* summary;
     /// @brief 強化の段。並んでいる数が段の上限になる。
     std::vector<AbilityTierText> tiers;
     std::vector<AbilityNumber> numbers;

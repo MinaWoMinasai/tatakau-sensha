@@ -16,6 +16,7 @@ public:
             .label = "大回転斬り",
             .slot = survivor::AbilitySlot::Ultimate,
             .icon = "ult_spin",
+            .summary = "まわりを一周斬り、囲んだ敵を吹き飛ばす",
             .tiers = {{"威力 ×1.25", "威力 ×1.25"},
                       {"届く距離 ×1.2", "届く距離 ×1.2"},
                       {"挙動が変わる：続けて逆へもう一周斬る", "続けてもう一周斬る"}},

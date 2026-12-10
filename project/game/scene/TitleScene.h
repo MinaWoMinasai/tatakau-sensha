@@ -4,6 +4,7 @@
 #include "Fade.h"
 #include "IScene.h"
 #include "game/ui/NeonTextEffect.h"
+#include "game/ui/session/HeroSelectScreen.h"
 #include "game/ui/session/NeonMenuKit.h"
 #include "game/ui/session/SettingsScreen.h"
 #include <array>
@@ -125,6 +126,10 @@ private:
     bool choosingTutorial_ = false;
     /// @brief チュートリアルをする／しないの2択を開く。遊んだことが無ければ「する」、あれば「しない」に合わせておく。
     void OpenTutorialChoice();
+    /// @brief 機体を選ぶ画面（計画書 p16 の A3）。開いている間は、項目の代わりに出す。
+    gameplay::HeroSelectScreen heroSelect_;
+    /// @brief 機体を選ぶ画面を開く。使える機体が1つしか無ければ開かず、偽を返す。
+    bool OpenHeroSelect();
     myEngine::Vector2 menuMouse_{};
     bool padPrompt_ = false;
 

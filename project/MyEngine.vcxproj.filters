@@ -504,6 +504,9 @@
     <ClCompile Include="game\ui\session\GameplayHud.cpp">
       <Filter>game\ui\session</Filter>
     </ClCompile>
+    <ClCompile Include="game\ui\session\HeroSelectScreen.cpp">
+      <Filter>game\ui\session</Filter>
+    </ClCompile>
     <ClCompile Include="game\ui\session\NeonMenuKit.cpp">
       <Filter>game\ui\session</Filter>
     </ClCompile>
@@ -529,6 +532,9 @@
       <Filter>game\ui\session</Filter>
     </ClCompile>
     <ClCompile Include="game\ui\session\SurvivorUpgradePreview.cpp">
+      <Filter>game\ui\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\ui\session\TankOutline.cpp">
       <Filter>game\ui\session</Filter>
     </ClCompile>
     <ClCompile Include="main.cpp" />
@@ -1022,6 +1028,9 @@
     <ClInclude Include="game\ui\session\GameplayHud.h">
       <Filter>game\ui\session</Filter>
     </ClInclude>
+    <ClInclude Include="game\ui\session\HeroSelectScreen.h">
+      <Filter>game\ui\session</Filter>
+    </ClInclude>
     <ClInclude Include="game\ui\session\NeonMenuKit.h">
       <Filter>game\ui\session</Filter>
     </ClInclude>
@@ -1047,6 +1056,9 @@
       <Filter>game\ui\session</Filter>
     </ClInclude>
     <ClInclude Include="game\ui\session\SurvivorUpgradePreview.h">
+      <Filter>game\ui\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\ui\session\TankOutline.h">
       <Filter>game\ui\session</Filter>
     </ClInclude>
     <ClInclude Include="game\ui\TankCombatNeonGeometry.h">

@@ -1,4 +1,5 @@
 #include "game/run/session/SurvivorRunController.h"
+#include "GameStartMode.h"
 #include "game/editor/SurvivorHeroTable.h"
 #include "game/editor/SurvivorTuningPanel.h"
 #include "game/run/session/SurvivorRunShared.h"
@@ -336,6 +337,10 @@ void SurvivorRunController::Initialize()
     LoadHeroSaveFile();
     if (!heroStartFromEnv_ && !heroSave_.selected.empty() && !config_.heroes.single) {
         config_.heroes.start = heroSave_.selected;
+    }
+    // タイトルの機体を選ぶ画面で選んだ機体（計画書 p16 の A3）。はじめての説明は、説明の文が合う start の機体で行う。
+    if (!heroStartFromEnv_ && !world_.demo.titleDemo_ && config_.heroes.single && !GameStartSession::tutorialRequested && !GameStartSession::heroKey.empty()) {
+        config_.heroes.start = GameStartSession::heroKey;
     }
     StartHero();
     hintTexts_[static_cast<size_t>(Hint::Move)]->SetText(HeroControlsText());

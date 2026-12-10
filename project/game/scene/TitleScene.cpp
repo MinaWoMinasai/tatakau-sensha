@@ -9,6 +9,9 @@
 #include "SkinCluster.h"
 #include "TextRenderer.h"
 #include "game/debug/MenuFlow.h"
+#include "game/run/SurvivorHeroSave.h"
+#include "game/run/SurvivorSpawnConfig.h"
+#include "game/run/session/SurvivorRunShared.h"
 #include "game/settings/UserSettings.h"
 #include <algorithm>
 #include <cmath>
@@ -128,7 +131,8 @@ void TitleScene::CreateLabels()
     title_->SetAnchorPoint({0.0f, 0.5f});
     title_->SetPosition({76.8f - 8.0f, 154.0f});
     demoCaption_ = label(" ", 13, {w - 130, 30}, {0.47f, 0.62f, 0.67f, 1});
-    menuKit_.Initialize(400);
+    menuKit_.Initialize(1200);
+    heroSelect_.Preload(menuKit_);
     OpenMenu();
     QueueMenu();
 }
@@ -314,7 +318,7 @@ void TitleScene::DrawAfterPostEffect3D()
     backgroundVeil_->Update();
     backgroundVeil_->Draw();
     titleShade_->Draw();
-    if (titleTextNeonEffect_ && !loadingGame_ && !settings_.IsOpen()) {
+    if (titleTextNeonEffect_ && !loadingGame_ && !settings_.IsOpen() && !heroSelect_.IsOpen()) {
         titleTextNeonEffect_->DrawBloom({title_.get()});
     }
 }
@@ -331,7 +335,7 @@ void TitleScene::DrawSprite()
         demoCaption_->Draw();
         return;
     }
-    if (!settings_.IsOpen()) {
+    if (!settings_.IsOpen() && !heroSelect_.IsOpen()) {
         title_->Draw();
     }
     menuKit_.Draw();
@@ -385,6 +389,28 @@ void TitleScene::OpenTutorialChoice()
     menu_.Open({{"チュートリアルをする", ""}, {"チュートリアルをしない", ""}}, 294.4f, 76.8f, usersettings::Get().tutorialDone ? 1 : 0);
 }
 
+bool TitleScene::OpenHeroSelect()
+{
+    survivor::SpawnConfig config;
+    std::string error;
+    if (!survivor::LoadSpawnConfig(gameplay::survivorrun::ConfigPath(), config, error)) {
+        return false;
+    }
+    survivor::HeroSave save;
+    survivor::LoadHeroSave(gameplay::survivorrun::kHeroSavePath, save, error);
+    std::vector<survivor::HeroDefinition> heroes = config.heroes.heroes;
+    std::erase_if(heroes, [&save](const survivor::HeroDefinition& hero) { return !survivor::IsHeroUnlocked(save, hero); });
+    if (heroes.size() < 2) {
+        return false;
+    }
+    // いつもの機体（start）を先頭に置き、前に遊んだ機体に合わせておく。
+    std::stable_partition(heroes.begin(), heroes.end(), [&config](const survivor::HeroDefinition& hero) { return hero.key == config.heroes.start; });
+    const auto& tank = config.glow.tank;
+    const std::string& last = GameStartSession::heroKey.empty() ? save.selected : GameStartSession::heroKey;
+    heroSelect_.Open(std::move(heroes), last, {tank.color[0], tank.color[1], tank.color[2], 1.0f});
+    return true;
+}
+
 void TitleScene::OpenMenu()
 {
     choosingTutorial_ = false;
@@ -412,6 +438,17 @@ void TitleScene::UpdateMenu(float dt)
         menuflow::SetScreen("settings", settings_.Describe());
         return;
     }
+    if (heroSelect_.IsOpen()) {
+        const auto result = heroSelect_.Update(dt, in);
+        menuflow::SetScreen("hero", heroSelect_.GetKey());
+        if (result == gameplay::HeroSelectScreen::Result::Picked) {
+            GameStartSession::heroKey = heroSelect_.GetKey();
+            StartTransitionIfAvailable("TANK_SURVIVOR", 0.65f);
+        } else if (result == gameplay::HeroSelectScreen::Result::Back) {
+            OpenTutorialChoice();
+        }
+        return;
+    }
     if (in.back) {
         menu_.Disarm();
         // 2択の画面では、もどるで最初の項目へ戻る。
@@ -432,10 +469,13 @@ void TitleScene::UpdateMenu(float dt)
         break;
     case MenuAction::TutorialYes:
         GameStartSession::RequestTutorial();
+        GameStartSession::heroKey.clear();
         StartTransitionIfAvailable("TANK_SURVIVOR", 0.65f);
         break;
     case MenuAction::TutorialNo:
-        StartTransitionIfAvailable("TANK_SURVIVOR", 0.65f);
+        if (!OpenHeroSelect()) {
+            StartTransitionIfAvailable("TANK_SURVIVOR", 0.65f);
+        }
         break;
     case MenuAction::Settings:
         settings_.Open(in, false);
@@ -452,6 +492,12 @@ void TitleScene::QueueMenu()
     menuKit_.Begin();
     if (settings_.IsOpen()) {
         settings_.Queue(menuKit_);
+        menuKit_.End();
+        return;
+    }
+    if (heroSelect_.IsOpen()) {
+        heroSelect_.Queue(menuKit_);
+        menuKit_.Hints({{{"W", "A", "S", "D"}, "L", "えらぶ"}, {{"Enter"}, "A", "出撃"}, {{"Esc"}, "B", "もどる"}}, padPrompt_);
         menuKit_.End();
         return;
     }

@@ -19,6 +19,7 @@ public:
             .label = "自動で狙う弾幕",
             .slot = survivor::AbilitySlot::Ultimate,
             .icon = "ultimate",
+            .summary = "しばらく、近くの敵を自動で撃ち続ける",
             .tiers = {{"威力 ×1.25", "威力 ×1.25"},
                       {"効く時間 ×1.25", "効く時間 ×1.25"},
                       {"挙動が変わる：弾幕の弾が2体を貫く", "弾幕の弾が2体を貫く"}},

@@ -16,6 +16,13 @@ public:
     };
     /// @brief 絵を読み込んでおく。
     void Preload(SurvivorQuadBatch& batch);
+    /// @brief 出す機体。primaryIcon は主武器のアイコンの名前（main・main_slash・main_drone）で、いつも撃っている主武器の動きになる。
+    void SetHero(const std::string& primaryIcon, const std::string& shape, const myEngine::Vector4& color)
+    {
+        primary_ = primaryIcon;
+        shape_ = shape;
+        heroColor_ = {0.35f + color.x * 0.65f, 0.35f + color.y * 0.65f, 0.35f + color.z * 0.65f, 1.0f};
+    }
     /// @brief 見せる強化を替える。key はアイコンの名前（sub_mortar など）、tier は選んだ後の段、awaken は覚醒するか。
     void Reset(const std::string& key, int tier, bool awaken);
     void Update(float dt);
@@ -53,6 +60,20 @@ private:
         myEngine::Vector4 color{};
     };
 
+    /// @brief 斬撃1つ（主武器の三日月と、必殺技の回転）。
+    struct Slash {
+        float age = 0.0f, life = 0.2f, angle = 0.0f, half = 1.0f, radius = 0.0f, turn = 1.0f;
+    };
+    /// @brief 届く所の敵を斬って押し、見た目を足す。
+    void Swing(float half, float radius, float life, float damage, float push);
+    void QueueSlash(const Slash& slash);
+    /// @brief 編隊の n 機目の位置と、編隊の数。
+    myEngine::Vector2 SquadPosition(int n) const;
+    int SquadCount() const;
+    void UpdatePrimary(float dt);
+    void UpdateBurst(float dt);
+    void UpdateSlash(float dt);
+    void UpdateSquad(float dt);
     float Random(float a, float b);
     void SpawnEnemy(bool outside);
     int Nearest(float x, float y, float maxDistance = 1.0e9f) const;
@@ -74,6 +95,11 @@ private:
     SurvivorQuadBatch* batch_ = nullptr;
     float fade_ = 1.0f;
     std::string key_;
+    std::string primary_ = "main";
+    std::string shape_;
+    myEngine::Vector4 heroColor_{0.62f, 1.0f, 0.81f, 1.0f};
+    std::vector<Slash> slashes_;
+    float swingTurn_ = 1.0f;
     int tier_ = 1;
     bool awaken_ = false;
     uint32_t seed_ = 1u;

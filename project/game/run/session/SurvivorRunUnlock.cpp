@@ -16,7 +16,7 @@ std::string SurvivorRunController::HeroSavePath() const
     if (autoTest_ != AutoTest::None) {
         return std::string(kAutoTestDirectory) + "/autotest_heroes.json";
     }
-    return "save/survivor_heroes.json";
+    return kHeroSavePath;
 }
 
 void SurvivorRunController::LoadHeroSaveFile()

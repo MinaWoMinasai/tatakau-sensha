@@ -1,4 +1,5 @@
 #include "game/ui/session/SurvivorLevelUpScreen.h"
+#include "game/run/SurvivorAbilityInfo.h"
 #include <algorithm>
 #include <cmath>
 #include <sstream>
@@ -52,11 +53,21 @@ Color Dark(const Color& color, float k)
 
 const std::vector<std::string>& SurvivorLevelUpScreen::IconNames()
 {
-    static const std::vector<std::string> kIcons{
+    static const std::vector<std::string> kIcons = [] {
+        std::vector<std::string> icons{
         "sub_orbit",     "sub_turret",  "sub_mine",     "sub_mortar",   "sub_drone",         "sub_flame",      "sub_pulse",  "perk_lifesteal",
         "perk_killCooldown", "perk_armor", "perk_speed", "perk_magnet", "perk_ultCharge",    "perk_crit",      "perk_area",  "perk_expGain",
         "perk_guard",    "perk_revive", "perk_healDrop", "perk_default", "skill_steadyAim",  "skill_ammoBelt", "skill_battleSense", "main",
         "ultimate",      "ability",     "filler_heal",  "filler_maxHp", "filler_power"};
+        // 技のアイコンは、技のファイルに書いてある物を全部。
+        for (size_t i = 0; i < static_cast<size_t>(survivor::AbilityKind::Count); ++i) {
+            const std::string icon = survivor::GetAbilityInfo(static_cast<survivor::AbilityKind>(i)).icon;
+            if (std::find(icons.begin(), icons.end(), icon) == icons.end()) {
+                icons.push_back(icon);
+            }
+        }
+        return icons;
+    }();
     return kIcons;
 }
 
@@ -73,7 +84,7 @@ void SurvivorLevelUpScreen::Initialize()
     if (batch_.IsInitialized()) {
         return;
     }
-    batch_.Initialize(700);
+    batch_.Initialize(1000);
     batch_.Preload(kWhite);
     // アイコンは始めに全部読み込む（遊んでいる途中の読み込みで止まらないように）。
     for (const std::string& icon : IconNames()) {
