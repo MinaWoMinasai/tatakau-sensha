@@ -619,26 +619,22 @@ bool DrawElites(SpawnConfig& config)
     changed |= ImGui::DragInt("爆発のダメージ", &elites.mineDamage, 0.1f, 0, 500);
     return changed;
 }
-/// @brief 無限の場のかんたん調整（計画書 p8 の G2）。速さ・湧き方・敵の固さ・大群・経験値・スパナを1か所にまとめる。
-bool DrawEndless(SpawnConfig& config, const TuningSnapshot& snapshot, bool& timelineChanged)
-{
-    bool changed = false;
-    auto& growth = config.growth;
-    if (!growth.enabled || !ImGui::CollapsingHeader("無限の場：かんたん調整", ImGuiTreeNodeFlags_DefaultOpen)) {
-        return false;
-    }
-    const ImVec4 kRed{1.0f, 0.45f, 0.4f, 1.0f};
-    const ImVec4 kGreen{0.5f, 1.0f, 0.6f, 1.0f};
-    ImGui::TextDisabled("ドラッグで変える（Ctrl+クリックで数字を打てる）。変えた値はすぐ効く。");
 
+/// @brief 今の敵の数と湧き方、レベル。
+void DrawEndlessStatus(const TuningSnapshot& snapshot)
+{
     ImGui::SeparatorText("今の様子");
     const float perSecond = snapshot.growthCount / (std::max)(0.05f, snapshot.growthInterval);
     ImGui::Text("敵 %d / 上限 %.0f    %.2f秒ごとに %.1f体（毎秒 %.1f体）", snapshot.alive, snapshot.growthMaxAlive, snapshot.growthInterval,
                 snapshot.growthCount, perSecond);
     ImGui::Text("敵の HP ×%.2f    敵の速さ ×%.2f（これから湧く敵）", snapshot.enemyHpScale, snapshot.enemySpeedScale);
     ImGui::Text("Lv %d    このランのレベルアップ %d 回（選ぶのを待っている %d）", snapshot.level, snapshot.levelUps, snapshot.pendingLevelUps);
+}
 
-    // ネオン管の見た目（計画書 p9 の H1）
+/// @brief ネオン管の見た目（計画書 p9 の H1）。
+bool DrawEndlessNeonLook(SpawnConfig& config)
+{
+    bool changed = false;
     if (ImGui::TreeNodeEx("光り方（ネオン管）", ImGuiTreeNodeFlags_DefaultOpen)) {
         auto& look = config.glow.neon;
         changed |= ImGui::Checkbox("ネオン管の見た目を使う（切ると前の光り方）", &look.enabled);
@@ -670,8 +666,13 @@ bool DrawEndless(SpawnConfig& config, const TuningSnapshot& snapshot, bool& time
         changed |= ImGui::DragFloat("「多い」とする敵の数", &look.crowdCount, 1.0f, 1.0f, 400.0f, "%.0f体");
         ImGui::TreePop();
     }
+    return changed;
+}
 
-    // 自機の履帯戦車（計画書 p10 の16章の M1）
+/// @brief 自機の履帯戦車（計画書 p10 の16章の M1）。
+bool DrawEndlessPlayerLook(SpawnConfig& config)
+{
+    bool changed = false;
     if (ImGui::TreeNodeEx("自機（履帯戦車）", ImGuiTreeNodeFlags_DefaultOpen)) {
         auto& tank = config.glow.tank;
         changed |= ImGui::Checkbox("履帯戦車で描く（切ると前の自機）", &tank.enabled);
@@ -684,8 +685,13 @@ bool DrawEndless(SpawnConfig& config, const TuningSnapshot& snapshot, bool& time
         changed |= ImGui::ColorEdit3("自機の色", tank.color);
         ImGui::TreePop();
     }
+    return changed;
+}
 
-    // ボス（計画書 p12 の E1）
+/// @brief ボス（計画書 p12 の E1）。
+bool DrawEndlessBossLook(SpawnConfig& config)
+{
+    bool changed = false;
     if (ImGui::TreeNodeEx("ボス（赤い履帯戦車）", ImGuiTreeNodeFlags_DefaultOpen)) {
         auto& boss = config.glow.bossTank;
         changed |= ImGui::Checkbox("履帯戦車で描く（切ると 3D のボス。次の出撃から）", &boss.enabled);
@@ -697,8 +703,13 @@ bool DrawEndless(SpawnConfig& config, const TuningSnapshot& snapshot, bool& time
         changed |= ImGui::ColorEdit3("ボスの弾の色", boss.bulletColor, ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_Float);
         ImGui::TreePop();
     }
+    return changed;
+}
 
-    // 自機の弾（計画書 p10 の16章の M2）
+/// @brief 自機の弾（計画書 p10 の16章の M2）。
+bool DrawEndlessNeedleLook(SpawnConfig& config)
+{
+    bool changed = false;
     if (ImGui::TreeNodeEx("自機の弾（細い針）", ImGuiTreeNodeFlags_DefaultOpen)) {
         auto& needle = config.glow.needle;
         changed |= ImGui::Checkbox("細い針で描く（切ると前の弾。次に撃つ弾から）", &needle.enabled);
@@ -712,8 +723,13 @@ bool DrawEndless(SpawnConfig& config, const TuningSnapshot& snapshot, bool& time
         changed |= ImGui::SliderFloat("弾のブルーム", &needle.bloom, 0.0f, 1.0f, "×%.2f");
         ImGui::TreePop();
     }
+    return changed;
+}
 
-    // 爆発・破片・副武器（計画書 p10 の16章の M3）
+/// @brief 爆発・破片・副武器（計画書 p10 の16章の M3）。
+bool DrawEndlessEffectLook(SpawnConfig& config)
+{
+    bool changed = false;
     if (ImGui::TreeNodeEx("爆発・破片・副武器（管の線）", ImGuiTreeNodeFlags_DefaultOpen)) {
         auto& effects = config.glow.effects;
         changed |= ImGui::Checkbox("管の線で描く（切ると前の演出）", &effects.enabled);
@@ -746,8 +762,13 @@ bool DrawEndless(SpawnConfig& config, const TuningSnapshot& snapshot, bool& time
         changed |= ImGui::SliderFloat("自機の黒い面の縁のぼかし", &effects.plateFeather, 0.0f, 0.6f, "%.2f");
         ImGui::TreePop();
     }
+    return changed;
+}
 
-    // 文字を減らした HUD（計画書 p9 の H4）
+/// @brief 文字を減らした HUD（計画書 p9 の H4）。
+bool DrawEndlessHud(SpawnConfig& config)
+{
+    bool changed = false;
     if (ImGui::TreeNodeEx("HUD（自機の下のゲージ）", ImGuiTreeNodeFlags_DefaultOpen)) {
         changed |= ImGui::Checkbox("文字を減らした HUD を使う（切ると前の HUD）", &config.hud.compact);
         changed |= ImGui::SliderFloat("ゲージの大きさ", &config.hud.scale, 0.5f, 2.5f, "×%.2f");
@@ -764,8 +785,13 @@ bool DrawEndless(SpawnConfig& config, const TuningSnapshot& snapshot, bool& time
         changed |= ImGui::SliderFloat("演出のカメラの傾き（0 で真上から、1 で前の傾き）", &config.hud.cinematicTilt, 0.0f, 1.5f, "×%.2f");
         ImGui::TreePop();
     }
+    return changed;
+}
 
-    // 数字と HP バー（計画書 p9 の H2）
+/// @brief 数字と HP バー（計画書 p9 の H2）。
+bool DrawEndlessNumbers(SpawnConfig& config)
+{
+    bool changed = false;
     if (ImGui::TreeNodeEx("数字と HP バー", ImGuiTreeNodeFlags_DefaultOpen)) {
         auto& numbers = config.damageNumbers;
         changed |= ImGui::SliderFloat("数字の大きさ", &numbers.scale, 0.3f, 2.0f, "×%.2f");
@@ -781,16 +807,26 @@ bool DrawEndless(SpawnConfig& config, const TuningSnapshot& snapshot, bool& time
         changed |= ImGui::SliderFloat("数字が出ている秒", &numbers.lifeSeconds, 0.2f, 2.0f, "%.2f");
         ImGui::TreePop();
     }
+    return changed;
+}
 
-    // 敵の押し合い（計画書 p8 の G3）：塊を、隙間のある面にする。
+/// @brief 敵の押し合い（計画書 p8 の G3）：塊を、隙間のある面にする。
+bool DrawEndlessSeparation(SpawnConfig& config)
+{
+    bool changed = false;
     ImGui::SeparatorText("敵の押し合い（塊を面にする）");
     changed |= ImGui::SliderFloat("押し合う半径（当たりの半径の倍）", &config.separation.radiusScale, 0.5f, 3.0f, "×%.2f");
     ImGui::TextDisabled("1.0 が前の値。見た目の大きさは当たりの約2倍。大きいほど離れて並ぶ");
     changed |= ImGui::SliderFloat("押し戻す強さ（1回で重なりの何割）", &config.separation.strength, 0.0f, 1.0f, "%.2f");
     ImGui::TextDisabled("弱いほどくっつきながら層になる。1.0 は弾けて散らばる");
     changed |= ImGui::SliderFloat("1回で動かす上限（半径の倍。0 は上限なし）", &config.separation.maxPush, 0.0f, 1.0f, "%.2f");
+    return changed;
+}
 
-    // 湧く向き（計画書 p8 の G3）
+/// @brief 湧く向き（計画書 p8 の G3）。
+bool DrawEndlessSpawnDirection(SpawnConfig& config, const TuningSnapshot& snapshot)
+{
+    bool changed = false;
     ImGui::SeparatorText("湧く向き（自機の進む向きが基準）");
     changed |= ImGui::SliderFloat("前（±45度）", &config.spawnForward, 0.0f, 10.0f, "%.1f");
     changed |= ImGui::SliderFloat("横（左右）", &config.spawnSide, 0.0f, 10.0f, "%.1f");
@@ -807,8 +843,16 @@ bool DrawEndless(SpawnConfig& config, const TuningSnapshot& snapshot, bool& time
         ImGui::TextDisabled("このランで湧いた向き：前 %d  横 %d  後ろ %d  向きなし %d（今の自機の速さ %.1f）", sectors[0], sectors[1], sectors[2],
                             sectors[3], snapshot.moveSpeed);
     }
+    return changed;
+}
 
-    // 速さ：自機の歩きと、図形ごとの寄る速さ。自機より速いかを横に出す。
+/// @brief 速さ：自機の歩きと、図形ごとの寄る速さ。自機より速いかを横に出す。
+bool DrawEndlessSpeed(SpawnConfig& config, const TuningSnapshot& snapshot)
+{
+    bool changed = false;
+    auto& growth = config.growth;
+    const ImVec4 kRed{1.0f, 0.45f, 0.4f, 1.0f};
+    const ImVec4 kGreen{0.5f, 1.0f, 0.6f, 1.0f};
     ImGui::SeparatorText("速さ（毎秒。ワールド単位）");
     changed |= ImGui::SliderFloat("自機の歩き", &config.heroes.walkSpeed, 1.0f, 10.0f, "%.2f");
     ImGui::TextDisabled("パーク（軽い足回り）の倍率はこれに掛かる");
@@ -855,13 +899,25 @@ bool DrawEndless(SpawnConfig& config, const TuningSnapshot& snapshot, bool& time
             ImGui::TextColored(kRed, "  %s：%s から自機より速い", kShapes[i], Clock((need - 1.0f) / growth.speedPerMinute * 60.0f).c_str());
         }
     }
+    return changed;
+}
 
-    // 敵の固さ
+/// @brief 敵の固さ。
+bool DrawEndlessToughness(SpawnConfig& config)
+{
+    bool changed = false;
+    auto& growth = config.growth;
     ImGui::SeparatorText("敵の固さ");
     changed |= ImGui::DragFloat("HP の伸び（1分ごとの倍率）", &growth.hpPerMinute, 0.005f, 1.0f, 2.0f, "×%.3f");
     ImGui::TextDisabled("HP：3分 ×%.2f  5分 ×%.2f  10分 ×%.2f", growth.HpScale(180.0f), growth.HpScale(300.0f), growth.HpScale(600.0f));
+    return changed;
+}
 
-    // 湧き方：点の表と、まとめて変えるボタン。
+/// @brief 湧き方：点の表と、まとめて変えるボタン。
+bool DrawEndlessGrowth(SpawnConfig& config)
+{
+    bool changed = false;
+    auto& growth = config.growth;
     ImGui::SeparatorText("湧き方（時刻ごとの点を直線でつなぐ）");
     ImGui::TextDisabled("間隔ごとに「一度に」の数を足す。生きている敵が上限に届くと待つ（倒しきれないと上限まで溜まる）。");
     auto scalePoints = [&](int column, float scale) {
@@ -961,8 +1017,13 @@ bool DrawEndless(SpawnConfig& config, const TuningSnapshot& snapshot, bool& time
     }
     ImGui::PlotLines("##caps", caps, 61, 0, "上限 0:00〜10:00", 0.0f, 260.0f, {0.0f, 60.0f});
     ImGui::PlotLines("##rates", rates, 61, 0, "毎秒の湧き 0:00〜10:00", 0.0f, 25.0f, {0.0f, 60.0f});
+    return changed;
+}
 
-    // 大群：時間割の surge。
+/// @brief 大群：時間割の surge。
+bool DrawEndlessSurges(SpawnConfig& config, bool& timelineChanged)
+{
+    bool changed = false;
     ImGui::SeparatorText("大群（その間だけ、間隔・数・上限を変える）");
     ImGui::TextDisabled("時刻を過ぎた大群は、変えても今の出撃では起きない");
     for (size_t i = 0; i < config.timeline.size(); ++i) {
@@ -1008,8 +1069,13 @@ bool DrawEndless(SpawnConfig& config, const TuningSnapshot& snapshot, bool& time
         changed = true;
         timelineChanged = true;
     }
+    return changed;
+}
 
-    // 強化のしやすさ：敵ごとの経験値とレベルの曲線。
+/// @brief 強化のしやすさ：敵ごとの経験値とレベルの曲線。
+bool DrawEndlessLevelCurve(SpawnConfig& config)
+{
+    bool changed = false;
     ImGui::SeparatorText("強化のしやすさ（経験値）");
     changed |= ImGui::DragInt("三角の経験値", &config.waves.triangle, 0.2f, 0, 1000);
     changed |= ImGui::DragInt("四角の経験値", &config.waves.square, 0.2f, 0, 1000);
@@ -1032,13 +1098,23 @@ bool DrawEndless(SpawnConfig& config, const TuningSnapshot& snapshot, bool& time
         }
         ImGui::TextUnformatted(text.str().c_str());
     }
+    return changed;
+}
 
-    // 強化の出方と副武器（計画書 p11 の B2b）
+/// @brief 強化の出方と副武器（計画書 p11 の B2b）。
+bool DrawEndlessOffers(SpawnConfig& config)
+{
+    bool changed = false;
     ImGui::SeparatorText("強化の札と副武器");
     changed |= ImGui::SliderInt("主武器の札を必ず出す間（回に1回、0 で無し）", &config.heroes.mainOfferPity, 0, 8);
     changed |= ImGui::SliderFloat("副武器の威力", &config.heroes.subWeaponPower, 0.5f, 5.0f, "×%.2f");
+    return changed;
+}
 
-    // スパナ
+/// @brief スパナ（途中の回復）の落ちる確率と回復量。
+bool DrawEndlessHealDrop(SpawnConfig& config)
+{
+    bool changed = false;
     if (config.heroes.healDropHeal > 0.0f || config.heroes.healDropChance > 0.0f) {
         ImGui::SeparatorText("スパナ（途中の回復）");
         float chance = config.heroes.healDropChance * 100.0f;
@@ -1052,6 +1128,35 @@ bool DrawEndless(SpawnConfig& config, const TuningSnapshot& snapshot, bool& time
             changed = true;
         }
     }
+    return changed;
+}
+
+/// @brief 無限の場のかんたん調整（計画書 p8 の G2）。速さ・湧き方・敵の固さ・大群・経験値・スパナを1か所にまとめる。
+bool DrawEndless(SpawnConfig& config, const TuningSnapshot& snapshot, bool& timelineChanged)
+{
+    bool changed = false;
+    if (!config.growth.enabled || !ImGui::CollapsingHeader("無限の場：かんたん調整", ImGuiTreeNodeFlags_DefaultOpen)) {
+        return false;
+    }
+    ImGui::TextDisabled("ドラッグで変える（Ctrl+クリックで数字を打てる）。変えた値はすぐ効く。");
+
+    DrawEndlessStatus(snapshot);
+    changed |= DrawEndlessNeonLook(config);
+    changed |= DrawEndlessPlayerLook(config);
+    changed |= DrawEndlessBossLook(config);
+    changed |= DrawEndlessNeedleLook(config);
+    changed |= DrawEndlessEffectLook(config);
+    changed |= DrawEndlessHud(config);
+    changed |= DrawEndlessNumbers(config);
+    changed |= DrawEndlessSeparation(config);
+    changed |= DrawEndlessSpawnDirection(config, snapshot);
+    changed |= DrawEndlessSpeed(config, snapshot);
+    changed |= DrawEndlessToughness(config);
+    changed |= DrawEndlessGrowth(config);
+    changed |= DrawEndlessSurges(config, timelineChanged);
+    changed |= DrawEndlessLevelCurve(config);
+    changed |= DrawEndlessOffers(config);
+    changed |= DrawEndlessHealDrop(config);
     return changed;
 }
 
