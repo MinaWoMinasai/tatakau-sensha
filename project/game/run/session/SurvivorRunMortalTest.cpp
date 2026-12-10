@@ -51,27 +51,27 @@ float Danger(float gap)
 void SurvivorRunController::StartMortalTest(uint32_t seed)
 {
     char value[4]{};
-    autoMortal_ = autoTest_ == AutoTest::Sector && GetEnvironmentVariableA("MYENGINE_SURVIVOR_MORTAL", value, sizeof(value)) > 0 && value[0] == '1';
-    if (!autoMortal_) {
+    test_.mortalOn = test_.mode == AutoTest::Sector && GetEnvironmentVariableA("MYENGINE_SURVIVOR_MORTAL", value, sizeof(value)) > 0 && value[0] == '1';
+    if (!test_.mortalOn) {
         return;
     }
     world_.presentation.debugPlayerNoDamage_ = false;
     world_.resources.player_->SetDebugNoDamage(false);
     char pick[16]{};
-    autoMortalNoMain_ = GetEnvironmentVariableA("MYENGINE_SURVIVOR_MORTAL_PICK", pick, sizeof(pick)) > 0 && std::string(pick) == "nomain";
+    test_.mortalNoMain = GetEnvironmentVariableA("MYENGINE_SURVIVOR_MORTAL_PICK", pick, sizeof(pick)) > 0 && std::string(pick) == "nomain";
     // MYENGINE_SURVIVOR_MORTAL_BOSSAIM=1：宿敵が見えていれば、近くの図形より宿敵を狙う（宿敵の HP が削れるかを測る用）。
-    autoMortalBossAim_ = GetEnvironmentVariableA("MYENGINE_SURVIVOR_MORTAL_BOSSAIM", nullptr, 0) > 0;
-    mortal_ = {};
-    mortal_.seed = seed;
+    test_.mortalBossAim = GetEnvironmentVariableA("MYENGINE_SURVIVOR_MORTAL_BOSSAIM", nullptr, 0) > 0;
+    test_.mortal = {};
+    test_.mortal.seed = seed;
     // 動きの乱数は、湧きの乱数と分ける（動き方を変えても、湧きの並びの始まりは同じになる）。
-    mortal_.random.seed(seed * 2654435761u + 17u);
-    mortal_.start = std::chrono::steady_clock::now();
+    test_.mortal.random.seed(seed * 2654435761u + 17u);
+    test_.mortal.start = std::chrono::steady_clock::now();
 }
 
 void SurvivorRunController::UpdateMortalAutoTest(float dt)
 {
     auto& player = *world_.resources.player_;
-    MortalTest& m = mortal_;
+    SurvivorAutoTestState::MortalTest& m = test_.mortal;
     m.noDamageSeen = m.noDamageSeen || player.IsDebugNoDamage();
     // 当たった回数と量を、相手ごとに足す（同じ更新で2つ以上当たったときは、最後の相手に入れる）。
     if (player.GetSurvivorHits() != m.hits) {
@@ -131,7 +131,7 @@ void SurvivorRunController::UpdateMortalAutoTest(float dt)
         int best = -2;
         for (size_t i = 0; i < heroLevelUpOffers_.size(); ++i) {
             const ShopOffer& offer = heroLevelUpOffers_[i];
-            const int score = offer.upgrade && offer.index == 0 ? (autoMortalNoMain_ ? -1 : 2) : offer.sub ? 1 : 0;
+            const int score = offer.upgrade && offer.index == 0 ? (test_.mortalNoMain ? -1 : 2) : offer.sub ? 1 : 0;
             if (score > best) {
                 best = score;
                 pick = i;
@@ -159,7 +159,7 @@ void SurvivorRunController::UpdateMortalAutoTest(float dt)
 
 void SurvivorRunController::ThinkMortal(const myEngine::Vector3& self)
 {
-    MortalTest& m = mortal_;
+    SurvivorAutoTestState::MortalTest& m = test_.mortal;
     auto& player = *world_.resources.player_;
     const float radius = player.GetRadius();
     const float speed = config_.heroes.walkSpeed;
@@ -219,7 +219,7 @@ void SurvivorRunController::ThinkMortal(const myEngine::Vector3& self)
             seen.push_back(boss);
             const float distance = std::hypot(p.x - self.x, p.y - self.y) - boss.radius;
             nearest = (std::min)(nearest, distance);
-            if (bestThreat > 4.0f || autoMortalBossAim_) {
+            if (bestThreat > 4.0f || test_.mortalBossAim) {
                 m.nextAim = std::atan2(p.y - self.y, p.x - self.x) + std::normal_distribution<float>(0.0f, kAimErrorRadians)(m.random);
             }
         }
@@ -313,14 +313,14 @@ void SurvivorRunController::ThinkMortal(const myEngine::Vector3& self)
     m.nextMove = bestMove;
     // Q：満タンで、近くに敵が8体以上いるか、HP が半分を切って囲まれかけているときに使う。
     if (ultimateCharge_ >= Hero().ultimateCharge && (close >= 8 || (hpRatio < 0.5f && close >= 4))) {
-        autoUltimatePress_ = true;
+        test_.ultimatePress = true;
     }
 }
 
 void SurvivorRunController::FinishMortalTest(const char* outcome, double wall)
 {
     const auto& player = *world_.resources.player_;
-    const MortalTest& m = mortal_;
+    const SurvivorAutoTestState::MortalTest& m = test_.mortal;
     nlohmann::json by = nlohmann::json::object();
     for (const auto& [name, value] : m.by) {
         by[name] = {{"hits", value.first}, {"damage", value.second}};
@@ -329,10 +329,10 @@ void SurvivorRunController::FinishMortalTest(const char* outcome, double wall)
     nlohmann::json root{{"mortal", true},
                         {"config", ConfigPath()},
                         {"seed", m.seed},
-                        {"pick", autoMortalNoMain_ ? "nomain" : "main"},
+                        {"pick", test_.mortalNoMain ? "nomain" : "main"},
                         {"build", BuildRecord()},
                         {"shake", ShakeRecord()},
-                        {"bossAim", autoMortalBossAim_},
+                        {"bossAim", test_.mortalBossAim},
                         {"surroundedSeconds", std::round(m.surroundedSeconds * 10.0) / 10.0},
                         {"levelAtBoss", m.levelAtBoss},
                         {"hitsAtBoss", m.hitsAtBoss},
@@ -365,7 +365,7 @@ void SurvivorRunController::FinishMortalTest(const char* outcome, double wall)
                         {"wallSeconds", wall},
                         {"samples", nlohmann::json::parse("[" + m.samples + "]")}};
     std::ofstream(std::string(kAutoTestDirectory) + "/autotest.json") << root.dump() << "\n";
-    autoTest_ = AutoTest::None;
+    test_.mode = AutoTest::None;
     PostQuitMessage(0);
 }
 
@@ -432,7 +432,7 @@ nlohmann::json SurvivorRunController::ShakeRecord() const
 void SurvivorRunController::AppendPlayLog(const char* outcome)
 {
     // 人が遊んだ回だけ：自動確認・説明・タイトルの後ろ・画面の出入りの確認・隠した窓では書かない。
-    if (playLogWritten_ || autoTest_ != AutoTest::None || autoMortal_ || speedTest_ || world_.demo.titleDemo_ || tutorialStep_ >= 0 || elapsed_ <= 0.0f) {
+    if (playLogWritten_ || test_.mode != AutoTest::None || test_.mortalOn || test_.speedTest || world_.demo.titleDemo_ || tutorialStep_ >= 0 || elapsed_ <= 0.0f) {
         return;
     }
     playLogWritten_ = true;

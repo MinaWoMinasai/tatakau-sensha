@@ -60,7 +60,7 @@ void SurvivorRunController::StartHero()
     levelUpsOpened_ = 0;
     // 自動確認：MYENGINE_SURVIVOR_PERKS=1,1,1,1,1 のように、F4 で足したパーク（会心・大きさ・経験値・反応装甲・予備の動力）の段を始めから決める。
     wchar_t newPerks[32]{};
-    if (autoTest_ != AutoTest::None && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_PERKS", newPerks, 32) > 0) {
+    if (test_.mode != AutoTest::None && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_PERKS", newPerks, 32) > 0) {
         size_t index = FirstNewPerk();
         for (const wchar_t* c = newPerks; *c; ++c) {
             if (*c >= L'0' && *c <= L'9') {
@@ -70,7 +70,7 @@ void SurvivorRunController::StartHero()
     }
     // 自動確認：MYENGINE_SURVIVOR_SUBS=0,0,0,1,1,5,5 のように、副武器の段を始めから決める（計画書 p8 の F3 の確認用）。
     wchar_t subs[64]{};
-    if (autoTest_ != AutoTest::None && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_SUBS", subs, 64) > 0) {
+    if (test_.mode != AutoTest::None && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_SUBS", subs, 64) > 0) {
         size_t index = 0;
         for (const wchar_t* c = subs; *c && index < subWeaponTiers_.size(); ++c) {
             if (*c >= L'0' && *c <= L'9') {
@@ -104,22 +104,22 @@ void SurvivorRunController::ApplyHeroHealthRules()
 void SurvivorRunController::UpdateHeroInput()
 {
     auto& input = *world_.resources.input_;
-    const bool bot = autoTest_ != AutoTest::None;
+    const bool bot = test_.mode != AutoTest::None;
     // 自動で撃つ（計画書 p7）：押さなくても向いている方へ撃ち続ける（向きはマウスか右スティック）。切り替えは設定の画面（計画書 p11 の R2）。
-    if (!bot && !speedTest_) {
+    if (!bot && !test_.speedTest) {
         heroAutoFire_ = config_.heroes.autoFire && usersettings::Get().autoFire;
     }
     // 説明の1段目（動く）では撃たない。
     const bool firing = heroAutoFire_ && tutorialStep_ != 0;
     world_.resources.player_->SetAutoFire(firing && !bot);
     // 左クリックを押しているか（押している間の技：拡散連射）。
-    // 速さの確認（speedTest_）では、ボットは撃たない（走らせている図形を押さないように）。
-    primaryHeld_ = bot ? !speedTest_ : firing || input.IsPress(input.GetMouseState().rgbButtons[0]);
+    // 速さの確認（test_.speedTest）では、ボットは撃たない（走らせている図形を押さないように）。
+    primaryHeld_ = bot ? !test_.speedTest : firing || input.IsPress(input.GetMouseState().rgbButtons[0]);
     // Q（コントローラーは B）：必殺技。
-    if (bot ? autoUltimatePress_ : input.IsKeyTriggered(DIK_Q) || input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_B)) {
+    if (bot ? test_.ultimatePress : input.IsKeyTriggered(DIK_Q) || input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_B)) {
         UseUltimate();
     }
-    autoUltimatePress_ = false;
+    test_.ultimatePress = false;
 }
 
 std::string SurvivorRunController::HeroControlsText() const

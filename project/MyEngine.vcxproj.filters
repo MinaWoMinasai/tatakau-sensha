@@ -914,6 +914,9 @@
     <ClInclude Include="game\run\session\SurvivorAudio.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorAutoTestState.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
     <ClInclude Include="game\run\session\SurvivorPickups.h">
       <Filter>game\run\session</Filter>
     </ClInclude>

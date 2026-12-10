@@ -109,7 +109,7 @@ void SurvivorRunController::UpdatePractice(float dt)
 void SurvivorRunController::DrawPracticePanel()
 {
 #if defined(USE_IMGUI)
-    if (autoTest_ == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_F4)) {
+    if (test_.mode == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_F4)) {
         practiceOpen_ = !practiceOpen_;
     }
     if (!practiceOpen_ || !ImGui::GetCurrentContext()) {

@@ -77,8 +77,8 @@ bool SurvivorRunController::UpdateLookDemo()
             enemy->SetHp(100000);
             enemy->SetSizeScale(demo.scale);
         }
-        autoLookDemoAt_ = elapsed_;
-        ++autoLookDemoState_;
+        test_.lookDemoAt = elapsed_;
+        ++test_.lookDemoState;
     };
     auto shoot = [&](const char* name) {
         std::ofstream out(std::string(kAutoTestDirectory) + "/look_" + name + ".json");
@@ -95,19 +95,19 @@ bool SurvivorRunController::UpdateLookDemo()
         }
         out << "]\n";
         RequestCapture(std::string("look_") + name);
-        ++autoLookDemoState_;
+        ++test_.lookDemoState;
     };
     myEngine::Vector3 aim = self + myEngine::Vector3{0.0f, -20.0f, 0.0f};
     myEngine::Vector2 move{0.0f, 0.0f};
     const bool ready = world_.run.tankRunCapturePath_.empty();
-    const float wait = elapsed_ - autoLookDemoAt_;
+    const float wait = elapsed_ - test_.lookDemoAt;
     const std::vector<Demo> row{{"Square", -9.0f, 5.5f, 1.0f}, {"Triangle", -3.5f, 6.0f, 1.0f}, {"Pentagon", 2.0f, 5.8f, 1.0f}, {"Square", 8.5f, 5.0f, 1.7f}};
     std::vector<Demo> crowd;
     for (int i = 0; i < 45; ++i) {
         crowd.push_back({i % 3 == 0 ? "Square" : i % 3 == 1 ? "Triangle" : "Pentagon", 9.0f + static_cast<float>(i % 7) * 1.6f,
                          1.0f + static_cast<float>(i / 7) * 1.5f, 1.0f});
     }
-    switch (autoLookDemoState_) {
+    switch (test_.lookDemoState) {
     case 0:
         if (ready) {
             place(row, false);
@@ -153,9 +153,9 @@ bool SurvivorRunController::UpdateLookDemo()
             }
         }
         if (lowest == 100000) {
-            autoLookDemoHitAt_ = elapsed_;
+            test_.lookDemoHitAt = elapsed_;
         }
-        if ((lowest < 100000 && elapsed_ >= autoLookDemoHitAt_ + 0.05f) || wait > 6.0f) {
+        if ((lowest < 100000 && elapsed_ >= test_.lookDemoHitAt + 0.05f) || wait > 6.0f) {
             shoot("hit");
         }
         break;
@@ -200,9 +200,9 @@ bool SurvivorRunController::UpdateLookDemo()
         aim = self + myEngine::Vector3{8.0f, 4.0f, 0.0f};
         if (ready) {
             ultimateCharge_ = Hero().ultimateCharge;
-            autoUltimatePress_ = true;
-            autoLookDemoAt_ = elapsed_;
-            ++autoLookDemoState_;
+            test_.ultimatePress = true;
+            test_.lookDemoAt = elapsed_;
+            ++test_.lookDemoState;
         }
         break;
     case 13:
@@ -236,7 +236,7 @@ bool SurvivorRunController::UpdateLookDemo()
         if (ready) {
             heroSkillTiers_[static_cast<size_t>(survivor::HeroSkill::AmmoBelt)] = 0;
             std::vector<Demo> targets;
-            if (autoLookDemoState_ == 16) {
+            if (test_.lookDemoState == 16) {
                 targets = {{"Square", -10.0f, 5.5f, 1.0f}, {"Triangle", 0.0f, 7.0f, 1.0f}, {"Pentagon", 10.0f, 5.5f, 1.0f}};
             } else {
                 for (int i = 0; i < 12; ++i) {
@@ -245,16 +245,16 @@ bool SurvivorRunController::UpdateLookDemo()
                 }
             }
             place(targets, false);
-            autoLookDemoKillAt_ = -1.0f;
-            autoLookDemoShot_ = 0;
+            test_.lookDemoKillAt = -1.0f;
+            test_.lookDemoShot = 0;
         }
         break;
     case 17:
     case 19: {
         // 並べて0.5秒後に倒し、0.05・0.2・0.4・0.5・0.6秒を続けて撮る。
-        if (autoLookDemoKillAt_ < 0.0f) {
+        if (test_.lookDemoKillAt < 0.0f) {
             if (wait >= 0.5f) {
-                autoLookDemoKillAt_ = elapsed_;
+                test_.lookDemoKillAt = elapsed_;
                 for (ExpEnemy* enemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
                     if (enemy && !enemy->IsDead() && enemy->GetHp() > 50000) {
                         enemy->SetHp(1);
@@ -266,14 +266,14 @@ bool SurvivorRunController::UpdateLookDemo()
         }
         constexpr std::array<float, 5> kShots{0.05f, 0.2f, 0.4f, 0.5f, 0.6f};
         constexpr std::array<const char*, 5> kNames{"05", "20", "40", "50", "60"};
-        if (autoLookDemoShot_ < static_cast<int>(kShots.size())) {
-            const size_t index = static_cast<size_t>(autoLookDemoShot_);
-            if (elapsed_ - autoLookDemoKillAt_ >= kShots[index] && ready) {
-                RequestCapture(std::string(autoLookDemoState_ == 17 ? "look_kill_" : "look_killmany_") + kNames[index]);
-                ++autoLookDemoShot_;
+        if (test_.lookDemoShot < static_cast<int>(kShots.size())) {
+            const size_t index = static_cast<size_t>(test_.lookDemoShot);
+            if (elapsed_ - test_.lookDemoKillAt >= kShots[index] && ready) {
+                RequestCapture(std::string(test_.lookDemoState == 17 ? "look_kill_" : "look_killmany_") + kNames[index]);
+                ++test_.lookDemoShot;
             }
         } else if (ready) {
-            ++autoLookDemoState_;
+            ++test_.lookDemoState;
         }
         break;
     }
@@ -290,21 +290,21 @@ bool SurvivorRunController::UpdateLookDemo()
         break;
     case 21:
         // 並べて2秒たってから5秒間、描いたコマ数を実際の時間で割る。
-        if (wait >= 2.0f && autoLookDemoFrames_ == 0) {
-            autoLookDemoFrames_ = drawnFrames_;
+        if (wait >= 2.0f && test_.lookDemoFrames == 0) {
+            test_.lookDemoFrames = test_.drawnFrames;
             // 入力の無い自機が敵に押されても、車体が回らないことを確かめる（始めの向き）。
-            autoLookDemoHull_ = playerPose_.HullAngle();
-            autoLookDemoSelf_ = self;
-            autoLookDemoClock_ = std::chrono::steady_clock::now();
+            test_.lookDemoHull = playerPose_.HullAngle();
+            test_.lookDemoSelf = self;
+            test_.lookDemoClock = std::chrono::steady_clock::now();
             // 5秒の間の内訳（CPU・GPU の区間ごとの時間）も書き出す（計測が使えるビルドだけ）。
             myEngine::RuntimeProfiler::Get().StartCapture(std::string(kAutoTestDirectory) + "/look_profile.csv", 60, 5);
-        } else if (autoLookDemoFrames_ != 0) {
-            const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - autoLookDemoClock_).count();
+        } else if (test_.lookDemoFrames != 0) {
+            const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - test_.lookDemoClock).count();
             if (seconds >= 5.0) {
                 std::ofstream(std::string(kAutoTestDirectory) + "/look_fps.json")
-                    << "{\"fps\":" << static_cast<double>(drawnFrames_ - autoLookDemoFrames_) / seconds << ",\"alive\":" << CountAlive().total
-                    << ",\"hullTurn\":" << std::fabs(std::remainder(playerPose_.HullAngle() - autoLookDemoHull_, 6.2831853f))
-                    << ",\"pushed\":" << myEngine::Length(self - autoLookDemoSelf_) << "}\n";
+                    << "{\"fps\":" << static_cast<double>(test_.drawnFrames - test_.lookDemoFrames) / seconds << ",\"alive\":" << CountAlive().total
+                    << ",\"hullTurn\":" << std::fabs(std::remainder(playerPose_.HullAngle() - test_.lookDemoHull, 6.2831853f))
+                    << ",\"pushed\":" << myEngine::Length(self - test_.lookDemoSelf) << "}\n";
                 shoot("mass");
             }
         }
@@ -370,15 +370,15 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
     // （レベルの曲線を4分で確かめるため、出口が開いてもすぐには入らない）。自機は無敵。
     auto& player = *world_.resources.player_;
     // 速さの確認では、出撃した後のボットは何もしない（止まったまま）。
-    if (speedTest_ && !baseScreenOpen_ && hero_ >= 0) {
+    if (test_.speedTest && !baseScreenOpen_ && hero_ >= 0) {
         // 自機は右へ全力で走る（最高速度を測る）。右の端に近づいたら左へ戻る。
         const float x = player.GetWorldPosition().x;
         if (x > kSpawnMaxX - 8.0f) {
-            autoSpeedTestLeft_ = true;
+            test_.speedTestLeft = true;
         } else if (x < kSpawnMinX + 8.0f) {
-            autoSpeedTestLeft_ = false;
+            test_.speedTestLeft = false;
         }
-        player.SetDemoInput(true, {autoSpeedTestLeft_ ? -1.0f : 1.0f, 0.0f}, player.GetWorldPosition() + myEngine::Vector3{6.0f, 0.0f, 0.0f}, false, false);
+        player.SetDemoInput(true, {test_.speedTestLeft ? -1.0f : 1.0f, 0.0f}, player.GetWorldPosition() + myEngine::Vector3{6.0f, 0.0f, 0.0f}, false, false);
         return;
     }
     // 戦闘中のレベルアップの3択（計画書 p7 の E3）：1つ目を選ぶ。最初の1回は画面を保存してから。
@@ -390,8 +390,8 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         if (LevelUpScreenOn() && !levelUpScreen_.IsClosing() && levelUpScreen_.GetAge() < (heroLevelUpLog_.size() < 3 ? 2.0f : 0.4f)) {
             return;
         }
-        if (heroLevelUpLog_.empty() && !autoLevelUpCaptured_) {
-            autoLevelUpCaptured_ = true;
+        if (heroLevelUpLog_.empty() && !test_.levelUpCaptured) {
+            test_.levelUpCaptured = true;
             RequestCapture("hero_levelup");
             return;
         }
@@ -399,14 +399,14 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         // MYENGINE_SURVIVOR_PREVIEWS=1 なら、最初の画面で全部のプレビューを1つずつ保存する。
         if (LevelUpScreenOn() && !levelUpScreen_.IsClosing()) {
             if (GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_PREVIEWS", nullptr, 0) > 0 &&
-                autoPreviewNext_ < SurvivorLevelUpScreen::IconNames().size()) {
-                const std::string& key = SurvivorLevelUpScreen::IconNames()[autoPreviewNext_++];
-                levelUpScreen_.ShowPreview(key, 5, autoPreviewNext_ % 2 == 0, 3.2f);
+                test_.previewNext < SurvivorLevelUpScreen::IconNames().size()) {
+                const std::string& key = SurvivorLevelUpScreen::IconNames()[test_.previewNext++];
+                levelUpScreen_.ShowPreview(key, 5, test_.previewNext % 2 == 0, 3.2f);
                 RequestCapture("preview_" + key);
                 return;
             }
-            if (autoLevelUpShots_ <= heroLevelUpLog_.size() && heroLevelUpLog_.size() >= 1 && heroLevelUpLog_.size() <= 4) {
-                autoLevelUpShots_ = heroLevelUpLog_.size() + 1;
+            if (test_.levelUpShots <= heroLevelUpLog_.size() && heroLevelUpLog_.size() >= 1 && heroLevelUpLog_.size() <= 4) {
+                test_.levelUpShots = heroLevelUpLog_.size() + 1;
                 levelUpScreen_.Select(heroLevelUpLog_.size() % 3);
                 levelUpScreen_.ShowPreview(OfferCard(heroLevelUpOffers_[levelUpScreen_.GetSelected()]).icon, 3, false, 2.0f);
                 RequestCapture("hero_levelup_" + std::to_string(heroLevelUpLog_.size() + 1));
@@ -444,8 +444,8 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         if (LevelUpScreenOn()) {
             if (!levelUpScreen_.IsClosing()) {
                 levelUpScreen_.Pick(pick);
-            } else if (LevelUpEffectOn() && !autoLevelUpCloseCaptured_ && heroLevelUpLog_.size() >= 1 && levelUpScreen_.GetClosing() >= 0.12f) {
-                autoLevelUpCloseCaptured_ = true;
+            } else if (LevelUpEffectOn() && !test_.levelUpCloseCaptured && heroLevelUpLog_.size() >= 1 && levelUpScreen_.GetClosing() >= 0.12f) {
+                test_.levelUpCloseCaptured = true;
                 RequestCapture("hero_levelup_close");
             }
             return;
@@ -457,23 +457,23 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         return;
     }
     // レベルアップの瞬間の輪（計画書 p9 の L2）を1回保存する。
-    if (levelUpDelay_ > 0.0f && levelUpBurstAge_ >= 0.12f && !autoLevelUpBurstCaptured_ && world_.run.tankRunCapturePath_.empty()) {
-        autoLevelUpBurstCaptured_ = true;
+    if (levelUpDelay_ > 0.0f && levelUpBurstAge_ >= 0.12f && !test_.levelUpBurstCaptured && world_.run.tankRunCapturePath_.empty()) {
+        test_.levelUpBurstCaptured = true;
         RequestCapture("hero_levelup_burst");
     }
     // 時間割の出来事（E6）：起きた1.5秒後に画面を保存する（timeline_1.png から順に）。
-    if (timelineEvents_ > autoTimelineSeen_) {
-        autoTimelineSeen_ = timelineEvents_;
-        autoTimelineCaptureAt_ = elapsed_ + 1.5f;
+    if (timelineEvents_ > test_.timelineSeen) {
+        test_.timelineSeen = timelineEvents_;
+        test_.timelineCaptureAt = elapsed_ + 1.5f;
     }
-    if (autoTimelineCaptureAt_ >= 0.0f && elapsed_ >= autoTimelineCaptureAt_ && world_.run.tankRunCapturePath_.empty()) {
-        autoTimelineCaptureAt_ = -1.0f;
-        RequestCapture("timeline_" + std::to_string(autoTimelineSeen_));
+    if (test_.timelineCaptureAt >= 0.0f && elapsed_ >= test_.timelineCaptureAt && world_.run.tankRunCapturePath_.empty()) {
+        test_.timelineCaptureAt = -1.0f;
+        RequestCapture("timeline_" + std::to_string(test_.timelineSeen));
         return;
     }
     // MYENGINE_SURVIVOR_HEALDEMO=1：出撃して5秒で、自機の左上に小さいスパナ、右上に中ボスのスパナを置く（まだ敵の少ない所で見た目を確かめる）。
-    if (!autoHealDemoDone_ && !baseScreenOpen_ && elapsed_ >= 5.0f) {
-        autoHealDemoDone_ = true;
+    if (!test_.healDemoDone && !baseScreenOpen_ && elapsed_ >= 5.0f) {
+        test_.healDemoDone = true;
         if (GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_HEALDEMO", nullptr, 0) > 0) {
             const myEngine::Vector3 self = world_.resources.player_->GetWorldPosition();
             healPickups_.push_back({self + myEngine::Vector3{-7.0f, 4.0f, 0.0f}, 0.0f, false});
@@ -481,7 +481,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         }
     }
     // MYENGINE_SURVIVOR_LOOKDEMO=1：見た目を測るための写真（計画書 p10 の13章）。
-    if (autoLookDemoState_ < 22 && !baseScreenOpen_ && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_LOOKDEMO", nullptr, 0) > 0 && UpdateLookDemo()) {
+    if (test_.lookDemoState < 22 && !baseScreenOpen_ && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_LOOKDEMO", nullptr, 0) > 0 && UpdateLookDemo()) {
         return;
     }
     // MYENGINE_SURVIVOR_ABILITYDEMO=1：出撃している機体の技の写真（計画書 p16）。
@@ -499,22 +499,22 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             RequestCapture(name);
             return true;
         };
-        if (shown(SurvivorPlayerNumbers::Kind::Hurt, autoHurtCaptured_, "number_hurt") ||
-            shown(SurvivorPlayerNumbers::Kind::Heal, autoHealNumberCaptured_, "number_heal") ||
-            shown(SurvivorPlayerNumbers::Kind::Revive, autoReviveCaptured_, "number_revive")) {
+        if (shown(SurvivorPlayerNumbers::Kind::Hurt, test_.hurtCaptured, "number_hurt") ||
+            shown(SurvivorPlayerNumbers::Kind::Heal, test_.healNumberCaptured, "number_heal") ||
+            shown(SurvivorPlayerNumbers::Kind::Revive, test_.reviveCaptured, "number_revive")) {
             return;
         }
     }
     // スパナ（計画書 p8 の F5）が初めて落ちたら、少し後に一度だけ画面を保存する。
-    if (!autoHealPickupCaptured_ && !healPickups_.empty() && healPickups_.front().age >= 0.6f && world_.run.tankRunCapturePath_.empty()) {
-        autoHealPickupCaptured_ = true;
+    if (!test_.healPickupCaptured && !healPickups_.empty() && healPickups_.front().age >= 0.6f && world_.run.tankRunCapturePath_.empty()) {
+        test_.healPickupCaptured = true;
         RequestCapture("heal_pickup");
         return;
     }
     // 副武器が2つ以上動き出したら、一度だけ画面を保存する（出撃して15秒たってから。MYENGINE_SURVIVOR_SUBS で始めから持つときも、拠点の画面を撮らない）。
-    if (!autoSubWeaponCaptured_ && !baseScreenOpen_ && elapsed_ >= 15.0f && world_.run.tankRunCapturePath_.empty() &&
+    if (!test_.subWeaponCaptured && !baseScreenOpen_ && elapsed_ >= 15.0f && world_.run.tankRunCapturePath_.empty() &&
         std::count_if(subWeaponTiers_.begin(), subWeaponTiers_.end(), [](int tier) { return tier > 0; }) >= 2) {
-        autoSubWeaponCaptured_ = true;
+        test_.subWeaponCaptured = true;
         RequestCapture("hero_subweapons");
         return;
     }
@@ -533,10 +533,10 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             DriveScreenPointer(at, false, false, 0);
         };
         const std::string start = config_.heroes.start;
-        if (autoHeroBaseState_ == 0) {
+        if (test_.heroBaseState == 0) {
             RequestCapture("hero_select");
-            autoHeroBaseState_ = 1;
-        } else if (autoHeroBaseState_ == 1) {
+            test_.heroBaseState = 1;
+        } else if (test_.heroBaseState == 1) {
             const std::vector<int> candidates = survivor::HeroUnlockCandidates(heroSave_, config_.heroes.heroes);
             if (!candidates.empty()) {
                 const survivor::HeroDefinition& target = config_.heroes.heroes[static_cast<size_t>(candidates.front())];
@@ -547,7 +547,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                     click({SurvivorItemScreen::Zone::Card, static_cast<int>(card - order.begin())});
                     click({SurvivorItemScreen::Zone::Button, 1});
                 }
-                autoUnlockOk_ = survivor::IsHeroUnlocked(heroSave_, target) && heroSave_.points == 0;
+                test_.unlockOk = survivor::IsHeroUnlocked(heroSave_, target) && heroSave_.points == 0;
             }
             // 決めた機体を選び直す（解放で選び替わったので）。
             const std::vector<int> order = HeroCardOrder();
@@ -557,7 +557,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                 click({SurvivorItemScreen::Zone::Card, static_cast<int>(card - order.begin())});
             }
             RequestCapture("hero_select_after");
-            autoHeroBaseState_ = 2;
+            test_.heroBaseState = 2;
         } else {
             click({SurvivorItemScreen::Zone::Button, 0});
         }
@@ -569,10 +569,10 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         if (!world_.run.tankRunCapturePath_.empty()) {
             return;
         }
-        if (autoRestState_ == 0) {
+        if (test_.restState == 0) {
             RequestCapture("wave_break");
-            autoRestState_ = 1;
-        } else if ((autoRestState_ == 1 || autoRestState_ == 4)) {
+            test_.restState = 1;
+        } else if ((test_.restState == 1 || test_.restState == 4)) {
             // 機体の遊び方の波の間（ショップ）：修理を押せれば押し（体力の決まりの確認で傷が付いている）、
             // 買える物を安い順に買い、残りが多ければ3回まで引き直してまた買う。画面を保存する（波の間ごとに毎回）。
             auto click = [this](const SurvivorItemScreen::Hit& hit) {
@@ -603,19 +603,19 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                 buyAll();
             }
             RequestCapture("wave_break_after");
-            autoRestState_ = 2;
-        } else if (autoRestState_ == 2 || autoRestState_ == 4) {
+            test_.restState = 2;
+        } else if (test_.restState == 2 || test_.restState == 4) {
             // 3ステージを通す確認では、ボスステージまで「次へ進む」、ボスを倒した後の休憩部屋で帰る。ボタンを押して進む。
-            const bool next = autoFullRun_ && !IsBossStage();
+            const bool next = test_.fullRun && !IsBossStage();
             const myEngine::Vector2 button = itemScreen_.CenterOf({SurvivorItemScreen::Zone::Button, next ? 1 : 0});
-            autoRestState_ = next ? 4 : 3;
+            test_.restState = next ? 4 : 3;
             DriveScreenPointer(button, false, false, 0);
             DriveScreenPointer(button, true, false, 0);
             DriveScreenPointer(button, false, false, 0);
         }
         return;
     }
-    autoTestTime_ += dt;
+    test_.time += dt;
     const myEngine::Vector3 position = player.GetWorldPosition();
     myEngine::Vector3 aim = position + myEngine::Vector3{6.0f, 0.0f, 0.0f};
     if (const ExpEnemy* nearest = world_.resources.enemyManager_->FindNearestEnemy(position, 30.0f)) {
@@ -642,7 +642,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
     } else if (pickups_.FindNearest(position, 12.0f, shard)) {
         goal = shard;
     } else {
-        const float angle = autoTestTime_ * 0.35f;
+        const float angle = test_.time * 0.35f;
         goal = {44.0f + std::cos(angle) * 18.0f, 28.0f + std::sin(angle) * 11.0f, 0.0f};
     }
     myEngine::Vector3 move{goal.x - position.x, goal.y - position.y, 0.0f};
@@ -657,31 +657,31 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                 continue;
             }
             const myEngine::Vector3 direction = myEngine::Normalize(bullet->GetMove());
-            const auto [entry, added] = autoHomingDirections_.try_emplace(bullet->GetCollisionId(), direction);
+            const auto [entry, added] = test_.homingDirections.try_emplace(bullet->GetCollisionId(), direction);
             if (!added && myEngine::Length(entry->second - direction) > 0.002f) {
-                ++autoHomingTurns_;
+                ++test_.homingTurns;
             }
             entry->second = direction;
         }
     } else {
-        autoHomingDirections_.clear();
+        test_.homingDirections.clear();
     }
     // 調整パネル：ステージ1の8秒から1秒だけ開いて、画面を保存する（止めない）。
     if (stage_ == 0) {
         const bool show = elapsed_ >= 8.0f && elapsed_ < 9.0f;
         tuningPause_ = false;
         tuningOpen_ = show;
-        if (show && !autoTuningCaptured_ && elapsed_ >= 8.5f && world_.run.tankRunCapturePath_.empty()) {
+        if (show && !test_.tuningCaptured && elapsed_ >= 8.5f && world_.run.tankRunCapturePath_.empty()) {
             RequestCapture("tuning");
-            autoTuningCaptured_ = true;
+            test_.tuningCaptured = true;
         }
     }
     // 機体（計画書 p4 の K0）：Q はゲージが満タンになったら押す（次の更新で使う）。
-    autoUltimatePress_ = ultimateCharge_ >= Hero().ultimateCharge;
+    test_.ultimatePress = ultimateCharge_ >= Hero().ultimateCharge;
     // 体力の決まり（H6・H7）：5秒で一度だけ無敵を外し、同じ相手から2回・別の相手から2回当てて、1回の上限・同じ相手の間隔・
     // 1秒の上限で削られるか、傷の分だけ HP が戻らないかを見る。
-    if (!autoHealthChecked_ && autoTestTime_ >= 5.0f) {
-        autoHealthChecked_ = true;
+    if (!test_.healthChecked && test_.time >= 5.0f) {
+        test_.healthChecked = true;
         ApplyHeroHealthRules();
         const int maxHp = player.GetMaxHp();
         player.HealRunPlayer(maxHp);
@@ -696,27 +696,27 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         player.SetDebugNoDamage(true);
         const int wound = player.GetSurvivorWound();
         player.HealRunPlayer(maxHp);
-        autoHealthCheck_ << "{\"maxHp\":" << maxHp << ",\"taken\":[" << taken[0] << "," << taken[1] << "," << taken[2] << ","
+        test_.healthCheck << "{\"maxHp\":" << maxHp << ",\"taken\":[" << taken[0] << "," << taken[1] << "," << taken[2] << ","
                          << taken[3] << "],\"wound\":" << wound << ",\"hpAfterHeal\":" << player.GetHp() << "}";
     }
     // 技の画面：必殺技を、効いている途中で1回保存する。
-    if (world_.run.tankRunCapturePath_.empty() && !autoBarrageCaptured_ && UltimateActive() && UltimateBehavior().SecondsLeft() < Ultimate().duration * 0.6f) {
+    if (world_.run.tankRunCapturePath_.empty() && !test_.barrageCaptured && UltimateActive() && UltimateBehavior().SecondsLeft() < Ultimate().duration * 0.6f) {
         RequestCapture("hero_barrage");
-        autoBarrageCaptured_ = true;
+        test_.barrageCaptured = true;
     }
     // 動こうとしている間（目標が遠い）だけ、動いた距離を足す。
-    if (dt > 0.0f && autoTestTime_ > 1.0f && length > 2.0f) {
-        const float distance = myEngine::Length(myEngine::Vector3{position.x - autoLastPosition_.x, position.y - autoLastPosition_.y, 0.0f});
+    if (dt > 0.0f && test_.time > 1.0f && length > 2.0f) {
+        const float distance = myEngine::Length(myEngine::Vector3{position.x - test_.lastPosition.x, position.y - test_.lastPosition.y, 0.0f});
         // 部屋を移ったときの飛びは数えない。
         if (distance < dt * 100.0f) {
-            autoMoveDistance_ += distance;
-            autoMoveSeconds_ += dt;
-            if (autoPlayerSpeeds_.size() < 100000) {
-                autoPlayerSpeeds_.push_back(distance / dt);
+            test_.moveDistance += distance;
+            test_.moveSeconds += dt;
+            if (test_.playerSpeeds.size() < 100000) {
+                test_.playerSpeeds.push_back(distance / dt);
             }
         }
     }
-    autoLastPosition_ = position;
+    test_.lastPosition = position;
     // 図形の速さ（寄ってくる四角・三角・五角）。資源・大きな跳び（押し飛ばし）は除く。
     if (dt > 0.0f) {
         std::unordered_map<uint64_t, myEngine::Vector3> seen;
@@ -727,16 +727,16 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             const ExpEnemyType type = enemy->GetType();
             const int kind = type == ExpEnemyType::Square ? 0 : type == ExpEnemyType::Triangle ? 1 : type == ExpEnemyType::Pentagon ? 2 : -1;
             const myEngine::Vector3 p = enemy->GetWorldPosition();
-            if (const auto last = autoEnemyLast_.find(enemy->GetCollisionId()); kind >= 0 && last != autoEnemyLast_.end()) {
+            if (const auto last = test_.enemyLast.find(enemy->GetCollisionId()); kind >= 0 && last != test_.enemyLast.end()) {
                 const float speed = myEngine::Length(myEngine::Vector3{p.x - last->second.x, p.y - last->second.y, 0.0f}) / dt;
-                auto& list = autoShapeSpeeds_[static_cast<size_t>(kind)];
+                auto& list = test_.shapeSpeeds[static_cast<size_t>(kind)];
                 if (speed < 60.0f && list.size() < 200000) {
                     list.push_back(speed);
                 }
             }
             seen[enemy->GetCollisionId()] = p;
         }
-        autoEnemyLast_ = std::move(seen);
+        test_.enemyLast = std::move(seen);
     }
     // 新しい敵：それぞれが自機の近くにいる画面を1回ずつ保存する（ワープする敵は消えている途中、ばらばらな三角は役割なしで見分ける）。
     if (ElitesActive() && world_.run.tankRunCapturePath_.empty()) {
@@ -746,53 +746,53 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             }
             const size_t role = static_cast<size_t>(enemy->GetSurvivorRole());
             const bool ready = role != static_cast<size_t>(ExpEnemy::SurvivorRole::Warper) || (enemy->GetWarpDissolve() > 0.3f && enemy->GetWarpDissolve() < 0.9f);
-            if (role > 0 && !autoEliteCaptured_[role] && ready) {
+            if (role > 0 && !test_.eliteCaptured[role] && ready) {
                 static constexpr std::array<const char*, 5> kNames{"", "elite_healer", "elite_warper", "elite_layer", "elite_mine"};
                 RequestCapture(kNames[role]);
-                autoEliteCaptured_[role] = true;
+                test_.eliteCaptured[role] = true;
                 if (role == static_cast<size_t>(ExpEnemy::SurvivorRole::Warper)) {
-                    autoWarperOffset_ = {enemy->GetWorldPosition().x - position.x, enemy->GetWorldPosition().y - position.y, enemy->GetWarpDissolve()};
+                    test_.warperOffset = {enemy->GetWorldPosition().x - position.x, enemy->GetWorldPosition().y - position.y, enemy->GetWarpDissolve()};
                 }
                 break;
             }
         }
     }
     player.SetDemoInput(true, myEngine::Vector2{move.x, move.y}, aim, true, dash);
-    autoMaxHeat_ = (std::max)(autoMaxHeat_, player.GetHeat().GetHeat());
+    test_.maxHeat = (std::max)(test_.maxHeat, player.GetHeat().GetHeat());
 
     // 持ち物の画面：2:30 に1回開き、画面を保存して1秒後に閉じる。開いている間に区画の時計が進まないかを見る。
-    if (autoInventoryState_ == 0 && elapsed_ >= 150.0f) {
+    if (test_.inventoryState == 0 && elapsed_ >= 150.0f) {
         OpenInventory();
-        autoInventoryElapsed_ = elapsed_;
-        autoInventoryTimer_ = 0.0f;
-        autoInventoryState_ = 1;
+        test_.inventoryElapsed = elapsed_;
+        test_.inventoryTimer = 0.0f;
+        test_.inventoryState = 1;
     }
     if (inventoryOpen_) {
-        autoInventoryTimer_ += dt;
-        if (autoInventoryState_ == 1 && autoInventoryTimer_ >= 0.8f && world_.run.tankRunCapturePath_.empty()) {
+        test_.inventoryTimer += dt;
+        if (test_.inventoryState == 1 && test_.inventoryTimer >= 0.8f && world_.run.tankRunCapturePath_.empty()) {
             RequestCapture("inventory");
-            autoInventoryState_ = 2;
+            test_.inventoryState = 2;
         }
-        if (autoInventoryState_ == 2 && autoInventoryTimer_ >= 1.6f) {
-            autoInventoryFrozen_ = elapsed_ == autoInventoryElapsed_;
+        if (test_.inventoryState == 2 && test_.inventoryTimer >= 1.6f) {
+            test_.inventoryFrozen = elapsed_ == test_.inventoryElapsed;
             CloseInventory();
-            autoInventoryState_ = 3;
+            test_.inventoryState = 3;
         }
     }
     // 長砲身：5秒ごとに0.7秒、右クリックを押してため撃ちする。
-    player.SetDemoSpecialHold(player.HasRailChargeForm() && std::fmod(autoTestTime_, 5.0f) < 0.7f);
+    player.SetDemoSpecialHold(player.HasRailChargeForm() && std::fmod(test_.time, 5.0f) < 0.7f);
 
     // シールド：8秒で一度だけ無敵を外して2回当て、先にシールドが減ること、3秒は戻らず、その後に満タンへ戻ることを見る。
     // 無敵の間の被弾は TakeDamage の入口で弾かれるので、回復の待ち時間は動かない。
     constexpr std::array<float, 4> kShieldCheckSeconds{8.0f, 10.5f, 12.0f, 16.0f};
-    if (autoShieldStep_ < static_cast<int>(kShieldCheckSeconds.size()) &&
-        autoTestTime_ >= kShieldCheckSeconds[static_cast<size_t>(autoShieldStep_)]) {
+    if (test_.shieldStep < static_cast<int>(kShieldCheckSeconds.size()) &&
+        test_.time >= kShieldCheckSeconds[static_cast<size_t>(test_.shieldStep)]) {
         auto record = [&](const char* label) {
-            autoShieldLog_ << (autoShieldLog_.tellp() > 0 ? "," : "") << "{\"at\":\"" << label << "\",\"t\":" << autoTestTime_
+            test_.shieldLog << (test_.shieldLog.tellp() > 0 ? "," : "") << "{\"at\":\"" << label << "\",\"t\":" << test_.time
                            << ",\"shield\":" << player.GetShield() << ",\"shieldMax\":" << player.GetShieldMax()
                            << ",\"hp\":" << player.GetHp() << "}";
         };
-        if (autoShieldStep_ == 0) {
+        if (test_.shieldStep == 0) {
             record("before");
             player.SetDebugNoDamage(false);
             player.TakeDamage(10, 0.0f);
@@ -801,152 +801,152 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             record("hit40");
             player.SetDebugNoDamage(true);
         } else {
-            record(autoShieldStep_ == 1 ? "wait2.5" : autoShieldStep_ == 2 ? "wait4" : "wait8");
+            record(test_.shieldStep == 1 ? "wait2.5" : test_.shieldStep == 2 ? "wait4" : "wait8");
         }
-        ++autoShieldStep_;
+        ++test_.shieldStep;
     }
 
     // 弾の集計は区画を出るときに消えるので、毎フレーム控える。再発動は、連鎖崩壊を積んでいる間の回数も分けて控える。
     {
         const auto& stats = world_.resources.bulletManager_->GetShooterStats();
-        autoChainHits_ = (std::max)(autoChainHits_, stats.chainHits);
-        autoDetonations_ = (std::max)(autoDetonations_, stats.detonations);
-        autoWallBounces_ = (std::max)(autoWallBounces_, world_.resources.bulletManager_->GetGrowthStats().wallBounces);
-        autoPierces_ = (std::max)(autoPierces_, world_.resources.bulletManager_->GetGrowthStats().actorPierces);
-        autoBurstStats_ = {(std::max)(autoBurstStats_[0], stats.burstTriggers), (std::max)(autoBurstStats_[1], stats.burstRepeats),
-                           (std::max)(autoBurstStats_[2], stats.burstChildren)};
+        test_.chainHits = (std::max)(test_.chainHits, stats.chainHits);
+        test_.detonations = (std::max)(test_.detonations, stats.detonations);
+        test_.wallBounces = (std::max)(test_.wallBounces, world_.resources.bulletManager_->GetGrowthStats().wallBounces);
+        test_.pierces = (std::max)(test_.pierces, world_.resources.bulletManager_->GetGrowthStats().actorPierces);
+        test_.burstStats = {(std::max)(test_.burstStats[0], stats.burstTriggers), (std::max)(test_.burstStats[1], stats.burstRepeats),
+                           (std::max)(test_.burstStats[2], stats.burstChildren)};
     }
 
     // 案内：それぞれの案内が出て0.8秒の画面を保存する。
     const int hint = hints_.Showing();
-    if (hint >= 0 && hints_.Age() >= 0.8f && !autoHintCaptured_[static_cast<size_t>(hint)] && world_.run.tankRunCapturePath_.empty()) {
+    if (hint >= 0 && hints_.Age() >= 0.8f && !test_.hintCaptured[static_cast<size_t>(hint)] && world_.run.tankRunCapturePath_.empty()) {
         RequestCapture("hint_" + std::to_string(hint));
-        autoHintCaptured_[static_cast<size_t>(hint)] = true;
+        test_.hintCaptured[static_cast<size_t>(hint)] = true;
     }
     // 演出：宿敵の登場（1.6秒）・撃破（0.9秒）・自機が倒れた演出（1.0秒）の画面を保存する。
     if (world_.run.tankRunCapturePath_.empty()) {
-        if (cineMode_ == CineMode::RivalIntro && !autoIntroCaptured_ && cineTime_ >= 1.6f) {
+        if (cineMode_ == CineMode::RivalIntro && !test_.introCaptured && cineTime_ >= 1.6f) {
             RequestCapture("rival_intro");
-            autoIntroCaptured_ = true;
-        } else if (cineMode_ == CineMode::RivalDefeat && !autoDefeatCaptured_ && cineTime_ >= 0.9f) {
+            test_.introCaptured = true;
+        } else if (cineMode_ == CineMode::RivalDefeat && !test_.defeatCaptured && cineTime_ >= 0.9f) {
             RequestCapture("rival_defeat");
-            autoDefeatCaptured_ = true;
-        } else if (cineMode_ == CineMode::PlayerDown && !autoDownCaptured_ && cineTime_ >= 1.0f) {
+            test_.defeatCaptured = true;
+        } else if (cineMode_ == CineMode::PlayerDown && !test_.downCaptured && cineTime_ >= 1.0f) {
             RequestCapture("player_down");
-            autoDownCaptured_ = true;
+            test_.downCaptured = true;
         }
     }
     // MYENGINE_SURVIVOR_DEATH=秒：その区画の時刻で無敵を外して倒れ、倒れた演出と結果画面を確かめる。
-    if (autoDeathAt_ < 0.0f) {
+    if (test_.deathAt < 0.0f) {
         wchar_t death[16]{};
-        autoDeathAt_ = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_DEATH", death, 16) > 0 ? static_cast<float>(_wtof(death)) : 1.0e9f;
+        test_.deathAt = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_DEATH", death, 16) > 0 ? static_cast<float>(_wtof(death)) : 1.0e9f;
     }
-    if (!player.IsDead() && elapsed_ >= autoDeathAt_) {
+    if (!player.IsDead() && elapsed_ >= test_.deathAt) {
         world_.presentation.debugPlayerNoDamage_ = false;
         player.SetDebugNoDamage(false);
         // 機体の遊び方では1回の被弾に上限があるので、無敵を外して敵に倒されるのを待つ（死因も本物になる）。
     }
     // MYENGINE_SURVIVOR_DRAIN=秒：その時刻から、無敵を外して毎フレーム自機を削る（予備の動力と反応装甲の確認。計画書 p8 の F4）。
-    if (autoDrainAt_ < 0.0f) {
+    if (test_.drainAt < 0.0f) {
         wchar_t drain[16]{};
-        autoDrainAt_ = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_DRAIN", drain, 16) > 0 ? static_cast<float>(_wtof(drain)) : 1.0e9f;
+        test_.drainAt = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_DRAIN", drain, 16) > 0 ? static_cast<float>(_wtof(drain)) : 1.0e9f;
     }
-    if (!player.IsDead() && elapsed_ >= autoDrainAt_) {
+    if (!player.IsDead() && elapsed_ >= test_.drainAt) {
         world_.presentation.debugPlayerNoDamage_ = false;
         player.SetDebugNoDamage(false);
         player.TakeDamage(10, 0.0f);
     }
-    if (player.IsDead() && IsResultVisible() && autoTestClearedTime_ < 0.0f) {
-        autoTestClearedTime_ = autoTestTime_;
+    if (player.IsDead() && IsResultVisible() && test_.clearedTime < 0.0f) {
+        test_.clearedTime = test_.time;
     }
     // 予告：群れと輪のそれぞれ最初の予告を、湧く0.5秒前に保存する。寄ってくる敵の数の最大も見る。
     for (const PendingWave& wave : pendingWaves_) {
-        bool& captured = wave.ring ? autoRingWarningCaptured_ : autoSwarmWarningCaptured_;
+        bool& captured = wave.ring ? test_.ringWarningCaptured : test_.swarmWarningCaptured;
         if (!captured && elapsed_ >= wave.at - 0.5f && world_.run.tankRunCapturePath_.empty()) {
             RequestCapture(wave.ring ? "ring_warning" : "swarm_warning");
             captured = true;
         }
     }
-    autoMaxChasers_ = (std::max)(autoMaxChasers_, CountChasers());
+    test_.maxChasers = (std::max)(test_.maxChasers, CountChasers());
     // 包囲の輪は最初の輪の1秒後、宿敵は現れて10秒後の画面を保存する。
-    if (ringsSpawned_ == 1 && !autoRingCaptured_ && elapsed_ >= nextRing_ - config_.threat.ringInterval + 1.0f &&
+    if (ringsSpawned_ == 1 && !test_.ringCaptured && elapsed_ >= nextRing_ - config_.threat.ringInterval + 1.0f &&
         world_.run.tankRunCapturePath_.empty()) {
         RequestCapture("ring");
-        autoRingCaptured_ = true;
+        test_.ringCaptured = true;
     }
-    if (IsRivalActive() && !autoRivalCaptured_ && elapsed_ >= rivalSpawnedAt_ + 10.0f && world_.run.tankRunCapturePath_.empty()) {
+    if (IsRivalActive() && !test_.rivalCaptured && elapsed_ >= rivalSpawnedAt_ + 10.0f && world_.run.tankRunCapturePath_.empty()) {
         RequestCapture("rival");
-        autoRivalCaptured_ = true;
+        test_.rivalCaptured = true;
     }
     // 宿敵の弾が3発以上飛んでいる画面も保存する（計画書 p12 の E1。弾の見た目の確認）。
-    if (IsRivalActive() && !autoRivalShotsCaptured_ && world_.run.tankRunCapturePath_.empty()) {
+    if (IsRivalActive() && !test_.rivalShotsCaptured && world_.run.tankRunCapturePath_.empty()) {
         int shots = 0;
         for (const Bullet* bullet : world_.resources.bulletManager_->GetBulletPtrs()) {
             shots += bullet && !bullet->IsDead() && bullet->IsBossBullet() ? 1 : 0;
         }
         if (shots >= 3) {
             RequestCapture("rival_shots");
-            autoRivalShotsCaptured_ = true;
+            test_.rivalShotsCaptured = true;
         }
     }
     // 突進の予告の線（予告の半ば）と、撃って1.2秒たった誘導弾の画面も保存する（計画書 p12 の E3）。
     if (IsRivalActive() && world_.run.tankRunCapturePath_.empty() && world_.resources.enemy_) {
         const auto status = world_.resources.enemy_->GetRivalCombatStatus();
-        if (!autoRivalDashCaptured_ && status.enabled && status.phase == RivalBossCombat::Phase::DashWarning && status.progress >= 0.5f) {
+        if (!test_.rivalDashCaptured && status.enabled && status.phase == RivalBossCombat::Phase::DashWarning && status.progress >= 0.5f) {
             RequestCapture("rival_dash");
-            autoRivalDashCaptured_ = true;
-        } else if (!autoRivalHomingCaptured_) {
+            test_.rivalDashCaptured = true;
+        } else if (!test_.rivalHomingCaptured) {
             for (const Bullet* bullet : world_.resources.bulletManager_->GetBulletPtrs()) {
                 if (bullet && !bullet->IsDead() && bullet->IsHoming() && bullet->GetVisualAge() >= 1.2f) {
                     RequestCapture("rival_homing");
-                    autoRivalHomingCaptured_ = true;
+                    test_.rivalHomingCaptured = true;
                     break;
                 }
             }
         }
     }
-    if (autoTestNextCapture_ < static_cast<int>(kSectorCaptureSeconds.size()) &&
-        elapsed_ >= kSectorCaptureSeconds[static_cast<size_t>(autoTestNextCapture_)]) {
-        RequestCapture("sector_" + std::to_string(static_cast<int>(kSectorCaptureSeconds[static_cast<size_t>(autoTestNextCapture_)])));
-        ++autoTestNextCapture_;
+    if (test_.nextCapture < static_cast<int>(kSectorCaptureSeconds.size()) &&
+        elapsed_ >= kSectorCaptureSeconds[static_cast<size_t>(test_.nextCapture)]) {
+        RequestCapture("sector_" + std::to_string(static_cast<int>(kSectorCaptureSeconds[static_cast<size_t>(test_.nextCapture)])));
+        ++test_.nextCapture;
     }
 
     const AliveCounts alive = CountAlive();
     if (elapsed_ >= 120.0f) {
-        maxAliveAfterTwoMinutes_ = (std::max)(maxAliveAfterTwoMinutes_, alive.total);
+        test_.maxAliveAfterTwoMinutes = (std::max)(test_.maxAliveAfterTwoMinutes, alive.total);
     }
-    if (autoTestTime_ >= autoTestNextSample_) {
-        autoTestNextSample_ += 10.0f;
+    if (test_.time >= test_.nextSample) {
+        test_.nextSample += 10.0f;
         const auto now = std::chrono::steady_clock::now();
-        const double seconds = std::chrono::duration<double>(now - sampleStart_).count();
-        const double fps = seconds > 0.0 ? static_cast<double>(drawnFrames_ - sampleFrames_) / seconds : 0.0;
-        sampleStart_ = now;
-        sampleFrames_ = drawnFrames_;
-        if (autoTestLog_.tellp() > 0) {
-            autoTestLog_ << ",";
+        const double seconds = std::chrono::duration<double>(now - test_.sampleStart).count();
+        const double fps = seconds > 0.0 ? static_cast<double>(test_.drawnFrames - test_.sampleFrames) / seconds : 0.0;
+        test_.sampleStart = now;
+        test_.sampleFrames = test_.drawnFrames;
+        if (test_.log.tellp() > 0) {
+            test_.log << ",";
         }
-        autoTestLog_ << "{\"t\":" << static_cast<int>(elapsed_) << ",\"shapes\":" << alive.shapes << ",\"tanks\":" << alive.tanks
+        test_.log << "{\"t\":" << static_cast<int>(elapsed_) << ",\"shapes\":" << alive.shapes << ",\"tanks\":" << alive.tanks
                      << ",\"big\":" << alive.bigPentagons << ",\"total\":" << alive.total << ",\"fps\":" << std::fixed
                      << std::setprecision(1) << fps << std::defaultfloat << ",\"hp\":" << player.GetHp() << ",\"level\":" << level_
                      << ",\"collected\":" << expCollected_ << ",\"dropped\":" << expDropped_ << ",\"shards\":" << pickups_.GetCount()
-                     << ",\"shots\":" << player.GetPrimaryAttackCount() - autoSampleShots_ << ",\"heat\":" << player.GetHeat().GetHeat()
-                     << ",\"burst\":" << autoBurstStats_[0] << ",\"repeat\":" << autoBurstStats_[1]
+                     << ",\"shots\":" << player.GetPrimaryAttackCount() - test_.sampleShots << ",\"heat\":" << player.GetHeat().GetHeat()
+                     << ",\"burst\":" << test_.burstStats[0] << ",\"repeat\":" << test_.burstStats[1]
                      << ",\"overheats\":" << player.GetHeat().GetOverheatCount() << ",\"threat\":" << threatStage_
                      << ",\"rivalHp\":" << (IsRivalActive() ? world_.resources.enemy_->GetHp() : -1) << "}";
-        autoSampleShots_ = player.GetPrimaryAttackCount();
+        test_.sampleShots = player.GetPrimaryAttackCount();
     }
 
-    if (cleared_ && !restRoomOpen_ && autoTestClearedTime_ < 0.0f) {
-        autoTestClearedTime_ = autoTestTime_;
+    if (cleared_ && !restRoomOpen_ && test_.clearedTime < 0.0f) {
+        test_.clearedTime = test_.time;
     }
     // 機体の遊び方で波を全部通すときは、波の秒の合計とボスの分だけ長く待つ。
     const float fullRunSeconds =
         config_.waves.seconds * static_cast<float>(config_.waves.count) + config_.waves.bossDelay + 300.0f;
-    const bool timedOut = autoTestTime_ > kSectorAutoTestExitSeconds + (autoFullRun_ ? fullRunSeconds : 90.0f);
-    if ((autoTestClearedTime_ >= 0.0f && autoTestTime_ - autoTestClearedTime_ > 1.5f) || timedOut) {
-        if (!autoTestCaptureQueued_) {
+    const bool timedOut = test_.time > kSectorAutoTestExitSeconds + (test_.fullRun ? fullRunSeconds : 90.0f);
+    if ((test_.clearedTime >= 0.0f && test_.time - test_.clearedTime > 1.5f) || timedOut) {
+        if (!test_.captureQueued) {
             RequestCapture(cleared_ ? "cleared" : "timeout");
-            autoTestCaptureQueued_ = true;
+            test_.captureQueued = true;
             return;
         }
         if (!world_.run.tankRunCapturePath_.empty()) {
@@ -955,7 +955,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         const bool roundTrip = ConfigSurvivesSaving(ConfigForSaving());
         std::ofstream(std::string(kAutoTestDirectory) + "/autotest.json")
             << "{\"configRoundTrip\":" << (roundTrip ? "true" : "false")
-            << ",\"warperOffset\":[" << autoWarperOffset_.x << "," << autoWarperOffset_.y << "," << autoWarperOffset_.z << "]"
+            << ",\"warperOffset\":[" << test_.warperOffset.x << "," << test_.warperOffset.y << "," << test_.warperOffset.z << "]"
             << ",\"audio\":{\"loaded\":" << audio_.GetLoadedFiles() << ",\"missing\":" << audio_.GetMissingFiles() << ",\"plays\":{" << [&] {
                    std::ostringstream plays;
                    bool first = true;
@@ -965,27 +965,27 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                    }
                    return plays.str();
                }() << "}}"
-            << ",\"homingTurns\":" << autoHomingTurns_ << ",\"elites\":{\"erratic\":" << eliteStats_.erratic << ",\"healers\":" << eliteStats_.spawned[0] << ",\"warpers\":" << eliteStats_.spawned[1]
+            << ",\"homingTurns\":" << test_.homingTurns << ",\"elites\":{\"erratic\":" << eliteStats_.erratic << ",\"healers\":" << eliteStats_.spawned[0] << ",\"warpers\":" << eliteStats_.spawned[1]
             << ",\"layers\":" << eliteStats_.spawned[2] << ",\"heals\":" << eliteStats_.heals << ",\"healedHp\":" << eliteStats_.healedHp << ",\"warps\":" << eliteStats_.warps
             << ",\"minesLaid\":" << eliteStats_.minesLaid << ",\"mineExplosions\":" << eliteStats_.mineExplosions << ",\"mineHits\":" << eliteStats_.mineHits << "}"
-            << ",\"defeated\":" << world_.combat.defeatedEnemies_ << ",\"swarms\":" << swarmsSpawned_ << ",\"fullRun\":" << (autoFullRun_ ? "true" : "false")
+            << ",\"defeated\":" << world_.combat.defeatedEnemies_ << ",\"swarms\":" << swarmsSpawned_ << ",\"fullRun\":" << (test_.fullRun ? "true" : "false")
             << ",\"stage\":" << stage_ + 1 << ",\"bossDefeated\":" << (IsBossStage() && rivalDefeated_ ? "true" : "false")
             << ",\"bossDefeatedAt\":" << rivalDefeatedAt_
             << ",\"completed\":" << (cleared_ ? "true" : "false") << ",\"cleared\":" << (cleared_ ? "true" : "false")
             << ",\"sectorSeconds\":" << elapsed_ << ",\"exitOpen\":" << "false" << ",\"exit\":[" << exitPosition_.x
-            << "," << exitPosition_.y << "],\"maxAliveAfterTwoMinutes\":" << maxAliveAfterTwoMinutes_
+            << "," << exitPosition_.y << "],\"maxAliveAfterTwoMinutes\":" << test_.maxAliveAfterTwoMinutes
             << ",\"resultState\":" << static_cast<int>(world_.combat.combatFlow_.GetState()) << ",\"level\":" << level_
             << ",\"maxHp\":" << player.GetMaxHp()
-            << ",\"expCollected\":" << expCollected_ << ",\"expDropped\":" << expDropped_ << ",\"maxHeat\":" << autoMaxHeat_
+            << ",\"expCollected\":" << expCollected_ << ",\"expDropped\":" << expDropped_ << ",\"maxHeat\":" << test_.maxHeat
             << ",\"overheats\":" << player.GetHeat().GetOverheatCount()
             << ",\"heatMax\":" << player.GetHeat().GetMaxHeat() << ",\"shake\":" << ShakeRecord().dump() << ",\"build\":" << BuildRecord().dump()
             << ",\"threatStage\":" << threatStage_ << ",\"rings\":" << ringsSpawned_ << ",\"rivalSpawnedAt\":" << rivalSpawnedAt_
             << ",\"rivalDefeatedAt\":" << rivalDefeatedAt_ << ",\"wavesSkipped\":" << wavesSkipped_
-            << ",\"heavySquares\":" << heavySpawned_ << ",\"lungePentagons\":" << lungeSpawned_ << ",\"maxChasers\":" << autoMaxChasers_
-            << ",\"damageNumbers\":" << damageNumbers_.GetSpawnedCount() << ",\"chainHits\":" << autoChainHits_
+            << ",\"heavySquares\":" << heavySpawned_ << ",\"lungePentagons\":" << lungeSpawned_ << ",\"maxChasers\":" << test_.maxChasers
+            << ",\"damageNumbers\":" << damageNumbers_.GetSpawnedCount() << ",\"chainHits\":" << test_.chainHits
             << ",\"hero\":{\"enabled\":" << ("true") << ",\"key\":\"" << (Hero().key)
             << "\",\"primary\":\"" << formKey_ << "\",\"ultimateUses\":" << ultimateUses_
-            << ",\"walkSpeed\":" << autoMoveDistance_ / (std::max)(0.001f, autoMoveSeconds_) << ",\"speeds\":" << [&] {
+            << ",\"walkSpeed\":" << test_.moveDistance / (std::max)(0.001f, test_.moveSeconds) << ",\"speeds\":" << [&] {
                    // 速さの分布（真ん中・9割・一番速い）：自機と、四角・三角・五角。
                    auto describe = [](std::vector<float> values) {
                        std::ostringstream text;
@@ -997,8 +997,8 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                             << ",\"max\":" << values.back() << ",\"samples\":" << values.size() << "}";
                        return text.str();
                    };
-                   return "{\"player\":" + describe(autoPlayerSpeeds_) + ",\"square\":" + describe(autoShapeSpeeds_[0]) +
-                          ",\"triangle\":" + describe(autoShapeSpeeds_[1]) + ",\"pentagon\":" + describe(autoShapeSpeeds_[2]) + "}";
+                   return "{\"player\":" + describe(test_.playerSpeeds) + ",\"square\":" + describe(test_.shapeSpeeds[0]) +
+                          ",\"triangle\":" + describe(test_.shapeSpeeds[1]) + ",\"pentagon\":" + describe(test_.shapeSpeeds[2]) + "}";
                }() << ",\"heroLevel\":" << level_
             << ",\"heroLevelUps\":" << heroLevelUpLog_.size() << ",\"skillTiers\":[" << heroSkillTiers_[0] << "," << heroSkillTiers_[1] << ","
             << heroSkillTiers_[2] << "]" << ",\"fillers\":" << fillersTaken_ << ",\"fillerMaxHp\":" << fillerMaxHp_
@@ -1040,7 +1040,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             << ",\"damageTaken\":" << player.GetSurvivorDamageTaken() << ",\"damageCapped\":" << player.GetSurvivorDamageCapped()
             << ",\"hits\":" << player.GetSurvivorHits() << ",\"sameSourceBlocked\":" << player.GetSurvivorSameSourceBlocked() << ",\"invincibleBlocked\":" << player.GetSurvivorInvincibleBlocked()
             << ",\"repairs\":" << repairs_ << ",\"repairSpent\":" << repairSpent_ << ",\"points\":" << bag_.money
-            << ",\"healthCheck\":" << (autoHealthCheck_.tellp() > 0 ? autoHealthCheck_.str() : std::string("null")) << ",\"records\":[" << [&] {
+            << ",\"healthCheck\":" << (test_.healthCheck.tellp() > 0 ? test_.healthCheck.str() : std::string("null")) << ",\"records\":[" << [&] {
                    std::ostringstream records;
                    for (size_t i = 0; i < waveRecords_.size(); ++i) {
                        const WaveRecord& r = waveRecords_[i];
@@ -1075,13 +1075,13 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                    const bool same = survivor::SaveHeroSave(HeroSavePath(), heroSave_, error) &&
                                      survivor::LoadHeroSave(HeroSavePath(), loaded, error) && loaded == heroSave_;
                    return same ? "true" : "false";
-               }() << ",\"unlockOk\":" << (autoUnlockOk_ ? "true" : "false") << ",\"points\":" << heroSave_.points
+               }() << ",\"unlockOk\":" << (test_.unlockOk ? "true" : "false") << ",\"points\":" << heroSave_.points
             << ",\"gained\":" << heroAwardGained_ << ",\"bonus\":" << heroAwardBonus_ << ",\"unlocked\":" << heroSave_.unlocked.size()
             << ",\"selected\":\"" << heroSave_.selected << "\",\"sorties\":" << heroSave_.sorties << ",\"next\":\"" << NextHeroText() << "\"}"
-            << ",\"inventoryOpens\":" << inventoryOpens_ << ",\"inventoryFrozen\":" << (autoInventoryFrozen_ ? "true" : "false")
+            << ",\"inventoryOpens\":" << inventoryOpens_ << ",\"inventoryFrozen\":" << (test_.inventoryFrozen ? "true" : "false")
             << ",\"money\":" << bag_.money << ""
-            << ",\"samples\":[" << autoTestLog_.str() << "]}\n";
-        autoTest_ = AutoTest::None;
+            << ",\"samples\":[" << test_.log.str() << "]}\n";
+        test_.mode = AutoTest::None;
         PostQuitMessage(0);
     }
 }
@@ -1090,63 +1090,63 @@ void SurvivorRunController::UpdateTourAutoTest(float dt)
 {
     // 各地点へまっすぐ進み、着いたら（または10秒で）止まってカメラが落ち着くのを待ち、画面を保存する。
     auto& player = *world_.resources.player_;
-    autoTestTime_ += dt;
-    autoTestLegTime_ += dt;
+    test_.time += dt;
+    test_.legTime += dt;
     const myEngine::Vector3 position = player.GetWorldPosition();
     const myEngine::Vector3 aim = position + myEngine::Vector3{6.0f, 0.0f, 0.0f};
 
-    if (autoTestCaptureQueued_) {
+    if (test_.captureQueued) {
         // 保存の要求は描画で写され、次の更新の初めに書き出されて空に戻る。
         if (!world_.run.tankRunCapturePath_.empty()) {
             return;
         }
-        autoTestCaptureQueued_ = false;
-        autoTestSettling_ = false;
-        autoTestLegTime_ = 0.0f;
-        ++autoTestWaypoint_;
+        test_.captureQueued = false;
+        test_.settling = false;
+        test_.legTime = 0.0f;
+        ++test_.waypoint;
     }
 
-    if (autoTestWaypoint_ >= kTourWaypoints.size()) {
+    if (test_.waypoint >= kTourWaypoints.size()) {
         float minX = 0, minY = 0, maxX = 0, maxY = 0;
         arenacamera::ArenaBounds(world_.resources.stage_->GetBlocks(), minX, minY, maxX, maxY);
         std::ofstream(std::string(kAutoTestDirectory) + "/autotest.json")
             << "{\"completed\":true,\"arena\":[" << minX << "," << minY << "," << maxX << "," << maxY << "],\"halfView\":["
             << arenacamera::HalfViewHeight() * arenacamera::kAspect << "," << arenacamera::HalfViewHeight() << "],\"waypoints\":["
-            << autoTestLog_.str() << "],\"enemies\":" << world_.resources.enemyManager_->GetEnemyCount()
+            << test_.log.str() << "],\"enemies\":" << world_.resources.enemyManager_->GetEnemyCount()
             << ",\"rivalActive\":" << (world_.gameplayQueries->IsRunRivalActive() ? "true" : "false")
             << ",\"menuOpen\":" << (IsPaused() ? "true" : "false")
-            << ",\"playerDead\":" << (player.IsDead() ? "true" : "false") << ",\"seconds\":" << autoTestTime_ << "}\n";
-        autoTest_ = AutoTest::None;
+            << ",\"playerDead\":" << (player.IsDead() ? "true" : "false") << ",\"seconds\":" << test_.time << "}\n";
+        test_.mode = AutoTest::None;
         PostQuitMessage(0);
         return;
     }
 
-    const AutoTestWaypoint& waypoint = kTourWaypoints[autoTestWaypoint_];
+    const AutoTestWaypoint& waypoint = kTourWaypoints[test_.waypoint];
     const myEngine::Vector3 offset{waypoint.target.x - position.x, waypoint.target.y - position.y, 0.0f};
     const float distance = myEngine::Length(offset);
-    if (!autoTestSettling_ && (distance < 1.5f || autoTestLegTime_ > 10.0f)) {
-        autoTestSettling_ = true;
-        autoTestLegTime_ = 0.0f;
+    if (!test_.settling && (distance < 1.5f || test_.legTime > 10.0f)) {
+        test_.settling = true;
+        test_.legTime = 0.0f;
     }
-    if (!autoTestSettling_) {
+    if (!test_.settling) {
         player.SetDemoInput(true, {offset.x / distance, offset.y / distance}, aim, false, false);
         return;
     }
     // 止まっている間は撃ち、主砲のまわりの熱の輪が画面に写るようにする。
     player.SetDemoInput(true, {0.0f, 0.0f}, aim, true, false);
-    if (autoTestLegTime_ < 1.2f) {
+    if (test_.legTime < 1.2f) {
         return;
     }
     const myEngine::Vector3 camera = world_.resources.camera->GetTranslate();
-    if (autoTestWaypoint_ > 0) {
-        autoTestLog_ << ",";
+    if (test_.waypoint > 0) {
+        test_.log << ",";
     }
-    autoTestLog_ << "{\"name\":\"" << waypoint.name << "\",\"target\":[" << waypoint.target.x << "," << waypoint.target.y
+    test_.log << "{\"name\":\"" << waypoint.name << "\",\"target\":[" << waypoint.target.x << "," << waypoint.target.y
                  << "],\"player\":[" << position.x << "," << position.y << "],\"camera\":[" << camera.x << "," << camera.y
                  << "],\"reached\":" << (distance < kAutoTestReachDistance ? "true" : "false")
                  << ",\"aimError\":" << MeasureAimRoundTripError() << ",\"heat\":" << player.GetHeat().GetHeat() << "}";
     RequestCapture(waypoint.name);
-    autoTestCaptureQueued_ = true;
+    test_.captureQueued = true;
 }
 
 void SurvivorRunController::UpdatePerfAutoTest(float dt)
@@ -1156,15 +1156,15 @@ void SurvivorRunController::UpdatePerfAutoTest(float dt)
     // 自機は撃ち始める。45〜65秒：画面が敵で埋まった場面を測る。
     constexpr float kSpreadFrom = 15.0f, kSpreadTo = 35.0f, kCrowdFrom = 45.0f, kCrowdTo = 65.0f;
     auto& player = *world_.resources.player_;
-    autoTestTime_ += dt;
+    test_.time += dt;
     const myEngine::Vector3 position = player.GetWorldPosition();
     myEngine::Vector3 aim = position + myEngine::Vector3{6.0f, 0.0f, 0.0f};
     if (const ExpEnemy* nearest = world_.resources.enemyManager_->FindNearestEnemy(position, 30.0f)) {
         aim = nearest->GetWorldPosition();
     }
-    player.SetDemoInput(true, {0.0f, 0.0f}, aim, perfCrowded_, false);
-    if (autoTestTime_ >= kSpreadTo && (!perfCrowded_ || std::fmod(autoTestTime_ - kSpreadTo, 2.0f) < dt)) {
-        perfCrowded_ = true;
+    player.SetDemoInput(true, {0.0f, 0.0f}, aim, test_.perfCrowded, false);
+    if (test_.time >= kSpreadTo && (!test_.perfCrowded || std::fmod(test_.time - kSpreadTo, 2.0f) < dt)) {
+        test_.perfCrowded = true;
         const myEngine::Vector3 camera = world_.resources.camera->GetTranslate();
         const float halfHeight = arenacamera::HalfViewHeight() - 1.5f;
         const float halfWidth = arenacamera::HalfViewHeight() * arenacamera::kAspect - 1.5f;
@@ -1187,23 +1187,23 @@ void SurvivorRunController::UpdatePerfAutoTest(float dt)
             }
         }
     }
-    if (autoTestTime_ >= 30.0f && autoTestNextCapture_ == 0 && world_.run.tankRunCapturePath_.empty()) {
+    if (test_.time >= 30.0f && test_.nextCapture == 0 && world_.run.tankRunCapturePath_.empty()) {
         RequestCapture("perf_spread");
-        ++autoTestNextCapture_;
+        ++test_.nextCapture;
     }
-    if (autoTestTime_ >= 60.0f && autoTestNextCapture_ == 1 && world_.run.tankRunCapturePath_.empty()) {
+    if (test_.time >= 60.0f && test_.nextCapture == 1 && world_.run.tankRunCapturePath_.empty()) {
         RequestCapture("perf_crowd");
-        ++autoTestNextCapture_;
+        ++test_.nextCapture;
     }
 
     // 1秒ごとに、その1秒の fps・敵の数・画面の中の敵の数を記録する。
-    if (autoTestTime_ >= perfNextSample_) {
-        perfNextSample_ += 1.0f;
+    if (test_.time >= test_.perfNextSample) {
+        test_.perfNextSample += 1.0f;
         const auto now = std::chrono::steady_clock::now();
-        const double seconds = std::chrono::duration<double>(now - sampleStart_).count();
-        const double fps = seconds > 0.0 ? static_cast<double>(drawnFrames_ - sampleFrames_) / seconds : 0.0;
-        sampleStart_ = now;
-        sampleFrames_ = drawnFrames_;
+        const double seconds = std::chrono::duration<double>(now - test_.sampleStart).count();
+        const double fps = seconds > 0.0 ? static_cast<double>(test_.drawnFrames - test_.sampleFrames) / seconds : 0.0;
+        test_.sampleStart = now;
+        test_.sampleFrames = test_.drawnFrames;
         const myEngine::Vector3 camera = world_.resources.camera->GetTranslate();
         const float halfHeight = arenacamera::HalfViewHeight();
         const float halfWidth = halfHeight * arenacamera::kAspect;
@@ -1218,25 +1218,25 @@ void SurvivorRunController::UpdatePerfAutoTest(float dt)
                 ++onScreen;
             }
         }
-        const float t = autoTestTime_ - 1.0f;
+        const float t = test_.time - 1.0f;
         const int phase = t >= kSpreadFrom && t < kSpreadTo ? 0 : t >= kCrowdFrom && t < kCrowdTo ? 1 : -1;
         if (phase >= 0) {
-            PerfPhase& sum = perfPhases_[static_cast<size_t>(phase)];
+            SurvivorAutoTestState::PerfPhase& sum = test_.perfPhases[static_cast<size_t>(phase)];
             ++sum.samples;
             sum.fpsSum += fps;
             sum.fpsMin = (std::min)(sum.fpsMin, fps);
             sum.aliveSum += alive;
             sum.onScreenSum += onScreen;
         }
-        perfLog_ << (perfLog_.tellp() > 0 ? "," : "") << "{\"t\":" << static_cast<int>(t) << ",\"fps\":" << std::fixed << std::setprecision(1)
+        test_.perfLog << (test_.perfLog.tellp() > 0 ? "," : "") << "{\"t\":" << static_cast<int>(t) << ",\"fps\":" << std::fixed << std::setprecision(1)
                  << fps << std::defaultfloat << ",\"alive\":" << alive << ",\"onScreen\":" << onScreen
                  << ",\"bullets\":" << world_.resources.bulletManager_->GetBulletCount() << "}";
     }
 
-    if (autoTestTime_ < kCrowdTo + 0.5f || !world_.run.tankRunCapturePath_.empty()) {
+    if (test_.time < kCrowdTo + 0.5f || !world_.run.tankRunCapturePath_.empty()) {
         return;
     }
-    auto phaseJson = [](const char* name, const PerfPhase& sum) {
+    auto phaseJson = [](const char* name, const SurvivorAutoTestState::PerfPhase& sum) {
         std::ostringstream text;
         const double n = (std::max)(1, sum.samples);
         text << "{\"name\":\"" << name << "\",\"samples\":" << sum.samples << ",\"fpsAvg\":" << std::fixed << std::setprecision(1)
@@ -1245,10 +1245,10 @@ void SurvivorRunController::UpdatePerfAutoTest(float dt)
         return text.str();
     };
     std::ofstream(std::string(kAutoTestDirectory) + "/perf.json")
-        << "{\"completed\":true,\"phases\":[" << phaseJson("spread", perfPhases_[0]) << "," << phaseJson("crowd", perfPhases_[1])
+        << "{\"completed\":true,\"phases\":[" << phaseJson("spread", test_.perfPhases[0]) << "," << phaseJson("crowd", test_.perfPhases[1])
         << "],\"separationMsAvg\":" << separation_.GetStats().AverageMilliseconds()
-        << ",\"samples\":[" << perfLog_.str() << "]}\n";
-    autoTest_ = AutoTest::None;
+        << ",\"samples\":[" << test_.perfLog.str() << "]}\n";
+    test_.mode = AutoTest::None;
     PostQuitMessage(0);
 }
 

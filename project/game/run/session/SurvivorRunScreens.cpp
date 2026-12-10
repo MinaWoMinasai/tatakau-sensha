@@ -172,7 +172,7 @@ void SurvivorRunController::HandleScreenEvent(const SurvivorItemScreen::Event& e
 void SurvivorRunController::UpdateScreenInput()
 {
     // 自動確認は DriveScreenPointer でマウスの代わりをする。
-    if (autoTest_ != AutoTest::None) {
+    if (test_.mode != AutoTest::None) {
         return;
     }
     auto& input = *world_.resources.input_;

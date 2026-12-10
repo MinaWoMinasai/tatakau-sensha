@@ -6,6 +6,7 @@
 #include "game/run/hero/HeroAbilityCore.h"
 #include "game/run/session/EnemySeparation.h"
 #include "game/run/session/SurvivorAudio.h"
+#include "game/run/session/SurvivorAutoTestState.h"
 #include "game/run/session/SurvivorPickups.h"
 #include "game/run/session/TankPose.h"
 #include "game/ui/session/SurvivorDamageNumbers.h"
@@ -21,8 +22,6 @@
 #include <map>
 #include <optional>
 #include <random>
-#include <sstream>
-#include <unordered_map>
 #include <nlohmann/json_fwd.hpp>
 
 namespace survivor {
@@ -202,43 +201,6 @@ private:
 
     /// @brief MYENGINE_SURVIVOR_AUTOTEST=1：区画を最後まで遊び、時間ごとの敵の数と fps を記録して終了する。
     void UpdateSectorAutoTest(float dt);
-    // 倒れる自動確認（計画書 p11 の B2c）。SurvivorRunMortalTest.cpp。
-    struct MortalTest {
-        uint32_t seed = 0;
-        std::mt19937 random;
-        std::chrono::steady_clock::time_point start;
-        // 当たった回数・受けた量（前の更新まで）と、相手ごとの回数と量。
-        uint32_t hits = 0;
-        uint64_t damage = 0;
-        std::map<std::string, std::pair<uint32_t, uint64_t>> by;
-        float firstHitAt = -1.0f;
-        int maxAlive = 0;
-        bool noDamageSeen = false;
-        float nextSample = 30.0f;
-        std::string samples;
-        // 動き：今の移動と向き、次に見たときから始める移動と向き、前に見た敵の位置。
-        float think = 0.0f;
-        myEngine::Vector2 move{}, nextMove{};
-        float aim = 0.0f, wantedAim = 0.0f, nextAim = 0.0f;
-        std::unordered_map<uint64_t, myEngine::Vector2> positions;
-        // 囲まれた時間（計画書 p11 の B4）：自機の周り 2.5 以内に敵が6体以上いた、ゲームの秒の合計。
-        float surroundedSeconds = 0.0f;
-        // 宿敵が出たときのレベル・当たった回数・主武器の段・副武器の数（計画書 p12 の E2）。出る前は -1。
-        int levelAtBoss = -1;
-        // 宿敵の前に見た位置（速さを測る）。
-        myEngine::Vector2 bossLast{};
-        bool bossSeen = false;
-        int hitsAtBoss = -1;
-        int mainAtBoss = -1;
-        int subsAtBoss = -1;
-        int maxCrowd = 0;
-        float lastElapsed = 0.0f;
-    };
-    MortalTest mortal_;
-    bool autoMortal_ = false;
-    // MYENGINE_SURVIVOR_MORTAL_PICK=nomain：強化で主武器を選ばない。
-    bool autoMortalNoMain_ = false;
-    bool autoMortalBossAim_ = false;
     /// @brief 今の組み立て（主武器の段・副武器・パーク・専用スキル・主武器の札が出た回数）。記録に書く。
     nlohmann::json BuildRecord() const;
     /// @brief 画面のゆれ（計画書 p11 の B3）：ゆれが始まった・強まった回数、そのときの強さ（設定の「画面のゆれ」を掛けた後）、ゆれていた秒。
@@ -433,9 +395,6 @@ private:
     /// @brief 画面の出入りの確認（MenuFlow）に、今の画面を知らせる。
     void ReportMenuFlow();
     uint64_t lastHpLost_ = 0;
-    bool autoHurtCaptured_ = false;
-    bool autoHealNumberCaptured_ = false;
-    bool autoReviveCaptured_ = false;
     bool HurtNumbers() const
     {
         return config_.hud.hurtNumbers;
@@ -443,8 +402,6 @@ private:
     // 強化の画面（計画書 p9 の L1）。SurvivorRunLevelUpScreen.cpp。
     SurvivorLevelUpScreen levelUpScreen_;
     myEngine::Vector2 levelUpMouse_{};
-    size_t autoPreviewNext_ = 0;
-    size_t autoLevelUpShots_ = 0;
     bool LevelUpScreenOn() const
     {
         return config_.hud.levelUpScreen;
@@ -465,10 +422,6 @@ private:
     myEngine::Vector3 levelUpBurstAt_{};
     int levelUpBursts_ = 0;
     int levelUpPushed_ = 0;
-    bool autoLevelUpBurstCaptured_ = false;
-    int autoLookDemoState_ = 0;
-    float autoLookDemoAt_ = 0.0f;
-    float autoLookDemoHitAt_ = 0.0f;
     /// @brief 自機の弾を細い針で描くか（計画書 p10 の16章の M2）。
     bool NeedleShots() const;
     /// @brief 宿敵の車体の向きと履帯を、動いた向きから決める。
@@ -483,26 +436,10 @@ private:
     void UpdateTankPose(float dt);
     TankPose playerPose_;
     TankPose bossPose_;
-    uint64_t autoLookDemoFrames_ = 0;
-    float autoLookDemoHull_ = 0.0f;
-    float autoLookDemoKillAt_ = -1.0f;
-    int autoLookDemoShot_ = 0;
-    myEngine::Vector3 autoLookDemoSelf_{};
-    std::chrono::steady_clock::time_point autoLookDemoClock_{};
     /// @brief 見た目を測る写真を順に撮る。撮っている間は true（ボットは動かさない）。
     bool UpdateLookDemo();
     /// @brief 自動確認：技を一瞬ずつ撮る（SurvivorRunAbilityDemo.cpp）。撮っている間は真。
     bool UpdateAbilityDemo();
-    struct AbilityDemo {
-        size_t scene = 0;
-        size_t moment = 0;
-        /// @brief 敵を並べ直すのを待っているか・技が出た時刻（負ならまだ）・並べ終えた後に技を待ち始める時刻・その前の技の数。
-        bool waiting = true;
-        float startedAt = -1.0f;
-        float readyAt = 0.0f;
-        int shots = 0;
-    } abilityDemo_;
-    bool autoLevelUpCloseCaptured_ = false;
     bool LevelUpEffectOn() const
     {
         return LevelUpScreenOn() && config_.hud.levelUpEffect;
@@ -560,17 +497,6 @@ private:
     /// @brief 操作の案内の一行（機体の技の名前から作る）。
     std::string HeroControlsText() const;
     int hero_ = -1;
-    // 自動確認のボットが、このフレームに Q を押したことにするか。
-    bool autoUltimatePress_ = false;
-    // 弾幕の画面を保存したか。動いた距離と秒（平均の速さを出す。ワールド単位）。
-    bool autoBarrageCaptured_ = false;
-    float autoMoveDistance_ = 0.0f;
-    float autoMoveSeconds_ = 0.0f;
-    myEngine::Vector3 autoLastPosition_{};
-    // 速さを測る（計画書 p7 の E6）：図形の種類ごと（四角・三角・五角）の毎フレームの速さと、自機の毎フレームの速さ（動こうとしている間）。
-    std::unordered_map<uint64_t, myEngine::Vector3> autoEnemyLast_;
-    std::array<std::vector<float>, 3> autoShapeSpeeds_;
-    std::vector<float> autoPlayerSpeeds_;
     /// @brief 主武器を自機に入れ直す（形・部品・弾）。keepHeat なら今の熱を控えて戻し、偽なら熱を 0 にする。
     void EquipPrimary(bool keepHeat);
     /// @brief 主武器の値を作り直す（機体の熱の倍率・ショップの威力と爆発を効かせる）。
@@ -653,9 +579,6 @@ private:
     bool heroAwarded_ = false;
     int heroAwardGained_ = 0;
     int heroAwardBonus_ = 0;
-    // 自動確認：拠点の画面の段階と、解放の確認の結果。
-    int autoHeroBaseState_ = 0;
-    bool autoUnlockOk_ = false;
 
     // 休憩部屋（W6・G6）。SurvivorRunRest.cpp。区画をクリアすると開き、袋の整理・売る・捨てる、袋の武器への付け替え、
     // チップの付け外しをして、「帰る」で結果画面へ（拠点へ持ち帰る）。「次へ進む」は3ステージの流れ（W8）で入る。開いている間は止まる。
@@ -770,22 +693,11 @@ private:
     void QueueRingWarning(myEngine::NeonGridRenderer& renderer) const;
     /// @brief prefab を position に湧かせ、HP を倍率に合わせ、speed で自機へ寄らせる。湧けたら敵を返す。
     ExpEnemy* SpawnChaser(const std::string& prefab, const myEngine::Vector3& position, float speed);
-    // 次に起こす出来事の番号・起こした数。中ボス（敵の id と、倒したときに選べる3択の回数）・倒した数。
     // 速さの確認（MYENGINE_SURVIVOR_SPEED_TEST=1。計画書 p7）：ふつうの湧き方・時間割・ボスを止め、四角・三角・五角を横に並べて
     // 同時に右へ走らせる（寄ってくる動きと同じ加速・最高速度・慣性で、向きだけ右）。一番前が右の端に着いたら左からやり直す。
     // 1秒ごとに、それぞれと自機が1秒で動いた距離を画面に出し、generated/tank_survivor/speed_test.json にも書く。
     void UpdateSpeedTest(float dt);
-    bool speedTest_ = false;
-    bool speedTestAutoQuit_ = false;
-    std::array<uint64_t, 3> speedTestIds_{};
-    std::array<myEngine::Vector3, 4> speedTestLast_{};
-    std::array<float, 4> speedTestMoved_{};
-    float speedTestTimer_ = 0.0f;
-    float speedTestClock_ = 0.0f;
-    float speedTestStartX_ = 0.0f;
-    bool autoSpeedTestLeft_ = false;
-    int speedTestRaces_ = 0;
-    std::string speedTestLog_;
+    // 次に起こす出来事の番号・起こした数。中ボス（敵の id と、倒したときに選べる3択の回数）・倒した数。
     size_t timelineNext_ = 0;
     int timelineEvents_ = 0;
     std::vector<std::pair<uint64_t, int>> midBosses_;
@@ -809,9 +721,6 @@ private:
     void QueueHealPickups(myEngine::NeonGridRenderer& renderer) const;
     /// @brief position から maxDistance 以内で最も近いスパナ（自動確認のボットが拾いに行く）。
     bool FindNearestHeal(const myEngine::Vector3& position, float maxDistance, myEngine::Vector3& out) const;
-    // 自動確認：出来事が起きてから少し後に、出来事ごとに1回画面を保存する。
-    int autoTimelineSeen_ = 0;
-    float autoTimelineCaptureAt_ = -1.0f;
     /// @brief index 番目を選ぶ。まだ選べるレベルが残っていれば引き直し、無ければ閉じる。
     void ChooseHeroLevelUp(size_t index);
     /// @brief 3択の画面を作る。
@@ -825,8 +734,6 @@ private:
     int mainOfferMissed_ = -1;
     int mainOffers_ = 0;
     int levelUpsOpened_ = 0;
-    bool autoLevelUpCaptured_ = false;
-    bool autoSubWeaponCaptured_ = false;
     /// @brief 並んでいる offer 番目を買う。お金が足りなければ何もしない。買えたら真。
     bool BuyOffer(size_t offer);
     /// @brief 引き直す（値段は引くたびに上がる）。お金が足りなければ何もしない。引けたら真。
@@ -911,10 +818,6 @@ private:
     // 学習装置（計画書 p8 の F4）の経験値の端数と、増えた経験値の合計（記録用）。
     float expRemainder_ = 0.0f;
     int expBonus_ = 0;
-    // 自動確認の MYENGINE_SURVIVOR_DRAIN（負なら未読み）。
-    float autoDrainAt_ = -1.0f;
-    bool autoHealPickupCaptured_ = false;
-    bool autoHealDemoDone_ = false;
     float heroPrimaryDamage_ = 1.0f;
     float heroPrimaryBlast_ = 0.0f;
 
@@ -1038,83 +941,8 @@ private:
     uint64_t fpsFrames_ = 0;
     std::vector<float> fpsSamples_;
 
-    enum class AutoTest {
-        None,
-        Sector,
-        Tour,
-        Perf
-    };
-    AutoTest autoTest_ = AutoTest::None;
-    float autoTestTime_ = 0.0f;
-    float autoTestLegTime_ = 0.0f;
-    size_t autoTestWaypoint_ = 0;
-    bool autoTestSettling_ = false;
-    bool autoTestCaptureQueued_ = false;
-    float autoTestNextSample_ = 0.0f;
-    float autoTestClearedTime_ = -1.0f;
-    int autoTestNextCapture_ = 0;
-    uint64_t drawnFrames_ = 0;
-    uint64_t sampleFrames_ = 0;
-    std::chrono::steady_clock::time_point sampleStart_{};
-    int maxAliveAfterTwoMinutes_ = 0;
-    std::ostringstream autoTestLog_;
-    // 熱とシールドの確認。
-    float autoMaxHeat_ = 0.0f;
-    uint32_t autoSampleShots_ = 0;
-    int autoShieldStep_ = 0;
-    std::ostringstream autoShieldLog_;
-    // 体力の決まりの確認（機体の遊び方）を済ませたかと、その結果。
-    bool autoHealthChecked_ = false;
-    std::ostringstream autoHealthCheck_;
-    bool autoRingCaptured_ = false;
-    // 撃破バーストの発動・再発動・子弾の数（区画を出る前の値）。
-    std::array<uint64_t, 3> autoBurstStats_{};
-    // 連鎖放電が当たった数（区画を出る前の値）。
-    uint64_t autoChainHits_ = 0;
-    // 印の爆破と、壁で跳ね返った回数（区画を出る前の値）。
-    uint64_t autoDetonations_ = 0;
-    uint64_t autoWallBounces_ = 0;
-    uint64_t autoPierces_ = 0;
-    bool autoSwarmWarningCaptured_ = false;
-    bool autoRingWarningCaptured_ = false;
-    int autoMaxChasers_ = 0;
-    bool autoIntroCaptured_ = false;
-    std::array<bool, static_cast<size_t>(Hint::Count)> autoHintCaptured_{};
-    bool autoDefeatCaptured_ = false;
-    bool autoDownCaptured_ = false;
-    // 倒れる確認の時刻（MYENGINE_SURVIVOR_DEATH）。-1 はまだ読んでいない。
-    float autoDeathAt_ = -1.0f;
-    bool autoRivalCaptured_ = false;
-    bool autoRivalShotsCaptured_ = false;
-    bool autoRivalDashCaptured_ = false;
-    bool autoRivalHomingCaptured_ = false;
-    // 200体の fps の確認。場面ごとに1秒ずつの fps・敵の数・画面の中の数を足し込む。
-    struct PerfPhase {
-        int samples = 0;
-        double fpsSum = 0.0;
-        double fpsMin = 1.0e9;
-        double aliveSum = 0.0;
-        double onScreenSum = 0.0;
-    };
-    std::array<PerfPhase, 2> perfPhases_{};
-    float perfNextSample_ = 1.0f;
-    // 持ち物の画面の確認：0 まだ・1 開いた・2 画面を頼んだ・3 閉じた。開いた時の区画の時計と、閉じる時に同じだったか。
-    int autoInventoryState_ = 0;
-    float autoInventoryTimer_ = 0.0f;
-    float autoInventoryElapsed_ = 0.0f;
-    bool autoInventoryFrozen_ = false;
-    std::array<bool, 5> autoEliteCaptured_{};
-    // ワープする敵の画面を保存した時の、自機からの位置（x, y）とディゾルブの進み（z）。
-    myEngine::Vector3 autoWarperOffset_{};
-    // MYENGINE_SURVIVOR_FULL_RUN=1：3ステージを通す確認（ステージ1・2を短くし、強い持ち物で始め、ボスを倒して帰る）。
-    bool autoFullRun_ = false;
-    bool autoTuningCaptured_ = false;
-    // 誘導の武器の弾の向きが、飛んでいる途中で変わった回数。
-    std::unordered_map<uint64_t, myEngine::Vector3> autoHomingDirections_;
-    int autoHomingTurns_ = 0;
-    // 休憩部屋の確認：0 まだ・1 画面を頼んだ・2 操作して画面を頼んだ・3 帰った。チップを付けた武器を構えた時の部品の段の合計。
-    int autoRestState_ = 0;
-    bool perfCrowded_ = false;
-    std::ostringstream perfLog_;
+    // 自動確認だけが使う状態。
+    using AutoTest = SurvivorAutoTestState::Mode;
+    SurvivorAutoTestState test_;
 };
 } // namespace gameplay

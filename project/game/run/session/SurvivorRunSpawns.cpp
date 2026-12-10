@@ -340,10 +340,10 @@ void SurvivorRunController::UpdateSpeedTest(float dt)
 {
     // ボスは出さない。自動で撃つは切る。
     config_.exitOpenSeconds = elapsed_ + 5999.0f;
-    if (speedTestClock_ <= 0.0f) {
+    if (test_.speedTestClock <= 0.0f) {
         heroAutoFire_ = false;
     }
-    speedTestClock_ += dt;
+    test_.speedTestClock += dt;
     auto find = [&](uint64_t id) -> ExpEnemy* {
         for (ExpEnemy* enemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
             if (enemy && !enemy->IsDead() && enemy->GetCollisionId() == id) {
@@ -355,10 +355,10 @@ void SurvivorRunController::UpdateSpeedTest(float dt)
     static constexpr std::array<const char*, 3> kPrefabs{"Square", "Triangle", "Pentagon"};
     static constexpr std::array<const char*, 3> kNames{"四角", "三角", "五角"};
     // 3体そろっていない（倒した）か、一番前が右の端に着いたら、左から並べ直す。
-    bool restart = speedTestIds_[0] == 0;
+    bool restart = test_.speedTestIds[0] == 0;
     float front = 0.0f;
     for (size_t i = 0; i < 3 && !restart; ++i) {
-        const ExpEnemy* enemy = find(speedTestIds_[i]);
+        const ExpEnemy* enemy = find(test_.speedTestIds[i]);
         if (!enemy) {
             restart = true;
         } else {
@@ -366,14 +366,14 @@ void SurvivorRunController::UpdateSpeedTest(float dt)
         }
     }
     // 走り出しは自機の左10で、高さは自機の 上4・下4・下8（自機と同じ高さには置かない。ぶつかって押し合うので）。40進むか右の端に着いたらやり直す。
-    if (restart || front > (std::min)(kSpawnMaxX - 3.0f, speedTestStartX_ + 40.0f)) {
+    if (restart || front > (std::min)(kSpawnMaxX - 3.0f, test_.speedTestStartX + 40.0f)) {
         world_.resources.enemyManager_->ClearRunActors();
         const myEngine::Vector3 self = world_.resources.player_->GetWorldPosition();
-        speedTestStartX_ = (std::clamp)(self.x - 10.0f, kSpawnMinX + 2.0f, kSpawnMaxX - 20.0f);
+        test_.speedTestStartX = (std::clamp)(self.x - 10.0f, kSpawnMinX + 2.0f, kSpawnMaxX - 20.0f);
         const float centerY = (std::clamp)(self.y, kSpawnMinY + 6.0f, kSpawnMaxY - 6.0f);
         for (size_t i = 0; i < 3; ++i) {
-            const myEngine::Vector3 position{speedTestStartX_, centerY + (i == 0 ? 4.0f : i == 1 ? -4.0f : -8.0f), 0.0f};
-            speedTestIds_[i] = 0;
+            const myEngine::Vector3 position{test_.speedTestStartX, centerY + (i == 0 ? 4.0f : i == 1 ? -4.0f : -8.0f), 0.0f};
+            test_.speedTestIds[i] = 0;
             if (!SpawnShape(kPrefabs[i], position, false)) {
                 continue;
             }
@@ -381,32 +381,32 @@ void SurvivorRunController::UpdateSpeedTest(float dt)
             enemy->SetHp(1000000);
             enemy->SetPlayerChase(config_.shapeChase[i].first, config_.shapeChase[i].second);
             enemy->SetChaseDirection({1.0f, 0.0f, 0.0f});
-            speedTestIds_[i] = enemy->GetCollisionId();
-            speedTestLast_[i] = position;
+            test_.speedTestIds[i] = enemy->GetCollisionId();
+            test_.speedTestLast[i] = position;
         }
-        ++speedTestRaces_;
-        speedTestMoved_.fill(0.0f);
-        speedTestTimer_ = 0.0f;
-        speedTestLast_[3] = world_.resources.player_->GetWorldPosition();
+        ++test_.speedTestRaces;
+        test_.speedTestMoved.fill(0.0f);
+        test_.speedTestTimer = 0.0f;
+        test_.speedTestLast[3] = world_.resources.player_->GetWorldPosition();
         return;
     }
     // 動いた距離を足し、1秒ごとに出す。
     for (size_t i = 0; i < 4; ++i) {
-        const ExpEnemy* enemy = i < 3 ? find(speedTestIds_[i]) : nullptr;
-        const myEngine::Vector3 position = i < 3 ? (enemy ? enemy->GetWorldPosition() : speedTestLast_[i]) : world_.resources.player_->GetWorldPosition();
-        speedTestMoved_[i] += myEngine::Length(myEngine::Vector3{position.x - speedTestLast_[i].x, position.y - speedTestLast_[i].y, 0.0f});
-        speedTestLast_[i] = position;
+        const ExpEnemy* enemy = i < 3 ? find(test_.speedTestIds[i]) : nullptr;
+        const myEngine::Vector3 position = i < 3 ? (enemy ? enemy->GetWorldPosition() : test_.speedTestLast[i]) : world_.resources.player_->GetWorldPosition();
+        test_.speedTestMoved[i] += myEngine::Length(myEngine::Vector3{position.x - test_.speedTestLast[i].x, position.y - test_.speedTestLast[i].y, 0.0f});
+        test_.speedTestLast[i] = position;
     }
-    speedTestTimer_ += dt;
-    if (speedTestTimer_ < 1.0f) {
+    test_.speedTestTimer += dt;
+    if (test_.speedTestTimer < 1.0f) {
         return;
     }
     std::ostringstream text, json;
     text << std::fixed << std::setprecision(1);
-    json << std::fixed << std::setprecision(2) << (speedTestLog_.empty() ? "" : ",") << "{\"t\":" << speedTestClock_ << ",\"race\":" << speedTestRaces_;
+    json << std::fixed << std::setprecision(2) << (test_.speedTestLog.empty() ? "" : ",") << "{\"t\":" << test_.speedTestClock << ",\"race\":" << test_.speedTestRaces;
     static constexpr std::array<const char*, 4> kKeys{"square", "triangle", "pentagon", "player"};
     for (size_t i = 0; i < 4; ++i) {
-        const float speed = speedTestMoved_[i] / speedTestTimer_;
+        const float speed = test_.speedTestMoved[i] / test_.speedTestTimer;
         // 「四角 2.6/2.6」のように、1秒の速さ／設定の最高速度。
         text << (i ? "　" : "") << (i < 3 ? kNames[i] : "自機") << " " << speed;
         if (i < 3) {
@@ -421,15 +421,15 @@ void SurvivorRunController::UpdateSpeedTest(float dt)
     const bool pad = world_.resources.input_->IsGamepadActive();
     text << "（" << base << "×" << std::setprecision(2) << scale << (pad ? " G" : "") << "）";
     json << ",\"playerBase\":" << base << ",\"playerScale\":" << scale << ",\"gamepad\":" << (pad ? "true" : "false") << "}";
-    speedTestLog_ += json.str();
+    test_.speedTestLog += json.str();
     world_.combatFlow->SetEventCallout(text.str(), 1.2f);
-    std::ofstream(std::string(kAutoTestDirectory) + "/speed_test.json") << "[" << speedTestLog_ << "]\n";
-    speedTestMoved_.fill(0.0f);
-    speedTestTimer_ = 0.0f;
-    if (speedTestAutoQuit_ && speedTestRaces_ == 1 && speedTestClock_ >= 6.0f && speedTestClock_ < 7.1f) {
+    std::ofstream(std::string(kAutoTestDirectory) + "/speed_test.json") << "[" << test_.speedTestLog << "]\n";
+    test_.speedTestMoved.fill(0.0f);
+    test_.speedTestTimer = 0.0f;
+    if (test_.speedTestAutoQuit && test_.speedTestRaces == 1 && test_.speedTestClock >= 6.0f && test_.speedTestClock < 7.1f) {
         RequestCapture("speed_test");
     }
-    if (speedTestAutoQuit_ && speedTestClock_ >= 20.0f) {
+    if (test_.speedTestAutoQuit && test_.speedTestClock >= 20.0f) {
         PostQuitMessage(0);
     }
 }
@@ -728,8 +728,8 @@ void SurvivorRunController::FinishRivalDefeat()
     pickups_.Drop(position, static_cast<uint32_t>((std::max)(0, config_.rival.exp)), random_);
     expDropped_ += (std::max)(0, config_.rival.exp);
     // 倒れる自動確認は、宿敵を倒したところで結果を書いて終える（計画書 p12 の E2）。
-    if (autoMortal_ && autoTest_ == AutoTest::Sector) {
-        FinishMortalTest("boss", std::chrono::duration<double>(std::chrono::steady_clock::now() - mortal_.start).count());
+    if (test_.mortalOn && test_.mode == AutoTest::Sector) {
+        FinishMortalTest("boss", std::chrono::duration<double>(std::chrono::steady_clock::now() - test_.mortal.start).count());
         return;
     }
     // 機体の遊び方のボス：レベルポイントを入れて、出撃を終える（K3）。

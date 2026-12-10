@@ -199,7 +199,7 @@ void SurvivorRunController::UpdateLevelUpScreen(float dt)
 {
     SurvivorLevelUpScreen::Input in;
     // 自動確認は、決めるのを UpdateAutoTest が直接行う（本物の入力は読まない）。
-    if (autoTest_ == AutoTest::None) {
+    if (test_.mode == AutoTest::None) {
         auto& input = *world_.resources.input_;
         in.mouse = input.GetMousePosition();
         in.mouseMoved = std::abs(in.mouse.x - levelUpMouse_.x) + std::abs(in.mouse.y - levelUpMouse_.y) > 1.0f;

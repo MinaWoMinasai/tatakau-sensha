@@ -13,7 +13,7 @@ using namespace survivorrun;
 
 std::string SurvivorRunController::HeroSavePath() const
 {
-    if (autoTest_ != AutoTest::None) {
+    if (test_.mode != AutoTest::None) {
         return std::string(kAutoTestDirectory) + "/autotest_heroes.json";
     }
     return kHeroSavePath;
@@ -26,7 +26,7 @@ void SurvivorRunController::LoadHeroSaveFile()
     // 自動確認は毎回新しいセーブから始める（MYENGINE_SURVIVOR_KEEP_SAVE=1 なら前の回を読む）。タイトルの見本はセーブを読まない。
     wchar_t keep[4]{};
     const bool keepSave = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_KEEP_SAVE", keep, 4) > 0 && keep[0] == L'1';
-    const bool fresh = world_.demo.titleDemo_ || (autoTest_ != AutoTest::None && !keepSave);
+    const bool fresh = world_.demo.titleDemo_ || (test_.mode != AutoTest::None && !keepSave);
     if (fresh || survivor::LoadHeroSave(HeroSavePath(), heroSave_, heroSaveError_)) {
         return;
     }

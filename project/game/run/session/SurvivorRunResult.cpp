@@ -15,7 +15,7 @@ using namespace survivorrun;
 
 bool SurvivorRunController::UsesResultScreen() const
 {
-    return config_.heroes.single && autoTest_ == AutoTest::None;
+    return config_.heroes.single && test_.mode == AutoTest::None;
 }
 
 bool SurvivorRunController::IsResultVisible() const
@@ -74,9 +74,9 @@ void SurvivorRunController::SampleFps()
     if (seconds < 5.0) {
         return;
     }
-    fpsSamples_.push_back(static_cast<float>(static_cast<double>(drawnFrames_ - fpsFrames_) / seconds));
+    fpsSamples_.push_back(static_cast<float>(static_cast<double>(test_.drawnFrames - fpsFrames_) / seconds));
     fpsClock_ = now;
-    fpsFrames_ = drawnFrames_;
+    fpsFrames_ = test_.drawnFrames;
 }
 
 void SurvivorRunController::WriteRunLog()
@@ -91,13 +91,13 @@ void SurvivorRunController::WriteRunLog()
     // MYENGINE_SURVIVOR_RUN_LOG=名前：自動確認でも別の名前で残す（機体ごとに何回か通して比べる。K8）。
     std::string name = "autotest";
     wchar_t logName[64]{};
-    if (const DWORD length = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_RUN_LOG", logName, 64); autoTest_ != AutoTest::None && length > 0 && length < 64) {
+    if (const DWORD length = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_RUN_LOG", logName, 64); test_.mode != AutoTest::None && length > 0 && length < 64) {
         name.clear();
         for (DWORD i = 0; i < length; ++i) {
             name.push_back(static_cast<char>(logName[i]));
         }
     }
-    if (autoTest_ == AutoTest::None) {
+    if (test_.mode == AutoTest::None) {
         SYSTEMTIME time{};
         GetLocalTime(&time);
         std::ostringstream stamp;

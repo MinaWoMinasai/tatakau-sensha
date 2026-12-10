@@ -32,7 +32,7 @@ bool SurvivorRunController::UpdateAbilityDemo()
     if (elapsed_ < 3.0f || IsPaused()) {
         return false;
     }
-    auto& demo = abilityDemo_;
+    auto& demo = test_.abilityDemo;
     if (demo.scene >= kScenes.size()) {
         return false;
     }
@@ -75,7 +75,7 @@ bool SurvivorRunController::UpdateAbilityDemo()
     if (scene.ultimate && demo.startedAt < 0.0f && elapsed_ >= demo.readyAt && !UltimateActive()) {
         ultimateCharge_ = Hero().ultimateCharge;
         demo.shots = behavior.GetShots();
-        autoUltimatePress_ = true;
+        test_.ultimatePress = true;
     }
     if (demo.startedAt < 0.0f) {
         if (elapsed_ < demo.readyAt) {

@@ -239,7 +239,7 @@ void SurvivorRunController::Initialize()
     const DWORD length = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_AUTOTEST", automatic, 8);
     if (!world_.demo.titleDemo_ && length > 0) {
         const std::wstring mode(automatic);
-        autoTest_ = mode == L"tour"   ? AutoTest::Tour
+        test_.mode = mode == L"tour"   ? AutoTest::Tour
                     : mode == L"perf" ? AutoTest::Perf
                     : mode[0] == L'1' ? AutoTest::Sector
                                       : AutoTest::None;
@@ -247,10 +247,10 @@ void SurvivorRunController::Initialize()
     // 速さの確認（MYENGINE_SURVIVOR_SPEED_TEST=1、auto なら20秒で書き出して終わる）。
     wchar_t speedTest[8]{};
     if (!world_.demo.titleDemo_ && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_SPEED_TEST", speedTest, 8) > 0) {
-        speedTest_ = true;
-        speedTestAutoQuit_ = std::wstring(speedTest) == L"auto";
+        test_.speedTest = true;
+        test_.speedTestAutoQuit = std::wstring(speedTest) == L"auto";
     }
-    if (autoTest_ == AutoTest::Perf) {
+    if (test_.mode == AutoTest::Perf) {
         // 図形を200体に保ち、敵戦車8体と大五角3体を最初から出す。形態の2択と出口は出さない。
         config_.shapeTargetAlive = {{0.0f, 200.0f}};
         config_.shapeOvertimePerMinute = 0.0f;
@@ -261,17 +261,17 @@ void SurvivorRunController::Initialize()
         config_.exitOpenSeconds = 9999.0f;
     }
     // 自動確認は決まった種で同じ出撃にする。MYENGINE_SURVIVOR_SEED=数 なら、その種にする（機体ごとに何回か通して比べる。K8）。
-    uint32_t seed = autoTest_ != AutoTest::None ? 20261028u : static_cast<uint32_t>(GetTickCount64());
+    uint32_t seed = test_.mode != AutoTest::None ? 20261028u : static_cast<uint32_t>(GetTickCount64());
     wchar_t seedText[16]{};
-    if (autoTest_ != AutoTest::None && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_SEED", seedText, 16) > 0) {
+    if (test_.mode != AutoTest::None && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_SEED", seedText, 16) > 0) {
         seed = static_cast<uint32_t>(_wtoi(seedText));
     }
     random_.seed(seed);
-    if (autoTest_ != AutoTest::None) {
+    if (test_.mode != AutoTest::None) {
         world_.presentation.debugPlayerNoDamage_ = true;
         world_.resources.player_->SetDebugNoDamage(true);
         std::filesystem::create_directories(kAutoTestDirectory);
-        sampleStart_ = std::chrono::steady_clock::now();
+        test_.sampleStart = std::chrono::steady_clock::now();
         StartMortalTest(seed);
         // MYENGINE_SURVIVOR_SEPARATION=0：敵どうしの押し離しを止める（fps の比べ方の確認用）。
         wchar_t separation[4]{};
@@ -286,13 +286,13 @@ void SurvivorRunController::Initialize()
     }
     // MYENGINE_SURVIVOR_FULL_RUN=1：自動確認で3ステージを通す（ステージ1・2は45秒で出口が開く）。
     wchar_t fullRun[4]{};
-    if (autoTest_ == AutoTest::Sector && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_FULL_RUN", fullRun, 4) > 0 && fullRun[0] == L'1') {
-        autoFullRun_ = true;
+    if (test_.mode == AutoTest::Sector && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_FULL_RUN", fullRun, 4) > 0 && fullRun[0] == L'1') {
+        test_.fullRun = true;
     }
     ResetEliteTimers();
     // 音：タイトルの見本では鳴らさない。自動確認は音量0で鳴らして回数だけ数える。
     if (!world_.demo.titleDemo_) {
-        audio_.Initialize(config_.audio, autoTest_ != AutoTest::None);
+        audio_.Initialize(config_.audio, test_.mode != AutoTest::None);
     }
     // 機体の遊び方（計画書 p4）なら、機体の主武器1つを枠に入れる。そうでなければ拠点の武器3つ。
     // 機体は、前に選んだ機体（環境変数で決めていなければ）。使えない機体なら StartHero が使える機体へ替える。
@@ -311,7 +311,7 @@ void SurvivorRunController::Initialize()
     ApplyStageSettings(0);
     // 出撃の前に、拠点の画面で持っていく武器を選ぶ。タイトルの見本と、四隅・fps の自動確認では出さない。
     // 機体の遊び方では、拠点で機体を選ぶ・解放する（K6）。
-    if (!world_.demo.titleDemo_ && autoTest_ != AutoTest::Tour && autoTest_ != AutoTest::Perf) {
+    if (!world_.demo.titleDemo_ && test_.mode != AutoTest::Tour && test_.mode != AutoTest::Perf) {
         OpenBaseScreen();
         StartTutorialIfNeeded();
     }
@@ -333,7 +333,7 @@ void SurvivorRunController::Update(float dt)
         UpdateBossTankPose(0.0f);
         return;
     }
-    if (autoTest_ == AutoTest::Tour) {
+    if (test_.mode == AutoTest::Tour) {
         UpdateTourAutoTest(dt);
         return;
     }
@@ -360,13 +360,13 @@ void SurvivorRunController::Update(float dt)
         // 出撃前の拠点の画面。E（機体の遊び方では Tab。E は技）で持ち物の画面を開け閉めする。開いている間は、武器の操作を受け付けない。
         if (baseScreenOpen_) {
             UpdateScreenInput();
-        } else if (autoTest_ == AutoTest::None && tutorialStep_ < 0 && world_.resources.input_->IsKeyTriggered(DIK_TAB)) {
+        } else if (test_.mode == AutoTest::None && tutorialStep_ < 0 && world_.resources.input_->IsKeyTriggered(DIK_TAB)) {
             // 自動確認の間は、本物のキーボードで開かない（隠した窓でもキーを読むので、Tab を押すと止まっていた）。
             inventoryOpen_ ? CloseInventory() : OpenInventory();
         } else if (inventoryOpen_ && LevelUpScreenOn()) {
             UpdateLevelUpScreen(dt);
             // Esc（コントローラーは B）でも閉じる。
-            if (autoTest_ == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_ESCAPE)) {
+            if (test_.mode == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_ESCAPE)) {
                 CloseInventory();
             }
         } else if (inventoryOpen_) {
@@ -403,7 +403,7 @@ void SurvivorRunController::Update(float dt)
         }
         {
             myEngine::RuntimeProfiler::CpuScope spawnScope("Survivor Spawns");
-            if (speedTest_) {
+            if (test_.speedTest) {
                 UpdateSpeedTest(gameDt);
             } else if (!guiding) {
                 UpdateSpawns(gameDt);
@@ -439,7 +439,7 @@ void SurvivorRunController::Update(float dt)
         if (gameDt > 0.0f) {
             separation_.Apply(*world_.resources.enemyManager_, *world_.resources.stage_, config_.separation);
         }
-        if (gameDt > 0.0f && !speedTest_) {
+        if (gameDt > 0.0f && !test_.speedTest) {
             UpdateElites(gameDt);
         }
         UpdateThreat();
@@ -496,7 +496,7 @@ void SurvivorRunController::Update(float dt)
         }
         if (UsesResultScreen()) {
             UpdateResultScreen(dt);
-        } else if (autoTest_ == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_R)) {
+        } else if (test_.mode == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_R)) {
             world_.combat.resultSelection_ = 0;
             world_.combatFlow->ConfirmResultSelection();
             return;
@@ -504,11 +504,11 @@ void SurvivorRunController::Update(float dt)
     }
     UpdateAudio(dt);
     myEngine::RuntimeProfiler::CpuScope autoTestScope("Survivor AutoTest");
-    if (autoTest_ == AutoTest::Sector && autoMortal_) {
+    if (test_.mode == AutoTest::Sector && test_.mortalOn) {
         UpdateMortalAutoTest(dt);
-    } else if (autoTest_ == AutoTest::Sector) {
+    } else if (test_.mode == AutoTest::Sector) {
         UpdateSectorAutoTest(dt);
-    } else if (autoTest_ == AutoTest::Perf) {
+    } else if (test_.mode == AutoTest::Perf) {
         UpdatePerfAutoTest(dt);
     }
 }
@@ -861,12 +861,12 @@ void SurvivorRunController::ConfigurePickups()
 void SurvivorRunController::UpdateTuningPanel()
 {
 #if defined(USE_IMGUI)
-    if (autoTest_ == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_F2)) {
+    if (test_.mode == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_F2)) {
         tuningOpen_ = !tuningOpen_;
         tuningStatus_.clear();
     }
     // 機体の表（計画書 p13 の A2）。保存・再読込は F2 と同じ。
-    if (autoTest_ == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_F3)) {
+    if (test_.mode == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_F3)) {
         heroTableOpen_ = !heroTableOpen_;
         tuningStatus_.clear();
     }
@@ -1030,7 +1030,7 @@ void SurvivorRunController::RefreshHud()
 
 void SurvivorRunController::DrawUi()
 {
-    ++drawnFrames_;
+    ++test_.drawnFrames;
     if (IsResultVisible() && resultPanel_ && resultText_ && resultMenu_) {
         if (UsesResultScreen()) {
             menuKit_.Draw();
