@@ -300,7 +300,9 @@ void SurvivorRunController::ReadTestEnvironment()
         test_.speedTestAutoQuit = std::wstring(speedTest) == L"auto";
     }
     if (test_.mode == AutoTest::Perf) {
-        // 図形を200体に保ち、敵戦車8体と大五角3体を最初から出す。形態の2択と出口は出さない。
+        // 図形を200体に保ち、敵戦車8体と大五角3体を最初から出す。宿敵と波の終わりは来ない。
+        // 足し続ける湧き方では生存数の目標を使わないので、ここでは止める。
+        config_.growth.enabled = false;
         config_.shapeTargetAlive = {{0.0f, 200.0f}};
         config_.shapeOvertimePerMinute = 0.0f;
         config_.maxSpawnsPerSecond = 100.0f;
