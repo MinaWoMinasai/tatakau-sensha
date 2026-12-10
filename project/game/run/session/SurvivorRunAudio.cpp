@@ -23,6 +23,7 @@ SurvivorRunController::AudioCounters SurvivorRunController::ReadAudioCounters() 
     counters.ultimateUses = ultimateUses_;
     counters.ultimateFills = ultimateFills_;
     counters.ultimateShots = UltimateBehavior().GetShots();
+    counters.primaryShots = PrimaryBehavior().GetShots();
     return counters;
 }
 
@@ -39,6 +40,10 @@ void SurvivorRunController::UpdateAudio(float dt)
             if (!weapon || !audio_.Play("fire_" + weapon->key)) {
                 audio_.Play("fire");
             }
+        }
+        // 主武器の技の音（斬撃など、弾を撃たない物。fire_crescentSlash など。無ければ鳴らさない）。
+        if (now.primaryShots > before.primaryShots) {
+            audio_.Play(std::string("fire_") + survivor::AbilityKindKey(Hero().primaryAbility.kind));
         }
         if (now.hits > before.hits) {
             audio_.Play("hit");

@@ -920,6 +920,8 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
                 number(abilityValue, "radius", ability.radius);
                 number(abilityValue, "rate", ability.rate);
                 number(abilityValue, "size", ability.size);
+                number(abilityValue, "angle", ability.angle);
+                number(abilityValue, "push", ability.push);
                 ability.cooldown = (std::max)(0.0f, ability.cooldown);
                 ability.duration = (std::max)(0.0f, ability.duration);
                 ability.size = (std::max)(0.0f, ability.size);
@@ -929,6 +931,38 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
             }
             if (value.contains("ultimate") && value.at("ultimate").is_object()) {
                 readAbility(value.at("ultimate"), hero.ultimate);
+            }
+            auto readText = [&value](const char* textKey, std::string& out) {
+                if (value.contains(textKey) && value.at(textKey).is_string()) {
+                    out = value.at(textKey).get<std::string>();
+                }
+            };
+            readText("text", hero.text);
+            // 固有の働きと見た目（計画書 p16）。
+            if (value.contains("trait") && value.at("trait").is_object()) {
+                const auto& traitValue = value.at("trait");
+                if (traitValue.contains("kind") && traitValue.at("kind").is_string()) {
+                    hero.trait.kind = FindTraitKind(traitValue.at("kind").get<std::string>());
+                }
+                if (traitValue.contains("name") && traitValue.at("name").is_string()) {
+                    hero.trait.name = traitValue.at("name").get<std::string>();
+                }
+                number(traitValue, "value", hero.trait.value);
+                number(traitValue, "limit", hero.trait.limit);
+                number(traitValue, "seconds", hero.trait.seconds);
+                number(traitValue, "radius", hero.trait.radius);
+            }
+            if (value.contains("look") && value.at("look").is_object()) {
+                const auto& lookValue = value.at("look");
+                if (lookValue.contains("shape") && lookValue.at("shape").is_string()) {
+                    hero.look.shape = lookValue.at("shape").get<std::string>();
+                }
+                if (lookValue.contains("slashFill") && lookValue.at("slashFill").is_string()) {
+                    hero.look.slashFill = lookValue.at("slashFill").get<std::string>() == "glow" ? SlashFill::Glow : SlashFill::Dark;
+                }
+                number(lookValue, "red", hero.look.color[0]);
+                number(lookValue, "green", hero.look.color[1]);
+                number(lookValue, "blue", hero.look.color[2]);
             }
         }
     }
@@ -1584,11 +1618,38 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
             abilityItem["radius"] = round(ability.radius);
             abilityItem["rate"] = round(ability.rate);
             abilityItem["size"] = round(ability.size);
+            // 斬撃だけが使う値は、使っているときだけ書く。
+            if (ability.angle > 0.0f || abilityItem.contains("angle")) {
+                abilityItem["angle"] = round(ability.angle);
+            }
+            if (ability.push > 0.0f || abilityItem.contains("push")) {
+                abilityItem["push"] = round(ability.push);
+            }
         };
         if (hero.primaryAbility.kind != AbilityKind::None || item.contains("primaryAbility")) {
             writeAbility(hero.primaryAbility, item["primaryAbility"]);
         }
         writeAbility(hero.ultimate, item["ultimate"]);
+        if (!hero.text.empty() || item.contains("text")) {
+            item["text"] = hero.text;
+        }
+        if (hero.trait.kind != TraitKind::None || item.contains("trait")) {
+            auto& trait = item["trait"];
+            trait["kind"] = TraitKindKey(hero.trait.kind);
+            trait["name"] = hero.trait.name;
+            trait["value"] = round(hero.trait.value);
+            trait["limit"] = round(hero.trait.limit);
+            trait["seconds"] = round(hero.trait.seconds);
+            trait["radius"] = round(hero.trait.radius);
+        }
+        if (!hero.look.shape.empty() || hero.look.HasColor() || item.contains("look")) {
+            auto& look = item["look"];
+            look["shape"] = hero.look.shape;
+            look["red"] = round(hero.look.color[0]);
+            look["green"] = round(hero.look.color[1]);
+            look["blue"] = round(hero.look.color[2]);
+            look["slashFill"] = hero.look.slashFill == SlashFill::Glow ? "glow" : "dark";
+        }
     }
     auto& big = section("bigPentagon");
     timed(big, config.bigPentagon, true);

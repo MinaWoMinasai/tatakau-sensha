@@ -436,6 +436,10 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
     if (autoLookDemoState_ < 22 && !baseScreenOpen_ && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_LOOKDEMO", nullptr, 0) > 0 && UpdateLookDemo()) {
         return;
     }
+    // MYENGINE_SURVIVOR_ABILITYDEMO=1：出撃している機体の技の写真（計画書 p16）。
+    if (!baseScreenOpen_ && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_ABILITYDEMO", nullptr, 0) > 0 && UpdateAbilityDemo()) {
+        return;
+    }
     // 自機の上の数字（計画書 p9 の H3）：被弾・回復・立ち直りが初めて出たら、少し後に一度ずつ画面を保存する。
     if (HurtNumbers() && world_.run.tankRunCapturePath_.empty()) {
         auto shown = [&](SurvivorPlayerNumbers::Kind kind, bool& captured, const char* name) {
@@ -923,7 +927,21 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                             loaded.heroes.heroes[0].ultimateCharge == config_.heroes.heroes[0].ultimateCharge &&
                             loaded.heroes.heroes.back().ultimate.rate == config_.heroes.heroes.back().ultimate.rate &&
                             loaded.heroes.heroes.back().ultimate.kind == config_.heroes.heroes.back().ultimate.kind &&
-                            loaded.heroes.heroes.back().ultimate.radius == config_.heroes.heroes.back().ultimate.radius;
+                            loaded.heroes.heroes.back().ultimate.radius == config_.heroes.heroes.back().ultimate.radius &&
+                            std::equal(loaded.heroes.heroes.begin(), loaded.heroes.heroes.end(), config_.heroes.heroes.begin(), config_.heroes.heroes.end(),
+                                       [](const survivor::HeroDefinition& a, const survivor::HeroDefinition& b) {
+                                           const auto same = [](float x, float y) {
+                                               return std::abs(x - y) < 0.001f;
+                                           };
+                                           return a.key == b.key && a.text == b.text && a.trait.kind == b.trait.kind && a.trait.name == b.trait.name &&
+                                                  same(a.trait.value, b.trait.value) && same(a.trait.limit, b.trait.limit) &&
+                                                  same(a.trait.seconds, b.trait.seconds) && same(a.trait.radius, b.trait.radius) &&
+                                                  a.look.shape == b.look.shape && a.look.slashFill == b.look.slashFill &&
+                                                  same(a.look.color[0], b.look.color[0]) && same(a.look.color[1], b.look.color[1]) &&
+                                                  same(a.look.color[2], b.look.color[2]) && a.primaryAbility.kind == b.primaryAbility.kind &&
+                                                  same(a.primaryAbility.angle, b.primaryAbility.angle) &&
+                                                  same(a.primaryAbility.push, b.primaryAbility.push) && same(a.ultimate.push, b.ultimate.push);
+                                       });
             }
             // 無限の場の値（計画書 p8・p9）の読み戻しと、切って保存しても前のファイルの値が残らないか（H4 で見つけた不具合）。
             if (roundTrip) {

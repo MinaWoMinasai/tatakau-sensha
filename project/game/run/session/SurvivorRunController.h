@@ -46,6 +46,13 @@ public:
     void OnEnemyDefeated(const myEngine::Vector3& position);
     /// @brief ネオンの格子のパスに、経験値の欠片と出口の輪を積む。
     void QueueWorldVisuals();
+    /// @brief 機体の斬撃などを、敵の線の上・自機の下に描く。
+    void DrawHeroFrontVisuals(const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth)
+    {
+        if (!cleared_) {
+            DrawHeroFront(*world_.resources.neonGridRenderer_, cameraForward, viewProjection, noDepth);
+        }
+    }
     /// @brief 経験値のゲージ・区画の時間・敵の数・出口の案内を描く。
     void DrawUi();
 
@@ -532,6 +539,17 @@ private:
     std::chrono::steady_clock::time_point autoLookDemoClock_{};
     /// @brief 見た目を測る写真を順に撮る。撮っている間は true（ボットは動かさない）。
     bool UpdateLookDemo();
+    /// @brief 自動確認：技を一瞬ずつ撮る（SurvivorRunAbilityDemo.cpp）。撮っている間は真。
+    bool UpdateAbilityDemo();
+    struct AbilityDemo {
+        size_t scene = 0;
+        size_t moment = 0;
+        /// @brief 敵を並べ直すのを待っているか・技が出た時刻（負ならまだ）・並べ終えた後に技を待ち始める時刻・その前の技の数。
+        bool waiting = true;
+        float startedAt = -1.0f;
+        float readyAt = 0.0f;
+        int shots = 0;
+    } abilityDemo_;
     bool autoLevelUpCloseCaptured_ = false;
     bool LevelUpEffectOn() const
     {
@@ -972,6 +990,7 @@ private:
         int ultimateUses = 0;
         int ultimateFills = 0;
         int ultimateShots = 0;
+        int primaryShots = 0;
     };
     AudioCounters ReadAudioCounters() const;
     /// @brief 回数の増え方から効果音を鳴らし、場面の曲を流す。dt は実時間（止めている間も曲を合わせる）。

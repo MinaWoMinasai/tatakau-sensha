@@ -592,6 +592,7 @@ void Player::TakeDamage(uint32_t amount, float invincibleTime)
             return;
         }
         invincibleTime = 0.0f;
+        amount = (std::max)(1u, static_cast<uint32_t>(std::round(static_cast<float>(amount) * survivorPerkEffects_.damageTakenScale)));
         survivorDamageTaken_ += amount;
         ++survivorHits_;
         survivorLastHit_ = survivorPendingHit_.empty() ? std::string("爆発など") : survivorPendingHit_;

@@ -94,6 +94,9 @@
     <Filter Include="game\run\hero\subweapons">
       <UniqueIdentifier>{da508d83-b200-1fb4-9621-71ecd29875b7}</UniqueIdentifier>
     </Filter>
+    <Filter Include="game\run\hero\traits">
+      <UniqueIdentifier>{d269aa38-b647-c4ae-13da-37ec82f03eb7}</UniqueIdentifier>
+    </Filter>
     <Filter Include="game\run\session">
       <UniqueIdentifier>{e77139dc-f2cd-f9ed-9e1b-6ac5bd778a2c}</UniqueIdentifier>
     </Filter>
@@ -321,6 +324,15 @@
     <ClCompile Include="game\run\hero\abilities\BurstGun.cpp">
       <Filter>game\run\hero\abilities</Filter>
     </ClCompile>
+    <ClCompile Include="game\run\hero\abilities\CrescentSlash.cpp">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\abilities\SlashShape.cpp">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\abilities\SpinSlash.cpp">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClCompile>
     <ClCompile Include="game\run\hero\HeroAbilityCore.cpp">
       <Filter>game\run\hero</Filter>
     </ClCompile>
@@ -351,6 +363,15 @@
     <ClCompile Include="game\run\hero\subweapons\Turret.cpp">
       <Filter>game\run\hero\subweapons</Filter>
     </ClCompile>
+    <ClCompile Include="game\run\hero\traits\Cornered.cpp">
+      <Filter>game\run\hero\traits</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\traits\KillRush.cpp">
+      <Filter>game\run\hero\traits</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\traits\TraitRegistry.cpp">
+      <Filter>game\run\hero\traits</Filter>
+    </ClCompile>
     <ClCompile Include="game\run\session\RunCapture.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
@@ -358,6 +379,9 @@
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorPickups.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorRunAbilityDemo.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorRunAudio.cpp">
@@ -827,6 +851,9 @@
     <ClInclude Include="game\run\hero\abilities\AbilityCommon.h">
       <Filter>game\run\hero\abilities</Filter>
     </ClInclude>
+    <ClInclude Include="game\run\hero\abilities\SlashShape.h">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClInclude>
     <ClInclude Include="game\run\hero\HeroAbilityCore.h">
       <Filter>game\run\hero</Filter>
     </ClInclude>
@@ -838,6 +865,9 @@
     </ClInclude>
     <ClInclude Include="game\run\hero\subweapons\SubWeaponCommon.h">
       <Filter>game\run\hero\subweapons</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\hero\traits\TraitBehavior.h">
+      <Filter>game\run\hero\traits</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\RunCapture.h">
       <Filter>game\run\session</Filter>
@@ -888,6 +918,9 @@
       <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\run\SurvivorSubWeapons.h">
+      <Filter>game\run</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\SurvivorTraitInfo.h">
       <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\run\SurvivorUpgradeEffects.h">

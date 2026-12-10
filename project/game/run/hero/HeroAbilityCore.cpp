@@ -24,6 +24,9 @@ void HeroAbilityCore::ResetHeroState()
     for (auto& ability : abilities_) {
         ability->Reset();
     }
+    for (auto& trait : traits_) {
+        trait->Reset();
+    }
     ResetSubWeapons();
     // 反応装甲は、取ったらすぐに構える（構え直すまでの秒を先に満たしておく）。
     guardTimer_ = survivor::kGuardBaseCooldown;
@@ -48,8 +51,9 @@ bool HeroAbilityCore::UseUltimate()
 
 void HeroAbilityCore::UpdateHeroAbilities(float dt)
 {
-    // パーク「軽い足回り」：いつも少し速い。
-    heroWorld_.resources.player_->SetSurvivorMoveScale(PerkScale(survivor::PerkStat::Speed) * HeroBaseMoveScale());
+    Trait().Update(*this, Hero().trait, dt);
+    // パーク「軽い足回り」：いつも少し速い。固有の働き（倒すと加速）も掛ける。
+    heroWorld_.resources.player_->SetSurvivorMoveScale(PerkScale(survivor::PerkStat::Speed) * Trait().MoveScale(Hero().trait) * HeroBaseMoveScale());
     UltimateBehavior().Update(*this, Ultimate(), UpgradeTier(survivor::kUltimateTarget), dt);
     PrimaryBehavior().Update(*this, Hero().primaryAbility, UpgradeTier(0), dt);
     shockAge_ += dt;
@@ -91,6 +95,7 @@ void HeroAbilityCore::QueueHeroVisuals(myEngine::NeonGridRenderer& renderer, con
     }
     const auto& look = heroWorld_.presentation.runNeonLook_;
     const HeroPartDraw draw{renderer, look, look.tubeEffects, cameraForward, heroWorld_.resources.player_->GetWorldPosition()};
+    Trait().Draw(*this, Hero().trait, draw);
     UltimateBehavior().Draw(*this, Ultimate(), UpgradeTier(survivor::kUltimateTarget), draw);
     PrimaryBehavior().Draw(*this, Hero().primaryAbility, UpgradeTier(0), draw);
     // 衝撃波（予備の動力で立ち直ったとき）：広がって薄れる輪。
@@ -99,6 +104,28 @@ void HeroAbilityCore::QueueHeroVisuals(myEngine::NeonGridRenderer& renderer, con
         draw.Circle(shockCenter_, shockRadius_ * (0.3f + 0.7f * t), 0.3f * (1.0f - t) + 0.05f, {1.8f, 1.5f, 0.6f, 1.0f - t}, 0.0f, 40);
     }
     QueueSubWeapons(draw);
+}
+
+void HeroAbilityCore::DrawHeroFront(myEngine::NeonGridRenderer& renderer, const myEngine::Vector3& cameraForward,
+                                    const myEngine::Matrix4x4& viewProjection, bool noDepth) const
+{
+    if (!HeroActive()) {
+        return;
+    }
+    const auto& look = heroWorld_.presentation.runNeonLook_;
+    const HeroFrontDraw draw{{renderer, look, look.tubeEffects, cameraForward, heroWorld_.resources.player_->GetWorldPosition()},
+                             viewProjection,
+                             noDepth,
+                             renderer.GetVertexCount()};
+    UltimateBehavior().DrawFront(*this, Ultimate(), UpgradeTier(survivor::kUltimateTarget), draw);
+    PrimaryBehavior().DrawFront(*this, Hero().primaryAbility, UpgradeTier(0), draw);
+    draw.Lines();
+}
+
+myEngine::Vector4 HeroAbilityCore::HeroColor() const
+{
+    const survivor::HeroLook& look = Hero().look;
+    return look.HasColor() ? myEngine::Vector4{look.color[0], look.color[1], look.color[2], 1.0f} : heroWorld_.presentation.runNeonLook_.tankColor;
 }
 
 float HeroAbilityCore::HeroDamageUnit(float scale) const
@@ -140,6 +167,7 @@ void HeroAbilityCore::UpdateHeroPerks(float dt)
     effects.critChance = (std::min)(0.9f, Hero().critChance + PerkSum(PerkStat::Crit));
     effects.critScale = survivor::kCritScale;
     effects.areaScale = HeroAreaScale();
+    effects.damageTakenScale = Trait().DamageTakenScale(Hero().trait);
     player.SetSurvivorPerkEffects(effects);
     // 反応装甲：防いだら光らせ、間隔のあいだ待ってから構え直す。
     if (player.GetSurvivorGuardBlocks() != guardSeen_) {
@@ -217,12 +245,16 @@ void HeroAbilityCore::OnHeroKill()
 {
     PrimaryBehavior().OnKill(*this);
     UltimateBehavior().OnKill(*this);
+    Trait().OnKill(Hero().trait);
 }
 
 void HeroAbilityCore::AppendAbilityRecords(std::ostream& out) const
 {
     for (const auto& ability : abilities_) {
         ability->AppendRecord(out);
+    }
+    for (const auto& trait : traits_) {
+        trait->AppendRecord(out);
     }
 }
 

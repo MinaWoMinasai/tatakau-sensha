@@ -36,6 +36,8 @@ AbilityList CreateAll()
     all[static_cast<size_t>(AbilityKind::None)] = MakeNone();
     all[static_cast<size_t>(AbilityKind::Barrage)] = MakeBarrage();
     all[static_cast<size_t>(AbilityKind::BurstGun)] = MakeBurstGun();
+    all[static_cast<size_t>(AbilityKind::CrescentSlash)] = MakeCrescentSlash();
+    all[static_cast<size_t>(AbilityKind::SpinSlash)] = MakeSpinSlash();
     return all;
 }
 

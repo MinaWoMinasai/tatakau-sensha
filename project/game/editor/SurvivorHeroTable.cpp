@@ -1,5 +1,6 @@
 #include "game/editor/SurvivorHeroTable.h"
 #include "game/run/SurvivorShop.h"
+#include "game/run/SurvivorTraitInfo.h"
 #if defined(USE_IMGUI)
 #include "externals/imgui/imgui.h"
 #endif
@@ -87,6 +88,42 @@ bool PerkCombo(HeroDefinition& hero, const std::vector<PerkDefinition>& perks)
     return changed;
 }
 
+/// @brief 固有の働きの種類を選ぶ。変えたら true。
+bool TraitCombo(TraitDefinition& trait)
+{
+    bool changed = false;
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::BeginCombo("##trait", GetTraitInfo(trait.kind).label)) {
+        for (size_t i = 0; i < static_cast<size_t>(TraitKind::Count); ++i) {
+            const TraitKind kind = static_cast<TraitKind>(i);
+            const TraitInfo& info = GetTraitInfo(kind);
+            if (ImGui::Selectable(info.label, kind == trait.kind)) {
+                trait.kind = kind;
+                trait.name = kind == TraitKind::None ? std::string() : std::string(info.label);
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    return changed;
+}
+
+/// @brief 固有の働きの数値と、今の値での説明文。
+bool DrawTrait(TraitDefinition& trait)
+{
+    const TraitInfo& info = GetTraitInfo(trait.kind);
+    if (trait.kind == TraitKind::None || !ImGui::TreeNode(("固有の働き：" + trait.name + "（" + info.label + "）").c_str())) {
+        return false;
+    }
+    bool changed = false;
+    for (const auto& number : info.numbers) {
+        changed |= ImGui::DragFloat(number.label, &(trait.*number.value), number.step, number.low, number.high, number.format);
+    }
+    ImGui::TextWrapped("%s", info.describe(trait).c_str());
+    ImGui::TreePop();
+    return changed;
+}
+
 /// @brief 表の1行：左に項目の名前、右に機体ごとの欄。draw は機体1つの欄を描き、変えたら true を返す。
 template <class Draw>
 bool Row(const char* label, SpawnConfig& config, Draw draw)
@@ -148,6 +185,14 @@ bool DrawTable(SpawnConfig& config)
         }
         return ImGui::SliderInt("##v", &hero.innatePerkTier, 1, 10);
     });
+    changed |= Row("固有の働き", config, [](HeroDefinition& hero) { return TraitCombo(hero.trait); });
+    changed |= Row("色", config, [](HeroDefinition& hero) { return ImGui::ColorEdit3("##v", hero.look.color.data(), ImGuiColorEditFlags_NoInputs); });
+    changed |= Row("斬撃の塗り", config, [](HeroDefinition& hero) {
+        int fill = static_cast<int>(hero.look.slashFill);
+        const bool edited = ImGui::Combo("##v", &fill, "黒\0薄い色\0");
+        hero.look.slashFill = static_cast<SlashFill>(fill);
+        return edited;
+    });
     changed |= Row("解放の値段", config, [](HeroDefinition& hero) { return ImGui::DragInt("##v", &hero.unlockCost, 10.0f, 0, 100000, hero.unlockCost > 0 ? "%d" : "最初から"); });
     ImGui::EndTable();
     return changed;
@@ -179,6 +224,7 @@ bool DrawAbilities(SpawnConfig& config, int& selected)
     }
     changed |= DrawAbilityEditor("左クリック", hero.primaryAbility);
     changed |= DrawAbilityEditor("Q", hero.ultimate);
+    changed |= DrawTrait(hero.trait);
     ImGui::PopID();
     return changed;
 }

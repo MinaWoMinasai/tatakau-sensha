@@ -37,6 +37,14 @@ public:
         (void)tier;
         (void)draw;
     }
+    /// @brief 敵の線の上に描く見た目（斬撃など）。
+    virtual void DrawFront(const HeroHost& host, const survivor::AbilityDefinition& ability, int tier, const HeroFrontDraw& draw) const
+    {
+        (void)host;
+        (void)ability;
+        (void)tier;
+        (void)draw;
+    }
     /// @brief 必殺技の残りの秒（効いていなければ0）。この間は必殺技のゲージを溜めない。
     virtual float SecondsLeft() const
     {
@@ -67,5 +75,7 @@ AbilityList CreateAll();
 std::unique_ptr<AbilityBehavior> MakeNone();
 std::unique_ptr<AbilityBehavior> MakeBarrage();
 std::unique_ptr<AbilityBehavior> MakeBurstGun();
+std::unique_ptr<AbilityBehavior> MakeCrescentSlash();
+std::unique_ptr<AbilityBehavior> MakeSpinSlash();
 
 } // namespace gameplay::ability

@@ -204,6 +204,7 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
                                                                ? world_.resources.debugCamera->GetViewMatrix()
                                                                : world_.resources.camera->GetViewMatrix());
         const myEngine::Vector3 forward = myEngine::Normalize({view.m[2][0], view.m[2][1], view.m[2][2]});
+        world_.survivorRunController->DrawHeroFrontVisuals(forward, vp, noDepth);
         world_.actorNeonRenderer->DrawBossTank(forward, vp, noDepth);
         world_.actorNeonRenderer->DrawPlayerTank(forward, vp, noDepth);
     }

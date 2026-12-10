@@ -500,6 +500,8 @@ public:
         float critChance = 0.0f;
         float critScale = 2.0f;
         float areaScale = 1.0f;
+        /// @brief 受けるダメージの倍率（機体の固有の働き。計画書 p16）。1回と1秒の上限で削った後に掛ける。
+        float damageTakenScale = 1.0f;
     };
     void SetSurvivorPerkEffects(const SurvivorPerkEffects& effects)
     {

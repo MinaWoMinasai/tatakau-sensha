@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <fstream>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -45,6 +46,8 @@ struct Barrel {
     float line = 0.85f;
     float low = 0.55f;
     float high = 0.75f;
+    /// @brief 砲身を描くか（撃たない機体は付けない）。
+    bool visible = true;
 };
 
 struct Shape {
@@ -163,14 +166,24 @@ inline Shape Load(const std::string& path)
         number(barrel, "line", shape.barrel.line);
         number(barrel, "low", shape.barrel.low);
         number(barrel, "high", shape.barrel.high);
+        if (barrel.contains("visible") && barrel.at("visible").is_boolean()) {
+            shape.barrel.visible = barrel.at("visible").get<bool>();
+        }
     }
     return shape;
 }
 
-/// @brief 起動後に一度だけ読み、以後は同じ形を返す。
-inline const Shape& Get()
+/// @brief 名前の形を返す。空なら標準の形、そうでなければ resources/configs/tank_shapes/<名前>.json（無ければ標準の形）。
+/// 起動後に一度だけ読み、以後は同じ形を返す。
+inline const Shape& Get(const std::string& name = {})
 {
-    static const Shape shape = Load("resources/configs/player_tank_shape.json");
-    return shape;
+    static std::map<std::string, Shape> shapes;
+    auto found = shapes.find(name);
+    if (found == shapes.end()) {
+        const std::string path = "resources/configs/tank_shapes/" + name + ".json";
+        const bool own = !name.empty() && std::ifstream(path).good();
+        found = shapes.emplace(name, Load(own ? path : "resources/configs/player_tank_shape.json")).first;
+    }
+    return found->second;
 }
 } // namespace playertank

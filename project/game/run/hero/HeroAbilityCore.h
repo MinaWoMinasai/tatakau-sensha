@@ -8,6 +8,7 @@
 #include "game/run/hero/HeroHost.h"
 #include "game/run/hero/abilities/AbilityBehavior.h"
 #include "game/run/hero/subweapons/SubWeaponBehavior.h"
+#include "game/run/hero/traits/TraitBehavior.h"
 #include <array>
 #include <cstdint>
 #include <string>
@@ -28,7 +29,7 @@ struct GameWorld;
 /// 機体を選ぶ・入力を読む・記録を書き出すのは、受け継いだ側が行う。実装は HeroAbilityCore.cpp（技）。
 class HeroAbilityCore : protected HeroHost {
 public:
-    explicit HeroAbilityCore(GameWorld& world) : abilities_(ability::CreateAll()), subWeapons_(subweapon::CreateAll()), heroWorld_(world) {}
+    explicit HeroAbilityCore(GameWorld& world) : abilities_(ability::CreateAll()), traits_(trait::CreateAll()), subWeapons_(subweapon::CreateAll()), heroWorld_(world) {}
 
     virtual ~HeroAbilityCore() = default;
     HeroAbilityCore(const HeroAbilityCore&) = delete;
@@ -135,6 +136,10 @@ protected:
     float ultimatePulse_ = 0.0f;
     /// @brief 技・衝撃波・副武器の見た目を積む。
     void QueueHeroVisuals(myEngine::NeonGridRenderer& renderer, const myEngine::Vector3& cameraForward) const;
+    /// @brief 敵の線の上に重ねる見た目（斬撃など）を、今の描画先へ直接描く。
+    void DrawHeroFront(myEngine::NeonGridRenderer& renderer, const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection,
+                       bool noDepth) const;
+
     /// @brief 主武器が技の部品か。真なら主武器の武器の弾は撃たない。
     bool HeroPrimaryLocked() const
     {
@@ -151,7 +156,13 @@ protected:
     {
         return *abilities_[static_cast<size_t>(Ultimate().kind)];
     }
-    /// @brief 技の記録（自動確認）を `,"名前":値` の形で書き足す。
+    // 固有の働き：種類の順に1つずつ。動かすのは、機体に付いている1つだけ。
+    trait::TraitList traits_;
+    trait::TraitBehavior& Trait() const
+    {
+        return *traits_[static_cast<size_t>(Hero().trait.kind)];
+    }
+    /// @brief 技と固有の働きの記録（自動確認）を `,"名前":値` の形で書き足す。
     void AppendAbilityRecords(std::ostream& out) const;
 
 public:
@@ -219,6 +230,8 @@ protected:
     uint32_t NextRandom() override;
     int SkillTier(survivor::HeroSkill skill) const override { return HeroSkillTier(skill); }
     bool PrimaryHeld() const override { return primaryHeld_; }
+    myEngine::Vector4 HeroColor() const override;
+    survivor::SlashFill HeroSlashFill() const override { return Hero().look.slashFill; }
     float SubDamageUnit(float scale) const override { return HeroDamageUnit(scale * SubWeaponPower()); }
     float SubShotPower() const override { return SubPowerScale(); }
     float SpinAngle() const override { return orbitAngle_; }

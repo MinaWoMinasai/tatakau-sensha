@@ -466,6 +466,7 @@ void ActorNeonRenderer::DrawPlayerTank(const myEngine::Vector3& cameraForward, c
     tank.treadRight = look.tankTreadRight;
     tank.speed = look.tankSpeed;
     tank.barrels = player.GetNeonBarrelLayouts();
+    tank.shape = look.tankShape;
     DrawTank(tank, cameraForward, viewProjection, noDepth, overlay);
 }
 
@@ -510,7 +511,7 @@ void ActorNeonRenderer::DrawTank(const TankDraw& tank, const myEngine::Vector3& 
 {
     const auto& look = world_.presentation.runNeonLook_;
     auto& renderer = *world_.resources.neonGridRenderer_;
-    const playertank::Shape& shape = playertank::Get();
+    const playertank::Shape& shape = playertank::Get(tank.shape);
     const float scale = tank.scale;
     const myEngine::Vector4 color = tank.color;
     const myEngine::Vector3 center = tank.center;
@@ -623,6 +624,9 @@ void ActorNeonRenderer::DrawTank(const TankDraw& tank, const myEngine::Vector3& 
     };
     auto drawBarrels = [&]() {
         const auto& barrel = shape.barrel;
+        if (!barrel.visible) {
+            return;
+        }
         for (const Player::NeonBarrelLayout& layout : tank.barrels) {
             if (layout.isMelee) {
                 continue;

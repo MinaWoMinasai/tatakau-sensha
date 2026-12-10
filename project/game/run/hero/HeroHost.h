@@ -2,6 +2,7 @@
 #include "Struct.h"
 #include "game/render/session/TubeEffects.h"
 #include "game/run/SurvivorHeroSkills.h"
+#include "game/run/SurvivorHeroes.h"
 #include "game/run/SurvivorSubWeaponConfig.h"
 #include <algorithm>
 #include <cmath>
@@ -36,6 +37,9 @@ public:
     virtual int SkillTier(survivor::HeroSkill skill) const = 0;
     /// @brief 主武器を撃つ操作をしているか（自動で撃つなら いつも）。
     virtual bool PrimaryHeld() const = 0;
+    /// @brief 機体の色（斬撃・ドローンなど、機体の技の色）と、斬撃の塗り方。
+    virtual myEngine::Vector4 HeroColor() const = 0;
+    virtual survivor::SlashFill HeroSlashFill() const = 0;
 
     // 副武器だけが使う物。
     /// @brief 副武器の数値（設定の subWeapons）。F2 で変わるので、控えずに毎回ここから読む。
@@ -102,6 +106,27 @@ struct HeroPartDraw {
                 renderer.QueueLine(from, to, 0.16f, color);
             }
         }
+    }
+};
+
+/// @brief 敵の線を描き終えた後に、その上へ描くときに使う物。線と塗りを重ねる順に、積んでは描く。
+struct HeroFrontDraw : HeroPartDraw {
+    const myEngine::Matrix4x4& viewProjection;
+    bool noDepth;
+    /// @brief まだ描いていない頂点の始まり。
+    mutable uint32_t start;
+
+    /// @brief 積んだ物を、光として足して描く。
+    void Lines() const
+    {
+        renderer.DrawRange(start, renderer.GetVertexCount() - start, viewProjection, noDepth);
+        start = renderer.GetVertexCount();
+    }
+    /// @brief 積んだ物を、塗りとして重ねて描く（黒で下を隠せる）。
+    void Solid() const
+    {
+        renderer.DrawRangeSolid(start, renderer.GetVertexCount() - start, viewProjection);
+        start = renderer.GetVertexCount();
     }
 };
 

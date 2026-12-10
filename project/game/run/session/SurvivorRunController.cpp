@@ -817,6 +817,11 @@ void SurvivorRunController::UpdateTankPose(float dt)
     out.tankNearGlow = look.nearGlow;
     out.tankScale = look.scale;
     out.tankColor = {look.color[0], look.color[1], look.color[2], 1.0f};
+    out.tankShape.clear();
+    if (HeroActive()) {
+        out.tankColor = HeroColor();
+        out.tankShape = Hero().look.shape;
+    }
     out.tankHullAngle = tankHullAngle_;
     out.tankTreadLeft = tankTreadLeft_;
     out.tankTreadRight = tankTreadRight_;

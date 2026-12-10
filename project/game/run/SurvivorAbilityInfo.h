@@ -15,15 +15,7 @@ struct AbilityTierText {
     const char* brief;
 };
 
-/// @brief 技の数値の1つ（調整パネル F2 と機体の表 F3 に出す）。その種類が使う値だけを並べる。
-struct AbilityNumber {
-    const char* label;
-    float AbilityDefinition::* value;
-    float step;
-    float low;
-    float high;
-    const char* format;
-};
+using AbilityNumber = PartNumber<AbilityDefinition>;
 
 /// @brief 技の種類ごとの、動き以外の決まり（名前・強化の段・調整できる数値）。技のファイル（game/run/hero/abilities/）に動きと一緒に書く。
 struct AbilityInfo {

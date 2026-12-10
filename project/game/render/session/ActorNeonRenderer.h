@@ -40,6 +40,8 @@ private:
         float treadRight = 0.0f;
         float speed = 0.0f;
         std::vector<Player::NeonBarrelLayout> barrels;
+        /// @brief 車体の形の名前（空なら標準の形）。
+        std::string shape;
     };
     /// @brief 履帯戦車1台を、黒い面と線で部品の奥から順に描く。
     void DrawTank(const TankDraw& tank, const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth, bool overlay);
