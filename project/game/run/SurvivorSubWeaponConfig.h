@@ -4,7 +4,6 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
-#include <nlohmann/json.hpp>
 #include <string>
 #include <type_traits>
 
@@ -247,80 +246,6 @@ struct SubWeaponConfig {
         f(SubWeapon::Pulse, self.pulse);
     }
 };
-
-/// @brief 設定の subWeapons を読む。無い項目は今の値のままにし、範囲の外の値は端に寄せる。
-inline void ReadSubWeapons(const nlohmann::json& root, SubWeaponConfig& config)
-{
-    if (!root.is_object()) {
-        return;
-    }
-    auto reader = [](const nlohmann::json& object) {
-        return [&object](const char* key, const char*, auto& value, auto low, auto high) {
-            if (object.contains(key) && object.at(key).is_number()) {
-                value = (std::clamp)(object.at(key).template get<std::remove_reference_t<decltype(value)>>(), low, high);
-            }
-        };
-    };
-    SubWeaponConfig::ForEach(config, [&](SubWeapon weapon, auto& numbers) {
-        using Numbers = std::remove_reference_t<decltype(numbers)>;
-        const char* key = GetSubWeaponInfo(weapon).key;
-        if (!root.contains(key) || !root.at(key).is_object()) {
-            return;
-        }
-        const nlohmann::json& object = root.at(key);
-        Numbers::Fields(numbers, reader(object));
-        if (!object.contains("tiers") || !object.at("tiers").is_array()) {
-            return;
-        }
-        SubWeaponText& text = config.texts[static_cast<size_t>(weapon)];
-        const nlohmann::json& tiers = object.at("tiers");
-        for (size_t i = 0; i < numbers.tiers.size() && i < tiers.size(); ++i) {
-            if (!tiers[i].is_object()) {
-                continue;
-            }
-            Numbers::Tier::Fields(numbers.tiers[i], reader(tiers[i]));
-            auto readText = [&](const char* name, std::string& value) {
-                if (tiers[i].contains(name) && tiers[i].at(name).is_string()) {
-                    value = tiers[i].at(name).get<std::string>();
-                }
-            };
-            readText("text", text.detail[i]);
-            readText("effect", text.effect[i]);
-        }
-    });
-}
-
-/// @brief 設定の subWeapons へ書く（前からある comment などは残す）。
-inline void WriteSubWeapons(nlohmann::json& root, const SubWeaponConfig& config)
-{
-    auto writer = [](nlohmann::json& object) {
-        return [&object](const char* key, const char*, const auto& value, auto, auto) {
-            if constexpr (std::is_integral_v<std::remove_cv_t<std::remove_reference_t<decltype(value)>>>) {
-                object[key] = value;
-            } else {
-                object[key] = std::round(static_cast<double>(value) * 10000.0) / 10000.0;
-            }
-        };
-    };
-    SubWeaponConfig::ForEach(config, [&](SubWeapon weapon, const auto& numbers) {
-        using Numbers = std::remove_cv_t<std::remove_reference_t<decltype(numbers)>>;
-        const SubWeaponText& text = config.texts[static_cast<size_t>(weapon)];
-        nlohmann::json& object = root[GetSubWeaponInfo(weapon).key];
-        if (!object.is_object()) {
-            object = nlohmann::json::object();
-        }
-        Numbers::Fields(numbers, writer(object));
-        nlohmann::json tiers = nlohmann::json::array();
-        for (size_t i = 0; i < numbers.tiers.size(); ++i) {
-            nlohmann::json tier = nlohmann::json::object();
-            Numbers::Tier::Fields(numbers.tiers[i], writer(tier));
-            tier["text"] = text.detail[i];
-            tier["effect"] = text.effect[i];
-            tiers.push_back(std::move(tier));
-        }
-        object["tiers"] = std::move(tiers);
-    });
-}
 
 /// @brief 説明文の `{…}` を今の数値に置きかえる。知らない名前はそのまま残す（書きまちがいが見えるように）。
 /// @param tier 説明する段（0 が Lv1）。

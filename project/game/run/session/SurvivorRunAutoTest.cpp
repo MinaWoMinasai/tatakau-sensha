@@ -316,6 +316,54 @@ bool SurvivorRunController::UpdateLookDemo()
     return true;
 }
 
+namespace {
+/// @brief 調整パネルの保存：設定を前のファイルの上へ書いて読み戻し、全部の値が同じになるか。
+/// 値を切った物（前のファイルの値が残りやすい）と、ふだん使わない値を入れた物でも確かめる。
+bool ConfigSurvivesSaving(const survivor::SpawnConfig& config)
+{
+    const std::string path = std::string(kAutoTestDirectory) + "/config_roundtrip.json";
+    std::error_code ignored;
+    std::filesystem::copy_file(ConfigPath(), path, std::filesystem::copy_options::overwrite_existing, ignored);
+    const auto survives = [&path](const survivor::SpawnConfig& saved) {
+        std::string error;
+        survivor::SpawnConfig loaded;
+        return survivor::SaveSpawnConfig(path, saved, error) && survivor::LoadSpawnConfig(path, loaded, error) &&
+               survivor::SpawnConfigText(survivor::SpawnConfig{}) != survivor::SpawnConfigText(saved) && loaded.heroes.heroes.size() == saved.heroes.heroes.size() &&
+               survivor::SpawnConfigText(loaded) == survivor::SpawnConfigText(saved);
+    };
+    survivor::SpawnConfig off = config;
+    off.growth.enabled = off.glow.neon.enabled = off.hud.compact = off.hud.hurtNumbers = off.hud.levelUpScreen = off.hud.levelUpEffect = false;
+    off.spawnForward = off.spawnSide = off.spawnBack = 0.0f;
+    off.separation = {};
+    off.heroes.healDropHeal = off.heroes.fillerHeal = off.heroes.fillerPower = 0.0f;
+    off.heroes.fillerMaxHp = 0;
+    off.timeline.clear();
+
+    survivor::SpawnConfig more = config;
+    for (survivor::HeroDefinition& hero : more.heroes.heroes) {
+        hero.walkSpeed = 3.5f;
+        hero.critChance = 0.2f;
+        hero.innatePerk = "crit";
+        hero.innatePerkTier = 2;
+    }
+    survivor::PerkDefinition all{"testAll", "全部入り", "確認用", 321, 2, {}};
+    for (size_t i = 0; i < survivor::kPerkStatCount; ++i) {
+        const auto stat = static_cast<survivor::PerkStat>(i);
+        all.effects.push_back({stat, survivor::GetPerkStatInfo(stat).max});
+    }
+    more.shop.perks.insert(more.shop.perks.begin(), all);
+    survivor::SubWeaponConfig::ForEach(more.subWeapons, [](survivor::SubWeapon, auto& numbers) {
+        using Numbers = std::remove_reference_t<decltype(numbers)>;
+        const auto toHigh = [](const char*, const char*, auto& value, auto, auto high) { value = high; };
+        Numbers::Fields(numbers, toHigh);
+        for (auto& tier : numbers.tiers) {
+            Numbers::Tier::Fields(tier, toHigh);
+        }
+    });
+    return survives(config) && survives(off) && survives(more);
+}
+} // namespace
+
 void SurvivorRunController::UpdateSectorAutoTest(float dt)
 {
     // 部屋の中央の周りを回りながら近い敵を撃ち続け、近くの欠片は拾いに行く。4:00 を過ぎたら出口へ向かう
@@ -904,160 +952,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         if (!world_.run.tankRunCapturePath_.empty()) {
             return;
         }
-        // 調整パネルの保存：今の設定を別のファイルへ書いて読み戻し、主な値が同じになるかを見る。
-        bool roundTrip = false;
-        {
-            const std::string path = std::string(kAutoTestDirectory) + "/config_roundtrip.json";
-            std::error_code ignored;
-            std::filesystem::copy_file(ConfigPath(), path, std::filesystem::copy_options::overwrite_existing, ignored);
-            std::string error;
-            survivor::SpawnConfig loaded;
-            if (survivor::SaveSpawnConfig(path, ConfigForSaving(), error) && survivor::LoadSpawnConfig(path, loaded, error)) {
-                roundTrip = loaded.ExpToNextLevel(10) == config_.ExpToNextLevel(10) && loaded.heat.maxHeat == config_.heat.maxHeat &&
-                            loaded.heat.coolPerSecondWhileFiring == config_.heat.coolPerSecondWhileFiring &&
-                            loaded.shapeTargetAlive == config_.shapeTargetAlive && loaded.forms[1].damageScale == config_.forms[1].damageScale &&
-                            loaded.tankTypes == config_.tankTypes &&
-                            loaded.weapons.size() == config_.weapons.size() && loaded.weapons[1].damageScale == config_.weapons[1].damageScale &&
-                            loaded.weapons[2].heatScale == config_.weapons[2].heatScale && loaded.stages.swarmScale == config_.stages.swarmScale &&
-                            loaded.elites.healRatio == config_.elites.healRatio && loaded.exitOpenSeconds == fileExitOpenSeconds_ &&
-                            loaded.rival.enabled == fileRivalEnabled_ && loaded.heroes.start == fileHeroStart_ &&
-                            loaded.heroes.heroes.size() == config_.heroes.heroes.size() && !config_.heroes.heroes.empty() &&
-                            loaded.heroes.heroes[0].primaryAbility.cooldown == config_.heroes.heroes[0].primaryAbility.cooldown &&
-                            loaded.heroes.heroes[0].primaryAbility.kind == config_.heroes.heroes[0].primaryAbility.kind &&
-                            loaded.heroes.heroes[0].ultimateCharge == config_.heroes.heroes[0].ultimateCharge &&
-                            loaded.heroes.heroes.back().ultimate.rate == config_.heroes.heroes.back().ultimate.rate &&
-                            loaded.heroes.heroes.back().ultimate.kind == config_.heroes.heroes.back().ultimate.kind &&
-                            loaded.heroes.heroes.back().ultimate.radius == config_.heroes.heroes.back().ultimate.radius &&
-                            std::equal(loaded.heroes.heroes.begin(), loaded.heroes.heroes.end(), config_.heroes.heroes.begin(), config_.heroes.heroes.end(),
-                                       [](const survivor::HeroDefinition& a, const survivor::HeroDefinition& b) {
-                                           const auto same = [](float x, float y) {
-                                               return std::abs(x - y) < 0.001f;
-                                           };
-                                           return a.key == b.key && a.text == b.text && a.trait.kind == b.trait.kind && a.trait.name == b.trait.name &&
-                                                  same(a.trait.value, b.trait.value) && same(a.trait.limit, b.trait.limit) &&
-                                                  same(a.trait.seconds, b.trait.seconds) && same(a.trait.radius, b.trait.radius) &&
-                                                  a.look.shape == b.look.shape && a.look.slashFill == b.look.slashFill &&
-                                                  same(a.look.color[0], b.look.color[0]) && same(a.look.color[1], b.look.color[1]) &&
-                                                  same(a.look.color[2], b.look.color[2]) && a.primaryAbility.kind == b.primaryAbility.kind &&
-                                                  same(a.primaryAbility.angle, b.primaryAbility.angle) &&
-                                                  same(a.primaryAbility.push, b.primaryAbility.push) && same(a.ultimate.push, b.ultimate.push) &&
-                                                  same(a.primaryAbility.count, b.primaryAbility.count) && same(a.ultimate.count, b.ultimate.count);
-                                       });
-            }
-            // 無限の場の値（計画書 p8・p9）の読み戻しと、切って保存しても前のファイルの値が残らないか（H4 で見つけた不具合）。
-            if (roundTrip) {
-                auto same = [](float a, float b) {
-                    return std::abs(a - b) < 0.001f;
-                };
-                roundTrip = loaded.growth.enabled == config_.growth.enabled && loaded.growth.points.size() == config_.growth.points.size() &&
-                            same(loaded.growth.hpPerMinute, config_.growth.hpPerMinute) && same(loaded.spawnForward, config_.spawnForward) &&
-                            same(loaded.separation.radiusScale, config_.separation.radiusScale) &&
-                            loaded.heroes.single == config_.heroes.single && loaded.heroes.mainOfferPity == config_.heroes.mainOfferPity &&
-                            same(loaded.heroes.subWeaponPower, config_.heroes.subWeaponPower) && same(loaded.hud.blastShake, config_.hud.blastShake) && same(loaded.hud.cinematicTilt, config_.hud.cinematicTilt) && same(loaded.rival.spawnCountScale, config_.rival.spawnCountScale) &&
-                            same(loaded.rival.spawnMaxScale, config_.rival.spawnMaxScale) && loaded.rival.homingCount == config_.rival.homingCount &&
-                            same(loaded.rival.homingTurn, config_.rival.homingTurn) && same(loaded.rival.dashWarning, config_.rival.dashWarning) &&
-                            same(loaded.rival.dashShake, config_.rival.dashShake) && loaded.glow.bossTank.enabled == config_.glow.bossTank.enabled &&
-                            same(loaded.glow.bossTank.scale, config_.glow.bossTank.scale) && same(loaded.glow.bossTank.bulletSpeed, config_.glow.bossTank.bulletSpeed) && same(loaded.health.contactKnockback, config_.health.contactKnockback) &&
-                            same(loaded.health.hurtInvincible, config_.health.hurtInvincible) &&
-                            std::equal(loaded.timeline.begin(), loaded.timeline.end(), config_.timeline.begin(), config_.timeline.end(), [&](const auto& a, const auto& b) { return same(a.gap, b.gap) && same(a.warn, b.warn); }) &&
-                            loaded.glow.effects.enabled == config_.glow.effects.enabled && loaded.glow.effects.topMost == config_.glow.effects.topMost &&
-                            same(loaded.glow.effects.edgeSpeed, config_.glow.effects.edgeSpeed) && same(loaded.glow.effects.edgeVary, config_.glow.effects.edgeVary) &&
-                            same(loaded.glow.effects.edgeHold, config_.glow.effects.edgeHold) && same(loaded.glow.effects.edgeShift, config_.glow.effects.edgeShift) &&
-                            same(loaded.glow.effects.edgeBright, config_.glow.effects.edgeBright) && same(loaded.glow.effects.edgeDrag, config_.glow.effects.edgeDrag) &&
-                            loaded.glow.effects.edgeBlink == config_.glow.effects.edgeBlink && loaded.glow.effects.calmBlink == config_.glow.effects.calmBlink &&
-                            same(loaded.glow.effects.soft, config_.glow.effects.soft) && same(loaded.glow.effects.overlap, config_.glow.effects.overlap) &&
-                            same(loaded.glow.effects.glow, config_.glow.effects.glow) && same(loaded.glow.effects.birth, config_.glow.effects.birth) &&
-                            same(loaded.glow.effects.flash, config_.glow.effects.flash) && loaded.glow.effects.edges == config_.glow.effects.edges &&
-                            same(loaded.glow.effects.plate, config_.glow.effects.plate) && same(loaded.glow.effects.crowd, config_.glow.effects.crowd) &&
-                            same(loaded.glow.effects.debris, config_.glow.effects.debris) &&
-                            same(loaded.glow.effects.clearRadius, config_.glow.effects.clearRadius) &&
-                            loaded.glow.needle.enabled == config_.glow.needle.enabled && same(loaded.glow.needle.line, config_.glow.needle.line) &&
-                            same(loaded.glow.needle.tail, config_.glow.needle.tail) && same(loaded.glow.needle.bloom, config_.glow.needle.bloom) &&
-                            same(loaded.glow.neon.enemyGrid, config_.glow.neon.enemyGrid) && loaded.glow.tank.enabled == config_.glow.tank.enabled &&
-                            same(loaded.glow.tank.line, config_.glow.tank.line) && same(loaded.glow.tank.nearGlow, config_.glow.tank.nearGlow) &&
-                            same(loaded.glow.tank.turn, config_.glow.tank.turn) && same(loaded.glow.tank.color[1], config_.glow.tank.color[1]) &&
-                            loaded.glow.neon.temporal == config_.glow.neon.temporal &&
-                            loaded.glow.neon.flatBody == config_.glow.neon.flatBody && same(loaded.glow.neon.enemyLine, config_.glow.neon.enemyLine) &&
-                            same(loaded.glow.neon.nebula, config_.glow.neon.nebula) && same(loaded.glow.neon.colorShift, config_.glow.neon.colorShift) &&
-                            same(loaded.glow.neon.persistence, config_.glow.neon.persistence) && same(loaded.glow.neon.scanline, config_.glow.neon.scanline) &&
-                            same(loaded.glow.neon.nearGlow, config_.glow.neon.nearGlow) &&
-                            same(loaded.glow.neon.nearGlowRadius, config_.glow.neon.nearGlowRadius) &&
-                            loaded.glow.neon.enabled == config_.glow.neon.enabled && same(loaded.glow.neon.bloom, config_.glow.neon.bloom) &&
-                            loaded.damageNumbers.enemyHpBars == config_.damageNumbers.enemyHpBars &&
-                            same(loaded.damageNumbers.critScale, config_.damageNumbers.critScale) &&
-                            same(loaded.damageNumbers.scale, config_.damageNumbers.scale) && same(loaded.damageNumbers.alpha, config_.damageNumbers.alpha) &&
-                            same(loaded.damageNumbers.bigScale, config_.damageNumbers.bigScale) &&
-                            same(loaded.damageNumbers.nearRadius, config_.damageNumbers.nearRadius) &&
-                            loaded.hud.compact == config_.hud.compact && loaded.hud.hurtNumbers == config_.hud.hurtNumbers &&
-                            loaded.hud.levelUpScreen == config_.hud.levelUpScreen &&
-                            loaded.hud.levelUpEffect == config_.hud.levelUpEffect && same(loaded.hud.levelUpSlow, config_.hud.levelUpSlow) &&
-                            same(loaded.hud.hurtEdge, config_.hud.hurtEdge) && loaded.timeline.size() == config_.timeline.size();
-                survivor::SpawnConfig off = ConfigForSaving();
-                off.growth.enabled = off.glow.neon.enabled = off.hud.compact = off.hud.hurtNumbers = off.hud.levelUpScreen = off.hud.levelUpEffect = false;
-                off.spawnForward = off.spawnSide = off.spawnBack = 0.0f;
-                off.separation = {};
-                off.heroes.healDropHeal = 0.0f;
-                off.heroes.fillerHeal = off.heroes.fillerPower = 0.0f;
-                off.heroes.fillerMaxHp = 0;
-                off.timeline.clear();
-                survivor::SpawnConfig offLoaded;
-                roundTrip = roundTrip && survivor::SaveSpawnConfig(path, off, error) && survivor::LoadSpawnConfig(path, offLoaded, error) &&
-                            !offLoaded.growth.enabled && !offLoaded.glow.neon.enabled && !offLoaded.hud.compact && !offLoaded.hud.hurtNumbers && !offLoaded.hud.levelUpScreen && !offLoaded.hud.levelUpEffect &&
-                            offLoaded.spawnForward + offLoaded.spawnSide + offLoaded.spawnBack == 0.0f &&
-                            same(offLoaded.separation.radiusScale, 1.0f) && same(offLoaded.separation.strength, 0.5f) &&
-                            offLoaded.heroes.healDropHeal == 0.0f && offLoaded.heroes.fillerHeal == 0.0f && offLoaded.timeline.empty();
-            }
-            // 機体ごとの歩き・会心率・固有パッシブ（計画書 p13 の A1）が、保存して読み直しても残るか。
-            if (roundTrip && !config_.heroes.heroes.empty()) {
-                survivor::SpawnConfig own = ConfigForSaving();
-                auto& hero = own.heroes.heroes[0];
-                hero.walkSpeed = 3.5f;
-                hero.critChance = 0.2f;
-                hero.innatePerk = "crit";
-                hero.innatePerkTier = 2;
-                survivor::SpawnConfig ownLoaded;
-                roundTrip = survivor::SaveSpawnConfig(path, own, error) && survivor::LoadSpawnConfig(path, ownLoaded, error) &&
-                            std::abs(ownLoaded.heroes.heroes[0].walkSpeed - 3.5f) < 0.001f &&
-                            std::abs(ownLoaded.heroes.heroes[0].critChance - 0.2f) < 0.001f && ownLoaded.heroes.heroes[0].innatePerk == "crit" &&
-                            ownLoaded.heroes.heroes[0].innatePerkTier == 2;
-            }
-            // 副武器の数値と説明文（計画書 p15 の S2）：今の値のままと、全部の値を上限に変えた物が、保存して読み直しても同じか。
-            if (roundTrip) {
-                auto written = [](const survivor::SubWeaponConfig& subWeapons) {
-                    nlohmann::json out = nlohmann::json::object();
-                    survivor::WriteSubWeapons(out, subWeapons);
-                    return out;
-                };
-                survivor::SpawnConfig moved = ConfigForSaving();
-                survivor::SubWeaponConfig::ForEach(moved.subWeapons, [](survivor::SubWeapon, auto& numbers) {
-                    using Numbers = std::remove_reference_t<decltype(numbers)>;
-                    auto toHigh = [](const char*, const char*, auto& value, auto, auto high) {
-                        value = high;
-                    };
-                    Numbers::Fields(numbers, toHigh);
-                    for (auto& tier : numbers.tiers) {
-                        Numbers::Tier::Fields(tier, toHigh);
-                    }
-                });
-                survivor::SpawnConfig movedLoaded;
-                roundTrip = written(loaded.subWeapons) == written(config_.subWeapons) && survivor::SaveSpawnConfig(path, moved, error) &&
-                            survivor::LoadSpawnConfig(path, movedLoaded, error) && written(movedLoaded.subWeapons) == written(moved.subWeapons);
-            }
-            // パークの一覧（計画書 p15 の S3）：今のままと、全部の効き目を入れたパークを足した物が、保存して読み直しても同じか。
-            if (roundTrip) {
-                survivor::SpawnConfig more = ConfigForSaving();
-                survivor::PerkDefinition all{"testAll", "全部入り", "確認用", 321, 2, {}};
-                for (size_t i = 0; i < survivor::kPerkStatCount; ++i) {
-                    const auto stat = static_cast<survivor::PerkStat>(i);
-                    all.effects.push_back({stat, survivor::GetPerkStatInfo(stat).max});
-                }
-                more.shop.perks.insert(more.shop.perks.begin(), all);
-                survivor::SpawnConfig moreLoaded;
-                roundTrip = !config_.shop.perks.empty() && survivor::WritePerks(loaded.shop.perks) == survivor::WritePerks(config_.shop.perks) &&
-                            survivor::SaveSpawnConfig(path, more, error) && survivor::LoadSpawnConfig(path, moreLoaded, error) &&
-                            survivor::WritePerks(moreLoaded.shop.perks) == survivor::WritePerks(more.shop.perks);
-            }
-        }
+        const bool roundTrip = ConfigSurvivesSaving(ConfigForSaving());
         std::ofstream(std::string(kAutoTestDirectory) + "/autotest.json")
             << "{\"configRoundTrip\":" << (roundTrip ? "true" : "false")
             << ",\"warperOffset\":[" << autoWarperOffset_.x << "," << autoWarperOffset_.y << "," << autoWarperOffset_.z << "]"

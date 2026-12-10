@@ -2,7 +2,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
 
@@ -88,7 +87,7 @@ inline PerkStat FindPerkStat(const std::string& key)
 
 /// @brief 効き目1つ：stat を、1段ごとに value だけ変える。
 struct PerkEffect {
-    PerkStat stat = PerkStat::Armor;
+    PerkStat stat = PerkStat::Count;
     float value = 0.0f;
 };
 
@@ -158,63 +157,5 @@ inline std::string PerkChangeText(const PerkDefinition& perk, int tier)
 inline std::string PerkTotalText(const PerkDefinition& perk, int tier)
 {
     return PerkText(perk, tier, false, "・");
-}
-
-/// @brief 設定の shop.perks（並び）を読む。並びの順に、ショップと持ち物の画面に出る。
-/// @note 名前の無い物・同じ名前の2つ目・知らない効き目は読まない（効き目の無くなったパークは、調整パネルで分かるように残す）。
-inline void ReadPerks(const nlohmann::json& root, std::vector<PerkDefinition>& perks)
-{
-    if (!root.is_array()) {
-        return;
-    }
-    auto text = [](const nlohmann::json& item, const char* key) {
-        return item.contains(key) && item.at(key).is_string() ? item.at(key).get<std::string>() : std::string();
-    };
-    auto number = [](const nlohmann::json& item, const char* key, int fallback, int high) {
-        return item.contains(key) && item.at(key).is_number() ? (std::clamp)(item.at(key).get<int>(), 0, high) : fallback;
-    };
-    perks.clear();
-    for (const auto& item : root) {
-        if (!item.is_object()) {
-            continue;
-        }
-        PerkDefinition perk;
-        perk.key = text(item, "key");
-        if (perk.key.empty() || FindPerk(perks, perk.key)) {
-            continue;
-        }
-        perk.name = text(item, "name");
-        perk.text = text(item, "text");
-        perk.price = number(item, "price", perk.price, 10000);
-        perk.maxTier = number(item, "maxTier", 0, 9);
-        if (item.contains("effects") && item.at("effects").is_array()) {
-            for (const auto& entry : item.at("effects")) {
-                const PerkStat stat = entry.is_object() ? FindPerkStat(text(entry, "stat")) : PerkStat::Count;
-                if (stat != PerkStat::Count && entry.contains("value") && entry.at("value").is_number()) {
-                    perk.effects.push_back({stat, (std::clamp)(entry.at("value").get<float>(), 0.0f, GetPerkStatInfo(stat).max)});
-                }
-            }
-        }
-        perks.push_back(std::move(perk));
-    }
-}
-
-inline nlohmann::json WritePerks(const std::vector<PerkDefinition>& perks)
-{
-    nlohmann::json root = nlohmann::json::array();
-    for (const PerkDefinition& perk : perks) {
-        nlohmann::json item = {{"key", perk.key}, {"name", perk.name}, {"text", perk.text}, {"price", perk.price}, {"effects", nlohmann::json::array()}};
-        if (perk.maxTier > 0) {
-            item["maxTier"] = perk.maxTier;
-        }
-        for (const PerkEffect& effect : perk.effects) {
-            nlohmann::json entry = nlohmann::json::object();
-            entry["stat"] = GetPerkStatInfo(effect.stat).key;
-            entry["value"] = std::round(static_cast<double>(effect.value) * 10000.0) / 10000.0;
-            item["effects"].push_back(std::move(entry));
-        }
-        root.push_back(std::move(item));
-    }
-    return root;
 }
 } // namespace survivor

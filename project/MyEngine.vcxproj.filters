@@ -462,6 +462,9 @@
     <ClCompile Include="game\run\session\SurvivorRunWaves.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
+    <ClCompile Include="game\run\SurvivorSpawnConfig.cpp">
+      <Filter>game\run</Filter>
+    </ClCompile>
     <ClCompile Include="game\scene\Fade.cpp">
       <Filter>game\scene</Filter>
     </ClCompile>
@@ -862,6 +865,9 @@
     </ClInclude>
     <ClInclude Include="game\render\StageSurfaceGeometry.h">
       <Filter>game\render</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\ConfigFields.h">
+      <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\run\hero\abilities\AbilityBehavior.h">
       <Filter>game\run\hero\abilities</Filter>
