@@ -114,6 +114,32 @@ public:
     void RefreshResult(int selection);
 
 private:
+    // Initialize の段（並びの順に呼ぶ）。
+    /// @brief 湧き方の設定と敵戦車の性能を読む。読めなければ既定値で続ける。
+    void ReadSettings();
+    /// @brief 試作用の部屋に差し替え、自機とカメラを中央に置く。
+    void PrepareArena();
+    /// @brief 敵を倒したときに、欠片とスパナを落とすようにする。
+    void ConnectEnemyDrops();
+    void ResetRunCounters();
+    void CreateUi();
+    /// @brief 敵に当てたときに、数字を出し、Q のゲージをためるようにする。
+    void ConnectDamageNumbers();
+    /// @brief 自動確認の環境変数（MYENGINE_SURVIVOR_*）と、乱数の種を読む。
+    void ReadTestEnvironment();
+    /// @brief 出撃する機体を決めて、主武器を構える。
+    void SelectStartHero();
+
+    // Update の段（並びの順に呼ぶ）。
+    /// @brief 止める画面・強化・持ち物などの画面と、開いていないときの機体の入力を進める。
+    void UpdateScreens(float dt);
+    /// @brief 戦っている間の区画を進める。gameDt は、止めたり遅くしたりした後の時間。
+    void UpdatePlay(float dt, float gameDt);
+    /// @brief 数字・文字を減らした HUD・説明など、戦場の上に重ねる物を進める。
+    void UpdateOverlays(float dt);
+    /// @brief 結果の画面。もう1回を選んで作り直すなら真（この更新の残りをしない）。
+    bool UpdateResult(float dt);
+
     /// @brief 生きている敵を種類ごとに数えた結果。
     struct AliveCounts {
         int shapes = 0;
@@ -201,6 +227,36 @@ private:
 
     /// @brief MYENGINE_SURVIVOR_AUTOTEST=1：区画を最後まで遊び、時間ごとの敵の数と fps を記録して終了する。
     void UpdateSectorAutoTest(float dt);
+    // 区画の自動確認の段（SurvivorRunSectorTest.cpp）。
+    /// @brief ボットの次の動き：進む向き・狙う点・目標までの距離。
+    struct BotPlan {
+        myEngine::Vector2 move{};
+        myEngine::Vector3 aim{};
+        float goalDistance = 0.0f;
+    };
+    BotPlan PlanBotMove();
+    /// @brief 画面のマス・ボタンを、マウスと同じ道筋で押す。
+    void ClickScreen(const SurvivorItemScreen::Hit& hit);
+    void RunForSpeedTest();
+    void AnswerLevelUp();
+    void OperateBaseScreen();
+    void OperateRestRoom();
+    /// @brief 初めての場面の画面を保存する。この更新でほかのことをしないなら真。
+    bool CaptureFirstScenes();
+    void CaptureTuningPanel();
+    void CaptureElites();
+    void CaptureHintsAndCinematics();
+    void CaptureThreats();
+    void CheckHealthRules();
+    void CheckInventoryScreen(float dt);
+    void CheckShield();
+    void CountHomingTurns();
+    void KeepBulletStats();
+    void MeasureSpeeds(float dt, float goalDistance);
+    /// @brief 環境変数で決めた時刻に、無敵を外す・削る。
+    void ApplyPlannedDamage();
+    void SampleSector();
+    void WriteSectorResult();
     /// @brief 今の組み立て（主武器の段・副武器・パーク・専用スキル・主武器の札が出た回数）。記録に書く。
     nlohmann::json BuildRecord() const;
     /// @brief 画面のゆれ（計画書 p11 の B3）：ゆれが始まった・強まった回数、そのときの強さ（設定の「画面のゆれ」を掛けた後）、ゆれていた秒。
@@ -234,6 +290,11 @@ private:
     float MeasureAimRoundTripError() const;
     /// @brief 画面の保存を要求する（描画で写し、次の更新で書き出す）。
     void RequestCapture(const std::string& name);
+    /// @brief 前に頼んだ画面の保存が終わっていて、次を頼めるか。
+    bool CanCapture() const
+    {
+        return world_.run.tankRunCapturePath_.empty();
+    }
 
     GameWorld& world_;
     survivor::SpawnConfig config_;

@@ -450,6 +450,9 @@
     <ClCompile Include="game\run\session\SurvivorRunScreens.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorRunSectorTest.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
     <ClCompile Include="game\run\session\SurvivorRunShop.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>

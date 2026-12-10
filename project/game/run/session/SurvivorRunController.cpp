@@ -35,6 +35,40 @@ void SurvivorRunController::Initialize()
     world_.presentation.showGameDebugConsole_ = false;
     world_.runVisualSettings->InitializeTankRunVisuals();
 
+    ReadSettings();
+    PrepareArena();
+    ConnectEnemyDrops();
+    ResetRunCounters();
+    CreateUi();
+    fpsClock_ = std::chrono::steady_clock::now();
+    RefreshHud();
+    QueueHint(Hint::Move);
+    ConnectDamageNumbers();
+    ReadTestEnvironment();
+    ResetEliteTimers();
+    // 音：タイトルの見本では鳴らさない。自動確認は音量0で鳴らして回数だけ数える。
+    if (!world_.demo.titleDemo_) {
+        audio_.Initialize(config_.audio, test_.mode != AutoTest::None);
+    }
+    SelectStartHero();
+    hints_.SetText(Hint::Move, HeroControlsText());
+    // 技の状態の一行は、画面の左下から出す（右端からはみ出さないように）。
+    qText_->SetPosition({24.0f, 676.0f});
+    ApplyStageSettings(0);
+    // 出撃の前に、拠点の画面で持っていく武器を選ぶ。タイトルの見本と、四隅・fps の自動確認では出さない。
+    // 機体の遊び方では、拠点で機体を選ぶ・解放する（K6）。
+    if (!world_.demo.titleDemo_ && test_.mode != AutoTest::Tour && test_.mode != AutoTest::Perf) {
+        OpenBaseScreen();
+        StartTutorialIfNeeded();
+    }
+    // 出口の案内は、袋の一行の下へずらす。
+    if (exitText_) {
+        exitText_->SetPosition({24.0f, 80.0f});
+    }
+}
+
+void SurvivorRunController::ReadSettings()
+{
     // 湧き方の設定と、敵戦車の性能（ランと同じ制作カタログ）を読む。読めなければ既定値で続ける。
     std::string error;
     if (!survivor::LoadSpawnConfig(ConfigPath(), config_, error)) {
@@ -59,7 +93,10 @@ void SurvivorRunController::Initialize()
     if (tankcontent::LoadCatalog(kContentPath, content, error)) {
         world_.resources.enemyManager_->SetEnemyCatalog(content);
     }
+}
 
+void SurvivorRunController::PrepareArena()
+{
     // レベルデータが置いた敵と出現領域を片付け、宿敵も出さない。
     world_.resources.enemy_->SetRunEncounterEnabled(false);
     world_.resources.enemyManager_->ClearRunActors();
@@ -82,7 +119,10 @@ void SurvivorRunController::Initialize()
     world_.presentation.playerStaminaExhausted_ = false;
     world_.resources.camera->SetTranslate({kPlayerStart.x, kPlayerStart.y, world_.resources.camera->GetTranslate().z});
     world_.resources.camera->Update();
+}
 
+void SurvivorRunController::ConnectEnemyDrops()
+{
     // 自機が倒した敵は、経験値を直接渡さずに欠片を落とす。コールバックは衝突処理の途中から呼ばれるので、欠片の列に足すだけにする。
     ConfigurePickups();
     // 大五角は宝箱：倒すと、まだ持っていないレリックの2択を1つ貯める（D4）。全部持っていれば、軽い部品の出ない3択を1つ貯める。
@@ -100,7 +140,10 @@ void SurvivorRunController::Initialize()
         DropHealPickup(enemy);
         // 機体の遊び方では、お金（欠片）のほかは落とさない（計画書 p4 の H7）。
     });
+}
 
+void SurvivorRunController::ResetRunCounters()
+{
     nextSwarm_ = config_.swarm.from;
     ResetGrowth();
     growthSpawned_ = 0;
@@ -116,7 +159,10 @@ void SurvivorRunController::Initialize()
     playerVelocity_ = {};
     spawnSectors_ = {};
     separation_.ResetStats();
+}
 
+void SurvivorRunController::CreateUi()
+{
     myEngine::TextStyle style{};
     style.fontFamily = "Meiryo";
     style.fontSize = 22;
@@ -193,10 +239,10 @@ void SurvivorRunController::Initialize()
     resultMenu_ = std::make_unique<myEngine::TextLabel>();
     resultMenu_->Initialize(myEngine::SpriteCommon::GetInstance(), " ", style);
     resultMenu_->SetPosition({290.0f, 612.0f});
-    fpsClock_ = std::chrono::steady_clock::now();
-    RefreshHud();
-    QueueHint(Hint::Move);
+}
 
+void SurvivorRunController::ConnectDamageNumbers()
+{
     // ダメージの数字。命中の通知は衝突処理の途中から来るので、控えるだけにして、更新で位置を決める。
     damageNumbers_.Initialize();
     compactHud_.Initialize();
@@ -234,7 +280,10 @@ void SurvivorRunController::Initialize()
         AddUltimateCharge(static_cast<float>(amount));
         damageDealt_ += amount;
     });
+}
 
+void SurvivorRunController::ReadTestEnvironment()
+{
     wchar_t automatic[8]{};
     const DWORD length = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_AUTOTEST", automatic, 8);
     if (!world_.demo.titleDemo_ && length > 0) {
@@ -289,11 +338,10 @@ void SurvivorRunController::Initialize()
     if (test_.mode == AutoTest::Sector && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_FULL_RUN", fullRun, 4) > 0 && fullRun[0] == L'1') {
         test_.fullRun = true;
     }
-    ResetEliteTimers();
-    // 音：タイトルの見本では鳴らさない。自動確認は音量0で鳴らして回数だけ数える。
-    if (!world_.demo.titleDemo_) {
-        audio_.Initialize(config_.audio, test_.mode != AutoTest::None);
-    }
+}
+
+void SurvivorRunController::SelectStartHero()
+{
     // 機体の遊び方（計画書 p4）なら、機体の主武器1つを枠に入れる。そうでなければ拠点の武器3つ。
     // 機体は、前に選んだ機体（環境変数で決めていなければ）。使えない機体なら StartHero が使える機体へ替える。
     LoadHeroSaveFile();
@@ -305,20 +353,6 @@ void SurvivorRunController::Initialize()
         config_.heroes.start = GameStartSession::heroKey;
     }
     StartHero();
-    hints_.SetText(Hint::Move, HeroControlsText());
-    // 技の状態の一行は、画面の左下から出す（右端からはみ出さないように）。
-    qText_->SetPosition({24.0f, 676.0f});
-    ApplyStageSettings(0);
-    // 出撃の前に、拠点の画面で持っていく武器を選ぶ。タイトルの見本と、四隅・fps の自動確認では出さない。
-    // 機体の遊び方では、拠点で機体を選ぶ・解放する（K6）。
-    if (!world_.demo.titleDemo_ && test_.mode != AutoTest::Tour && test_.mode != AutoTest::Perf) {
-        OpenBaseScreen();
-        StartTutorialIfNeeded();
-    }
-    // 出口の案内は、袋の一行の下へずらす。
-    if (exitText_) {
-        exitText_->SetPosition({24.0f, 80.0f});
-    }
 }
 
 void SurvivorRunController::Update(float dt)
@@ -346,6 +380,38 @@ void SurvivorRunController::Update(float dt)
     UpdateCinematic(dt);
     SampleFps();
     ReportMenuFlow();
+    UpdateScreens(dt);
+    // 区画の時計・湧き方・欠片は、3択を止めずに開いている間のスローに合わせて遅くし、選ぶ画面の間と調整パネルで止めた間は止める。
+    if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing && !cleared_) {
+        UpdateLevelUpMoment(dt);
+    }
+    const float gameDt = IsPaused() ? 0.0f : dt * GetTimeScale();
+    if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing && !cleared_) {
+        UpdatePlay(dt, gameDt);
+    }
+    UpdateOverlays(dt);
+    hudRefresh_ -= dt;
+    if (hudRefresh_ <= 0.0f) {
+        hudRefresh_ = 0.1f;
+        myEngine::RuntimeProfiler::CpuScope hudScope("Survivor HUD");
+        RefreshHud();
+    }
+    if (IsResultVisible() && UpdateResult(dt)) {
+        return;
+    }
+    UpdateAudio(dt);
+    myEngine::RuntimeProfiler::CpuScope autoTestScope("Survivor AutoTest");
+    if (test_.mode == AutoTest::Sector && test_.mortalOn) {
+        UpdateMortalAutoTest(dt);
+    } else if (test_.mode == AutoTest::Sector) {
+        UpdateSectorAutoTest(dt);
+    } else if (test_.mode == AutoTest::Perf) {
+        UpdatePerfAutoTest(dt);
+    }
+}
+
+void SurvivorRunController::UpdateScreens(float dt)
+{
     if (world_.demo.titleDemo_) {
         // タイトルの後ろでは、入力を読まない。
     } else if (pauseOpen_) {
@@ -379,138 +445,125 @@ void SurvivorRunController::Update(float dt)
     if (inventoryOpen_ && (world_.combat.combatFlow_.GetState() != GameFlowState::Playing || cleared_)) {
         CloseInventory();
     }
-    // 区画の時計・湧き方・欠片は、3択を止めずに開いている間のスローに合わせて遅くし、選ぶ画面の間と調整パネルで止めた間は止める。
-    if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing && !cleared_) {
-        UpdateLevelUpMoment(dt);
+}
+
+void SurvivorRunController::UpdatePlay(float dt, float gameDt)
+{
+    // はじめての説明の間は、時間を進めず、敵も湧かせない。
+    // 試す場（計画書 p13 の A3）も、時計と湧きと欠片を止める。
+    const bool guiding = tutorialStep_ >= 0 || practiceOn_;
+    elapsed_ += guiding ? 0.0f : gameDt;
+    // 主武器が技の部品の機体は、主武器の武器の弾を撃たない（技が撃つ）。
+    world_.resources.player_->SetSurvivorFireLocked(HeroPrimaryLocked());
+    UpdateHeroAbilities(gameDt);
+    runSeconds_ += guiding ? 0.0f : gameDt;
+    if (tutorialStep_ >= 0 && gameDt > 0.0f) {
+        UpdateTutorial(gameDt);
     }
-    const float gameDt = IsPaused() ? 0.0f : dt * GetTimeScale();
-    if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing && !cleared_) {
-        // はじめての説明の間は、時間を進めず、敵も湧かせない。
-        // 試す場（計画書 p13 の A3）も、時計と湧きと欠片を止める。
-        const bool guiding = tutorialStep_ >= 0 || practiceOn_;
-        elapsed_ += guiding ? 0.0f : gameDt;
-        // 主武器が技の部品の機体は、主武器の武器の弾を撃たない（技が撃つ）。
-        world_.resources.player_->SetSurvivorFireLocked(HeroPrimaryLocked());
-        UpdateHeroAbilities(gameDt);
-        runSeconds_ += guiding ? 0.0f : gameDt;
-        if (tutorialStep_ >= 0 && gameDt > 0.0f) {
-            UpdateTutorial(gameDt);
-        }
-        UpdatePractice(gameDt);
-        const PlayerHeat& heat = world_.resources.player_->GetHeat();
-        if (heat.GetHeat() >= heat.GetMaxHeat() * 0.7f) {
-            heatHighSeconds_ += gameDt;
-        }
-        {
-            myEngine::RuntimeProfiler::CpuScope spawnScope("Survivor Spawns");
-            if (test_.speedTest) {
-                UpdateSpeedTest(gameDt);
-            } else if (!guiding) {
-                UpdateSpawns(gameDt);
-                if (!world_.demo.titleDemo_) {
-                    UpdateTimeline();
-                }
-            }
-        }
-        myEngine::RuntimeProfiler::CpuScope shardScope("Survivor Shards / Q / Separation");
-        if (!guiding) {
-            AddExperience(pickups_.Update(gameDt, world_.resources.player_->GetWorldPosition(),
-                                      PerkScale(survivor::PerkStat::Magnet), false, Companions(),
-                                      Trait().GatherRadius(Hero().trait)));
-        }
-        UpdateBagText(gameDt);
-        UpdateHealPickups(gameDt);
-        // 案内のきっかけ：熱が7割を超えた。
-        if (heat.GetHeat() >= heat.GetMaxHeat() * 0.7f) {
-            QueueHint(Hint::Heat);
-        }
-        hints_.Update(dt);
-        if (gameDt > 0.0f) {
-            UpdateMoveDirection(gameDt);
-        }
-        ApplyNeonLook(dt);
-        if (world_.resources.bulletManager_) {
-            world_.resources.bulletManager_->SetBlastShake(config_.hud.blastShake);
-        }
-        CountShake(dt);
-        UpdateTankPose(gameDt);
-        UpdateBossTankPose(gameDt);
-        UpdateBossAttacks(gameDt);
-        if (gameDt > 0.0f) {
-            separation_.Apply(*world_.resources.enemyManager_, *world_.resources.stage_, config_.separation);
-        }
-        if (gameDt > 0.0f && !test_.speedTest) {
-            UpdateElites(gameDt);
-        }
-        UpdateThreat();
-        // exitOpenSeconds で宿敵が現れ、倒すと出口が開く（OnRivalDefeated）。宿敵を使わない設定なら、時間で出口を開く。
-        if (!rivalSpawned_ && elapsed_ >= config_.exitOpenSeconds) {
-            if (config_.rival.enabled) {
-                SpawnRival();
-            } else {
-                // 機体の遊び方：波の時間が終わったら、出口を歩かずにそのまま波の間へ（H1）。
-                FinishWave();
-            }
-        }
+    UpdatePractice(gameDt);
+    const PlayerHeat& heat = world_.resources.player_->GetHeat();
+    if (heat.GetHeat() >= heat.GetMaxHeat() * 0.7f) {
+        heatHighSeconds_ += gameDt;
     }
     {
-        myEngine::RuntimeProfiler::CpuScope numbersScope("Survivor Damage Numbers");
-        damageNumbers_.Update(
-            dt,
-            [this](const myEngine::Vector3& world) {
-                return world_.gameplayHud->WorldToScreen(world);
-            },
-            world_.resources.player_->GetWorldPosition());
-        UpdateCompactHud(dt);
-        if (tutorialGoalTimer_ > 0.0f) {
-            tutorialGoalTimer_ = (std::max)(0.0f, tutorialGoalTimer_ - dt);
-        }
-        if (tutorialStep_ >= 0 || tutorialGoalTimer_ > 0.0f) {
-            QueueTutorial();
-            if (tutorialStep_ >= 0 && heroLevelUpOpen_) {
-                tutorialTime_ += dt;
-                QueueCardHints();
+        myEngine::RuntimeProfiler::CpuScope spawnScope("Survivor Spawns");
+        if (test_.speedTest) {
+            UpdateSpeedTest(gameDt);
+        } else if (!guiding) {
+            UpdateSpawns(gameDt);
+            if (!world_.demo.titleDemo_) {
+                UpdateTimeline();
             }
         }
-        if (inventoryOpen_ && LevelUpScreenOn()) {
-            menuKit_.Begin();
-            menuKit_.Hints({{{"Esc"}, "B", "もどる"}}, world_.resources.input_->IsGamepadActive(), 1118.0f);
-            menuKit_.End();
+    }
+    myEngine::RuntimeProfiler::CpuScope shardScope("Survivor Shards / Q / Separation");
+    if (!guiding) {
+        AddExperience(pickups_.Update(gameDt, world_.resources.player_->GetWorldPosition(),
+                                  PerkScale(survivor::PerkStat::Magnet), false, Companions(),
+                                  Trait().GatherRadius(Hero().trait)));
+    }
+    UpdateBagText(gameDt);
+    UpdateHealPickups(gameDt);
+    // 案内のきっかけ：熱が7割を超えた。
+    if (heat.GetHeat() >= heat.GetMaxHeat() * 0.7f) {
+        QueueHint(Hint::Heat);
+    }
+    hints_.Update(dt);
+    if (gameDt > 0.0f) {
+        UpdateMoveDirection(gameDt);
+    }
+    ApplyNeonLook(dt);
+    if (world_.resources.bulletManager_) {
+        world_.resources.bulletManager_->SetBlastShake(config_.hud.blastShake);
+    }
+    CountShake(dt);
+    UpdateTankPose(gameDt);
+    UpdateBossTankPose(gameDt);
+    UpdateBossAttacks(gameDt);
+    if (gameDt > 0.0f) {
+        separation_.Apply(*world_.resources.enemyManager_, *world_.resources.stage_, config_.separation);
+    }
+    if (gameDt > 0.0f && !test_.speedTest) {
+        UpdateElites(gameDt);
+    }
+    UpdateThreat();
+    // exitOpenSeconds で宿敵が現れ、倒すと出口が開く（OnRivalDefeated）。宿敵を使わない設定なら、時間で出口を開く。
+    if (!rivalSpawned_ && elapsed_ >= config_.exitOpenSeconds) {
+        if (config_.rival.enabled) {
+            SpawnRival();
+        } else {
+            // 機体の遊び方：波の時間が終わったら、出口を歩かずにそのまま波の間へ（H1）。
+            FinishWave();
         }
-        UpdatePlayerNumbers(dt);
     }
-    hudRefresh_ -= dt;
-    if (hudRefresh_ <= 0.0f) {
-        hudRefresh_ = 0.1f;
-        myEngine::RuntimeProfiler::CpuScope hudScope("Survivor HUD");
-        RefreshHud();
+}
+
+void SurvivorRunController::UpdateOverlays(float dt)
+{
+    myEngine::RuntimeProfiler::CpuScope numbersScope("Survivor Damage Numbers");
+    damageNumbers_.Update(
+        dt,
+        [this](const myEngine::Vector3& world) {
+            return world_.gameplayHud->WorldToScreen(world);
+        },
+        world_.resources.player_->GetWorldPosition());
+    UpdateCompactHud(dt);
+    if (tutorialGoalTimer_ > 0.0f) {
+        tutorialGoalTimer_ = (std::max)(0.0f, tutorialGoalTimer_ - dt);
     }
+    if (tutorialStep_ >= 0 || tutorialGoalTimer_ > 0.0f) {
+        QueueTutorial();
+        if (tutorialStep_ >= 0 && heroLevelUpOpen_) {
+            tutorialTime_ += dt;
+            QueueCardHints();
+        }
+    }
+    if (inventoryOpen_ && LevelUpScreenOn()) {
+        menuKit_.Begin();
+        menuKit_.Hints({{{"Esc"}, "B", "もどる"}}, world_.resources.input_->IsGamepadActive(), 1118.0f);
+        menuKit_.End();
+    }
+    UpdatePlayerNumbers(dt);
+}
+
+bool SurvivorRunController::UpdateResult(float dt)
+{
     // 結果画面：出た最初の更新で遊んだ記録を書く。R キーで、その場からもう1回。
-    if (IsResultVisible()) {
-        if (!runLogWritten_) {
-            runLogWritten_ = true;
-            AppendPlayLog(cleared_ ? "clear" : "dead");
-            AwardHeroPoints();
-            WriteRunLog();
-            RefreshResult(world_.combat.resultSelection_);
-        }
-        if (UsesResultScreen()) {
-            UpdateResultScreen(dt);
-        } else if (test_.mode == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_R)) {
-            world_.combat.resultSelection_ = 0;
-            world_.combatFlow->ConfirmResultSelection();
-            return;
-        }
+    if (!runLogWritten_) {
+        runLogWritten_ = true;
+        AppendPlayLog(cleared_ ? "clear" : "dead");
+        AwardHeroPoints();
+        WriteRunLog();
+        RefreshResult(world_.combat.resultSelection_);
     }
-    UpdateAudio(dt);
-    myEngine::RuntimeProfiler::CpuScope autoTestScope("Survivor AutoTest");
-    if (test_.mode == AutoTest::Sector && test_.mortalOn) {
-        UpdateMortalAutoTest(dt);
-    } else if (test_.mode == AutoTest::Sector) {
-        UpdateSectorAutoTest(dt);
-    } else if (test_.mode == AutoTest::Perf) {
-        UpdatePerfAutoTest(dt);
+    if (UsesResultScreen()) {
+        UpdateResultScreen(dt);
+    } else if (test_.mode == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_R)) {
+        world_.combat.resultSelection_ = 0;
+        world_.combatFlow->ConfirmResultSelection();
+        return true;
     }
+    return false;
 }
 
 void SurvivorRunController::ApplyNeonLook(float dt)
