@@ -4,12 +4,15 @@
 #include "game/run/SurvivorHeroSave.h"
 #include "game/run/SurvivorSpawnConfig.h"
 #include "game/run/hero/HeroAbilityCore.h"
+#include "game/run/session/EnemySeparation.h"
 #include "game/run/session/SurvivorAudio.h"
 #include "game/run/session/SurvivorPickups.h"
+#include "game/run/session/TankPose.h"
 #include "game/ui/session/SurvivorDamageNumbers.h"
 #include "game/ui/session/NeonMenuKit.h"
 #include "game/ui/session/SettingsScreen.h"
 #include "game/ui/session/SurvivorCompactHud.h"
+#include "game/ui/session/SurvivorHintBanner.h"
 #include "game/ui/session/SurvivorPlayerNumbers.h"
 #include "game/ui/session/SurvivorLevelUpScreen.h"
 #include "game/ui/session/SurvivorItemScreen.h"
@@ -164,8 +167,6 @@ private:
     void UpdateCinematic(float dt);
     /// @brief 演出の上下の黒い帯と題字を描く。
     void DrawCinematic();
-    /// @brief 敵どうしが重ならないように、近い組を押し離す。格子のマスで絞り、同じマスと隣のマスの組だけを調べる。
-    void SeparateEnemies();
     /// @brief 区画の時間と敵の数の表示を更新する。
     void RefreshHud();
     /// @brief 拾った経験値を足し、必要な分が貯まるたびにレベルを上げる。
@@ -296,25 +297,8 @@ private:
     float nextBigPentagon_ = 0.0f;
     size_t nextTankType_ = 0;
     bool cleared_ = false;
-    // 敵の押し離しで毎回使う作業用の配列（確保をくり返さないために持っておく）。
-    struct SeparationItem {
-        ExpEnemy* enemy = nullptr;
-        myEngine::Vector3 position{};
-        myEngine::Vector3 push{};
-        float radius = 0.0f;
-        float mass = 1.0f;
-        int64_t cell = 0;
-    };
-    std::vector<SeparationItem> separationItems_;
-    std::vector<uint32_t> separationOrder_;
-    std::vector<myEngine::OBB> separationWalls_;
-    // 押し離しにかかった時間（200体の fps の確認で記録する）。
-    bool separationEnabled_ = true;
-    double separationSeconds_ = 0.0;
-    uint64_t separationCalls_ = 0;
-    // 押し合いのあと、見た目で深く重なっている組（中心の距離が当たりの半径の和より近い）の数の合計と最大（計画書 p8 の G3。自動確認の記録）。
-    uint64_t separationDeepPairs_ = 0;
-    int separationDeepPairsMax_ = 0;
+    // 敵どうしの押し離し（計画書 p8 の G3）。
+    EnemySeparation separation_;
     // 自機の進む向き（計画書 p8 の G3。湧く向きの基準）。速さをならして持つ。
     myEngine::Vector3 lastPlayerPosition_{};
     myEngine::Vector3 playerVelocity_{};
@@ -325,41 +309,19 @@ private:
     /// @brief ネオン管の見た目（計画書 p9 の H1）を、設定と今の敵の数から見た目の状態へ書く。dt はならす時間。
     void ApplyNeonLook(float dt);
     float neonCrowd_ = 0.0f;
-    // 最小の案内（U3）。それぞれ初めて出てきたときに1回だけ、画面の下に短く出す。
-    enum class Hint {
-        Move,  // 始め：機体の操作（HeroControlsText で書き換える）
-        Heat,  // 熱が7割を超えた
-        Swarm, // 群れの予告
-        Ring,  // 包囲の輪の予告
-        Rival, // 宿敵が現れた
-        Count
-    };
-    /// @brief 1つの案内を出す秒数（実時間）。
-    static constexpr float kHintSeconds = 5.0f;
-    /// @brief 案内を出す順番に並べる。すでに出した案内は何もしない。
+    // 画面の下に短く出す最小の案内（U3）。
+    using Hint = SurvivorHintBanner::Hint;
+    SurvivorHintBanner hints_;
+    /// @brief 案内を出す順番に並べる。1台だけの版では何もしない（はじめての説明で伝える。計画書 p11 の R3）。
     void QueueHint(Hint hint);
-    /// @brief 出している案内の時間を進め、終わったら次を出す。dt は基準時間。
-    void UpdateHints(float dt);
-    std::array<std::unique_ptr<myEngine::TextLabel>, static_cast<size_t>(Hint::Count)> hintTexts_;
-    std::unique_ptr<myEngine::Sprite> hintPanel_;
-    std::array<bool, static_cast<size_t>(Hint::Count)> hintQueued_{};
-    std::vector<Hint> hintQueue_;
-    int hintShowing_ = -1;
-    float hintTimer_ = 0.0f;
-    // 宿敵と自機の撃破と、形態の進化の演出。RivalIntro と Evolve はゲームを止め、RivalDefeat はスローにする。
+    // 宿敵の登場・戦闘・撃破と、自機の撃破の演出。RivalIntro はゲームを止め、RivalDefeat はスローにする。
     enum class CineMode {
         None,
         RivalIntro,
         RivalFight,
         RivalDefeat,
-        PlayerDown,
-        Evolve
+        PlayerDown
     };
-    // 進化の演出の後に戻る演出（宿敵との戦闘中なら RivalFight）と、光を出したか。
-    CineMode cineReturnMode_ = CineMode::None;
-    bool cineEvolveBurst_ = false;
-    // 進化の題字（形態ごと。描画の途中で SetText しないよう、始めに全部作る）。
-    std::array<std::unique_ptr<myEngine::TextLabel>, survivor::kFormCount> cineTitleForms_;
     CineMode cineMode_ = CineMode::None;
     float cineTime_ = 0.0f;
     myEngine::Vector3 cineAnchor_{};  // 撃破の演出で見る点（倒れた位置）
@@ -519,18 +481,8 @@ private:
     void ApplyNeedleLook();
     /// @brief 自機の履帯戦車の、車体の向きと履帯の流れを進める（計画書 p10 の16章の M1）。
     void UpdateTankPose(float dt);
-    myEngine::Vector3 tankLastPosition_{};
-    bool tankPoseReady_ = false;
-    float tankHullAngle_ = -1.5707963f;
-    float tankTreadLeft_ = 0.0f;
-    float tankTreadRight_ = 0.0f;
-    float tankSpeed_ = 0.0f;
-    myEngine::Vector3 bossLastPosition_{};
-    bool bossPoseReady_ = false;
-    float bossHullAngle_ = -1.5707963f;
-    float bossTreadLeft_ = 0.0f;
-    float bossTreadRight_ = 0.0f;
-    float bossSpeed_ = 0.0f;
+    TankPose playerPose_;
+    TankPose bossPose_;
     uint64_t autoLookDemoFrames_ = 0;
     float autoLookDemoHull_ = 0.0f;
     float autoLookDemoKillAt_ = -1.0f;
@@ -566,14 +518,8 @@ private:
     void ShowHeroRevived() override;
     /// @brief 設定からダメージの数字の見た目を渡す（始めと、調整パネルで変えたとき）。
     void ApplyDamageNumberConfig();
-    // 合体した回数と、最後に合体した区画の秒（-1 は合体していない）。
-    // 戦意：積んでいる間に倒した数と、自機に渡し済みの数。
-    // 緊急放出で壊した部品（その区画の間、3択に出さない）。
-    // 臨界点：前のフレームまでのオーバーヒートの回数と、爆発した回数。
     std::unique_ptr<myEngine::TextLabel> qText_;
-    // 特性。区画の始めに2択を開き、選ぶまで止める。
-    // 形態の段（0：基本砲、1：Lv5 の形態、2：進化した形態）と、今の形態（基本砲は Count）・開いている選択の候補・たどった道。
-    int formStage_ = 0;
+    // 主武器の形態：固有の能力を借りる形（基本砲は Count）と、記録に書く名前。
     survivor::FormId formId_ = survivor::FormId::Count;
     std::string formKey_ = "basic";
     /// @brief 形態の数値を自機に入れる（砲塔・倍率・ため撃ち・弾の色）。id は固有の能力を借りる形態（基本砲は Count）。
@@ -673,8 +619,6 @@ private:
     /// @brief マウスの状態を画面へ渡し、起きた事象を実行する（自動確認はこれを直接呼ぶ）。
     void DriveScreenPointer(const myEngine::Vector2& mouse, bool leftDown, bool rightTrigger, int wheel);
     SurvivorItemScreen itemScreen_;
-    // チップを効かせる前の弾の威力（画面の数字に、構えている武器のチップの分が乗らないように）。
-    float baseBulletDamage_ = 1.0f;
     bool inventoryOpen_ = false;
     int inventoryOpens_ = 0;
 
@@ -1122,16 +1066,8 @@ private:
     // 体力の決まりの確認（機体の遊び方）を済ませたかと、その結果。
     bool autoHealthChecked_ = false;
     std::ostringstream autoHealthCheck_;
-    // 形態の確認。MYENGINE_SURVIVOR_FORM=twin なら連装、それ以外は長砲身を選ぶ。
-    size_t autoFormIndex_ = static_cast<size_t>(survivor::FormId::LongBarrel);
-    // 進化（第2段）で選ぶ形態の名前（MYENGINE_SURVIVOR_FORM2）。空か候補に無ければ1枚目。
-    std::string autoForm2Key_;
-    bool autoTourForm_ = false;
-    // トゲの確認：0 未実施、2 壊れた、3 壊れなかった、-1 置けなかった。
     bool autoRingCaptured_ = false;
-    // 特性の2択を開いていた秒と、選ぶ札（MYENGINE_SURVIVOR_TRAIT=standard なら標準、ほかは冷却炉）。
-    // レリックの2択を開いていた秒・画面を保存したか。
-    // 撃破バーストの発動・再発動・子弾の数（区画を出る前の値）と、連鎖崩壊を積んでいた秒・その間の再発動の数。
+    // 撃破バーストの発動・再発動・子弾の数（区画を出る前の値）。
     std::array<uint64_t, 3> autoBurstStats_{};
     // 連鎖放電が当たった数（区画を出る前の値）。
     uint64_t autoChainHits_ = 0;
@@ -1139,8 +1075,6 @@ private:
     uint64_t autoDetonations_ = 0;
     uint64_t autoWallBounces_ = 0;
     uint64_t autoPierces_ = 0;
-    // Q の画面を保存する時刻。-1 はまだ使っていない、0 は保存済み。
-    // 部品を指定して始めたか（START_PARTS）。真なら、自動確認のボットは緊急放出を使わない。
     bool autoSwarmWarningCaptured_ = false;
     bool autoRingWarningCaptured_ = false;
     int autoMaxChasers_ = 0;
@@ -1169,7 +1103,6 @@ private:
     float autoInventoryTimer_ = 0.0f;
     float autoInventoryElapsed_ = 0.0f;
     bool autoInventoryFrozen_ = false;
-    // 拠点の画面の確認：0 まだ・1 画面を頼んだ・2 出撃した。枠の入れ替えと戻しが合っていたか。
     std::array<bool, 5> autoEliteCaptured_{};
     // ワープする敵の画面を保存した時の、自機からの位置（x, y）とディゾルブの進み（z）。
     myEngine::Vector3 autoWarperOffset_{};

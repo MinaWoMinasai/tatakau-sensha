@@ -384,6 +384,9 @@
     <ClCompile Include="game\run\hero\traits\TraitRegistry.cpp">
       <Filter>game\run\hero\traits</Filter>
     </ClCompile>
+    <ClCompile Include="game\run\session\EnemySeparation.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
     <ClCompile Include="game\run\session\RunCapture.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
@@ -462,6 +465,9 @@
     <ClCompile Include="game\run\session\SurvivorRunWaves.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
+    <ClCompile Include="game\run\session\TankPose.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
     <ClCompile Include="game\run\SurvivorSpawnConfig.cpp">
       <Filter>game\run</Filter>
     </ClCompile>
@@ -520,6 +526,9 @@
       <Filter>game\ui\session</Filter>
     </ClCompile>
     <ClCompile Include="game\ui\session\SurvivorDamageNumbers.cpp">
+      <Filter>game\ui\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\ui\session\SurvivorHintBanner.cpp">
       <Filter>game\ui\session</Filter>
     </ClCompile>
     <ClCompile Include="game\ui\session\SurvivorItemScreen.cpp">
@@ -896,6 +905,9 @@
     <ClInclude Include="game\run\hero\traits\TraitBehavior.h">
       <Filter>game\run\hero\traits</Filter>
     </ClInclude>
+    <ClInclude Include="game\run\session\EnemySeparation.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
     <ClInclude Include="game\run\session\RunCapture.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
@@ -909,6 +921,9 @@
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\SurvivorRunShared.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\TankPose.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\SurvivorAbilityInfo.h">
@@ -1047,6 +1062,9 @@
       <Filter>game\ui\session</Filter>
     </ClInclude>
     <ClInclude Include="game\ui\session\SurvivorDamageNumbers.h">
+      <Filter>game\ui\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\ui\session\SurvivorHintBanner.h">
       <Filter>game\ui\session</Filter>
     </ClInclude>
     <ClInclude Include="game\ui\session\SurvivorItemScreen.h">

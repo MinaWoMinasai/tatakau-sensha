@@ -115,8 +115,7 @@ void SurvivorRunController::Initialize()
     hasLastPlayerPosition_ = false;
     playerVelocity_ = {};
     spawnSectors_ = {};
-    separationDeepPairs_ = 0;
-    separationDeepPairsMax_ = 0;
+    separation_.ResetStats();
 
     myEngine::TextStyle style{};
     style.fontFamily = "Meiryo";
@@ -157,23 +156,7 @@ void SurvivorRunController::Initialize()
     lootText_->Initialize(myEngine::SpriteCommon::GetInstance(), " ", style);
     lootText_->SetPosition({24.0f, 48.0f});
     itemScreen_.Initialize(ScreenIconPaths());
-    // 最小の案内。文字は案内ごとに作り、遊んでいる間は書き換えない（描画中の SetText は落ちる原因になるため）。
-    hintPanel_ = bar({190.0f, 548.0f}, {900.0f, 46.0f}, {0.01f, 0.03f, 0.05f, 0.80f});
-    style.fontSize = 21;
-    style.color = {0.92f, 0.98f, 1.0f, 1.0f};
-    // 選択の案内は、3択の間に止めるかスローにするか（choices.pause）で文を変える。2番目と3番目のどちらかを使う。
-    static constexpr std::array<const char*, static_cast<size_t>(Hint::Count)> kHintTexts{
-        "WASD 移動 ／ 左クリック 撃つ",
-        "撃ち続けると熱がたまる。上限を超えるとオーバーヒートで少しの間撃てない",
-        "画面の端の「！」の方向から、三角の群れが来る",
-        "赤い破線の円：まわりを三角に囲まれる。早めに円の外へ抜ける",
-        "宿敵を倒すと出口が開く"};
-    for (size_t i = 0; i < hintTexts_.size(); ++i) {
-        hintTexts_[i] = std::make_unique<myEngine::TextLabel>();
-        hintTexts_[i]->Initialize(myEngine::SpriteCommon::GetInstance(), kHintTexts[i], style);
-        hintTexts_[i]->SetAnchorPoint({0.5f, 0.5f});
-        hintTexts_[i]->SetPosition({640.0f, 571.0f});
-    }
+    hints_.Initialize();
     // 演出の上下の黒い帯と題字。
     cineBarTop_ = bar({0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.92f});
     cineBarBottom_ = bar({0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.92f});
@@ -189,10 +172,6 @@ void SurvivorRunController::Initialize()
     };
     cineTitleIntro_ = title("宿敵　出現");
     cineTitleDefeat_ = title("宿敵　撃破");
-    for (size_t i = 0; i < survivor::kFormCount; ++i) {
-        const auto& form = config_.forms[i];
-        cineTitleForms_[i] = title((std::string(form.stage >= 2 ? "進化　" : "形態　") + form.name).c_str());
-    }
     // 群れの予告の「！」。
     style.fontSize = 64;
     style.color = {1.0f, 0.25f, 0.25f, 1.0f};
@@ -280,7 +259,6 @@ void SurvivorRunController::Initialize()
         config_.tanks = {0.0f, 1.0f, 8};
         config_.bigPentagon = {0.0f, 4.0f, 3};
         config_.exitOpenSeconds = 9999.0f;
-        formStage_ = 2;
     }
     // 自動確認は決まった種で同じ出撃にする。MYENGINE_SURVIVOR_SEED=数 なら、その種にする（機体ごとに何回か通して比べる。K8）。
     uint32_t seed = autoTest_ != AutoTest::None ? 20261028u : static_cast<uint32_t>(GetTickCount64());
@@ -295,38 +273,22 @@ void SurvivorRunController::Initialize()
         std::filesystem::create_directories(kAutoTestDirectory);
         sampleStart_ = std::chrono::steady_clock::now();
         StartMortalTest(seed);
-        wchar_t formName[16]{};
-        const DWORD formLength = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_FORM", formName, 16);
-        if (formLength > 0 && std::wstring(formName) == L"twin") {
-            autoFormIndex_ = static_cast<size_t>(survivor::FormId::Twin);
-        }
-        // MYENGINE_SURVIVOR_FORM2=triple など：進化（第2段）で選ぶ形態。形態の名前は英字だけなので、1文字ずつ char に移す。
-        wchar_t form2Name[24]{};
-        const DWORD form2Length = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_FORM2", form2Name, 24);
-        for (DWORD c = 0; c < form2Length && c < 24; ++c) {
-            autoForm2Key_.push_back(static_cast<char>(form2Name[c]));
-        }
         // MYENGINE_SURVIVOR_SEPARATION=0：敵どうしの押し離しを止める（fps の比べ方の確認用）。
         wchar_t separation[4]{};
         if (GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_SEPARATION", separation, 4) > 0 && separation[0] == L'0') {
-            separationEnabled_ = false;
+            separation_.SetEnabled(false);
         }
-        // 四隅の確認では、指定があれば最初から形態に変えて、止まった自機の形を写す。
-        autoTourForm_ = formLength > 0;
         // MYENGINE_SURVIVOR_RIVAL_AT=秒：宿敵が現れる区画の時刻を早める（宿敵の演出の確認用）。
         wchar_t rivalAt[16]{};
         if (GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_RIVAL_AT", rivalAt, 16) > 0) {
             config_.exitOpenSeconds = (std::max)(1.0f, static_cast<float>(_wtof(rivalAt)));
         }
     }
-    // 形態の選択は無い（武器の形のまま）。
-    formStage_ = 2;
     // MYENGINE_SURVIVOR_FULL_RUN=1：自動確認で3ステージを通す（ステージ1・2は45秒で出口が開く）。
     wchar_t fullRun[4]{};
     if (autoTest_ == AutoTest::Sector && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_FULL_RUN", fullRun, 4) > 0 && fullRun[0] == L'1') {
         autoFullRun_ = true;
     }
-    baseBulletDamage_ = world_.resources.player_->GetStats().bulletDamage;
     ResetEliteTimers();
     // 音：タイトルの見本では鳴らさない。自動確認は音量0で鳴らして回数だけ数える。
     if (!world_.demo.titleDemo_) {
@@ -343,7 +305,7 @@ void SurvivorRunController::Initialize()
         config_.heroes.start = GameStartSession::heroKey;
     }
     StartHero();
-    hintTexts_[static_cast<size_t>(Hint::Move)]->SetText(HeroControlsText());
+    hints_.SetText(Hint::Move, HeroControlsText());
     // 技の状態の一行は、画面の左下から出す（右端からはみ出さないように）。
     qText_->SetPosition({24.0f, 676.0f});
     ApplyStageSettings(0);
@@ -462,7 +424,7 @@ void SurvivorRunController::Update(float dt)
         if (heat.GetHeat() >= heat.GetMaxHeat() * 0.7f) {
             QueueHint(Hint::Heat);
         }
-        UpdateHints(dt);
+        hints_.Update(dt);
         if (gameDt > 0.0f) {
             UpdateMoveDirection(gameDt);
         }
@@ -474,11 +436,8 @@ void SurvivorRunController::Update(float dt)
         UpdateTankPose(gameDt);
         UpdateBossTankPose(gameDt);
         UpdateBossAttacks(gameDt);
-        if (gameDt > 0.0f && separationEnabled_) {
-            const auto separationStart = std::chrono::steady_clock::now();
-            SeparateEnemies();
-            separationSeconds_ += std::chrono::duration<double>(std::chrono::steady_clock::now() - separationStart).count();
-            ++separationCalls_;
+        if (gameDt > 0.0f) {
+            separation_.Apply(*world_.resources.enemyManager_, *world_.resources.stage_, config_.separation);
         }
         if (gameDt > 0.0f && !speedTest_) {
             UpdateElites(gameDt);
@@ -650,41 +609,20 @@ void SurvivorRunController::UpdateBossTankPose(float dt)
     auto& out = world_.presentation.runNeonLook_;
     out.bossTank = BossTankLook();
     if (!out.bossTank || !world_.resources.enemy_) {
-        bossPoseReady_ = false;
+        bossPose_.Restart();
         return;
     }
     const auto& look = config_.glow.bossTank;
     const auto& tank = config_.glow.tank;
-    const myEngine::Vector3 position = world_.resources.enemy_->GetWorldPosition();
-    if (dt > 0.0f) {
-        const myEngine::Vector3 moved = position - bossLastPosition_;
-        const float distance = std::sqrt(moved.x * moved.x + moved.y * moved.y);
-        // 出た直後や瞬間移動は、動いたことにしない。車体は動いた向きへ回り、止まっている間は回らない。
-        if (bossPoseReady_ && distance < 2.0f) {
-            constexpr float kPi = 3.14159265f;
-            constexpr float kTreadSide = 0.78f;
-            const float speed = distance / dt;
-            bossSpeed_ += (speed - bossSpeed_) * (1.0f - std::exp(-dt * 14.0f));
-            float turned = 0.0f;
-            if (speed > 0.3f) {
-                const float difference = std::remainder(std::atan2(moved.y, moved.x) - bossHullAngle_, 2.0f * kPi);
-                turned = difference * (1.0f - std::exp(-dt * tank.turn * 0.5f));
-                bossHullAngle_ = std::remainder(bossHullAngle_ + turned, 2.0f * kPi);
-            }
-            const float forward = moved.x * std::cos(bossHullAngle_) + moved.y * std::sin(bossHullAngle_);
-            bossTreadLeft_ = std::fmod(bossTreadLeft_ + (forward - turned * kTreadSide) * tank.flow, 1900.0f);
-            bossTreadRight_ = std::fmod(bossTreadRight_ + (forward + turned * kTreadSide) * tank.flow, 1900.0f);
-        }
-        bossLastPosition_ = position;
-        bossPoseReady_ = true;
-    }
+    // 車体は、自機の半分の速さで回す。
+    bossPose_.AdvanceByMotion(dt, world_.resources.enemy_->GetWorldPosition(), tank.turn * 0.5f, tank.flow);
     out.bossTankScale = look.scale;
     out.bossTankBrightness = look.brightness;
     out.bossTankColor = {look.color[0], look.color[1], look.color[2], 1.0f};
-    out.bossHullAngle = bossHullAngle_;
-    out.bossTreadLeft = bossTreadLeft_;
-    out.bossTreadRight = bossTreadRight_;
-    out.bossSpeed = bossSpeed_;
+    out.bossHullAngle = bossPose_.HullAngle();
+    out.bossTreadLeft = bossPose_.TreadLeft();
+    out.bossTreadRight = bossPose_.TreadRight();
+    out.bossSpeed = bossPose_.Speed();
     world_.resources.enemy_->SetRivalBulletSpeedScale(look.bulletSpeed);
     // 弾の当たりを、針の先の長さに合わせる（計画書 p12 の E3。針は中心から front × 大きさだけ前に出る）。
     world_.resources.enemy_->SetRivalBulletRadius((std::clamp)(config_.glow.needle.front * look.bulletScale, 0.2f, 0.8f));
@@ -787,37 +725,12 @@ void SurvivorRunController::UpdateTankPose(float dt)
 {
     auto& out = world_.presentation.runNeonLook_;
     if (!out.playerTank) {
-        tankPoseReady_ = false;
+        playerPose_.Restart();
         return;
     }
     const auto& look = config_.glow.tank;
-    const myEngine::Vector3 position = world_.resources.player_->GetWorldPosition();
-    if (dt > 0.0f) {
-        const myEngine::Vector3 moved = position - tankLastPosition_;
-        const float distance = std::sqrt(moved.x * moved.x + moved.y * moved.y);
-        // 場に入った直後や瞬間移動（1回で2以上）は、動いたことにしない。
-        if (tankPoseReady_ && distance < 2.0f) {
-            constexpr float kPi = 3.14159265f;
-            constexpr float kTreadSide = 0.78f;
-            // 車体は入力の向きへ回す（敵や反動で押された向きには回らない）。入力が無いときは回さず、履帯も流さない。
-            const bool driving = world_.resources.player_->HasMovementInput();
-            const float speed = driving ? distance / dt : 0.0f;
-            tankSpeed_ += (speed - tankSpeed_) * (1.0f - std::exp(-dt * 14.0f));
-            float turned = 0.0f;
-            if (driving) {
-                const myEngine::Vector3& input = world_.resources.player_->GetMovementInput();
-                const float difference = std::remainder(std::atan2(input.y, input.x) - tankHullAngle_, 2.0f * kPi);
-                turned = difference * (1.0f - std::exp(-dt * look.turn));
-                tankHullAngle_ = std::remainder(tankHullAngle_ + turned, 2.0f * kPi);
-            }
-            // 前へ進んだ分と、その場で回った分（左右の履帯が逆に流れる）。
-            const float forward = driving ? moved.x * std::cos(tankHullAngle_) + moved.y * std::sin(tankHullAngle_) : 0.0f;
-            tankTreadLeft_ = std::fmod(tankTreadLeft_ + (forward - turned * kTreadSide) * look.flow, 1900.0f);
-            tankTreadRight_ = std::fmod(tankTreadRight_ + (forward + turned * kTreadSide) * look.flow, 1900.0f);
-        }
-        tankLastPosition_ = position;
-        tankPoseReady_ = true;
-    }
+    const auto& player = *world_.resources.player_;
+    playerPose_.AdvanceByInput(dt, player.GetWorldPosition(), player.HasMovementInput(), player.GetMovementInput(), look.turn, look.flow);
     out.tankLine = look.line;
     out.tankBrightness = look.brightness;
     out.tankNearGlow = look.nearGlow;
@@ -828,10 +741,10 @@ void SurvivorRunController::UpdateTankPose(float dt)
         out.tankColor = HeroColor();
         out.tankShape = Hero().look.shape;
     }
-    out.tankHullAngle = tankHullAngle_;
-    out.tankTreadLeft = tankTreadLeft_;
-    out.tankTreadRight = tankTreadRight_;
-    out.tankSpeed = tankSpeed_;
+    out.tankHullAngle = playerPose_.HullAngle();
+    out.tankTreadLeft = playerPose_.TreadLeft();
+    out.tankTreadRight = playerPose_.TreadRight();
+    out.tankSpeed = playerPose_.Speed();
 }
 
 void SurvivorRunController::UpdateCompactHud(float dt)
@@ -1192,43 +1105,14 @@ void SurvivorRunController::DrawUi()
         ++warning;
     }
     // 案内（3択を開いている間も、暗幕の上に出す）。
-    if (hintShowing_ >= 0 && hintPanel_) {
-        const float fade = (std::clamp)((std::min)(hintTimer_, kHintSeconds - hintTimer_) / 0.3f, 0.0f, 1.0f);
-        myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
-        hintPanel_->SetColor({0.01f, 0.03f, 0.05f, 0.80f * fade});
-        hintPanel_->Update();
-        hintPanel_->Draw();
-        hintTexts_[static_cast<size_t>(hintShowing_)]->SetAlpha(fade);
-        hintTexts_[static_cast<size_t>(hintShowing_)]->Draw();
-    }
+    hints_.Draw();
     DrawCinematic();
 }
 
 void SurvivorRunController::QueueHint(Hint hint)
 {
-    const size_t index = static_cast<size_t>(hint);
-    // 1台だけの版では、文の案内は出さない（はじめての説明で伝える。計画書 p11 の R3）。
-    if (hintQueued_[index] || config_.heroes.single) {
-        return;
-    }
-    hintQueued_[index] = true;
-    hintQueue_.push_back(hint);
-}
-
-void SurvivorRunController::UpdateHints(float dt)
-{
-    // 特性を選んでいる間は、案内を始めない（最初の移動の案内を、選んだ後に出す）。
-    if (hintShowing_ >= 0) {
-        hintTimer_ += dt;
-        if (hintTimer_ < kHintSeconds) {
-            return;
-        }
-        hintShowing_ = -1;
-    }
-    if (!hintQueue_.empty()) {
-        hintShowing_ = static_cast<int>(hintQueue_.front());
-        hintQueue_.erase(hintQueue_.begin());
-        hintTimer_ = 0.0f;
+    if (!config_.heroes.single) {
+        hints_.Queue(hint);
     }
 }
 

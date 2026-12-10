@@ -82,7 +82,7 @@ void SurvivorRunController::SelectHeroCard(int card)
     // 使える機体なら、その機体で出撃の準備をし直す（主武器・技・最大HP・案内）。
     config_.heroes.start = hero.key;
     StartHero();
-    hintTexts_[static_cast<size_t>(Hint::Move)]->SetText(HeroControlsText());
+    hints_.SetText(Hint::Move, HeroControlsText());
 }
 
 bool SurvivorRunController::UnlockHeroCard()

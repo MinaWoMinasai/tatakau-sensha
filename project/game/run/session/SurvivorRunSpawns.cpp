@@ -8,7 +8,7 @@
 #include <iomanip>
 #include <sstream>
 
-// 育つ戦車の試作の湧き方・脅威の段階・宿敵・出口・敵どうしの押し離し。
+// 育つ戦車の試作の湧き方・脅威の段階・宿敵・出口。
 
 namespace gameplay {
 
@@ -657,126 +657,6 @@ void SurvivorRunController::UpdateMoveDirection(float dt)
     }
     lastPlayerPosition_ = position;
     hasLastPlayerPosition_ = true;
-}
-
-void SurvivorRunController::SeparateEnemies()
-{
-    // 重なりの strength 倍を、1回の更新で押し戻す（重いもの＝大きいものほど動きにくい）。壁や柱に入る押し戻しはしない。
-    // 半径は当たりの半径 × radiusScale（計画書 p8 の G3：見た目の大きさに合わせて、塊を隙間のある面にする）。
-    const float radiusScale = (std::max)(0.1f, config_.separation.radiusScale);
-    const float kResolve = (std::clamp)(config_.separation.strength, 0.0f, 1.0f);
-    auto cellKey = [](int x, int y) {
-        return (static_cast<int64_t>(x) << 32) ^ static_cast<int64_t>(static_cast<uint32_t>(y));
-    };
-    separationItems_.clear();
-    float maxRadius = 0.0f;
-    for (ExpEnemy* enemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
-        if (!enemy || enemy->IsDead() || enemy->IsRunResource()) {
-            continue;
-        }
-        SeparationItem item;
-        item.enemy = enemy;
-        item.position = enemy->GetWorldPosition();
-        item.radius = enemy->GetRadius() * radiusScale;
-        item.mass = item.radius * item.radius;
-        maxRadius = (std::max)(maxRadius, item.radius);
-        separationItems_.push_back(item);
-    }
-    // 升の大きさは、一番大きい敵の直径以上（隣の升までで組を取りこぼさない）。中ボスで広がりすぎないよう上限を置く。
-    const float kCell = (std::clamp)(maxRadius * 2.0f, 3.2f, 12.0f);
-    for (SeparationItem& item : separationItems_) {
-        item.cell = cellKey(static_cast<int>(std::floor(item.position.x / kCell)), static_cast<int>(std::floor(item.position.y / kCell)));
-    }
-    int deepPairs = 0;
-    const uint32_t count = static_cast<uint32_t>(separationItems_.size());
-    separationOrder_.resize(count);
-    for (uint32_t i = 0; i < count; ++i) {
-        separationOrder_[i] = i;
-    }
-    std::sort(separationOrder_.begin(), separationOrder_.end(),
-              [&](uint32_t a, uint32_t b) { return separationItems_[a].cell < separationItems_[b].cell; });
-    auto firstInCell = [&](int64_t cell) {
-        return std::lower_bound(separationOrder_.begin(), separationOrder_.end(), cell,
-                                [&](uint32_t index, int64_t key) { return separationItems_[index].cell < key; });
-    };
-    for (uint32_t i = 0; i < count; ++i) {
-        SeparationItem& a = separationItems_[i];
-        const int cx = static_cast<int>(std::floor(a.position.x / kCell));
-        const int cy = static_cast<int>(std::floor(a.position.y / kCell));
-        for (int dy = -1; dy <= 1; ++dy) {
-            for (int dx = -1; dx <= 1; ++dx) {
-                const int64_t cell = cellKey(cx + dx, cy + dy);
-                for (auto it = firstInCell(cell); it != separationOrder_.end() && separationItems_[*it].cell == cell; ++it) {
-                    // 組は1回だけ扱う（番号の小さい側から）。
-                    if (*it <= i) {
-                        continue;
-                    }
-                    SeparationItem& b = separationItems_[*it];
-                    const float ox = b.position.x - a.position.x, oy = b.position.y - a.position.y;
-                    const float limit = a.radius + b.radius;
-                    const float distanceSq = ox * ox + oy * oy;
-                    if (distanceSq >= limit * limit) {
-                        continue;
-                    }
-                    float distance = std::sqrt(distanceSq);
-                    // 押し合いの前の、当たりの半径（広げる前）でも重なっている組を数える（塊の深さの目安）。
-                    deepPairs += distance < limit / radiusScale ? 1 : 0;
-                    myEngine::Vector3 normal{1.0f, 0.0f, 0.0f};
-                    if (distance > 0.0001f) {
-                        normal = {ox / distance, oy / distance, 0.0f};
-                    } else {
-                        // 完全に重なっているときは、番号から決まる向きに離す。
-                        const float angle = static_cast<float>((i * 7 + *it * 13) % 360) * 0.0174533f;
-                        normal = {std::cos(angle), std::sin(angle), 0.0f};
-                        distance = 0.0f;
-                    }
-                    const float overlap = (limit - distance) * kResolve;
-                    const float total = a.mass + b.mass;
-                    a.push -= normal * (overlap * b.mass / total);
-                    b.push += normal * (overlap * a.mass / total);
-                }
-            }
-        }
-    }
-    separationDeepPairs_ += static_cast<uint64_t>(deepPairs);
-    separationDeepPairsMax_ = (std::max)(separationDeepPairsMax_, deepPairs);
-    const float maxPush = (std::max)(0.0f, config_.separation.maxPush);
-    // 壁の判定は、使っている壁だけを1回集めて使い回す（敵ごとに全部の升を調べると、敵の多い場面で重い）。
-    separationWalls_.clear();
-    for (const auto& line : world_.resources.stage_->GetBlocks()) {
-        for (const Block& block : line) {
-            if (block.isActive) {
-                separationWalls_.push_back(block.obb);
-            }
-        }
-    }
-    auto hitsWall = [&](const myEngine::Vector3& at, float radius) {
-        for (const myEngine::OBB& wall : separationWalls_) {
-            const float dx = at.x - wall.center.x, dy = at.y - wall.center.y;
-            const float reach = radius + wall.halfExtents.x + wall.halfExtents.y + wall.halfExtents.z;
-            if (dx * dx + dy * dy <= reach * reach && myEngine::CheckSphereVsOBB({at, radius}, wall).hit) {
-                return true;
-            }
-        }
-        return false;
-    };
-    for (SeparationItem& item : separationItems_) {
-        if (item.push.x == 0.0f && item.push.y == 0.0f) {
-            continue;
-        }
-        // 1回で動かす量に上限（密集した瞬間に跳んで見えないように）。
-        if (maxPush > 0.0f) {
-            const float length = myEngine::Length(item.push);
-            const float limit = item.radius * maxPush;
-            if (length > limit && length > 0.0f) {
-                item.push = item.push * (limit / length);
-            }
-        }
-        const myEngine::Vector3 moved = item.position + item.push;
-        if (!hitsWall(moved, item.radius)) {
-            item.enemy->SetWorldPosition(moved);
-        }
-    }
 }
 
 bool SurvivorRunController::IsRivalActive() const

@@ -293,7 +293,7 @@ bool SurvivorRunController::UpdateLookDemo()
         if (wait >= 2.0f && autoLookDemoFrames_ == 0) {
             autoLookDemoFrames_ = drawnFrames_;
             // 入力の無い自機が敵に押されても、車体が回らないことを確かめる（始めの向き）。
-            autoLookDemoHull_ = tankHullAngle_;
+            autoLookDemoHull_ = playerPose_.HullAngle();
             autoLookDemoSelf_ = self;
             autoLookDemoClock_ = std::chrono::steady_clock::now();
             // 5秒の間の内訳（CPU・GPU の区間ごとの時間）も書き出す（計測が使えるビルドだけ）。
@@ -303,7 +303,7 @@ bool SurvivorRunController::UpdateLookDemo()
             if (seconds >= 5.0) {
                 std::ofstream(std::string(kAutoTestDirectory) + "/look_fps.json")
                     << "{\"fps\":" << static_cast<double>(drawnFrames_ - autoLookDemoFrames_) / seconds << ",\"alive\":" << CountAlive().total
-                    << ",\"hullTurn\":" << std::fabs(std::remainder(tankHullAngle_ - autoLookDemoHull_, 6.2831853f))
+                    << ",\"hullTurn\":" << std::fabs(std::remainder(playerPose_.HullAngle() - autoLookDemoHull_, 6.2831853f))
                     << ",\"pushed\":" << myEngine::Length(self - autoLookDemoSelf_) << "}\n";
                 shoot("mass");
             }
@@ -818,10 +818,10 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
     }
 
     // 案内：それぞれの案内が出て0.8秒の画面を保存する。
-    if (hintShowing_ >= 0 && hintTimer_ >= 0.8f && !autoHintCaptured_[static_cast<size_t>(hintShowing_)] &&
-        world_.run.tankRunCapturePath_.empty()) {
-        RequestCapture("hint_" + std::to_string(hintShowing_));
-        autoHintCaptured_[static_cast<size_t>(hintShowing_)] = true;
+    const int hint = hints_.Showing();
+    if (hint >= 0 && hints_.Age() >= 0.8f && !autoHintCaptured_[static_cast<size_t>(hint)] && world_.run.tankRunCapturePath_.empty()) {
+        RequestCapture("hint_" + std::to_string(hint));
+        autoHintCaptured_[static_cast<size_t>(hint)] = true;
     }
     // 演出：宿敵の登場（1.6秒）・撃破（0.9秒）・自機が倒れた演出（1.0秒）の画面を保存する。
     if (world_.run.tankRunCapturePath_.empty()) {
@@ -1028,8 +1028,8 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                    AppendSubWeaponRecords(records);
                    return records.str();
                }() << ",\"timelineEvents\":" << timelineEvents_ << ",\"spawnSectors\":[" << spawnSectors_[0] << "," << spawnSectors_[1] << "," << spawnSectors_[2] << "," << spawnSectors_[3]
-            << "],\"separationDeepPairsAvg\":" << (separationCalls_ > 0 ? static_cast<double>(separationDeepPairs_) / static_cast<double>(separationCalls_) : 0.0)
-            << ",\"separationDeepPairsMax\":" << separationDeepPairsMax_ << ",\"midBossKills\":" << midBossKills_
+            << "],\"separationDeepPairsAvg\":" << separation_.GetStats().AverageDeepPairs()
+            << ",\"separationDeepPairsMax\":" << separation_.GetStats().deepPairsMax << ",\"midBossKills\":" << midBossKills_
             << ",\"ultimateCharge\":" << ultimateCharge_
             << ",\"ultimateFullAt\":" << ultimateFullAt_ << ",\"ultimateFills\":" << ultimateFills_
             << ",\"overheats\":" << player.GetHeat().GetOverheatCount()
@@ -1246,7 +1246,7 @@ void SurvivorRunController::UpdatePerfAutoTest(float dt)
     };
     std::ofstream(std::string(kAutoTestDirectory) + "/perf.json")
         << "{\"completed\":true,\"phases\":[" << phaseJson("spread", perfPhases_[0]) << "," << phaseJson("crowd", perfPhases_[1])
-        << "],\"separationMsAvg\":" << (separationCalls_ > 0 ? separationSeconds_ * 1000.0 / static_cast<double>(separationCalls_) : 0.0)
+        << "],\"separationMsAvg\":" << separation_.GetStats().AverageMilliseconds()
         << ",\"samples\":[" << perfLog_.str() << "]}\n";
     autoTest_ = AutoTest::None;
     PostQuitMessage(0);
