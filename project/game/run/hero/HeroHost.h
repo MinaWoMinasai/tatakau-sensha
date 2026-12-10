@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <vector>
 
 class Collider;
 
@@ -40,6 +41,8 @@ public:
     /// @brief 機体の色（斬撃・ドローンなど、機体の技の色）と、斬撃の塗り方。
     virtual myEngine::Vector4 HeroColor() const = 0;
     virtual survivor::SlashFill HeroSlashFill() const = 0;
+    /// @brief 出ている機体のドローンの位置（主武器と必殺技の分）。
+    virtual std::vector<myEngine::Vector3> Companions() const = 0;
 
     // 副武器だけが使う物。
     /// @brief 副武器の数値（設定の subWeapons）。F2 で変わるので、控えずに毎回ここから読む。

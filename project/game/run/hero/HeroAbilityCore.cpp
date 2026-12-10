@@ -128,6 +128,14 @@ myEngine::Vector4 HeroAbilityCore::HeroColor() const
     return look.HasColor() ? myEngine::Vector4{look.color[0], look.color[1], look.color[2], 1.0f} : heroWorld_.presentation.runNeonLook_.tankColor;
 }
 
+std::vector<myEngine::Vector3> HeroAbilityCore::Companions() const
+{
+    std::vector<myEngine::Vector3> positions;
+    PrimaryBehavior().AppendCompanions(positions);
+    UltimateBehavior().AppendCompanions(positions);
+    return positions;
+}
+
 float HeroAbilityCore::HeroDamageUnit(float scale) const
 {
     return heroWorld_.resources.player_->GetStats().bulletDamage * (std::max)(0.0f, scale) * HeroPowerScale();

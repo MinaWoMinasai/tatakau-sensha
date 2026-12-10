@@ -448,7 +448,8 @@ void SurvivorRunController::Update(float dt)
         myEngine::RuntimeProfiler::CpuScope shardScope("Survivor Shards / Q / Separation");
         if (!guiding) {
             AddExperience(pickups_.Update(gameDt, world_.resources.player_->GetWorldPosition(),
-                                      PerkScale(survivor::PerkStat::Magnet), false));
+                                      PerkScale(survivor::PerkStat::Magnet), false, Companions(),
+                                      Trait().GatherRadius(Hero().trait)));
         }
         UpdateBagText(gameDt);
         UpdateHealPickups(gameDt);

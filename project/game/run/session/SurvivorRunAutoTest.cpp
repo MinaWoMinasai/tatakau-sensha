@@ -940,7 +940,8 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                                                   same(a.look.color[0], b.look.color[0]) && same(a.look.color[1], b.look.color[1]) &&
                                                   same(a.look.color[2], b.look.color[2]) && a.primaryAbility.kind == b.primaryAbility.kind &&
                                                   same(a.primaryAbility.angle, b.primaryAbility.angle) &&
-                                                  same(a.primaryAbility.push, b.primaryAbility.push) && same(a.ultimate.push, b.ultimate.push);
+                                                  same(a.primaryAbility.push, b.primaryAbility.push) && same(a.ultimate.push, b.ultimate.push) &&
+                                                  same(a.primaryAbility.count, b.primaryAbility.count) && same(a.ultimate.count, b.ultimate.count);
                                        });
             }
             // 無限の場の値（計画書 p8・p9）の読み戻しと、切って保存しても前のファイルの値が残らないか（H4 で見つけた不具合）。

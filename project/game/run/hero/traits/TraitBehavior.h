@@ -41,6 +41,12 @@ public:
         (void)trait;
         return 1.0f;
     }
+    /// @brief ドローンのまわりで経験値の欠片を引き寄せる範囲（0 なら引き寄せない）。
+    virtual float GatherRadius(const survivor::TraitDefinition& trait) const
+    {
+        (void)trait;
+        return 0.0f;
+    }
     /// @brief 見た目を積む。
     virtual void Draw(const HeroHost& host, const survivor::TraitDefinition& trait, const HeroPartDraw& draw) const
     {
@@ -58,5 +64,7 @@ TraitList CreateAll();
 
 std::unique_ptr<TraitBehavior> MakeKillRush();
 std::unique_ptr<TraitBehavior> MakeCornered();
+std::unique_ptr<TraitBehavior> MakeDroneGuard();
+std::unique_ptr<TraitBehavior> MakeDroneGather();
 
 } // namespace gameplay::trait

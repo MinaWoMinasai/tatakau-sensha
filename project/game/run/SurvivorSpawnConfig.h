@@ -922,6 +922,7 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
                 number(abilityValue, "size", ability.size);
                 number(abilityValue, "angle", ability.angle);
                 number(abilityValue, "push", ability.push);
+                number(abilityValue, "count", ability.count);
                 ability.cooldown = (std::max)(0.0f, ability.cooldown);
                 ability.duration = (std::max)(0.0f, ability.duration);
                 ability.size = (std::max)(0.0f, ability.size);
@@ -1618,7 +1619,10 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
             abilityItem["radius"] = round(ability.radius);
             abilityItem["rate"] = round(ability.rate);
             abilityItem["size"] = round(ability.size);
-            // 斬撃だけが使う値は、使っているときだけ書く。
+            // 斬撃とドローンだけが使う値は、使っているときだけ書く。
+            if (ability.count > 0.0f || abilityItem.contains("count")) {
+                abilityItem["count"] = round(ability.count);
+            }
             if (ability.angle > 0.0f || abilityItem.contains("angle")) {
                 abilityItem["angle"] = round(ability.angle);
             }

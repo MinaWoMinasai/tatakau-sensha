@@ -11,6 +11,8 @@ enum class AbilityKind {
     BurstGun, // 拡散連射（主武器）
     CrescentSlash, // 三日月斬り（主武器）
     SpinSlash,     // 大回転斬り（必殺技）
+    DroneSquad,    // ドローン編隊（主武器）
+    DroneSweep,    // 全方位掃射（必殺技）
     Count
 };
 
@@ -18,7 +20,7 @@ enum class AbilityKind {
 inline const char* AbilityKindKey(AbilityKind kind)
 {
     static constexpr std::array<const char*, static_cast<size_t>(AbilityKind::Count)> kKeys{"none", "barrage", "burstGun", "crescentSlash",
-                                                                                                       "spinSlash"};
+                                                                                                       "spinSlash", "droneSquad", "droneSweep"};
     return kKeys[static_cast<size_t>(kind)];
 }
 
@@ -54,6 +56,8 @@ struct AbilityDefinition {
     float angle = 0.0f;
     /// @brief 当てた敵を押す強さ（斬撃。1回で毎フレーム 0.95 まで）。
     float push = 0.0f;
+    /// @brief 出す数（ドローン）。
+    float count = 0.0f;
 };
 
 /// @brief 部品の数値の1つ（調整パネル F2 と機体の表 F3 に出す）。その種類が使う値だけを並べる。
@@ -72,13 +76,15 @@ enum class TraitKind {
     None,
     KillRush, // 倒すと加速
     Cornered, // 囲まれると防御
+    DroneGuard,  // ドローンの守り
+    DroneGather, // ドローンの回収
     Count
 };
 
 /// @brief 固有の働きの設定での名前。
 inline const char* TraitKindKey(TraitKind kind)
 {
-    static constexpr std::array<const char*, static_cast<size_t>(TraitKind::Count)> kKeys{"none", "killRush", "cornered"};
+    static constexpr std::array<const char*, static_cast<size_t>(TraitKind::Count)> kKeys{"none", "killRush", "cornered", "droneGuard", "droneGather"};
     return kKeys[static_cast<size_t>(kind)];
 }
 

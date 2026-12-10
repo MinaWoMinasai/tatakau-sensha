@@ -327,6 +327,12 @@
     <ClCompile Include="game\run\hero\abilities\CrescentSlash.cpp">
       <Filter>game\run\hero\abilities</Filter>
     </ClCompile>
+    <ClCompile Include="game\run\hero\abilities\DroneSquad.cpp">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\abilities\DroneSweep.cpp">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClCompile>
     <ClCompile Include="game\run\hero\abilities\SlashShape.cpp">
       <Filter>game\run\hero\abilities</Filter>
     </ClCompile>
@@ -364,6 +370,12 @@
       <Filter>game\run\hero\subweapons</Filter>
     </ClCompile>
     <ClCompile Include="game\run\hero\traits\Cornered.cpp">
+      <Filter>game\run\hero\traits</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\traits\DroneGather.cpp">
+      <Filter>game\run\hero\traits</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\traits\DroneGuard.cpp">
       <Filter>game\run\hero\traits</Filter>
     </ClCompile>
     <ClCompile Include="game\run\hero\traits\KillRush.cpp">
@@ -849,6 +861,9 @@
       <Filter>game\run\hero\abilities</Filter>
     </ClInclude>
     <ClInclude Include="game\run\hero\abilities\AbilityCommon.h">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\hero\abilities\DroneShape.h">
       <Filter>game\run\hero\abilities</Filter>
     </ClInclude>
     <ClInclude Include="game\run\hero\abilities\SlashShape.h">

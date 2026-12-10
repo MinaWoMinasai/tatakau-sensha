@@ -507,6 +507,10 @@
     <ClCompile Include="game\editor\session\GameplayEditor.cpp" />
     <ClCompile Include="game\demo\TitleDemoController.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunController.cpp" />
+    <ClCompile Include="game\run\hero\traits\DroneGather.cpp" />
+    <ClCompile Include="game\run\hero\traits\DroneGuard.cpp" />
+    <ClCompile Include="game\run\hero\abilities\DroneSweep.cpp" />
+    <ClCompile Include="game\run\hero\abilities\DroneSquad.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunAbilityDemo.cpp" />
     <ClCompile Include="game\run\hero\traits\Cornered.cpp" />
     <ClCompile Include="game\run\hero\traits\KillRush.cpp" />
@@ -589,6 +593,7 @@
     <ClInclude Include="game\editor\session\GameplayEditor.h" />
     <ClInclude Include="game\demo\TitleDemoController.h" />
     <ClInclude Include="game\run\session\SurvivorRunController.h" />
+    <ClInclude Include="game\run\hero\abilities\DroneShape.h" />
     <ClInclude Include="game\run\hero\traits\TraitBehavior.h" />
     <ClInclude Include="game\run\hero\abilities\SlashShape.h" />
     <ClInclude Include="game\run\SurvivorTraitInfo.h" />

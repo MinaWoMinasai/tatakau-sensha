@@ -22,6 +22,8 @@ TraitList CreateAll()
     all[static_cast<size_t>(TraitKind::None)] = std::make_unique<NoTrait>();
     all[static_cast<size_t>(TraitKind::KillRush)] = MakeKillRush();
     all[static_cast<size_t>(TraitKind::Cornered)] = MakeCornered();
+    all[static_cast<size_t>(TraitKind::DroneGuard)] = MakeDroneGuard();
+    all[static_cast<size_t>(TraitKind::DroneGather)] = MakeDroneGather();
     return all;
 }
 

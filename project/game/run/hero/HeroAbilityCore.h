@@ -232,6 +232,7 @@ protected:
     bool PrimaryHeld() const override { return primaryHeld_; }
     myEngine::Vector4 HeroColor() const override;
     survivor::SlashFill HeroSlashFill() const override { return Hero().look.slashFill; }
+    std::vector<myEngine::Vector3> Companions() const override;
     float SubDamageUnit(float scale) const override { return HeroDamageUnit(scale * SubWeaponPower()); }
     float SubShotPower() const override { return SubPowerScale(); }
     float SpinAngle() const override { return orbitAngle_; }

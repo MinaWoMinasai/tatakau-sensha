@@ -35,8 +35,14 @@ void SurvivorPickups::Drop(const myEngine::Vector3& position, uint32_t value, st
     }
 }
 
-int SurvivorPickups::Update(float dt, const myEngine::Vector3& player, float magnetScale, bool homing)
+int SurvivorPickups::Update(float dt, const myEngine::Vector3& player, float magnetScale, bool homing,
+                            const std::vector<myEngine::Vector3>& gatherers, float gatherRadius)
 {
+    const auto gathered = [&](const myEngine::Vector3& position) {
+        return gatherRadius > 0.0f && std::any_of(gatherers.begin(), gatherers.end(), [&](const myEngine::Vector3& from) {
+                   return std::hypot(from.x - position.x, from.y - position.y) <= gatherRadius;
+               });
+    };
     int collected = 0;
     const float magnet = config_.magnetRadius * magnetScale;
     for (auto& shard : shards_) {
@@ -48,7 +54,7 @@ int SurvivorPickups::Update(float dt, const myEngine::Vector3& player, float mag
             shard.value = 0;
             continue;
         }
-        if (!shard.attracted && (distance <= magnet || (homing && shard.age >= 0.6f))) {
+        if (!shard.attracted && (distance <= magnet || (homing && shard.age >= 0.6f) || gathered(shard.position))) {
             shard.attracted = true;
         }
         if (shard.attracted) {

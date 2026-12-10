@@ -4,6 +4,7 @@
 #include <array>
 #include <memory>
 #include <ostream>
+#include <vector>
 
 // 技（主武器の部品と必殺技）の共通の型（計画書 p16 の3章）。技は1種1ファイル（このフォルダーの BurstGun.cpp など）で、
 // 機体の技の土台（HeroAbilityCore）は、機体に付いている種類の物を呼ぶだけにする。
@@ -45,6 +46,11 @@ public:
         (void)tier;
         (void)draw;
     }
+    /// @brief 出ているドローンの位置を out に足す（固有の働きが、数や場所を使う）。
+    virtual void AppendCompanions(std::vector<myEngine::Vector3>& out) const
+    {
+        (void)out;
+    }
     /// @brief 必殺技の残りの秒（効いていなければ0）。この間は必殺技のゲージを溜めない。
     virtual float SecondsLeft() const
     {
@@ -77,5 +83,7 @@ std::unique_ptr<AbilityBehavior> MakeBarrage();
 std::unique_ptr<AbilityBehavior> MakeBurstGun();
 std::unique_ptr<AbilityBehavior> MakeCrescentSlash();
 std::unique_ptr<AbilityBehavior> MakeSpinSlash();
+std::unique_ptr<AbilityBehavior> MakeDroneSquad();
+std::unique_ptr<AbilityBehavior> MakeDroneSweep();
 
 } // namespace gameplay::ability
