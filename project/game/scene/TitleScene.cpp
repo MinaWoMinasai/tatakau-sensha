@@ -131,7 +131,8 @@ void TitleScene::CreateLabels()
     title_->SetAnchorPoint({0.0f, 0.5f});
     title_->SetPosition({76.8f - 8.0f, 154.0f});
     demoCaption_ = label(" ", 13, {w - 130, 30}, {0.47f, 0.62f, 0.67f, 1});
-    menuKit_.Initialize(1200);
+    // 機体を選ぶ画面は、機体1台の形に板を約80枚使う（15台まで入る数）。
+    menuKit_.Initialize(3000);
     heroSelect_.Preload(menuKit_);
     OpenMenu();
     QueueMenu();
