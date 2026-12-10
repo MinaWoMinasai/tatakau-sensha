@@ -971,7 +971,7 @@ private:
         bool bossDefeated = false;
         int ultimateUses = 0;
         int ultimateFills = 0;
-        int barrageShots = 0;
+        int ultimateShots = 0;
     };
     AudioCounters ReadAudioCounters() const;
     /// @brief 回数の増え方から効果音を鳴らし、場面の曲を流す。dt は実時間（止めている間も曲を合わせる）。

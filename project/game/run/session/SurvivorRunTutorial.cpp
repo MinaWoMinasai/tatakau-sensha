@@ -218,7 +218,7 @@ void SurvivorRunController::UpdateTutorial(float dt)
         }
         break;
     case 4:
-        if (barrageTimer_ > 0.0f) {
+        if (UltimateActive()) {
             tutorialStage_ = 1;
         } else if (tutorialStage_ == 1) {
             NextTutorialStep();

@@ -17,21 +17,21 @@ public:
         timer_ = 0.5f;
     }
 
-    void Update(SubWeaponHost& host, int tier, float dt) override
+    void Update(HeroHost& host, int tier, float dt) override
     {
         if (tier <= 0) {
             placed_ = false;
             return;
         }
-        GameWorld& world = host.SubWorld();
+        GameWorld& world = host.HostWorld();
         auto& player = *world.resources.player_;
         const myEngine::Vector3 self = player.GetWorldPosition();
         const survivor::DroneNumbers& numbers = host.SubNumbers().drone;
         const auto& t = TierOf(numbers.tiers, tier);
-        angle_ = std::fmod(angle_ + kSpinSpeed * dt, SubWeaponDraw::kTwoPi);
+        angle_ = std::fmod(angle_ + kSpinSpeed * dt, HeroPartDraw::kTwoPi);
         const float follow = 1.0f - std::exp(-kFollowSpeed * dt);
         for (int i = 0; i < t.count; ++i) {
-            const float a = angle_ + SubWeaponDraw::kTwoPi * static_cast<float>(i) / static_cast<float>(t.count);
+            const float a = angle_ + HeroPartDraw::kTwoPi * static_cast<float>(i) / static_cast<float>(t.count);
             const myEngine::Vector3 goal = self + myEngine::Vector3{std::cos(a) * numbers.ring, std::sin(a) * numbers.ring, 0.0f};
             myEngine::Vector3& position = positions_[static_cast<size_t>(i)];
             position = placed_ ? position + (goal - position) * follow : goal;
@@ -60,7 +60,7 @@ public:
                     found = true;
                 }
             }
-            if (host.SubBossTarget() && Planar(from, world.resources.enemy_->GetWorldPosition()) < nearest) {
+            if (host.BossTarget() && Planar(from, world.resources.enemy_->GetWorldPosition()) < nearest) {
                 target = world.resources.enemy_->GetWorldPosition();
                 found = true;
             }
@@ -83,7 +83,7 @@ public:
     }
 
     // 黄色の小さな三角（回りながら）。管の線では、自機から見て外を向いた矢じり。
-    void Draw(const SubWeaponHost& host, int tier, const SubWeaponDraw& draw) const override
+    void Draw(const HeroHost& host, int tier, const HeroPartDraw& draw) const override
     {
         if (tier <= 0 || !placed_) {
             return;
@@ -94,7 +94,7 @@ public:
                 // 敵のいる外側へ撃つ機体に見えるように。
                 const myEngine::Vector3 out = myEngine::NormalizeOr(p - draw.self, myEngine::Vector3{1.0f, 0.0f, 0.0f}, 0.001f);
                 const myEngine::Vector3 side{-out.y, out.x, 0.0f};
-                const myEngine::Vector3 c = p + myEngine::Vector3{0.0f, 0.0f, SubWeaponDraw::kFloorOffset};
+                const myEngine::Vector3 c = p + myEngine::Vector3{0.0f, 0.0f, HeroPartDraw::kFloorOffset};
                 const myEngine::Vector3 points[4]{c + out * 0.5f, c - out * 0.3f + side * 0.34f, c - out * 0.08f, c - out * 0.3f - side * 0.34f};
                 for (int edge = 0; edge < 4; ++edge) {
                     tubefx::Line(draw.renderer, draw.look, points[edge], points[(edge + 1) % 4], 0.045f, {1.0f, 0.85f, 0.18f, 0.95f}, draw.cameraForward, 0.6f);

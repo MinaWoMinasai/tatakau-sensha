@@ -18,12 +18,12 @@ public:
         mines_.clear();
     }
 
-    void Update(SubWeaponHost& host, int tier, float dt) override
+    void Update(HeroHost& host, int tier, float dt) override
     {
         if (tier <= 0) {
             return;
         }
-        GameWorld& world = host.SubWorld();
+        GameWorld& world = host.HostWorld();
         auto& player = *world.resources.player_;
         const survivor::MineNumbers& numbers = host.SubNumbers().mine;
         const auto& t = TierOf(numbers.tiers, tier);
@@ -47,7 +47,7 @@ public:
                         break;
                     }
                 }
-                if (!trigger && host.SubBossTarget()) {
+                if (!trigger && host.BossTarget()) {
                     const Enemy& rival = *world.resources.enemy_;
                     trigger = Planar(it->position, rival.GetWorldPosition()) <= numbers.triggerRadius + rival.GetRadius();
                 }
@@ -56,13 +56,13 @@ public:
                 ++it;
                 continue;
             }
-            const float mineRadius = t.radius * host.SubAreaScale();
+            const float mineRadius = t.radius * host.AreaScale();
             player.TriggerBlastAt(it->position, mineRadius, t.damage * host.SubShotPower(), kMineColor, 0.0f);
             ++blasts_;
             // 覚醒：まわりに小さな爆発が続く。
             if (IsAwakened(tier)) {
                 for (int i = 0; i < numbers.clusterCount; ++i) {
-                    const float a = host.SubSpinAngle() + SubWeaponDraw::kTwoPi * static_cast<float>(i) / static_cast<float>(numbers.clusterCount);
+                    const float a = host.SpinAngle() + HeroPartDraw::kTwoPi * static_cast<float>(i) / static_cast<float>(numbers.clusterCount);
                     const myEngine::Vector3 offset{std::cos(a) * mineRadius * numbers.clusterDistance, std::sin(a) * mineRadius * numbers.clusterDistance, 0.0f};
                     player.TriggerBlastAt(it->position + offset, mineRadius * numbers.clusterRadius, t.damage * numbers.clusterDamage * host.SubShotPower(), kMineColor,
                                           kClusterDelay + kClusterStep * static_cast<float>(i));
@@ -73,7 +73,7 @@ public:
     }
 
     // 橙の小さな四角。動き出したら点滅する。
-    void Draw(const SubWeaponHost& host, int, const SubWeaponDraw& draw) const override
+    void Draw(const HeroHost& host, int, const HeroPartDraw& draw) const override
     {
         for (const Placed& mine : mines_) {
             const bool armed = mine.age >= host.SubNumbers().mine.armSeconds;

@@ -12,12 +12,12 @@ class TurretWeapon final : public SubWeaponBehavior {
 public:
     void Reset() override { timer_ = 0.5f; }
 
-    void Update(SubWeaponHost& host, int tier, float dt) override
+    void Update(HeroHost& host, int tier, float dt) override
     {
         if (tier <= 0) {
             return;
         }
-        GameWorld& world = host.SubWorld();
+        GameWorld& world = host.HostWorld();
         auto& player = *world.resources.player_;
         const myEngine::Vector3 self = player.GetWorldPosition();
         const survivor::TurretNumbers& numbers = host.SubNumbers().turret;
@@ -49,7 +49,7 @@ public:
                 consider(enemy->GetWorldPosition());
             }
         }
-        if (host.SubBossTarget()) {
+        if (host.BossTarget()) {
             consider(world.resources.enemy_->GetWorldPosition());
         }
         if (found == 0) {

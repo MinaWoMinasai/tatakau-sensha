@@ -422,7 +422,7 @@ void SurvivorRunController::Update(float dt)
         // 試す場（計画書 p13 の A3）も、時計と湧きと欠片を止める。
         const bool guiding = tutorialStep_ >= 0 || practiceOn_;
         elapsed_ += guiding ? 0.0f : gameDt;
-        // 主武器が技の部品（拡散連射）の機体は、主武器の武器の弾を撃たない（UpdateBurstGun が出す）。
+        // 主武器が技の部品の機体は、主武器の武器の弾を撃たない（技が撃つ）。
         world_.resources.player_->SetSurvivorFireLocked(HeroPrimaryLocked());
         UpdateHeroAbilities(gameDt);
         runSeconds_ += guiding ? 0.0f : gameDt;

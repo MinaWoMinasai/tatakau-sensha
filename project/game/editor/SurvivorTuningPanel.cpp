@@ -1,4 +1,5 @@
 #include "game/editor/SurvivorTuningPanel.h"
+#include "game/run/SurvivorAbilityInfo.h"
 #if defined(USE_IMGUI)
 #include "externals/imgui/imgui.h"
 #endif
@@ -237,7 +238,7 @@ bool DrawNumbersAndForms(SpawnConfig& config)
     return changed;
 }
 
-/// @brief 技1つの値（計画書 p4 の K8）。種類ごとに使う値だけ意味がある（設定の heroes の説明を参照）。
+/// @brief 技1つの値（計画書 p4 の K8）。種類ごとに使う値だけを並べる（AbilityInfo::numbers）。
 bool DrawAbility(const char* label, AbilityDefinition& ability)
 {
     if (ability.kind == AbilityKind::None) {
@@ -245,13 +246,10 @@ bool DrawAbility(const char* label, AbilityDefinition& ability)
     }
     bool changed = false;
     ImGui::PushID(label);
-    if (ImGui::TreeNode((std::string(label) + "：" + ability.name + "（" + AbilityKindKey(ability.kind) + "）").c_str())) {
-        changed |= ImGui::DragFloat("待ち時間（秒）", &ability.cooldown, 0.05f, 0.0f, 60.0f, "%.2f");
-        changed |= ImGui::DragFloat("効く時間（秒）・弾の数", &ability.duration, 0.02f, 0.0f, 30.0f, "%.2f");
-        changed |= ImGui::DragFloat("威力の倍率（power）", &ability.power, 0.01f, 0.0f, 50.0f, "%.3f");
-        changed |= ImGui::DragFloat("狙う範囲・ばらけ（radius）", &ability.radius, 0.05f, 0.0f, 40.0f, "%.2f");
-        changed |= ImGui::DragFloat("毎秒の発射数（rate）", &ability.rate, 0.01f, 0.0f, 60.0f, "%.2f");
-        changed |= ImGui::DragFloat("弾の大きさ（size）", &ability.size, 0.01f, 0.0f, 10.0f, "%.2f");
+    if (ImGui::TreeNode((std::string(label) + "：" + ability.name + "（" + GetAbilityInfo(ability.kind).label + "）").c_str())) {
+        for (const AbilityNumber& number : GetAbilityInfo(ability.kind).numbers) {
+            changed |= ImGui::DragFloat(number.label, &(ability.*number.value), number.step, number.low, number.high, number.format);
+        }
         ImGui::TreePop();
     }
     ImGui::PopID();

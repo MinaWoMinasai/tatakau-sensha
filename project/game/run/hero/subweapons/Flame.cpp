@@ -23,12 +23,12 @@ public:
         wait_ = 0.5f;
     }
 
-    void Update(SubWeaponHost& host, int tier, float dt) override
+    void Update(HeroHost& host, int tier, float dt) override
     {
         if (tier <= 0) {
             return;
         }
-        GameWorld& world = host.SubWorld();
+        GameWorld& world = host.HostWorld();
         auto& player = *world.resources.player_;
         const myEngine::Vector3 self = player.GetWorldPosition();
         const survivor::FlameNumbers& numbers = host.SubNumbers().flame;
@@ -57,7 +57,7 @@ public:
         const float cosHalf = std::cos(t.halfAngle * kDegToRad);
         const uint32_t amount = DamageAmount(host.SubDamageUnit(t.damage));
         const float burn = host.SubDamageUnit(t.burn);
-        const float reach = t.range * host.SubAreaScale();
+        const float reach = t.range * host.AreaScale();
         auto inside = [&](const myEngine::Vector3& position, float radius) {
             const myEngine::Vector3 to{position.x - self.x, position.y - self.y, 0.0f};
             const float distance = myEngine::Length(to);
@@ -71,19 +71,19 @@ public:
         };
         for (ExpEnemy* enemy : world.resources.enemyManager_->GetEnemyPtrs()) {
             if (enemy && !enemy->IsDead() && !enemy->IsRunResource() && inside(enemy->GetWorldPosition(), enemy->GetRadius())) {
-                damage_ += host.SubDealDamage(enemy, false, amount, self);
+                damage_ += host.DealDamage(enemy, false, amount, self);
                 if (!enemy->IsDead()) {
                     enemy->ApplyBurn(burn, numbers.burnSeconds);
                 }
             }
         }
-        if (host.SubBossTarget() && inside(world.resources.enemy_->GetWorldPosition(), world.resources.enemy_->GetRadius())) {
-            damage_ += host.SubDealDamage(world.resources.enemy_.get(), true, amount, self);
+        if (host.BossTarget() && inside(world.resources.enemy_->GetWorldPosition(), world.resources.enemy_->GetRadius())) {
+            damage_ += host.DealDamage(world.resources.enemy_.get(), true, amount, self);
         }
     }
 
     // 扇の中に、ゆらめく橙と黄の炎の筋を何本も出す。
-    void Draw(const SubWeaponHost& host, int tier, const SubWeaponDraw& draw) const override
+    void Draw(const HeroHost& host, int tier, const HeroPartDraw& draw) const override
     {
         if (tier <= 0) {
             return;
@@ -93,14 +93,14 @@ public:
             return;
         }
         const myEngine::Vector3 self = draw.self;
-        const myEngine::Vector3 floor{0.0f, 0.0f, SubWeaponDraw::kFloorOffset};
+        const myEngine::Vector3 floor{0.0f, 0.0f, HeroPartDraw::kFloorOffset};
         const float base = std::atan2(direction_.y, direction_.x);
         const float half = t.halfAngle * kDegToRad;
         for (int n = 0; n < kStreaks; ++n) {
             // 時間と筋の番号から、ゆらぎを作る。
             const float wobble = std::sin(age_ * 23.0f + static_cast<float>(n) * 2.7f);
             const float a = base + half * (2.0f * static_cast<float>(n) / static_cast<float>(kStreaks - 1) - 1.0f) + 0.08f * wobble;
-            const float length = t.range * host.SubAreaScale() * (0.55f + 0.45f * std::fabs(std::sin(age_ * 17.0f + static_cast<float>(n) * 1.3f)));
+            const float length = t.range * host.AreaScale() * (0.55f + 0.45f * std::fabs(std::sin(age_ * 17.0f + static_cast<float>(n) * 1.3f)));
             const myEngine::Vector3 dir{std::cos(a), std::sin(a), 0.0f};
             const myEngine::Vector3 start = self + dir * kStreakStart;
             const bool core = n % 3 == 1;

@@ -5,6 +5,8 @@
 #include "game/run/SurvivorShop.h"
 #include "game/run/SurvivorSpawnConfig.h"
 #include "game/run/SurvivorSubWeapons.h"
+#include "game/run/hero/HeroHost.h"
+#include "game/run/hero/abilities/AbilityBehavior.h"
 #include "game/run/hero/subweapons/SubWeaponBehavior.h"
 #include <array>
 #include <cstdint>
@@ -24,9 +26,9 @@ struct GameWorld;
 /// @note 育つ戦車の試作（SurvivorRunController）がこれを受け継いで使う。ランでも同じ処理を使えるよう、モードごとに違う所
 /// （機体で遊んでいるか・ボスを狙ってよいか・時計・バリアの設定・ショップの強化の段とパーク）は仮想関数で受ける。
 /// 機体を選ぶ・入力を読む・記録を書き出すのは、受け継いだ側が行う。実装は HeroAbilityCore.cpp（技）。
-class HeroAbilityCore : protected subweapon::SubWeaponHost {
+class HeroAbilityCore : protected HeroHost {
 public:
-    explicit HeroAbilityCore(GameWorld& world) : subWeapons_(subweapon::CreateAll()), heroWorld_(world) {}
+    explicit HeroAbilityCore(GameWorld& world) : abilities_(ability::CreateAll()), subWeapons_(subweapon::CreateAll()), heroWorld_(world) {}
 
     virtual ~HeroAbilityCore() = default;
     HeroAbilityCore(const HeroAbilityCore&) = delete;
@@ -131,45 +133,29 @@ protected:
     float ultimateFullAt_ = -1.0f;
     int ultimateFills_ = 0;
     float ultimatePulse_ = 0.0f;
-    /// @brief 弾幕の間の自機のまわりの輪と、副武器を積む。
+    /// @brief 技・衝撃波・副武器の見た目を積む。
     void QueueHeroVisuals(myEngine::NeonGridRenderer& renderer, const myEngine::Vector3& cameraForward) const;
-    /// @brief 弾幕：狙う範囲の中の近い敵を順に選んで、決まった間隔で撃つ。dt は区画の時間。
-    void UpdateBarrage(float dt, const survivor::AbilityDefinition& ability);
-    // 弾幕：残りの秒・次の発射までの秒・狙う順番・撃った数と秒（記録）。
-    float barrageTimer_ = 0.0f;
-    float barrageShotTimer_ = 0.0f;
-    size_t barrageTarget_ = 0;
-    int barrageShots_ = 0;
-    float barrageSeconds_ = 0.0f;
-
-    /// @brief 主武器が技の部品（拡散連射）か。真なら主武器の武器の弾は撃たない。
+    /// @brief 主武器が技の部品か。真なら主武器の武器の弾は撃たない。
     bool HeroPrimaryLocked() const
     {
         return HeroActive() && Hero().primaryAbility.kind != survivor::AbilityKind::None;
     }
 
-    // 拡散連射（主武器。計画書 p7 の E5）：押している間（自動で撃つなら いつも）、決まった数を撃ってから待つ。
-    void UpdateBurstGun(float dt, const survivor::AbilityDefinition& ability);
-    // 今の連射の残りの発数・次の弾までの秒・撃ち終えてからの残りの待ち時間・ばらけ方の乱数・撃った数（自動確認）。
-    int burstShotsLeft_ = 0;
-    float burstShotTimer_ = 0.0f;
-    float burstCooldown_ = 0.0f;
-    uint32_t burstRandom_ = 0x9E3779B9u;
-    int burstShots_ = 0;
-    int burstVolleys_ = 0;
-    // 専用スキル（計画書 p8 の F2）：狙いすます（落ち着いている秒）と戦場の勘（重なり・残り秒）。
-    myEngine::Vector3 skillLastPosition_{};
-    bool skillHasLastPosition_ = false;
-    float steadyTimer_ = 0.0f;
-    int battleStacks_ = 0;
-    float battleTimer_ = 0.0f;
-    // 自動確認の記録：狙いすますが効いた弾・戦場の勘の一番多い重なり・連射の弾の一番多い数。
-    int steadyShots_ = 0;
-    int battleStacksMax_ = 0;
-    int burstShotsPerVolleyMax_ = 0;
+    // 技（計画書 p16）：種類の順に1つずつ。動かすのは、機体に付いている2つだけ。
+    ability::AbilityList abilities_;
+    ability::AbilityBehavior& PrimaryBehavior() const
+    {
+        return *abilities_[static_cast<size_t>(Hero().primaryAbility.kind)];
+    }
+    ability::AbilityBehavior& UltimateBehavior() const
+    {
+        return *abilities_[static_cast<size_t>(Ultimate().kind)];
+    }
+    /// @brief 技の記録（自動確認）を `,"名前":値` の形で書き足す。
+    void AppendAbilityRecords(std::ostream& out) const;
 
 public:
-    /// @brief 機体の遊び方で、自機が敵を倒した（戦場の勘が重なる）。
+    /// @brief 機体の遊び方で、自機が敵を倒した。
     void OnHeroKill();
 
 protected:
@@ -177,7 +163,7 @@ protected:
     /// @brief Q（アルティメット）が効いている間か。間は Q のゲージを溜めない。
     bool UltimateActive() const
     {
-        return barrageTimer_ > 0.0f;
+        return UltimateBehavior().SecondsLeft() > 0.0f;
     }
 
     /// @brief 主砲1発の威力に倍率を掛けた、機体の技の威力（毎秒の威力にも使う）。
@@ -201,7 +187,7 @@ protected:
     /// @brief 共通パーク（計画書 p8 の F4）：会心・大きさを自機へ渡し、反応装甲を構え直し、予備の動力を持たせる。
     void UpdateHeroPerks(float dt);
     /// @brief 副武器と反応装甲の見た目を積む。QueueHeroVisuals から呼ぶ。
-    void QueueSubWeapons(myEngine::NeonGridRenderer& renderer, const myEngine::Vector3& cameraForward) const;
+    void QueueSubWeapons(const HeroPartDraw& draw) const;
     /// @brief 副武器を区画の始めの状態にする。ResetHeroState から呼ぶ。
     void ResetSubWeapons();
     /// @brief 副武器の記録（自動確認）を `,"名前":値` の形で書き足す。
@@ -216,23 +202,29 @@ protected:
     // 衛星の回った角度。地雷の覚醒の爆発の向きと、反応装甲の六角の向きにも使う。
     float orbitAngle_ = 0.0f;
 
-    // 副武器に渡す、機体の側の働き（subweapon::SubWeaponHost）。HeroSubWeapons.cpp。
-    GameWorld& SubWorld() const override { return heroWorld_; }
-    bool SubBossTarget() const override { return HeroBossTargetActive(); }
-    float SubDamageUnit(float scale) const override { return HeroDamageUnit(scale * SubWeaponPower()); }
-    float SubShotPower() const override { return SubPowerScale(); }
-    float SubAreaScale() const override { return HeroAreaScale(); }
-    uint32_t SubDealDamage(Collider* target, bool rival, uint32_t amount, const myEngine::Vector3& from) override
+    // 技と副武器に渡す、機体の側の働き（HeroHost）。
+    GameWorld& HostWorld() const override { return heroWorld_; }
+    bool BossTarget() const override { return HeroBossTargetActive(); }
+    float DamageUnit(float scale) const override { return HeroDamageUnit(scale); }
+    float ShotPower() const override { return HeroPowerScale(); }
+    float AreaScale() const override { return HeroAreaScale(); }
+    uint32_t DealDamage(Collider* target, bool rival, uint32_t amount, const myEngine::Vector3& from) override
     {
         return DealHeroDamage(target, rival, amount, from);
     }
-    void SubShockwave(const myEngine::Vector3& origin, float radius, float damage, float strength, bool clearBullets) override
+    void Shockwave(const myEngine::Vector3& origin, float radius, float damage, float strength, bool clearBullets) override
     {
         TriggerShockwave(origin, radius, damage, strength, clearBullets);
     }
-    uint32_t NextSubRandom() override;
-    float SubSpinAngle() const override { return orbitAngle_; }
-    void SetSubSpinAngle(float angle) override { orbitAngle_ = angle; }
+    uint32_t NextRandom() override;
+    int SkillTier(survivor::HeroSkill skill) const override { return HeroSkillTier(skill); }
+    bool PrimaryHeld() const override { return primaryHeld_; }
+    float SubDamageUnit(float scale) const override { return HeroDamageUnit(scale * SubWeaponPower()); }
+    float SubShotPower() const override { return SubPowerScale(); }
+    float SpinAngle() const override { return orbitAngle_; }
+    void SetSpinAngle(float angle) override { orbitAngle_ = angle; }
+    // ばらけ方などの乱数（xorshift で十分）。技と副武器で同じ並びを使う。
+    uint32_t random_ = 0x9E3779B9u;
 
     // 共通パーク（F4）：反応装甲を構え直すまでの秒・防いだ数（光らせる）・光る残り秒、予備の動力を渡したか。
     float guardTimer_ = 0.0f;

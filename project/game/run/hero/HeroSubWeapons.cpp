@@ -25,12 +25,12 @@ void HeroAbilityCore::UpdateSubWeapons(float dt)
     }
 }
 
-uint32_t HeroAbilityCore::NextSubRandom()
+uint32_t HeroAbilityCore::NextRandom()
 {
-    burstRandom_ ^= burstRandom_ << 13;
-    burstRandom_ ^= burstRandom_ >> 17;
-    burstRandom_ ^= burstRandom_ << 5;
-    return burstRandom_;
+    random_ ^= random_ << 13;
+    random_ ^= random_ >> 17;
+    random_ ^= random_ << 5;
+    return random_;
 }
 
 void HeroAbilityCore::AppendSubWeaponRecords(std::ostream& out) const
@@ -40,10 +40,8 @@ void HeroAbilityCore::AppendSubWeaponRecords(std::ostream& out) const
     }
 }
 
-void HeroAbilityCore::QueueSubWeapons(myEngine::NeonGridRenderer& renderer, const myEngine::Vector3& cameraForward) const
+void HeroAbilityCore::QueueSubWeapons(const HeroPartDraw& draw) const
 {
-    const auto& look = heroWorld_.presentation.runNeonLook_;
-    const subweapon::SubWeaponDraw draw{renderer, look, look.tubeEffects, cameraForward, heroWorld_.resources.player_->GetWorldPosition()};
     // 反応装甲（計画書 p8 の F4）：構えている間は自機のまわりに水色の六角、防いだ瞬間は白く広がる。
     if (heroWorld_.resources.player_->IsSurvivorGuardReady()) {
         draw.Circle(draw.self, 1.35f, 0.07f, {0.6f, 1.8f, 2.4f, 0.75f}, orbitAngle_ * 0.5f, 6);

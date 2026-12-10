@@ -88,6 +88,9 @@
     <Filter Include="game\run\hero">
       <UniqueIdentifier>{d2c9b10b-e14c-b030-69eb-9322539b9ab8}</UniqueIdentifier>
     </Filter>
+    <Filter Include="game\run\hero\abilities">
+      <UniqueIdentifier>{712e8e82-3823-17f8-54c1-83a0b0f49342}</UniqueIdentifier>
+    </Filter>
     <Filter Include="game\run\hero\subweapons">
       <UniqueIdentifier>{da508d83-b200-1fb4-9621-71ecd29875b7}</UniqueIdentifier>
     </Filter>
@@ -308,6 +311,15 @@
     </ClCompile>
     <ClCompile Include="game\render\settings\RunVisualSettings.cpp">
       <Filter>game\render\settings</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\abilities\AbilityRegistry.cpp">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\abilities\Barrage.cpp">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\abilities\BurstGun.cpp">
+      <Filter>game\run\hero\abilities</Filter>
     </ClCompile>
     <ClCompile Include="game\run\hero\HeroAbilityCore.cpp">
       <Filter>game\run\hero</Filter>
@@ -809,7 +821,16 @@
     <ClInclude Include="game\render\StageSurfaceGeometry.h">
       <Filter>game\render</Filter>
     </ClInclude>
+    <ClInclude Include="game\run\hero\abilities\AbilityBehavior.h">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\hero\abilities\AbilityCommon.h">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClInclude>
     <ClInclude Include="game\run\hero\HeroAbilityCore.h">
+      <Filter>game\run\hero</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\hero\HeroHost.h">
       <Filter>game\run\hero</Filter>
     </ClInclude>
     <ClInclude Include="game\run\hero\subweapons\SubWeaponBehavior.h">
@@ -832,6 +853,9 @@
     </ClInclude>
     <ClInclude Include="game\run\session\SurvivorRunShared.h">
       <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\SurvivorAbilityInfo.h">
+      <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\run\SurvivorAudioConfig.h">
       <Filter>game\run</Filter>

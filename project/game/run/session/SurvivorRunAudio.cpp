@@ -22,7 +22,7 @@ SurvivorRunController::AudioCounters SurvivorRunController::ReadAudioCounters() 
     counters.bossDefeated = rivalDefeated_;
     counters.ultimateUses = ultimateUses_;
     counters.ultimateFills = ultimateFills_;
-    counters.barrageShots = barrageShots_;
+    counters.ultimateShots = UltimateBehavior().GetShots();
     return counters;
 }
 
@@ -56,8 +56,8 @@ void SurvivorRunController::UpdateAudio(float dt)
         if (now.ultimateUses > before.ultimateUses && !audio_.Play(std::string("ability_") + survivor::AbilityKindKey(Ultimate().kind))) {
             audio_.Play("ability");
         }
-        // 弾幕の発射（無ければふつうの発射の音）。
-        if (now.barrageShots > before.barrageShots && !audio_.Play("fire_barrage")) {
+        // 必殺技の発射（技の種類ごとの音 fire_barrage など。無ければふつうの発射の音）。
+        if (now.ultimateShots > before.ultimateShots && !audio_.Play(std::string("fire_") + survivor::AbilityKindKey(Ultimate().kind))) {
             audio_.Play("fire");
         }
         if (now.ultimateFills > before.ultimateFills) {

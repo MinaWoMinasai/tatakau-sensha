@@ -18,13 +18,13 @@ public:
         shells_.clear();
     }
 
-    void Update(SubWeaponHost& host, int tier, float dt) override
+    void Update(HeroHost& host, int tier, float dt) override
     {
         if (tier > 0) {
             Fire(host, tier, dt);
         }
         // 落ちている砲弾は、持たなくなっても落ちきる。
-        auto& player = *host.SubWorld().resources.player_;
+        auto& player = *host.HostWorld().resources.player_;
         for (auto it = shells_.begin(); it != shells_.end();) {
             it->timer -= dt;
             if (it->timer > 0.0f) {
@@ -38,7 +38,7 @@ public:
     }
 
     // 落ちる所に、赤い輪が縮みながら点滅する。
-    void Draw(const SubWeaponHost& host, int, const SubWeaponDraw& draw) const override
+    void Draw(const HeroHost& host, int, const HeroPartDraw& draw) const override
     {
         for (const Shell& shell : shells_) {
             const float t = (std::clamp)(shell.timer / host.SubNumbers().mortar.fallSeconds, 0.0f, 1.0f);
@@ -55,9 +55,9 @@ public:
 
 private:
     /// @brief 間隔が来たら、狙う所を選んで砲弾を落とし始める。
-    void Fire(SubWeaponHost& host, int tier, float dt)
+    void Fire(HeroHost& host, int tier, float dt)
     {
-        GameWorld& world = host.SubWorld();
+        GameWorld& world = host.HostWorld();
         const myEngine::Vector3 self = world.resources.player_->GetWorldPosition();
         const survivor::MortarNumbers& numbers = host.SubNumbers().mortar;
         const auto& t = TierOf(numbers.tiers, tier);
@@ -71,7 +71,7 @@ private:
                 candidates.push_back(enemy->GetWorldPosition());
             }
         }
-        if (host.SubBossTarget() && Planar(self, world.resources.enemy_->GetWorldPosition()) <= numbers.range) {
+        if (host.BossTarget() && Planar(self, world.resources.enemy_->GetWorldPosition()) <= numbers.range) {
             candidates.push_back(world.resources.enemy_->GetWorldPosition());
         }
         if (candidates.empty()) {
@@ -85,7 +85,7 @@ private:
             myEngine::Vector3 best = candidates[0];
             int bestCount = -1;
             for (int sample = 0; sample < kAimSamples; ++sample) {
-                const myEngine::Vector3& point = candidates[host.NextSubRandom() % candidates.size()];
+                const myEngine::Vector3& point = candidates[host.NextRandom() % candidates.size()];
                 bool taken = false;
                 for (const Shell& other : shells_) {
                     taken = taken || Planar(other.position, point) < t.radius;
@@ -99,7 +99,7 @@ private:
                     best = point;
                 }
             }
-            shells_.push_back({best, numbers.fallSeconds + numbers.shellGap * static_cast<float>(shell), t.radius * host.SubAreaScale(), t.damage});
+            shells_.push_back({best, numbers.fallSeconds + numbers.shellGap * static_cast<float>(shell), t.radius * host.AreaScale(), t.damage});
         }
     }
 

@@ -23,29 +23,10 @@ inline const char* HeroSkillEffect(HeroSkill skill, int tier)
     return kTexts[static_cast<size_t>(skill)][static_cast<size_t>((std::clamp)(tier, 0, kHeroSkillMaxTier - 1))];
 }
 
-/// @brief 主武器（拡散連射）の強化（tier は今の段）。
-inline const char* BurstGunEffect(int tier)
-{
-    static constexpr std::array<const char*, kBurstGunMaxTier> kTexts{
-        "敵を1体・敵の弾を1つ貫く", "撃った後の待ち ×0.7", "連射 ×1.4", "さらに1つ貫く・威力 ×1.2", "当たると小さく爆発", "燃やして3秒削る・連射アップ"};
-    return kTexts[static_cast<size_t>((std::clamp)(tier, 0, kBurstGunMaxTier - 1))];
-}
-
 /// @brief 技の強化（対象 target、tier は今の段）。
 inline std::string UpgradeEffect(const HeroDefinition& hero, int target, int tier)
 {
-    const AbilityDefinition& ability = UpgradeTargetAbility(hero, target);
-    if (target == 0 && ability.kind == AbilityKind::BurstGun) {
-        return BurstGunEffect(tier);
-    }
-    const bool weapon = target == 0 && ability.kind == AbilityKind::None;
-    if (tier >= 2) {
-        return TierThreeText(ability.kind);
-    }
-    if (tier == 1 && !weapon) {
-        return ability.cooldown > 0.0f ? "待ち時間 ×0.8" : "効く時間 ×1.25";
-    }
-    return weapon ? "威力 ×1.15" : "威力 ×1.25";
+    return NextTierText(hero, target, tier).brief;
 }
 
 } // namespace survivor

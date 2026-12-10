@@ -8,7 +8,7 @@ class PulseWeapon final : public SubWeaponBehavior {
 public:
     void Reset() override { timer_ = 1.0f; }
 
-    void Update(SubWeaponHost& host, int tier, float dt) override
+    void Update(HeroHost& host, int tier, float dt) override
     {
         if (tier <= 0) {
             return;
@@ -20,7 +20,7 @@ public:
         }
         timer_ += t.interval;
         timer_ = (std::max)(timer_, 0.1f);
-        host.SubShockwave(host.SubWorld().resources.player_->GetWorldPosition(), t.radius, host.SubDamageUnit(t.damage), t.push, IsAwakened(tier));
+        host.Shockwave(host.HostWorld().resources.player_->GetWorldPosition(), t.radius, host.SubDamageUnit(t.damage), t.push, IsAwakened(tier));
         ++pulses_;
     }
 

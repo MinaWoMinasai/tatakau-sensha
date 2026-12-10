@@ -4,13 +4,11 @@
 #include <vector>
 
 namespace survivor {
-/// @brief 技の部品の種類（計画書 p4 の4章）。今の遊び方で使う物だけ残す（計画書 p14 の C2）。
+/// @brief 技の部品の種類。動き・使う数値・強化の段は、1種1ファイルの game/run/hero/abilities/ にある（計画書 p16）。
 enum class AbilityKind {
     None,     // 何もしない（空きの枠。主武器なら primary の武器で撃つ）
-    Barrage,  // 自動で狙う弾幕（Q）：duration 秒、半径 radius の中の敵へ毎秒 rate 発、主砲1発の power 倍の弾を撃つ（熱は使わない）
-    BurstGun, // 拡散連射（主武器。計画書 p7 の E5）：押している間（自動で撃つなら いつも）、毎秒 rate 発で duration 発を撃ち、撃ち終えたら
-              // cooldown 秒待つ。弾は向いている方から ±radius 度ばらけ、威力は主砲1発の power 倍、大きさは size 倍。
-              // 強化は7段（SurvivorShop.h の BurstGunAt）で、貫通・待ち時間・連射・爆発・覚醒（燃える）が付く
+    Barrage,  // 弾幕（必殺技）
+    BurstGun, // 拡散連射（主武器）
     Count
 };
 
@@ -32,7 +30,7 @@ inline AbilityKind FindAbilityKind(const std::string& key)
     return AbilityKind::None;
 }
 
-/// @brief 1つの技（部品＋数値）。どの値を使うかは種類で決まる。
+/// @brief 1つの技（部品＋数値）。どの値をどう使うかは種類で決まる（AbilityInfo::numbers）。
 struct AbilityDefinition {
     AbilityKind kind = AbilityKind::None;
     /// @brief 画面と案内に出す名前。

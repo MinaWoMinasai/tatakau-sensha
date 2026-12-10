@@ -647,8 +647,8 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
         autoHealthCheck_ << "{\"maxHp\":" << maxHp << ",\"taken\":[" << taken[0] << "," << taken[1] << "," << taken[2] << ","
                          << taken[3] << "],\"wound\":" << wound << ",\"hpAfterHeal\":" << player.GetHp() << "}";
     }
-    // 技の画面：弾幕を、効いている途中で1回保存する。
-    if (world_.run.tankRunCapturePath_.empty() && !autoBarrageCaptured_ && barrageTimer_ > 0.0f && barrageTimer_ < 3.0f) {
+    // 技の画面：必殺技を、効いている途中で1回保存する。
+    if (world_.run.tankRunCapturePath_.empty() && !autoBarrageCaptured_ && UltimateActive() && UltimateBehavior().SecondsLeft() < Ultimate().duration * 0.6f) {
         RequestCapture("hero_barrage");
         autoBarrageCaptured_ = true;
     }
@@ -1087,8 +1087,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                           ",\"triangle\":" + describe(autoShapeSpeeds_[1]) + ",\"pentagon\":" + describe(autoShapeSpeeds_[2]) + "}";
                }() << ",\"heroLevel\":" << level_
             << ",\"heroLevelUps\":" << heroLevelUpLog_.size() << ",\"skillTiers\":[" << heroSkillTiers_[0] << "," << heroSkillTiers_[1] << ","
-            << heroSkillTiers_[2] << "],\"steadyShots\":" << steadyShots_ << ",\"battleStacksMax\":" << battleStacksMax_
-            << ",\"burstShotsPerVolleyMax\":" << burstShotsPerVolleyMax_ << ",\"fillers\":" << fillersTaken_ << ",\"fillerMaxHp\":" << fillerMaxHp_
+            << heroSkillTiers_[2] << "]" << ",\"fillers\":" << fillersTaken_ << ",\"fillerMaxHp\":" << fillerMaxHp_
             << ",\"fillerPower\":" << fillerPower_ << ",\"crits\":" << player.GetSurvivorCrits() << ",\"critNumbers\":" << damageNumbers_.GetCriticalCount() << ",\"hurtNumbers\":["
             << playerNumbers_.GetSpawnedCount(SurvivorPlayerNumbers::Kind::Hurt) << ","
             << playerNumbers_.GetSpawnedCount(SurvivorPlayerNumbers::Kind::Heal) << ","
@@ -1111,14 +1110,15 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                    return tiers.str();
                }() << "]" << [&] {
                    std::ostringstream records;
+                   AppendAbilityRecords(records);
                    AppendSubWeaponRecords(records);
                    return records.str();
                }() << ",\"timelineEvents\":" << timelineEvents_ << ",\"spawnSectors\":[" << spawnSectors_[0] << "," << spawnSectors_[1] << "," << spawnSectors_[2] << "," << spawnSectors_[3]
             << "],\"separationDeepPairsAvg\":" << (separationCalls_ > 0 ? static_cast<double>(separationDeepPairs_) / static_cast<double>(separationCalls_) : 0.0)
-            << ",\"separationDeepPairsMax\":" << separationDeepPairsMax_ << ",\"midBossKills\":" << midBossKills_ << ",\"burstShots\":" << burstShots_ << ",\"burstVolleys\":" << burstVolleys_
+            << ",\"separationDeepPairsMax\":" << separationDeepPairsMax_ << ",\"midBossKills\":" << midBossKills_
             << ",\"ultimateCharge\":" << ultimateCharge_
             << ",\"ultimateFullAt\":" << ultimateFullAt_ << ",\"ultimateFills\":" << ultimateFills_
-            << ",\"barrageShots\":" << barrageShots_ << ",\"barrageSeconds\":" << barrageSeconds_ << ",\"overheats\":" << player.GetHeat().GetOverheatCount()
+            << ",\"overheats\":" << player.GetHeat().GetOverheatCount()
             << ",\"roundsCounted\":" << (player.GetSurvivorRounds() >= 0 ? "true" : "false")
             << ",\"bulletDamage\":" << player.GetStats().bulletDamage << ",\"primaryShots\":" << player.GetPrimaryAttackCount()
             << "}"

@@ -90,7 +90,7 @@ std::vector<SurvivorLevelUpScreen::Group> SurvivorRunController::OwnedGroups() c
     using Group = SurvivorLevelUpScreen::Group;
     using Slot = SurvivorLevelUpScreen::Slot;
     Group main{"主武器・Q", {}}, subs{"副武器", {}}, perks{"パーク", {}}, skills{"専用", {}};
-    for (const int target : {0, 4}) {
+    for (const int target : {0, survivor::kUltimateTarget}) {
         const bool has = target == 0 || survivor::UpgradeTargetAbility(Hero(), target).kind != survivor::AbilityKind::None;
         if (has) {
             main.slots.push_back({UpgradeIcon(target), kMainColor, UpgradeTier(target) + 1, survivor::MaxUpgradeTier(Hero(), target) + 1});
@@ -159,7 +159,7 @@ void SurvivorRunController::OpenInventoryView()
         card.awaken = maxTier > 1 && tier >= maxTier;
         view.cards.push_back(card);
     };
-    for (const int target : {0, 4}) {
+    for (const int target : {0, survivor::kUltimateTarget}) {
         const auto& ability = survivor::UpgradeTargetAbility(Hero(), target);
         if (target != 0 && ability.kind == survivor::AbilityKind::None) {
             continue;
