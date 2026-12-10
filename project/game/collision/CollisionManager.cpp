@@ -53,24 +53,9 @@ void CollisionManager::CheckCollisionPair(Collider* colliderA, Collider* collide
 
 bool CollisionManager::IsTouching(Collider* colliderA, Collider* colliderB) const
 {
-    bool hit = false;
-
-    // 球同士は現在位置で判定する。特殊弾・帰還弾は前回位置からの線分も調べる。
-    if (colliderA->GetShape() == ColliderShape::Sphere && colliderB->GetShape() == ColliderShape::Sphere) {
-        float dist = myEngine::Length(colliderA->GetWorldPosition() - colliderB->GetWorldPosition());
-        hit = dist < (colliderA->GetRadius() + colliderB->GetRadius());
-        hit = hit || rules_.HitsBySweep(colliderA, colliderB);
-    }
-
-    // レーザーのカプセルと球は、線分と半径による判定を使う。
-    else if (colliderA->GetShape() == ColliderShape::Capsule && colliderB->GetShape() == ColliderShape::Sphere) {
-        myEngine::Sphere s{colliderB->GetWorldPosition(), colliderB->GetRadius()};
-        hit = myEngine::IsCollision(colliderA->GetSegment(), s, colliderA->GetCapsuleRadius());
-    } else if (colliderB->GetShape() == ColliderShape::Capsule && colliderA->GetShape() == ColliderShape::Sphere) {
-        myEngine::Sphere s{colliderA->GetWorldPosition(), colliderA->GetRadius()};
-        hit = myEngine::IsCollision(colliderB->GetSegment(), s, colliderB->GetCapsuleRadius());
-    }
-    return hit;
+    // 現在位置で判定する。特殊弾・帰還弾は前回位置からの線分も調べる。
+    const float dist = myEngine::Length(colliderA->GetWorldPosition() - colliderB->GetWorldPosition());
+    return dist < (colliderA->GetRadius() + colliderB->GetRadius()) || rules_.HitsBySweep(colliderA, colliderB);
 }
 
 void CollisionManager::SetColliders(Player* player, Enemy* enemy, BulletManager* bulletManager, EnemyManager* enemyManager)

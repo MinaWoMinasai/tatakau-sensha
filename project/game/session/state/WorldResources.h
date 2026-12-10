@@ -36,31 +36,24 @@ struct WorldResources {
     bool neonDepthSavedDebugCamera_ = false;
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    bool neonDepthFixtureTriggered_ = false, neonDepthPhaseTwoInjected_ = false, neonDepthForcedHpThisFrame_ = false;
 #endif
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    bool neonDepthResumeSeen_ = false;
 #endif
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    unsigned neonDepthPauseBegin_ = 0, neonDepthPauseEnd_ = 0, neonDepthCycleOneMask_ = 0, neonDepthCycleTwoMask_ = 0;
 #endif
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    uint64_t neonDepthDashInstance_ = 0, neonDepthRealCoreDamage_ = 0;
 #endif
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    int neonDepthPreviousBossHp_ = 0;
 #endif
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    neondepth::Snapshot neonDepthPauseSnapshot_{};
 #endif
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    nlohmann::json neonDepthOperations_ = nlohmann::json::array();
 #endif
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)

@@ -139,8 +139,6 @@ struct NeonPresentationState {
 
     myEngine::Vector3 stagePostCacheCameraPos_{};
 
-    float stagePostCacheRefreshPixels_ = 48.0f;
-
     float expEnemyPostVisibleHalfWidth_ = 20.0f;
 
     float expEnemyPostVisibleHalfHeight_ = 10.0f;

@@ -4,12 +4,6 @@
 #include <cmath>
 #include <type_traits>
 
-// 判定図形
-enum class ColliderShape {
-    Sphere,
-    Capsule
-};
-
 /// @brief コライダーを持つゲームオブジェクトの種類。キャストせずに相手の型を判定するために使う。
 /// @note 値ごとに対応する型は1つだけで、その型はさらに継承しない。型の側は kColliderKind で自分の値を示す。
 enum class ColliderKind {
@@ -19,7 +13,7 @@ enum class ColliderKind {
     Enemy,    // ボス
 };
 
-/// @brief 衝突形状・属性・識別子を保持し、衝突した相手をゲームオブジェクトへ通知する。
+/// @brief 衝突の半径・属性・識別子を保持し、衝突した相手をゲームオブジェクトへ通知する。
 class Collider {
 public:
     virtual ~Collider() = default;
@@ -66,40 +60,6 @@ public:
     void SetCollisionMask(uint32_t mask)
     {
         collisionMask_ = mask;
-    }
-
-    // 図形セット
-    ColliderShape GetShape() const
-    {
-        return shape_;
-    }
-
-    /// @brief カプセルを設定する。
-    void SetCapsule(const myEngine::Segment& seg, float r)
-    {
-        if (!std::isfinite(r) || r < 0.0f) {
-            return;
-        }
-        segment_ = seg;
-        capsuleRadius_ = r;
-    }
-
-    /// @brief カプセルの軸の線分を返す。
-    const myEngine::Segment& GetSegment() const
-    {
-        return segment_;
-    }
-
-    /// @brief カプセル半径を返す。
-    float GetCapsuleRadius() const
-    {
-        return capsuleRadius_;
-    }
-
-    /// @brief 命中強度を返す。
-    float GetHitPower() const
-    {
-        return hitPower_;
     }
 
     /// @brief ダメージを返す。
@@ -154,13 +114,6 @@ private:
     uint32_t collisionAttribute_ = 0xffffffff;
     // 衝突マスク
     uint32_t collisionMask_ = 0xffffffff;
-
-    // 衝突図形
-    ColliderShape shape_ = ColliderShape::Sphere;
-
-    myEngine::Segment segment_;
-    float capsuleRadius_ = 0.0f;
-    float hitPower_ = 1.0f;
 
     // 与えるダメージ
     uint32_t damage_ = 0;

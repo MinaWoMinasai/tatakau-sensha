@@ -603,12 +603,6 @@ public:
     /// @param deltaTime この処理で進める経過時間（秒）。
     void UpdateDefeatPresentation(float deltaTime);
 
-    /// @brief 接地状態を設定する。
-    void SetOnGround(bool onGround)
-    {
-        isOnGround_ = onGround;
-    }
-
     /// @brief 照準方向への読み取り専用参照を返す。
     const myEngine::Vector3& GetDirection() const
     {
@@ -670,9 +664,6 @@ public:
     /// @note 初期化後に有効な弾管理先を渡す。内部でAddが拒否した場合も、攻撃の集計は登録弾数を保証しない。
     void Attack(BulletManager* bulletManager, float deltaTime);
 
-    /// @brief 現在のワールド座標とkRadiusから、衝突判定用の球を値で返す。
-    myEngine::Sphere GetSphere() const;
-
     /// @brief 補正後の性能と現在のスタミナへの読み取り専用参照を返す。
     const PlayerStats& GetStats() const
     {
@@ -731,8 +722,6 @@ private:
 
     float accel_ = 2.5f;     // 加速
     float decel_ = 3.5f;     // 減速（ブレーキ）
-
-    bool isOnGround_ = false;
 
     static constexpr uint32_t kDamageBlockDamage = 75;
     int hp_ = 10000;

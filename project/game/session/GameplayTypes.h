@@ -99,7 +99,6 @@ struct BalanceEditorState {
     float shooterFireInterval = 1.25f;
     float shooterBulletSpeed = 0.20f;
     float bossBulletSpeed = 0.4f;
-    int bossMaxHp = 1050;
     int bossBulletCount = 2;
     float bossSpreadAngleDeg = 30.0f;
     float bossCooldown = 0.15f;

@@ -439,18 +439,6 @@ inline myEngine::RingEffectConfig MakeCollisionRingConfig(float radius, const my
 inline void EmitColliderDebugRings(myEngine::RingManager& ringManager, Collider& collider)
 {
     const myEngine::Vector4 color = GetCollisionDebugColor(collider.GetCollisionAttribute());
-    if (collider.GetShape() == ColliderShape::Capsule) {
-        const myEngine::Segment& segment = collider.GetSegment();
-        const myEngine::Vector3 start = segment.origin;
-        const myEngine::Vector3 end = segment.origin + segment.diff;
-        const myEngine::Vector3 middle = start + segment.diff * 0.5f;
-        myEngine::RingEffectConfig config = MakeCollisionRingConfig(collider.GetCapsuleRadius(), color);
-        ringManager.Emit(start, config);
-        ringManager.Emit(middle, config);
-        ringManager.Emit(end, config);
-        return;
-    }
-
     ringManager.Emit(collider.GetWorldPosition(), MakeCollisionRingConfig(collider.GetRadius(), color));
 }
 

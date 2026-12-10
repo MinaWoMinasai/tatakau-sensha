@@ -1229,7 +1229,7 @@ void ExpEnemy::OnCollision(Collider* other)
 
     // 接触による速度加算はダメージ可否や自機接触の無敵判定より先に行う。位置は後のUpdateで進める。
     if (!isRunResource_) {
-        velocity_ += hitDir * kKnockBackPower * other->GetHitPower() * (dt_ * myEngine::kFixedStepsPerSecond);
+        velocity_ += hitDir * kKnockBackPower * (dt_ * myEngine::kFixedStepsPerSecond);
     }
     if (type_ == ExpEnemyType::Charger && otherAttribute == kCollisionAttributePlayer &&
         combatCycle_.GetPhase() == ExpEnemyCombatPhase::Active) {

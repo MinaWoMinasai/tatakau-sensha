@@ -110,15 +110,6 @@ public:
     /// @brief ワールド座標posと半径radiusの球が、有効な個別ブロックのOBBに接触するかを返す。境界の接触も含む。
     bool IsCollisionWithAnyBlock(const myEngine::Vector3& pos, float radius);
 
-    /// @brief 個別ブロックのOBBに対して球を押し戻し、壁へ向かう法線速度を除いて上向き接触の接地を設定する。
-    void ResolvePlayerCollisionSphere(Player& player);
-
-    /// @brief 法線が主にY向きのOBB接触だけを処理し、Y位置と内向きY速度を補正する。接地フラグは設定しない。
-    void ResolvePlayerCollisionSphereY(Player& player);
-
-    /// @brief OBB接触法線からY成分を除いて球の位置・速度を補正する。XだけでなくZ成分も扱う。
-    void ResolvePlayerCollisionSphereX(Player& player);
-
     /// @brief Stage所有の統合AABB一覧への借用参照を返す。
     /// @note 地形の消去・追加・再構築で内容が変わり、要素への参照・ポインター・イテレーターは無効になり得る。
     const std::vector<MergedBlock>& GetMergedBlocks() const;

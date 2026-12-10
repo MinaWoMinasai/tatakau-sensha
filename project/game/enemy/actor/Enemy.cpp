@@ -887,7 +887,7 @@ void Enemy::OnCollision(Collider* other)
 
         const float knockPower = 0.18f;
 
-        velocity_ += dir * knockPower * other->GetHitPower();
+        velocity_ += dir * knockPower;
         const float maxKnockSpeed = 0.22f;
         if (myEngine::Length(velocity_) > maxKnockSpeed) {
             velocity_ = myEngine::Normalize(velocity_) * maxKnockSpeed;

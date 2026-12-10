@@ -57,17 +57,6 @@ myEngine::Vector3 ReadMoveInput(myEngine::Input* input)
 
 Player::~Player() {}
 
-myEngine::Sphere Player::GetSphere() const
-{
-    myEngine::Sphere s{};
-    s.center = GetWorldPosition();
-
-    // 半径は「横幅基準」が安定
-    s.radius = kRadius;
-
-    return s;
-}
-
 void Player::RotateToMouse(myEngine::Camera* viewProjection)
 {
     if (demoInputEnabled_) {
@@ -361,7 +350,7 @@ void Player::OnCollision(Collider* other)
     // 機体の遊び方では、敵に触れたときの押し戻しを設定で弱める（計画書 p11 の B4。重なりは敵の側が離れて解く）。
     const bool contact = other->GetCollisionAttribute() != kCollisionAttributeEnemyBullet;
     const float knockScale = survivorDamageRules_.enabled && contact ? survivorDamageRules_.contactKnockback : 1.0f;
-    velocity_ += hitDir * kKnockBackPower * other->GetHitPower() * knockScale * (dt_ * myEngine::kFixedStepsPerSecond);
+    velocity_ += hitDir * kKnockBackPower * knockScale * (dt_ * myEngine::kFixedStepsPerSecond);
     const float maxKnockSpeed = isDashing_ ? 0.32f : 0.20f;
     if (myEngine::Length(velocity_) > maxKnockSpeed) {
         velocity_ = myEngine::Normalize(velocity_) * maxKnockSpeed;

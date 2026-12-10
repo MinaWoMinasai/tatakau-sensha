@@ -94,9 +94,6 @@ struct CombatUiState {
 
     bool showPlayerStaminaBar_ = true;
 
-    // カメラ合わせフラグ
-    bool cameraFollow_ = true;
-
     myEngine::Vector3 direction = {0.0f, -1.0f, 0.0f};
 
     float insensity = 1.0f;
@@ -127,8 +124,6 @@ struct CombatUiState {
     int previousBossHp_ = -1;
 
     bool previousDashing_ = false;
-
-    bool bossEntryTriggered_ = false;
 
     bool bossDefeatHandled_ = false;
 
