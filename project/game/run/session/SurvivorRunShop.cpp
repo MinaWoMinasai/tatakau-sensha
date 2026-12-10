@@ -11,11 +11,66 @@
 namespace gameplay {
 
 using survivor::AbilityKind;
-using survivor::PerkId;
+using survivor::PerkStat;
 
 const survivor::AbilityDefinition& SurvivorRunController::UpgradeAbility(int target) const
 {
     return survivor::UpgradeTargetAbility(Hero(), target);
+}
+
+const survivor::PerkDefinition& SurvivorRunController::PerkAt(size_t index) const
+{
+    static const survivor::PerkDefinition kNone;
+    return index < Perks().size() ? Perks()[index] : kNone;
+}
+
+int SurvivorRunController::PerkTier(size_t index) const
+{
+    const auto it = perkTiers_.find(PerkAt(index).key);
+    return it != perkTiers_.end() ? it->second : 0;
+}
+
+void SurvivorRunController::SetPerkTier(size_t index, int tier)
+{
+    if (index < Perks().size()) {
+        perkTiers_[Perks()[index].key] = (std::clamp)(tier, 0, PerkMaxTierOf(index));
+    }
+}
+
+size_t SurvivorRunController::FirstNewPerk() const
+{
+    const auto it = std::find_if(Perks().begin(), Perks().end(), [](const survivor::PerkDefinition& perk) { return perk.key == "crit"; });
+    return static_cast<size_t>(it - Perks().begin());
+}
+
+int SurvivorRunController::PerkMaxTierOf(size_t index) const
+{
+    const int own = PerkAt(index).maxTier;
+    return own > 0 ? (std::min)(own, config_.heroes.perkMaxTier) : config_.heroes.perkMaxTier;
+}
+
+bool SurvivorRunController::HasPerkStat(PerkStat stat) const
+{
+    for (size_t i = 0; i < Perks().size(); ++i) {
+        if (Perks()[i].Changes(stat) && (PerkTier(i) > 0 || (heroDef_.innatePerk == Perks()[i].key && heroDef_.innatePerkTier > 0))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+float SurvivorRunController::PerkSum(PerkStat stat) const
+{
+    float sum = 0.0f;
+    for (size_t i = 0; i < Perks().size(); ++i) {
+        for (const survivor::PerkEffect& effect : Perks()[i].effects) {
+            if (effect.stat == stat) {
+                const int innate = heroDef_.innatePerk == Perks()[i].key ? heroDef_.innatePerkTier : 0;
+                sum += effect.value * static_cast<float>(PerkTier(i) + innate);
+            }
+        }
+    }
+    return sum;
 }
 
 void SurvivorRunController::RebuildHero(bool heal)
@@ -29,11 +84,8 @@ void SurvivorRunController::RebuildHero(bool heal)
     // 主武器が武器なら、威力（1段ごとに ×1.15、2段まで）と、3段目の小さな爆発。
     heroPrimaryDamage_ = survivor::PrimaryWeaponDamageScale(upgradeTiers_[0]);
     heroPrimaryBlast_ = survivor::PrimaryWeaponBlastRadius(upgradeTiers_[0]);
-    if (HasPerk(PerkId::Armor) && heroDef_.maxHp > 0) {
-        heroDef_.maxHp += static_cast<int>(PerkValue(PerkId::Armor));
-    }
     if (heroDef_.maxHp > 0) {
-        heroDef_.maxHp += fillerMaxHp_;
+        heroDef_.maxHp += static_cast<int>(PerkSum(PerkStat::Armor)) + fillerMaxHp_;
     }
     auto& player = *world_.resources.player_;
     const int missing = player.GetMaxHp() - player.GetHp();
@@ -64,7 +116,7 @@ int SurvivorRunController::OfferPrice(const ShopOffer& offer) const
     if (offer.upgrade) {
         return config_.shop.upgradePrices[static_cast<size_t>((std::min)(UpgradeTier(offer.index), survivor::kMaxUpgradeTier - 1))];
     }
-    return config_.shop.perkPrices[static_cast<size_t>(offer.index)];
+    return PerkAt(static_cast<size_t>(offer.index)).price;
 }
 
 std::string SurvivorRunController::FillerName(Filler filler) const
@@ -111,8 +163,9 @@ std::string SurvivorRunController::OfferName(const ShopOffer& offer) const
     }
     if (!offer.upgrade) {
         // 段のあるパークは、上げた後の Lv を付ける（計画書 p8 の F1）。
-        const std::string name = survivor::GetPerkInfo(static_cast<PerkId>(offer.index)).name;
-        return PerkMaxTierOf(static_cast<size_t>(offer.index)) > 1 ? name + " Lv" + std::to_string(perks_[static_cast<size_t>(offer.index)] + 1) : name;
+        const size_t index = static_cast<size_t>(offer.index);
+        const std::string& name = PerkAt(index).name;
+        return PerkMaxTierOf(index) > 1 ? name + " Lv" + std::to_string(PerkTier(index) + 1) : name;
     }
     return survivor::UpgradeOfferName(Hero(), offer.index, UpgradeTier(offer.index));
 }
@@ -131,13 +184,13 @@ std::string SurvivorRunController::OfferText(const ShopOffer& offer) const
         return survivor::SubWeaponOfferText(config_.subWeapons, weapon, SubWeaponTier(weapon));
     }
     if (!offer.upgrade) {
-        const auto& info = survivor::GetPerkInfo(static_cast<PerkId>(offer.index));
-        if (PerkMaxTierOf(static_cast<size_t>(offer.index)) > 1) {
-            const int next = perks_[static_cast<size_t>(offer.index)] + 1;
-            return std::string(info.text) + "\nLv" + std::to_string(next) + "/" + std::to_string(PerkMaxTierOf(static_cast<size_t>(offer.index))) + "：" +
-                   survivor::PerkTierText(static_cast<PerkId>(offer.index), config_.shop.perkValues[static_cast<size_t>(offer.index)], next);
+        const size_t index = static_cast<size_t>(offer.index);
+        const survivor::PerkDefinition& perk = PerkAt(index);
+        if (PerkMaxTierOf(index) > 1) {
+            const int next = PerkTier(index) + 1;
+            return perk.text + "\nLv" + std::to_string(next) + "/" + std::to_string(PerkMaxTierOf(index)) + "：" + survivor::PerkTotalText(perk, next);
         }
-        return std::string(info.text);
+        return perk.text;
     }
     return survivor::UpgradeOfferText(Hero(), offer.index, UpgradeTier(offer.index));
 }
@@ -164,16 +217,16 @@ std::vector<SurvivorRunController::ShopOffer> SurvivorRunController::ShopOfferPo
         }
     }
     // 枠（計画書 p8 の F1）：持っている数が枠に届いたら、持っていない物は並べない（持っている物の段上げだけ）。
-    int ownedPerks = 0;
-    for (const int tier : perks_) {
-        ownedPerks += tier > 0 ? 1 : 0;
-    }
-    const bool perksFull = config_.heroes.perkSlots > 0 && ownedPerks >= config_.heroes.perkSlots;
-    for (size_t i = 0; i < survivor::kPerkCount; ++i) {
-        const bool open = (perks_[i] > 0 || !perksFull) &&
-                          // スパナの落ちない設定では、整備の手配は効かないので並べない。
-                          (static_cast<PerkId>(i) != PerkId::HealDrop || (config_.heroes.healDropChance > 0.0f && config_.heroes.healDropHeal > 0.0f));
-        if (perks_[i] < PerkMaxTierOf(i) && open) {
+    const bool perksFull = config_.heroes.perkSlots > 0 && OwnedPerks() >= config_.heroes.perkSlots;
+    // 今の設定で効く効き目が1つも無いパークは並べない（スパナの落ちない設定の、整備の手配など）。
+    const bool healDrops = config_.heroes.healDropChance > 0.0f && config_.heroes.healDropHeal > 0.0f;
+    const auto works = [healDrops](const survivor::PerkEffect& effect) {
+        return effect.stat != PerkStat::HealDrop || healDrops;
+    };
+    for (size_t i = 0; i < Perks().size(); ++i) {
+        const auto& effects = Perks()[i].effects;
+        const bool open = (PerkTier(i) > 0 || !perksFull) && std::any_of(effects.begin(), effects.end(), works);
+        if (PerkTier(i) < PerkMaxTierOf(i) && open) {
             pool.push_back({false, static_cast<int>(i)});
         }
     }
@@ -213,8 +266,8 @@ int SurvivorRunController::OwnedSubWeapons() const
 int SurvivorRunController::OwnedPerks() const
 {
     int owned = 0;
-    for (const int tier : perks_) {
-        owned += tier > 0 ? 1 : 0;
+    for (size_t i = 0; i < Perks().size(); ++i) {
+        owned += PerkTier(i) > 0 ? 1 : 0;
     }
     return owned;
 }
@@ -253,8 +306,8 @@ void SurvivorRunController::ApplyOffer(const ShopOffer& offer)
             mainMaxedAt_ = elapsed_;
         }
     } else {
-        int& tier = perks_[static_cast<size_t>(offer.index)];
-        tier = (std::min)(PerkMaxTierOf(static_cast<size_t>(offer.index)), tier + 1);
+        const size_t index = static_cast<size_t>(offer.index);
+        SetPerkTier(index, PerkTier(index) + 1);
     }
     RebuildHero(false);
 }

@@ -754,7 +754,7 @@ private:
 
     // 波の間のショップ（計画書 p4 の K4）。SurvivorRunShop.cpp。
     /// @brief 並んでいる物1つ。upgrade なら index は強化の対象（0 主武器、1 Q）、sub なら survivor::SubWeapon
-    /// （副武器。レベルアップの3択だけ。計画書 p7 の E4）、どちらでもなければ survivor::PerkId。
+    /// （副武器。レベルアップの3択だけ。計画書 p7 の E4）、どちらでもなければパークの番号（設定の shop.perks の順）。
     /// @brief 選ぶ物が無くなったときの埋め草（計画書 p8 の F1）。
     enum class Filler { None, Heal, MaxHp, Power };
     struct ShopOffer {
@@ -880,30 +880,22 @@ private:
     {
         return upgradeTiers_[static_cast<size_t>(target)];
     }
-    /// @brief 効いているパークの段。買った段に、機体の固有パッシブの段を足す（計画書 p13 の A1）。
-    int PerkTier(survivor::PerkId perk) const
+    /// @brief パークの一覧（設定の shop.perks）と、その i 番目。F2 で一覧が減った直後などで範囲の外なら、効き目の無い空のパーク。
+    const std::vector<survivor::PerkDefinition>& Perks() const
     {
-        int tier = perks_[static_cast<size_t>(perk)];
-        if (!heroDef_.innatePerk.empty() && heroDef_.innatePerk == survivor::GetPerkInfo(perk).key) {
-            tier += heroDef_.innatePerkTier;
-        }
-        return tier;
+        return config_.shop.perks;
     }
-    bool HasPerk(survivor::PerkId perk) const override
-    {
-        return PerkTier(perk) > 0;
-    }
-    /// @brief パークの強さ。段があれば（計画書 p8 の F1）、1段ぶんの強さ×段。
-    float PerkValue(survivor::PerkId perk) const override
-    {
-        return config_.shop.perkValues[static_cast<size_t>(perk)] * static_cast<float>((std::max)(1, PerkTier(perk)));
-    }
+    const survivor::PerkDefinition& PerkAt(size_t index) const;
+    /// @brief i 番目のパークの、買った段（0 は持っていない）。
+    int PerkTier(size_t index) const;
+    void SetPerkTier(size_t index, int tier);
+    /// @brief 自動確認で使う、p8 の F4 で足したパークの始まり（会心の照準）の番号。
+    size_t FirstNewPerk() const;
+    /// @brief パークの効き目は、すべてこの2つで決まる：買った段に、機体の固有パッシブの段（計画書 p13 の A1）を足して合計する。
+    bool HasPerkStat(survivor::PerkStat stat) const override;
+    float PerkSum(survivor::PerkStat stat) const override;
     /// @brief パークの段の上限（設定の perkMaxTier。予備の動力のような1回きりの物は、パークの maxTier まで。計画書 p8 の F4）。
-    int PerkMaxTierOf(size_t perk) const
-    {
-        const int own = survivor::GetPerkInfo(static_cast<survivor::PerkId>(perk)).maxTier;
-        return own > 0 ? (std::min)(own, config_.heroes.perkMaxTier) : config_.heroes.perkMaxTier;
-    }
+    int PerkMaxTierOf(size_t index) const;
     int HeroSkillTier(survivor::HeroSkill skill) const override
     {
         return heroSkillTiers_[static_cast<size_t>(skill)];
@@ -935,8 +927,8 @@ private:
     };
     HeroScore ComputeHeroScore() const;
     std::array<int, survivor::kUpgradeTargets> upgradeTiers_{};
-    /// @brief パークの段（0 は持っていない。計画書 p8 の F1 で段を付けた。段なしの設定では 0 か 1）。
-    std::array<int, survivor::kPerkCount> perks_{};
+    /// @brief 買ったパークの段（計画書 p8 の F1）。F2 で一覧の順や数が変わっても付いていくよう、パークの名前（key）で覚える。
+    std::map<std::string, int> perkTiers_;
     /// @brief 埋め草で増えた最大HPと威力（計画書 p8 の F1）。
     int fillerMaxHp_ = 0;
     float fillerPower_ = 0.0f;

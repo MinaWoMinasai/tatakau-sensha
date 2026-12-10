@@ -209,15 +209,21 @@ void SurvivorRunController::DrawPracticePanel()
         ImGui::TreePop();
     }
     if (ImGui::TreeNode("パーク")) {
-        for (size_t i = 0; i < survivor::kPerkCount; ++i) {
-            const auto& info = survivor::GetPerkInfo(static_cast<survivor::PerkId>(i));
-            rebuild |= ImGui::SliderInt(info.name, &perks_[i], 0, PerkMaxTierOf(i));
-            if (ImGui::IsItemHovered()) {
-                ImGui::SetTooltip("%s", info.text);
+        for (size_t i = 0; i < Perks().size(); ++i) {
+            const survivor::PerkDefinition& perk = Perks()[i];
+            ImGui::PushID(perk.key.c_str());
+            int tier = PerkTier(i);
+            if (ImGui::SliderInt(perk.name.c_str(), &tier, 0, PerkMaxTierOf(i))) {
+                SetPerkTier(i, tier);
+                rebuild = true;
             }
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("%s", perk.text.c_str());
+            }
+            ImGui::PopID();
         }
         if (ImGui::Button("パークを全部0にする")) {
-            perks_.fill(0);
+            perkTiers_.clear();
             rebuild = true;
         }
         ImGui::TreePop();

@@ -47,10 +47,9 @@ void SurvivorRunController::RefreshResult(int selection)
          << "パーク　　　　" << [&] {
                 std::string names;
                 int owned = 0;
-                for (size_t i = 0; i < survivor::kPerkCount; ++i) {
-                    if (perks_[i]) {
-                        names += (owned == 0 ? "" : owned % 4 == 0 ? "\n　　　　　　　" : "・") +
-                                 std::string(survivor::GetPerkInfo(static_cast<survivor::PerkId>(i)).name);
+                for (size_t i = 0; i < Perks().size(); ++i) {
+                    if (PerkTier(i) > 0) {
+                        names += (owned == 0 ? "" : owned % 4 == 0 ? "\n　　　　　　　" : "・") + Perks()[i].name;
                         ++owned;
                     }
                 }

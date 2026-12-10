@@ -851,6 +851,9 @@
     <ClInclude Include="game\run\SurvivorLoot.h">
       <Filter>game\run</Filter>
     </ClInclude>
+    <ClInclude Include="game\run\SurvivorPerks.h">
+      <Filter>game\run</Filter>
+    </ClInclude>
     <ClInclude Include="game\run\SurvivorShop.h">
       <Filter>game\run</Filter>
     </ClInclude>

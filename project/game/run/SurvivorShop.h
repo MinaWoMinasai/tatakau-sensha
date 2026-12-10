@@ -1,140 +1,28 @@
 #pragma once
 #include "game/run/SurvivorHeroes.h"
+#include "game/run/SurvivorPerks.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <string>
+#include <vector>
 
 namespace survivor {
-/// @brief パーク（計画書 p4 の K4、p8 の F4）。どの機体でも出る。機体ごとの物は計画書 p14 の C2 で消した。
-enum class PerkId {
-    Lifesteal, // 与えたダメージの value 倍を回復する
-    Armor,     // 最大HPを value 増やす
-    Speed,     // 移動の速さを value 倍だけ上げる（0.12 なら +12%）
-    Magnet,    // 欠片を引き寄せる範囲を value 倍だけ広げる
-    UltCharge, // Q のゲージの溜まり方を value 倍だけ増やす
-    Crit,     // 弾・爆発・直接の削りが、value の確率で2倍になる（会心）
-    Area,     // 弾・爆発・炎・衝撃の輪の大きさを value 倍だけ広げる
-    ExpGain,  // レベルの経験値を value 倍だけ多く入れる（ポイントは増えない）
-    Guard,    // (kGuardBaseCooldown - value) 秒ごとに1回、当たりを防ぐ
-    Revive,   // 1回だけ、倒れる当たりで HP を最大の value 倍にして立ち直る
-    HealDrop, // 敵がスパナ（回復。計画書 p8 の F5）を落とす確率を value 倍だけ上げる
-    Count
-};
-inline constexpr size_t kPerkCount = static_cast<size_t>(PerkId::Count);
-
-/// @brief パークの名前・説明と、最初の値段と強さ。値段と強さは設定の shop.perks で変えられる。
-struct PerkInfo {
-    const char* key;
-    const char* name;
-    const char* text;
-    int price;
-    float value;
-    /// @brief 段の上限（0 なら設定の perkMaxTier。予備の動力のような1回きりの物は1）。
-    int maxTier = 0;
-};
-
-inline const PerkInfo& GetPerkInfo(PerkId id)
-{
-    static const std::array<PerkInfo, kPerkCount> kPerks{{
-        {"lifesteal", "吸い取る装甲", "与えたダメージの一部で回復する", 250, 0.02f},
-        {"armor", "厚い装甲", "最大HPが増える", 150, 20.0f},
-        {"speed", "軽い足回り", "移動が速くなる", 150, 0.12f},
-        {"magnet", "欠片の磁石", "欠片を遠くから引き寄せる", 150, 1.0f},
-        {"ultCharge", "見せ場の予感", "Q のゲージが早く溜まる", 200, 0.25f},
-        {"crit", "会心の照準", "弾や爆発が、ときどき2倍の威力になる", 200, 0.15f},
-        {"area", "大きな弾頭", "弾・爆発・炎・衝撃の輪が大きくなる", 200, 0.2f},
-        {"expGain", "学習装置", "レベルの経験値が多く入る", 150, 0.2f},
-        {"guard", "反応装甲", "数秒ごとに1回だけ、当たりを防ぐ", 250, 6.0f},
-        {"revive", "予備の動力", "倒れたとき1回だけ立ち直り、まわりを押し返す", 400, 0.5f, 1},
-        {"healDrop", "整備の手配", "敵がスパナ（回復）を落としやすくなる", 150, 1.0f},
-    }};
-    return kPerks[static_cast<size_t>(id)];
-}
-
-/// @brief 設定での名前からパークを探す。無ければ Count。
-inline PerkId FindPerk(const std::string& key)
-{
-    for (size_t i = 0; i < kPerkCount; ++i) {
-        if (key == GetPerkInfo(static_cast<PerkId>(i)).key) {
-            return static_cast<PerkId>(i);
-        }
-    }
-    return PerkId::Count;
-}
-
-/// @brief 反応装甲（計画書 p8 の F4）の、当たりを防ぐ間隔の土台と下限（秒）。間隔は 土台 - パークの強さ。
-inline constexpr float kGuardBaseCooldown = 16.0f;
-inline constexpr float kGuardMinCooldown = 3.0f;
-inline float GuardCooldown(float value)
-{
-    return (std::max)(kGuardMinCooldown, kGuardBaseCooldown - value);
-}
-/// @brief 会心の威力の倍率。
-inline constexpr float kCritScale = 2.0f;
-
 /// @brief 技の強化の対象：0 が主武器、1 が Q。
 inline constexpr size_t kUpgradeTargets = 2;
 inline constexpr int kUltimateTarget = 1;
-/// @brief パークの段（計画書 p8 の F1）での効き目の説明。value は1段ぶんの強さ、tier は上げた後の段（合計の値を出す）。
-inline std::string PerkTierText(PerkId id, float value, int tier)
-{
-    const float total = value * static_cast<float>(tier);
-    auto percent = [](float v) {
-        return std::to_string(static_cast<int>(std::round(v * 100.0f))) + "%";
-    };
-    switch (id) {
-    case PerkId::Lifesteal:
-        return "与えたダメージの " + std::to_string(static_cast<int>(std::round(total * 1000.0f)) / 10) + "." +
-               std::to_string(static_cast<int>(std::round(total * 1000.0f)) % 10) + "% で回復";
-    case PerkId::Armor:
-        return "最大HP +" + std::to_string(static_cast<int>(std::round(total)));
-    case PerkId::Speed:
-        return "移動の速さ +" + percent(total);
-    case PerkId::Magnet:
-        return "欠片を引き寄せる範囲 +" + percent(total);
-    case PerkId::UltCharge:
-        return "Q のゲージの溜まり方 +" + percent(total);
-    case PerkId::Crit:
-        return percent(total) + " の確率で威力2倍";
-    case PerkId::Area:
-        return "弾・爆発の大きさ +" + percent(total);
-    case PerkId::ExpGain:
-        return "経験値 +" + percent(total);
-    case PerkId::HealDrop:
-        return "スパナの落ちやすさ +" + percent(total);
-    case PerkId::Guard:
-        return std::to_string(static_cast<int>(std::round(GuardCooldown(total)))) + "秒ごとに1回、当たりを防ぐ";
-    default:
-        return GetPerkInfo(id).text;
-    }
-}
-
 /// @brief 技の強化の段の上限。3段目で挙動が変わる。
 inline constexpr int kMaxUpgradeTier = 3;
 
 /// @brief ショップの設定（計画書 p4 の K4）。
 /// @note 並ぶ数は offerCount（修理はいつも別に並ぶ）。引き直しは rerollCost で、引くたびに rerollStep 高くなる（波ごとに戻る）。
-/// 技の強化の値段は段ごとに upgradePrices。パークの値段と強さは perks（PerkInfo の最初の値を上書きする）。
+/// 技の強化の値段は段ごとに upgradePrices。perks はパークの一覧（SurvivorPerks.h。設定にだけある）。
 struct ShopConfig {
     int offerCount = 5;
     int rerollCost = 50;
     int rerollStep = 25;
     std::array<int, kMaxUpgradeTier> upgradePrices{120, 250, 400};
-    std::array<int, kPerkCount> perkPrices = [] {
-        std::array<int, kPerkCount> prices{};
-        for (size_t i = 0; i < kPerkCount; ++i) {
-            prices[i] = GetPerkInfo(static_cast<PerkId>(i)).price;
-        }
-        return prices;
-    }();
-    std::array<float, kPerkCount> perkValues = [] {
-        std::array<float, kPerkCount> values{};
-        for (size_t i = 0; i < kPerkCount; ++i) {
-            values[i] = GetPerkInfo(static_cast<PerkId>(i)).value;
-        }
-        return values;
-    }();
+    std::vector<PerkDefinition> perks;
 };
 // 技の強化（計画書 p4 の K4）。1段目は威力、2段目は待ち時間（待ち時間の無い技は効く秒）、
 // 3段目で挙動が変わる（挙動は HeroAbilityCore が UpgradeTier を見て変える）。

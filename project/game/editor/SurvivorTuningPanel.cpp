@@ -322,16 +322,122 @@ bool DrawWavesAndShop(SpawnConfig& config)
     for (size_t i = 0; i < config.shop.upgradePrices.size(); ++i) {
         changed |= ImGui::DragInt(("強化 " + std::to_string(i + 1) + " 段目").c_str(), &config.shop.upgradePrices[i], 1.0f, 0, 10000);
     }
-    if (ImGui::TreeNode("パーク")) {
-        for (size_t i = 0; i < kPerkCount; ++i) {
-            const PerkInfo& info = GetPerkInfo(static_cast<PerkId>(i));
-            ImGui::PushID(info.key);
-            ImGui::TextUnformatted(info.name);
-            changed |= ImGui::DragInt("値段", &config.shop.perkPrices[i], 1.0f, 0, 10000);
-            changed |= ImGui::DragFloat("強さ", &config.shop.perkValues[i], 0.01f, 0.0f, 100.0f, "%.3f");
-            ImGui::PopID();
+    return changed;
+}
+
+/// @brief 文字の欄。
+bool EditText(const char* label, std::string& text)
+{
+    char buffer[512];
+    std::snprintf(buffer, sizeof(buffer), "%s", text.c_str());
+    if (!ImGui::InputText(label, buffer, sizeof(buffer))) {
+        return false;
+    }
+    text = buffer;
+    return true;
+}
+
+/// @brief パークの効き目の組：変える値を一覧から選び、1段ぶんの強さを決める。
+bool DrawPerkEffects(PerkDefinition& perk)
+{
+    bool changed = false;
+    for (size_t i = 0; i < perk.effects.size(); ++i) {
+        PerkEffect& effect = perk.effects[i];
+        ImGui::PushID(static_cast<int>(i));
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 15.0f);
+        if (ImGui::BeginCombo("##stat", GetPerkStatInfo(effect.stat).name)) {
+            for (size_t n = 0; n < kPerkStatCount; ++n) {
+                const PerkStat stat = static_cast<PerkStat>(n);
+                // 同じ値を2行に分けても足し算になるだけなので、もう選んだ値は出さない。
+                if (stat != effect.stat && perk.Changes(stat)) {
+                    continue;
+                }
+                if (ImGui::Selectable(GetPerkStatInfo(stat).name, stat == effect.stat) && stat != effect.stat) {
+                    effect.stat = stat;
+                    effect.value = (std::min)(effect.value, GetPerkStatInfo(stat).max);
+                    changed = true;
+                }
+            }
+            ImGui::EndCombo();
         }
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
+        const PerkStatInfo& info = GetPerkStatInfo(effect.stat);
+        changed |= ImGui::DragFloat("##value", &effect.value, info.scale > 1.0f ? 0.002f : 0.1f, 0.0f, info.max, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SameLine();
+        const bool remove = ImGui::SmallButton("消す");
+        ImGui::PopID();
+        if (remove) {
+            perk.effects.erase(perk.effects.begin() + static_cast<std::ptrdiff_t>(i));
+            return true;
+        }
+    }
+    if (perk.effects.size() < kPerkStatCount && ImGui::SmallButton("効き目を足す")) {
+        for (size_t n = 0; n < kPerkStatCount; ++n) {
+            if (!perk.Changes(static_cast<PerkStat>(n))) {
+                perk.effects.push_back({static_cast<PerkStat>(n), 0.0f});
+                break;
+            }
+        }
+        changed = true;
+    }
+    return changed;
+}
+
+/// @brief パーク（計画書 p15 の S3）：一覧の追加・複製・削除と、名前・説明・値段・段の上限・効き目。
+bool DrawPerks(SpawnConfig& config)
+{
+    bool changed = false;
+    if (!config.heroes.enabled || !ImGui::CollapsingHeader("パーク")) {
+        return false;
+    }
+    auto& perks = config.shop.perks;
+    // まだ使っていない名前を付けて足す。
+    auto add = [&](PerkDefinition perk) {
+        int number = 1;
+        while (FindPerk(perks, "perk" + std::to_string(number))) {
+            ++number;
+        }
+        perk.key = "perk" + std::to_string(number);
+        perks.push_back(std::move(perk));
+        changed = true;
+    };
+    ImGui::TextDisabled("持っているパークにもすぐ効く。段は、試す場（F4）で上げ下げできる。");
+    for (size_t i = 0; i < perks.size(); ++i) {
+        PerkDefinition& perk = perks[i];
+        if (!ImGui::TreeNode(perk.key.c_str(), "%s%s", perk.name.empty() ? "（名前なし）" : perk.name.c_str(), perk.effects.empty() ? "（効き目なし）" : "")) {
+            continue;
+        }
+        ImGui::TextDisabled("設定での名前：%s", perk.key.c_str());
+        changed |= EditText("名前", perk.name);
+        changed |= EditText("説明", perk.text);
+        changed |= ImGui::DragInt("値段", &perk.price, 1.0f, 0, 10000, "%d", ImGuiSliderFlags_AlwaysClamp);
+        changed |= ImGui::SliderInt("段の上限（0 で共通の上限）", &perk.maxTier, 0, 9, "%d", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SeparatorText("効き目（1段ぶん）");
+        changed |= DrawPerkEffects(perk);
+        const int last = perk.maxTier > 0 ? (std::min)(perk.maxTier, config.heroes.perkMaxTier) : config.heroes.perkMaxTier;
+        ImGui::TextWrapped("Lv1：%s", PerkTotalText(perk, 1).c_str());
+        if (last > 1) {
+            ImGui::TextWrapped("Lv%d：%s", last, PerkTotalText(perk, last).c_str());
+        }
+        const bool copy = ImGui::SmallButton("複製");
+        ImGui::SameLine();
+        const bool remove = ImGui::SmallButton("このパークを消す");
         ImGui::TreePop();
+        if (copy) {
+            PerkDefinition copied = perk;
+            copied.name += "（複製）";
+            add(std::move(copied));
+            break;
+        }
+        if (remove) {
+            perks.erase(perks.begin() + static_cast<std::ptrdiff_t>(i));
+            changed = true;
+            break;
+        }
+    }
+    if (ImGui::Button("新しいパークを足す")) {
+        add({"", "新しいパーク", "", 150, 0, {{PerkStat::Armor, 10.0f}}});
     }
     return changed;
 }
@@ -353,14 +459,6 @@ bool DrawSubWeapons(SpawnConfig& config)
             changed |= ImGui::DragFloat(shown, &value, 0.01f, low, high, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         }
         ImGui::PopID();
-    };
-    auto editText = [&](const char* label, std::string& text) {
-        char buffer[512];
-        std::snprintf(buffer, sizeof(buffer), "%s", text.c_str());
-        if (ImGui::InputText(label, buffer, sizeof(buffer))) {
-            text = buffer;
-            changed = true;
-        }
     };
     SubWeaponConfig::ForEach(config.subWeapons, [&](SubWeapon weapon, auto& numbers) {
         using Numbers = std::remove_reference_t<decltype(numbers)>;
@@ -404,9 +502,9 @@ bool DrawSubWeapons(SpawnConfig& config)
             for (int tier = 0; tier < kMaxSubWeaponTier; ++tier) {
                 ImGui::PushID(tier);
                 ImGui::Text("Lv%d", tier + 1);
-                editText("札の1行", text.effect[static_cast<size_t>(tier)]);
+                changed |= EditText("札の1行", text.effect[static_cast<size_t>(tier)]);
                 ImGui::TextWrapped("→ %s", SubWeaponEffect(config.subWeapons, weapon, tier).c_str());
-                editText("詳しい説明", text.detail[static_cast<size_t>(tier)]);
+                changed |= EditText("詳しい説明", text.detail[static_cast<size_t>(tier)]);
                 ImGui::TextWrapped("→ %s", FillSubWeaponText(config.subWeapons, weapon, tier, text.detail[static_cast<size_t>(tier)]).c_str());
                 ImGui::PopID();
             }
@@ -1010,6 +1108,7 @@ TuningPanelResult DrawTuningPanel(SpawnConfig& config, bool& open, bool& pauseWh
     result.changed |= DrawEndless(config, snapshot, result.timelineChanged);
     result.changed |= DrawHeroes(config);
     result.changed |= DrawWavesAndShop(config);
+    result.changed |= DrawPerks(config);
     result.changed |= DrawSubWeapons(config);
     result.changed |= DrawWeapons(config);
     result.changed |= DrawStages(config);

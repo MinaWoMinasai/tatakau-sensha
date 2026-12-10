@@ -18,6 +18,7 @@ public:
         std::string name;
         std::string level;
         std::string badge;
+        /// @brief 1行の効果。2つ以上あるときは改行で分ける（3行まで）。
         std::string effect;
         /// @brief プレビューの段と、覚醒するか。
         int tier = 1;

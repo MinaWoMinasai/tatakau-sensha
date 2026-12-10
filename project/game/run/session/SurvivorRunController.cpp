@@ -240,8 +240,8 @@ void SurvivorRunController::Initialize()
         AddUltimateCharge(static_cast<float>(amount));
         damageDealt_ += amount;
         // パーク「吸い取る装甲」：与えたダメージの一部で回復する（端数は貯める。衝突処理の途中なので HP を足すだけ）。
-        if (HasPerk(survivor::PerkId::Lifesteal)) {
-            lifestealRemainder_ += static_cast<float>(amount) * PerkValue(survivor::PerkId::Lifesteal);
+        if (HasPerkStat(survivor::PerkStat::Lifesteal)) {
+            lifestealRemainder_ += static_cast<float>(amount) * PerkSum(survivor::PerkStat::Lifesteal);
             const int heal = static_cast<int>(lifestealRemainder_);
             if (heal > 0) {
                 lifestealRemainder_ -= static_cast<float>(heal);
@@ -448,7 +448,7 @@ void SurvivorRunController::Update(float dt)
         myEngine::RuntimeProfiler::CpuScope shardScope("Survivor Shards / Q / Separation");
         if (!guiding) {
             AddExperience(pickups_.Update(gameDt, world_.resources.player_->GetWorldPosition(),
-                                      HasPerk(survivor::PerkId::Magnet) ? 1.0f + PerkValue(survivor::PerkId::Magnet) : 1.0f, false));
+                                      PerkScale(survivor::PerkStat::Magnet), false));
         }
         UpdateBagText(gameDt);
         UpdateHealPickups(gameDt);

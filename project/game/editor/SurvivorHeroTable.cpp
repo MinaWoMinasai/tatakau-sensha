@@ -70,25 +70,26 @@ bool WeaponCombo(const SpawnConfig& config, HeroDefinition& hero)
 }
 
 /// @brief 固有パッシブ（パークの鍵）を選ぶ。どの機体用のパークでも選べる。
-bool PerkCombo(HeroDefinition& hero)
+bool PerkCombo(HeroDefinition& hero, const std::vector<PerkDefinition>& perks)
 {
-    const PerkId current = FindPerk(hero.innatePerk);
+    const PerkDefinition* current = FindPerk(perks, hero.innatePerk);
     bool changed = false;
     ImGui::SetNextItemWidth(-FLT_MIN);
-    if (ImGui::BeginCombo("##innate", current == PerkId::Count ? "なし" : GetPerkInfo(current).name)) {
-        if (ImGui::Selectable("なし", current == PerkId::Count)) {
+    if (ImGui::BeginCombo("##innate", current ? current->name.c_str() : "なし")) {
+        if (ImGui::Selectable("なし", !current)) {
             hero.innatePerk.clear();
             changed = true;
         }
-        for (size_t i = 0; i < kPerkCount; ++i) {
-            const PerkInfo& info = GetPerkInfo(static_cast<PerkId>(i));
-            if (ImGui::Selectable(info.name, current == static_cast<PerkId>(i))) {
-                hero.innatePerk = info.key;
+        for (const PerkDefinition& perk : perks) {
+            ImGui::PushID(perk.key.c_str());
+            if (ImGui::Selectable(perk.name.c_str(), current == &perk)) {
+                hero.innatePerk = perk.key;
                 changed = true;
             }
             if (ImGui::IsItemHovered()) {
-                ImGui::SetTooltip("%s", info.text);
+                ImGui::SetTooltip("%s", perk.text.c_str());
             }
+            ImGui::PopID();
         }
         ImGui::EndCombo();
     }
@@ -148,7 +149,7 @@ bool DrawTable(SpawnConfig& config)
     changed |= Row("左クリック（部品）", config, [](HeroDefinition& hero) { return KindCombo("##kind", hero.primaryAbility); });
     changed |= Row("Q（必殺技）", config, [](HeroDefinition& hero) { return KindCombo("##kind", hero.ultimate); });
     changed |= Row("Q のゲージの量", config, [](HeroDefinition& hero) { return ImGui::DragFloat("##v", &hero.ultimateCharge, 5.0f, 1.0f, 20000.0f, "%.0f"); });
-    changed |= Row("固有パッシブ", config, [](HeroDefinition& hero) { return PerkCombo(hero); });
+    changed |= Row("固有パッシブ", config, [&config](HeroDefinition& hero) { return PerkCombo(hero, config.shop.perks); });
     changed |= Row("固有パッシブの段", config, [](HeroDefinition& hero) {
         if (hero.innatePerk.empty()) {
             ImGui::TextDisabled("-");

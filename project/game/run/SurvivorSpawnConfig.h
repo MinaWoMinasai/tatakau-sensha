@@ -1027,15 +1027,8 @@ inline bool LoadSpawnConfig(const std::string& path, SpawnConfig& config, std::s
                 }
             }
         }
-        if (shop.contains("perks") && shop.at("perks").is_object()) {
-            for (const auto& item : shop.at("perks").items()) {
-                const PerkId perk = FindPerk(item.key());
-                if (perk == PerkId::Count || !item.value().is_object()) {
-                    continue;
-                }
-                number(item.value(), "price", config.shop.perkPrices[static_cast<size_t>(perk)]);
-                number(item.value(), "value", config.shop.perkValues[static_cast<size_t>(perk)]);
-            }
+        if (shop.contains("perks")) {
+            ReadPerks(shop.at("perks"), config.shop.perks);
         }
         config.shop.offerCount = (std::clamp)(config.shop.offerCount, 1, 8);
         config.shop.rerollCost = (std::max)(0, config.shop.rerollCost);
@@ -1703,11 +1696,7 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
     for (int price : config.shop.upgradePrices) {
         shop["upgradePrices"].push_back(price);
     }
-    for (size_t i = 0; i < kPerkCount; ++i) {
-        auto& perk = shop["perks"][GetPerkInfo(static_cast<PerkId>(i)).key];
-        perk["price"] = config.shop.perkPrices[i];
-        perk["value"] = round(config.shop.perkValues[i]);
-    }
+    shop["perks"] = WritePerks(config.shop.perks);
     WriteSubWeapons(section("subWeapons"), config.subWeapons);
     auto& audio = section("audio");
     audio["musicVolume"] = round(config.audio.musicVolume);
@@ -1924,7 +1913,17 @@ inline bool SaveSpawnConfig(const std::string& path, const SpawnConfig& config, 
             }
         }
         for (size_t i = 0; i < inner.size(); ++i) {
-            text += "    " + nlohmann::json(inner[i]).dump() + ": " + value.at(inner[i]).dump() + (i + 1 < inner.size() ? ",\n" : "\n");
+            const nlohmann::json& item = value.at(inner[i]);
+            std::string body = item.dump();
+            // パークの一覧は、手で足しやすいように1つ1行で書く。
+            if (inner[i] == "perks" && item.is_array() && !item.empty()) {
+                body.clear();
+                for (const auto& perk : item) {
+                    body += std::string(body.empty() ? "[\n" : ",\n") + "      " + perk.dump();
+                }
+                body += "\n    ]";
+            }
+            text += "    " + nlohmann::json(inner[i]).dump() + ": " + body + (i + 1 < inner.size() ? ",\n" : "\n");
         }
         text += "  }";
     }

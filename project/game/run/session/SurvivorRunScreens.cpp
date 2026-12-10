@@ -270,12 +270,12 @@ SurvivorItemScreen::View SurvivorRunController::HeroBuildView() const
             // パークは3つごとに改行する（札の右端からはみ出さないように）。
             std::string perks;
             int owned = 0;
-            for (size_t i = 0; i < survivor::kPerkCount; ++i) {
-                if (perks_[i]) {
+            for (size_t i = 0; i < Perks().size(); ++i) {
+                if (PerkTier(i) > 0) {
                     // 段のあるパークは Lv を付け、2つごとに改行する（計画書 p8 の F1）。
                     const bool tiers = config_.heroes.perkMaxTier > 1;
                     perks += (owned == 0 ? "" : owned % (tiers ? 2 : 3) == 0 ? "\n" : "・") +
-                             std::string(survivor::GetPerkInfo(static_cast<survivor::PerkId>(i)).name) + (tiers ? std::to_string(perks_[i]) : std::string());
+                             Perks()[i].name + (tiers ? std::to_string(PerkTier(i)) : std::string());
                     ++owned;
                 }
             }

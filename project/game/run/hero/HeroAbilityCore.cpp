@@ -62,11 +62,7 @@ bool HeroAbilityCore::UseUltimate()
 void HeroAbilityCore::UpdateHeroAbilities(float dt)
 {
     // パーク「軽い足回り」：いつも少し速い。
-    float moveScale = 1.0f;
-    if (HasPerk(survivor::PerkId::Speed)) {
-        moveScale *= 1.0f + PerkValue(survivor::PerkId::Speed);
-    }
-    heroWorld_.resources.player_->SetSurvivorMoveScale(moveScale * HeroBaseMoveScale());
+    heroWorld_.resources.player_->SetSurvivorMoveScale(PerkScale(survivor::PerkStat::Speed) * HeroBaseMoveScale());
     if (Ultimate().kind == AbilityKind::Barrage) {
         UpdateBarrage(dt, Ultimate());
     }
@@ -95,10 +91,7 @@ void HeroAbilityCore::AddUltimateCharge(float amount)
     const float full = Hero().ultimateCharge;
     const bool wasFull = ultimateCharge_ >= full;
     // パーク「見せ場の予感」：溜まり方が増える。
-    if (HasPerk(survivor::PerkId::UltCharge)) {
-        amount *= 1.0f + PerkValue(survivor::PerkId::UltCharge);
-    }
-    ultimateCharge_ = (std::min)(full, ultimateCharge_ + amount);
+    ultimateCharge_ = (std::min)(full, ultimateCharge_ + amount * PerkScale(survivor::PerkStat::UltCharge));
     if (!wasFull && ultimateCharge_ >= full) {
         ++ultimateFills_;
         ultimatePulse_ = 0.0f;
@@ -256,12 +249,11 @@ uint32_t HeroAbilityCore::DealHeroDamage(Collider* target, bool rival, uint32_t 
 
 void HeroAbilityCore::UpdateHeroPerks(float dt)
 {
-    using survivor::PerkId;
+    using survivor::PerkStat;
     auto& player = *heroWorld_.resources.player_;
     Player::SurvivorPerkEffects effects;
     // 会心率は、機体の土台（計画書 p13 の A1）＋パーク「会心の照準」。
-    const float perkCrit = HasPerk(PerkId::Crit) ? PerkValue(PerkId::Crit) : 0.0f;
-    effects.critChance = (std::min)(0.9f, Hero().critChance + perkCrit);
+    effects.critChance = (std::min)(0.9f, Hero().critChance + PerkSum(PerkStat::Crit));
     effects.critScale = survivor::kCritScale;
     effects.areaScale = HeroAreaScale();
     player.SetSurvivorPerkEffects(effects);
@@ -272,17 +264,17 @@ void HeroAbilityCore::UpdateHeroPerks(float dt)
         guardTimer_ = 0.0f;
     }
     guardFlash_ = (std::max)(0.0f, guardFlash_ - dt);
-    if (HasPerk(PerkId::Guard) && !player.IsSurvivorGuardReady()) {
+    if (HasPerkStat(PerkStat::Guard) && !player.IsSurvivorGuardReady()) {
         guardTimer_ += dt;
-        if (guardTimer_ >= survivor::GuardCooldown(PerkValue(PerkId::Guard))) {
+        if (guardTimer_ >= survivor::GuardCooldown(PerkSum(PerkStat::Guard))) {
             guardTimer_ = 0.0f;
             player.SetSurvivorGuardReady(true);
         }
     }
     // 予備の動力：取ったときに1回ぶん渡す。立ち直ったら、まわりを押し返して敵の弾も消す。
-    if (HasPerk(PerkId::Revive) && !reviveGranted_) {
+    if (HasPerkStat(PerkStat::Revive) && !reviveGranted_) {
         reviveGranted_ = true;
-        player.SetSurvivorRevives(1, PerkValue(PerkId::Revive));
+        player.SetSurvivorRevives(1, PerkSum(PerkStat::Revive));
     }
     if (player.ConsumeSurvivorRevived()) {
         TriggerShockwave(player.GetWorldPosition(), 6.0f, HeroDamageUnit(3.0f), 1.2f, true);

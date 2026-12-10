@@ -48,18 +48,23 @@ protected:
         return 0;
     }
 
-    /// @brief ショップのパークを持っているか。パークの無いモードでは偽。
-    virtual bool HasPerk(survivor::PerkId perk) const
+    /// @brief stat を変えるパークを持っているか。パークの無いモードでは偽。
+    virtual bool HasPerkStat(survivor::PerkStat stat) const
     {
-        (void)perk;
+        (void)stat;
         return false;
     }
 
-    /// @brief パークの強さ。
-    virtual float PerkValue(survivor::PerkId perk) const
+    /// @brief 持っているパークの、stat の効き目の合計（1段ぶんの強さ×段）。無ければ0。
+    virtual float PerkSum(survivor::PerkStat stat) const
     {
-        (void)perk;
+        (void)stat;
         return 0.0f;
+    }
+    /// @brief 割合で増える値の倍率（1 + 合計）。
+    float PerkScale(survivor::PerkStat stat) const
+    {
+        return 1.0f + PerkSum(stat);
     }
     /// @brief 機体専用スキルの段（0〜3。計画書 p8 の F2）。スキルの無いモードでは0。
     virtual int HeroSkillTier(survivor::HeroSkill skill) const
@@ -85,7 +90,7 @@ protected:
     /// @brief 大きな弾頭（計画書 p8 の F4）の、弾・爆発・炎・衝撃の輪の大きさの倍率。
     float HeroAreaScale() const
     {
-        return 1.0f + (HasPerk(survivor::PerkId::Area) ? PerkValue(survivor::PerkId::Area) : 0.0f);
+        return PerkScale(survivor::PerkStat::Area);
     }
     /// @brief 予備の動力で立ち直った知らせを出す。既定は文字のお知らせ（無限の場では自機の上の数字。計画書 p9 の H3）。
     virtual void ShowHeroRevived();

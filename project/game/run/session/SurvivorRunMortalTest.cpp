@@ -377,9 +377,9 @@ nlohmann::json SurvivorRunController::BuildRecord() const
             subs[survivor::GetSubWeaponInfo(static_cast<survivor::SubWeapon>(i)).name] = subWeaponTiers_[i];
         }
     }
-    for (size_t i = 0; i < perks_.size(); ++i) {
-        if (perks_[i] > 0) {
-            perks[survivor::GetPerkInfo(static_cast<survivor::PerkId>(i)).name] = perks_[i];
+    for (size_t i = 0; i < Perks().size(); ++i) {
+        if (PerkTier(i) > 0) {
+            perks[Perks()[i].name] = PerkTier(i);
         }
     }
     for (size_t i = 0; i < heroSkillTiers_.size(); ++i) {

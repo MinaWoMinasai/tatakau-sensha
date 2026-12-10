@@ -13,7 +13,6 @@
 namespace gameplay {
 
 using survivor::HeroSkill;
-using survivor::PerkId;
 using survivor::SubWeapon;
 using LevelUpCard = SurvivorLevelUpScreen::Card;
 
@@ -72,12 +71,12 @@ LevelUpCard SurvivorRunController::OfferCard(const ShopOffer& offer) const
         card.name = ability.kind != survivor::AbilityKind::None ? ability.name : std::string("主武器");
         card.effect = survivor::UpgradeEffect(Hero(), offer.index, UpgradeTier(offer.index));
     } else {
-        const auto& info = survivor::GetPerkInfo(static_cast<PerkId>(offer.index));
-        before = perks_[index];
-        card.icon = std::string("perk_") + info.key;
+        const survivor::PerkDefinition& perk = PerkAt(index);
+        before = PerkTier(index);
+        card.icon = perk.Icon();
         card.color = kPerkColor;
-        card.name = info.name;
-        card.effect = survivor::PerkEffect(static_cast<PerkId>(offer.index), config_.shop.perkValues[index], before);
+        card.name = perk.name;
+        card.effect = survivor::PerkChangeText(perk, before);
     }
     const bool single = !offer.upgrade && !offer.sub && !offer.skill && PerkMaxTierOf(index) <= 1;
     card.level = single ? std::string() : LevelChange(before);
@@ -103,9 +102,9 @@ std::vector<SurvivorLevelUpScreen::Group> SurvivorRunController::OwnedGroups() c
                                   survivor::kMaxSubWeaponTier});
         }
     }
-    for (size_t i = 0; i < survivor::kPerkCount; ++i) {
-        if (perks_[i] > 0) {
-            perks.slots.push_back({std::string("perk_") + survivor::GetPerkInfo(static_cast<PerkId>(i)).key, kPerkColor, perks_[i], PerkMaxTierOf(i)});
+    for (size_t i = 0; i < Perks().size(); ++i) {
+        if (PerkTier(i) > 0) {
+            perks.slots.push_back({Perks()[i].Icon(), kPerkColor, PerkTier(i), PerkMaxTierOf(i)});
         }
     }
     for (size_t i = 0; i < survivor::kHeroSkillCount; ++i) {
@@ -183,12 +182,11 @@ void SurvivorRunController::OpenInventoryView()
                 survivor::HeroSkillEffect(static_cast<HeroSkill>(i), heroSkillTiers_[i] - 1));
         }
     }
-    for (size_t i = 0; i < survivor::kPerkCount; ++i) {
-        if (perks_[i] > 0) {
-            const auto& info = survivor::GetPerkInfo(static_cast<PerkId>(i));
+    for (size_t i = 0; i < Perks().size(); ++i) {
+        if (PerkTier(i) > 0) {
+            const survivor::PerkDefinition& perk = Perks()[i];
             // パークは合計の値（段の無い物は説明）。
-            add(std::string("perk_") + info.key, kPerkColor, info.name, perks_[i], PerkMaxTierOf(i),
-                PerkMaxTierOf(i) > 1 ? survivor::PerkTierText(static_cast<PerkId>(i), config_.shop.perkValues[i], perks_[i]) : std::string(info.text));
+            add(perk.Icon(), kPerkColor, perk.name, PerkTier(i), PerkMaxTierOf(i), PerkMaxTierOf(i) > 1 ? survivor::PerkTotalText(perk, PerkTier(i)) : perk.text);
         }
     }
     levelUpScreen_.Open(view);

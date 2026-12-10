@@ -41,7 +41,7 @@ void SurvivorRunController::StartHero()
     heroDef_ = config_.heroes.heroes[index];
     heroAutoFire_ = config_.heroes.autoFire;
     upgradeTiers_.fill(0);
-    perks_.fill(0);
+    perkTiers_.clear();
     heroSkillTiers_.fill(0);
     fillerMaxHp_ = 0;
     fillerPower_ = 0.0f;
@@ -61,11 +61,10 @@ void SurvivorRunController::StartHero()
     // 自動確認：MYENGINE_SURVIVOR_PERKS=1,1,1,1,1 のように、F4 で足したパーク（会心・大きさ・経験値・反応装甲・予備の動力）の段を始めから決める。
     wchar_t newPerks[32]{};
     if (autoTest_ != AutoTest::None && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_PERKS", newPerks, 32) > 0) {
-        size_t index = static_cast<size_t>(survivor::PerkId::Crit);
-        for (const wchar_t* c = newPerks; *c && index < perks_.size(); ++c) {
+        size_t index = FirstNewPerk();
+        for (const wchar_t* c = newPerks; *c; ++c) {
             if (*c >= L'0' && *c <= L'9') {
-                perks_[index] = (std::min)(PerkMaxTierOf(index), static_cast<int>(*c - L'0'));
-                ++index;
+                SetPerkTier(index++, static_cast<int>(*c - L'0'));
             }
         }
     }

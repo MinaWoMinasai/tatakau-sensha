@@ -300,9 +300,9 @@ void SurvivorRunController::ReportMenuFlow()
         subWeaponTiers_[0] = 4;
         subWeaponTiers_[1] = 3;
         subWeaponTiers_[2] = 1;
-        perks_[0] = 2;
-        perks_[1] = 1;
-        perks_[2] = 3;
+        SetPerkTier(0, 2);
+        SetPerkTier(1, 1);
+        SetPerkTier(2, 3);
         heroSkillTiers_[0] = 2;
         world_.combat.defeatedEnemies_ = 1207;
         level_ = 14;

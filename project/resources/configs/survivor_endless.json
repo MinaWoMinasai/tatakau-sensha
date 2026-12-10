@@ -190,9 +190,21 @@
     "woundRatio": 0.3
   },
   "shop": {
-    "comment": "波の間のショップ（計画書 p4 の K4）。offerCount 個がランダムに並ぶ（修理はいつも別のボタン）。引き直しは rerollCost で、引くたびに rerollStep 高くなる（波ごとに戻る）。技の強化（主武器・Q）は3段で、値段は upgradePrices（段ごと）。1段目は威力 ×1.25（武器の主武器は ×1.15）、2段目は待ち時間 ×0.8（待ち時間の無い技は効く時間 ×1.25）、3段目で挙動が変わる。perks はパークごとの値段 price と強さ value：lifesteal 与えたダメージの value 倍を回復、killCooldown 倒すたびに技の待ち時間 -value 秒、armor 最大HP +value、speed 移動 +value 倍、magnet 欠片を引き寄せる範囲 +value 倍、ultCharge Q のゲージの溜まり方 +value 倍。計画書 p8 の F4 で足した共通の5つ：crit value の確率で威力2倍（会心）、area 弾・爆発・炎・衝撃の輪の大きさ +value 倍、expGain レベルの経験値 +value 倍、guard (16 - value) 秒ごとに1回当たりを防ぐ（3秒より短くならない）、revive 1回だけ倒れる当たりで HP を最大の value 倍にして立ち直る（段なし）、healDrop 敵がスパナ（heroes.healDropChance）を落とす確率 +value 倍（計画書 p8 の F5）。段のある遊び方では value は1段ぶんの強さ。",
+    "comment": "波の間のショップ（計画書 p4 の K4）。offerCount 個がランダムに並ぶ（修理はいつも別のボタン）。引き直しは rerollCost で、引くたびに rerollStep 高くなる（波ごとに戻る）。技の強化（主武器・Q）は3段で、値段は upgradePrices（段ごと）。1段目は威力 ×1.25（武器の主武器は ×1.15）、2段目は待ち時間 ×0.8（待ち時間の無い技は効く時間 ×1.25）、3段目で挙動が変わる。perks はパークの一覧で、並びの順に画面へ出る。1つのパークは、名前 name・説明 text・値段 price・段の上限 maxTier（無ければ heroes.perkMaxTier）と、効き目 effects（変える値 stat と、1段ぶんの強さ value。2つ以上書ける）。key は機体の固有パッシブ（heroes の innatePerk）が使う名前で、ほかと重ならない物にする。アイコンは始めの効き目の物になる。stat に書けるのは：lifesteal 与えたダメージの value 倍を回復、armor 最大HP +value、speed 移動 +value 倍、magnet 欠片とスパナを引き寄せる範囲 +value 倍、ultCharge Q のゲージの溜まり方 +value 倍、crit value の確率で威力2倍（会心）、area 弾・爆発・炎・衝撃の輪の大きさ +value 倍、expGain レベルの経験値 +value 倍、guard (16 - value) 秒ごとに1回当たりを防ぐ（3秒より短くならない）、revive 1回だけ倒れる当たりで HP を最大の value 倍にして立ち直る、healDrop 敵がスパナ（heroes.healDropChance）を落とす確率 +value 倍。",
     "offerCount": 5,
-    "perks": {"area":{"price":200,"value":0.08},"armor":{"price":150,"value":15.0},"barrierHeal":{"price":300,"value":1.0},"beamKill":{"price":300,"value":0.5},"chargeShock":{"price":300,"value":3.5},"coolant":{"price":300,"value":0.75},"crit":{"price":200,"value":0.06},"expGain":{"price":150,"value":0.08},"fieldMedic":{"price":300,"value":0.5},"guard":{"price":250,"value":2.0},"healDrop":{"price":150,"value":0.3},"killCooldown":{"price":200,"value":0.25},"lifesteal":{"price":250,"value":0.01},"magnet":{"price":150,"value":0.4},"orbAbsorb":{"price":300,"value":0.5},"phaseHeal":{"price":300,"value":0.08},"quake":{"price":300,"value":0.3},"revive":{"price":400,"value":0.5},"rocketRefund":{"price":300,"value":1.0},"speed":{"price":150,"value":0.04},"ultCharge":{"price":200,"value":0.15}},
+    "perks": [
+      {"effects":[{"stat":"lifesteal","value":0.01}],"key":"lifesteal","name":"吸い取る装甲","price":250,"text":"与えたダメージの一部で回復する"},
+      {"effects":[{"stat":"armor","value":15.0}],"key":"armor","name":"厚い装甲","price":150,"text":"最大HPが増える"},
+      {"effects":[{"stat":"speed","value":0.04}],"key":"speed","name":"軽い足回り","price":150,"text":"移動が速くなる"},
+      {"effects":[{"stat":"magnet","value":0.4}],"key":"magnet","name":"欠片の磁石","price":150,"text":"欠片を遠くから引き寄せる"},
+      {"effects":[{"stat":"ultCharge","value":0.15}],"key":"ultCharge","name":"見せ場の予感","price":200,"text":"Q のゲージが早く溜まる"},
+      {"effects":[{"stat":"crit","value":0.06}],"key":"crit","name":"会心の照準","price":200,"text":"弾や爆発が、ときどき2倍の威力になる"},
+      {"effects":[{"stat":"area","value":0.08}],"key":"area","name":"大きな弾頭","price":200,"text":"弾・爆発・炎・衝撃の輪が大きくなる"},
+      {"effects":[{"stat":"expGain","value":0.08}],"key":"expGain","name":"学習装置","price":150,"text":"レベルの経験値が多く入る"},
+      {"effects":[{"stat":"guard","value":2.0}],"key":"guard","name":"反応装甲","price":250,"text":"数秒ごとに1回だけ、当たりを防ぐ"},
+      {"effects":[{"stat":"revive","value":0.5}],"key":"revive","maxTier":1,"name":"予備の動力","price":400,"text":"倒れたとき1回だけ立ち直り、まわりを押し返す"},
+      {"effects":[{"stat":"healDrop","value":0.3}],"key":"healDrop","name":"整備の手配","price":150,"text":"敵がスパナ（回復）を落としやすくなる"}
+    ],
     "rerollCost": 50,
     "rerollStep": 25,
     "upgradePrices": [120,250,400]

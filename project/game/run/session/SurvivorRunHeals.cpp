@@ -30,7 +30,7 @@ void SurvivorRunController::DropHealPickup(const ExpEnemy& enemy)
     const bool midBoss = std::any_of(midBosses_.begin(), midBosses_.end(), [id](const auto& boss) { return boss.first == id; });
     if (!midBoss) {
         // 整備の手配（パーク）で落ちやすくなる。
-        const float chance = heroes.healDropChance * (HasPerk(survivor::PerkId::HealDrop) ? 1.0f + PerkValue(survivor::PerkId::HealDrop) : 1.0f);
+        const float chance = heroes.healDropChance * PerkScale(survivor::PerkStat::HealDrop);
         if (chance <= 0.0f || std::uniform_real_distribution<float>(0.0f, 1.0f)(random_) >= chance) {
             return;
         }
@@ -50,7 +50,7 @@ void SurvivorRunController::UpdateHealPickups(float dt)
     }
     auto& player = *world_.resources.player_;
     const myEngine::Vector3 self = player.GetWorldPosition();
-    const float pull = kHealPullRadius * (HasPerk(survivor::PerkId::Magnet) ? 1.0f + PerkValue(survivor::PerkId::Magnet) : 1.0f);
+    const float pull = kHealPullRadius * PerkScale(survivor::PerkStat::Magnet);
     for (auto it = healPickups_.begin(); it != healPickups_.end();) {
         it->age += dt;
         myEngine::Vector3 to{self.x - it->position.x, self.y - it->position.y, 0.0f};

@@ -1,6 +1,7 @@
 #include "game/ui/session/SurvivorLevelUpScreen.h"
 #include <algorithm>
 #include <cmath>
+#include <sstream>
 
 namespace gameplay {
 
@@ -275,7 +276,14 @@ void SurvivorLevelUpScreen::Layout(float dt)
             Panel({badgeX, rect.y + 38.0f, badgeWidth, 23.0f}, Alpha(color, alpha));
             Text(card.badge, badge, badgeX + badgeWidth * 0.5f, rect.y + 49.5f, 0.5f, {0.02f, 0.016f, 0.043f, alpha});
         }
-        Text(card.effect, effect, textX, rect.y + 98.0f, 0.0f, Alpha(selected ? kInk : kText, alpha));
+        // 効果が2つ以上ある札（改行で分けてある）は、1行のときと同じ高さを中心に、行を詰めて並べる。
+        const float breaks = static_cast<float>(std::count(card.effect.begin(), card.effect.end(), '\n'));
+        const float pitch = breaks > 0.0f ? (std::min)(27.0f, 48.0f / breaks) : 0.0f;
+        float lineY = rect.y + 98.0f - pitch * breaks * 0.5f;
+        std::istringstream lines(card.effect);
+        for (std::string text; std::getline(lines, text); lineY += pitch) {
+            Text(text, effect, textX, lineY, 0.0f, Alpha(selected ? kInk : kText, alpha));
+        }
         // 右下：数字キー。
         Panel({rect.x + rect.width - 38.0f, rect.y + rect.height - 34.0f, 24.0f, 22.0f}, Alpha(kGrid, alpha));
         Text(std::to_string(i + 1), key, rect.x + rect.width - 26.0f, rect.y + rect.height - 23.0f, 0.5f, Alpha(kDim, alpha));

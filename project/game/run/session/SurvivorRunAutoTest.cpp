@@ -382,7 +382,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             const ShopOffer& offer = heroLevelUpOffers_[i];
             const bool perk = !offer.upgrade && !offer.sub && !offer.skill && offer.filler == Filler::None;
             const bool newSub = offer.sub && offer.index >= static_cast<int>(survivor::SubWeapon::Mortar);
-            const bool newPerk = perk && offer.index >= static_cast<int>(survivor::PerkId::Crit);
+            const bool newPerk = perk && offer.index >= static_cast<int>(FirstNewPerk());
             const int score = (perkFirst && perk) || (skillFirst && offer.skill) || (newSubFirst && newSub) || (newPerkFirst && newPerk) ? 3
                               : offer.upgrade && offer.index == 0                                          ? 2
                               : offer.sub                                                                  ? 1
@@ -1024,6 +1024,20 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
                 roundTrip = written(loaded.subWeapons) == written(config_.subWeapons) && survivor::SaveSpawnConfig(path, moved, error) &&
                             survivor::LoadSpawnConfig(path, movedLoaded, error) && written(movedLoaded.subWeapons) == written(moved.subWeapons);
             }
+            // パークの一覧（計画書 p15 の S3）：今のままと、全部の効き目を入れたパークを足した物が、保存して読み直しても同じか。
+            if (roundTrip) {
+                survivor::SpawnConfig more = ConfigForSaving();
+                survivor::PerkDefinition all{"testAll", "全部入り", "確認用", 321, 2, {}};
+                for (size_t i = 0; i < survivor::kPerkStatCount; ++i) {
+                    const auto stat = static_cast<survivor::PerkStat>(i);
+                    all.effects.push_back({stat, survivor::GetPerkStatInfo(stat).max});
+                }
+                more.shop.perks.insert(more.shop.perks.begin(), all);
+                survivor::SpawnConfig moreLoaded;
+                roundTrip = !config_.shop.perks.empty() && survivor::WritePerks(loaded.shop.perks) == survivor::WritePerks(config_.shop.perks) &&
+                            survivor::SaveSpawnConfig(path, more, error) && survivor::LoadSpawnConfig(path, moreLoaded, error) &&
+                            survivor::WritePerks(moreLoaded.shop.perks) == survivor::WritePerks(more.shop.perks);
+            }
         }
         std::ofstream(std::string(kAutoTestDirectory) + "/autotest.json")
             << "{\"configRoundTrip\":" << (roundTrip ? "true" : "false")
@@ -1125,10 +1139,9 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
             << ",\"shop\":{\"spent\":" << shopSpent_ << ",\"rerolls\":" << shopRerollsTotal_ << ",\"tiers\":[" << upgradeTiers_[0] << ","
             << upgradeTiers_[1] << "],\"perks\":\"" << [&] {
                    std::string names;
-                   for (size_t i = 0; i < survivor::kPerkCount; ++i) {
-                       if (perks_[i]) {
-                           names += std::string(names.empty() ? "" : " ") + survivor::GetPerkInfo(static_cast<survivor::PerkId>(i)).key +
-                                    (perks_[i] > 1 ? std::to_string(perks_[i]) : std::string());
+                   for (size_t i = 0; i < Perks().size(); ++i) {
+                       if (PerkTier(i) > 0) {
+                           names += (names.empty() ? "" : " ") + Perks()[i].key + (PerkTier(i) > 1 ? std::to_string(PerkTier(i)) : std::string());
                        }
                    }
                    return names;
