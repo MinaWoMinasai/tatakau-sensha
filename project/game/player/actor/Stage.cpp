@@ -647,56 +647,6 @@ void Stage::ResolvePlayerCollision(Player& player, myEngine::AxisXYZ axis)
     }
 }
 
-void Stage::ResolvePlayerDroneCollision(PlayerDrone& playerDrone, myEngine::AxisXYZ axis)
-{
-    myEngine::AABB playerAABB = playerDrone.GetAABB();
-    myEngine::Vector3 playerPos = playerDrone.GetWorldPosition();
-    myEngine::Vector3 velocity = playerDrone.GetMove();
-
-    const float kEpsilon = 0.01f;
-
-    for (const MergedBlock& block : mergedBlocks_) {
-        if (!myEngine::IsCollision(playerAABB, block.aabb)) {
-            continue;
-        }
-
-        // ドローンのダメージブロック分岐は現在空で、地形接触によるHP減算は行わない。
-        if (block.type == MapChipType::kDamageBlock) {
-        }
-
-        myEngine::Vector3 overlap = {std::min(playerAABB.max.x, block.aabb.max.x) - std::max(playerAABB.min.x, block.aabb.min.x),
-                                     std::min(playerAABB.max.y, block.aabb.max.y) - std::max(playerAABB.min.y, block.aabb.min.y), 0.0f};
-
-        // --------------------
-        // X方向衝突
-        // --------------------
-        if (axis == myEngine::X) {
-            if (playerAABB.min.x < block.aabb.min.x) {
-                playerPos.x -= overlap.x + kEpsilon;
-            } else {
-                playerPos.x += overlap.x + kEpsilon;
-            }
-            velocity.x = 0.0f;
-        }
-
-        // --------------------
-        // Y方向衝突
-        // --------------------
-        if (axis == myEngine::Y) {
-            if (playerAABB.min.y < block.aabb.min.y) {
-                playerPos.y -= overlap.y + kEpsilon;
-            } else {
-                playerPos.y += overlap.y + kEpsilon;
-            }
-            velocity.y = 0.0f;
-        }
-
-        playerDrone.SetWorldPosition(playerPos);
-        playerDrone.SetVelocity(velocity);
-        playerAABB = playerDrone.GetAABB();
-    }
-}
-
 void Stage::ResolveEnemyCollision(Enemy& enemy, myEngine::AxisXYZ axis)
 {
     myEngine::AABB enemyAABB = enemy.GetAABB();

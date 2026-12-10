@@ -192,9 +192,8 @@ void Enemy::Initialize(myEngine::Object3d* object, const myEngine::Vector3& posi
 
     // 衝突属性を設定
     SetCollisionAttribute(kCollisionAttributeEnemy);
-    // 自機・自機弾・ドローン・ボスに敵対する通常敵の弾を対象にする。通常敵本体は設定側で追加する。
-    SetCollisionMask(kCollisionAttributePlayer | kCollisionAttributePlayerBullet | kCollisionAttributePlayerDrone |
-                     kCollisionAttributeHostileExpEnemyBullet);
+    // 自機・自機弾・ボスに敵対する通常敵の弾を対象にする。通常敵本体は設定側で追加する。
+    SetCollisionMask(kCollisionAttributePlayer | kCollisionAttributePlayerBullet | kCollisionAttributeHostileExpEnemyBullet);
     SetDamage(35);
 
     stage_ = stage;
@@ -230,8 +229,7 @@ void Enemy::SetEnemyProgressConfig(const EnemyProgressConfig& config)
     if (!enemyProgressConfig_.expEnemyHostile || !enemyProgressConfig_.levelingModeEnabled) {
         levelingModeActive_ = false;
     }
-    uint32_t mask = kCollisionAttributePlayer | kCollisionAttributePlayerBullet | kCollisionAttributePlayerDrone |
-                    kCollisionAttributeHostileExpEnemyBullet;
+    uint32_t mask = kCollisionAttributePlayer | kCollisionAttributePlayerBullet | kCollisionAttributeHostileExpEnemyBullet;
     if (enemyProgressConfig_.expEnemyHostile) {
         mask |= kCollisionAttributeExpEnemy;
     }
@@ -877,8 +875,8 @@ void Enemy::OnCollision(Collider* other)
         return;
     }
 
-    // 自機・ドローンとの接触は離れる方向の速度を加える。位置は次のUpdateで進める。
-    if (other->GetCollisionAttribute() == kCollisionAttributePlayer || other->GetCollisionAttribute() == kCollisionAttributePlayerDrone) {
+    // 自機との接触は離れる方向の速度を加える。位置は次のUpdateで進める。
+    if (other->GetCollisionAttribute() == kCollisionAttributePlayer) {
         myEngine::Vector3 dir = worldTransform_.translate - other->GetWorldPosition();
 
         if (myEngine::Length(dir) < 0.001f) {

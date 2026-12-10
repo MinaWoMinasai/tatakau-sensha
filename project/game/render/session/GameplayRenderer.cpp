@@ -44,13 +44,6 @@ void GameplayRenderer::DrawPostEffect3D()
         return;
     }
 #endif
-    if (world_.resources.player_) {
-        for (PlayerDrone* drone : world_.resources.player_->GetDronePtrs()) {
-            if (drone) {
-                drone->SetNeonVisual(world_.presentation.playerNeonRenderMode_ == 1);
-            }
-        }
-    }
     ExpEnemy::SetShapeNeonRenderMode(world_.presentation.expEnemyNeonRenderMode_);
     if (world_.resources.skybox_) {
     }
@@ -206,9 +199,7 @@ void GameplayRenderer::DrawPostEffect3D()
                                      ? world_.resources.debugCamera->GetViewProjectionMatrix()
                                      : world_.resources.camera->GetViewProjectionMatrix();
         const bool hasTrailContent = world_.resources.bulletManager_->GetBulletCount() != 0 ||
-                                     world_.resources.bulletManager_->HasDrawableTrails() ||
-                                     (world_.presentation.enablePlayerMeleeRibbonTrail_ && world_.resources.playerMeleeTrailManager_ &&
-                                      world_.resources.playerMeleeTrailManager_->HasDrawableInstances());
+                                     world_.resources.bulletManager_->HasDrawableTrails();
         // どちらのキャプチャ分岐よりも前に、このフレーム用の不変な先端バッチを1つ用意する。
         const auto view = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera() ? world_.resources.debugCamera->GetViewMatrix()
                                                                                       : world_.resources.camera->GetViewMatrix();
@@ -224,9 +215,6 @@ void GameplayRenderer::DrawPostEffect3D()
                 }
                 world_.resources.bulletManager_->DrawTrails(vp);
                 world_.resources.neonProjectileRenderer_->Draw(vp);
-                if (world_.presentation.enablePlayerMeleeRibbonTrail_ && world_.resources.playerMeleeTrailManager_) {
-                    world_.resources.playerMeleeTrailManager_->DrawAll(vp);
-                }
                 myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
                 world_.resources.bulletManager_->Draw();
                 world_.resources.bulletTrailPostEffect_->EndCaptureAdditiveOnly();
@@ -236,9 +224,6 @@ void GameplayRenderer::DrawPostEffect3D()
             profile("Trail Draw", false, [&]() {
                 world_.resources.bulletManager_->DrawTrails(vp);
                 world_.resources.neonProjectileRenderer_->Draw(vp);
-                if (world_.presentation.enablePlayerMeleeRibbonTrail_ && world_.resources.playerMeleeTrailManager_) {
-                    world_.resources.playerMeleeTrailManager_->DrawAll(vp);
-                }
                 myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
             });
         }

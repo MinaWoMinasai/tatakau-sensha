@@ -509,40 +509,12 @@ nlohmann::json GameplaySettings::BuildGameVisualConfig() const
                           {"playerAfterimageAlpha", world_.presentation.playerAfterimageAlpha_},
                           {"playerAfterimageInterval", world_.presentation.playerAfterimageInterval_},
                           {"playerAfterimageLifetime", world_.presentation.playerAfterimageLifetime_},
-                          {"showPlayerIdleMeleeSaber", world_.presentation.showPlayerIdleMeleeSaber_},
-                          {"enablePlayerMeleeRibbonTrail", world_.presentation.enablePlayerMeleeRibbonTrail_},
-                          {"playerIdleSaberSideOffset", world_.presentation.playerIdleSaberSideOffset_},
-                          {"playerIdleSaberForwardOffset", world_.presentation.playerIdleSaberForwardOffset_},
-                          {"playerIdleSaberLength", world_.presentation.playerIdleSaberLength_},
-                          {"playerIdleSaberAngleDeg", world_.presentation.playerIdleSaberAngleDeg_},
-                          {"playerIdleSaberHiltLength", world_.presentation.playerIdleSaberHiltLength_},
-                          {"playerIdleSaberBladeWidth", world_.presentation.playerIdleSaberBladeWidth_},
-                          {"playerIdleSaberOuterWidthScale", world_.presentation.playerIdleSaberOuterWidthScale_},
-                          {"playerIdleSaberCoreWidthScale", world_.presentation.playerIdleSaberCoreWidthScale_},
-                          {"playerMeleeBladeOuterWidthScale", world_.presentation.playerMeleeBladeOuterWidthScale_},
-                          {"playerMeleeBladeHaloWidthScale", world_.presentation.playerMeleeBladeHaloWidthScale_},
-                          {"playerMeleeBladeCoreWidthScale", world_.presentation.playerMeleeBladeCoreWidthScale_},
-                          {"playerMeleeTrailWidthScale", world_.presentation.playerMeleeTrailWidthScale_},
-                          {"playerMeleeTrailAlphaScale", world_.presentation.playerMeleeTrailAlphaScale_},
-                          {"playerMeleeAfterimageAlphaScale", world_.presentation.playerMeleeAfterimageAlphaScale_},
                           {"showTriangleDemo", world_.presentation.showNeonTriangleDemo_},
                           {"triangleCenter", WriteJsonVector3(world_.presentation.neonTriangleDemoCenter_)},
                           {"triangleRadius", world_.presentation.neonTriangleDemoRadius_},
                           {"triangleLineWidth", world_.validation.neonTriangleDemoLineWidth_},
                           {"triangleRotateSpeed", world_.validation.neonTriangleDemoRotateSpeed_},
                           {"triangleColor", WriteJsonVector4(world_.validation.neonTriangleDemoColor_)}};
-    config["neonGrid"]["meleeComboVisuals"] = nlohmann::json::array();
-    for (const MeleeComboVisualProfile& profile : world_.presentation.playerMeleeComboVisuals_) {
-        config["neonGrid"]["meleeComboVisuals"].push_back({{"startAngleDeg", profile.startAngleDeg},
-                                                           {"endAngleDeg", profile.endAngleDeg},
-                                                           {"durationScale", profile.durationScale},
-                                                           {"bladeLengthScale", profile.bladeLengthScale},
-                                                           {"bladeWidthScale", profile.bladeWidthScale},
-                                                           {"hiltSideOffset", profile.hiltSideOffset},
-                                                           {"windupAngleDeg", profile.windupAngleDeg},
-                                                           {"returnAngleDeg", profile.returnAngleDeg},
-                                                           {"colorScale", WriteJsonVector4(profile.colorScale)}});
-    }
     if (world_.resources.bulletManager_) {
         config["bulletTrail"] = WriteBulletTrailSettingsJson(world_.resources.bulletManager_->GetTrailSettings());
     }
@@ -751,68 +723,6 @@ void GameplaySettings::ApplyGameVisualConfig(const nlohmann::json& configJson)
             (std::max)(0.01f, ReadCustomFloat(gridJson, "playerAfterimageInterval", world_.presentation.playerAfterimageInterval_));
         world_.presentation.playerAfterimageLifetime_ =
             (std::max)(0.05f, ReadCustomFloat(gridJson, "playerAfterimageLifetime", world_.presentation.playerAfterimageLifetime_));
-        world_.presentation.showPlayerIdleMeleeSaber_ =
-            ReadCustomBool(gridJson, "showPlayerIdleMeleeSaber", world_.presentation.showPlayerIdleMeleeSaber_);
-        world_.presentation.enablePlayerMeleeRibbonTrail_ =
-            ReadCustomBool(gridJson, "enablePlayerMeleeRibbonTrail", world_.presentation.enablePlayerMeleeRibbonTrail_);
-        world_.presentation.playerIdleSaberSideOffset_ =
-            ReadCustomFloat(gridJson, "playerIdleSaberSideOffset", world_.presentation.playerIdleSaberSideOffset_);
-        world_.presentation.playerIdleSaberForwardOffset_ =
-            ReadCustomFloat(gridJson, "playerIdleSaberForwardOffset", world_.presentation.playerIdleSaberForwardOffset_);
-        world_.presentation.playerIdleSaberLength_ =
-            (std::max)(0.05f, ReadCustomFloat(gridJson, "playerIdleSaberLength", world_.presentation.playerIdleSaberLength_));
-        world_.presentation.playerIdleSaberAngleDeg_ =
-            ReadCustomFloat(gridJson, "playerIdleSaberAngleDeg", world_.presentation.playerIdleSaberAngleDeg_);
-        world_.presentation.playerIdleSaberHiltLength_ =
-            (std::max)(0.02f, ReadCustomFloat(gridJson, "playerIdleSaberHiltLength", world_.presentation.playerIdleSaberHiltLength_));
-        world_.presentation.playerIdleSaberBladeWidth_ =
-            (std::max)(0.005f, ReadCustomFloat(gridJson, "playerIdleSaberBladeWidth", world_.presentation.playerIdleSaberBladeWidth_));
-        world_.presentation.playerIdleSaberOuterWidthScale_ =
-            (std::max)(0.05f,
-                       ReadCustomFloat(gridJson, "playerIdleSaberOuterWidthScale", world_.presentation.playerIdleSaberOuterWidthScale_));
-        world_.presentation.playerIdleSaberCoreWidthScale_ =
-            (std::max)(0.01f,
-                       ReadCustomFloat(gridJson, "playerIdleSaberCoreWidthScale", world_.presentation.playerIdleSaberCoreWidthScale_));
-        world_.presentation.playerMeleeBladeOuterWidthScale_ =
-            (std::max)(0.05f,
-                       ReadCustomFloat(gridJson, "playerMeleeBladeOuterWidthScale", world_.presentation.playerMeleeBladeOuterWidthScale_));
-        world_.presentation.playerMeleeBladeHaloWidthScale_ =
-            (std::max)(0.05f,
-                       ReadCustomFloat(gridJson, "playerMeleeBladeHaloWidthScale", world_.presentation.playerMeleeBladeHaloWidthScale_));
-        world_.presentation.playerMeleeBladeCoreWidthScale_ =
-            (std::max)(0.01f,
-                       ReadCustomFloat(gridJson, "playerMeleeBladeCoreWidthScale", world_.presentation.playerMeleeBladeCoreWidthScale_));
-        world_.presentation.playerMeleeTrailWidthScale_ =
-            (std::max)(0.05f, ReadCustomFloat(gridJson, "playerMeleeTrailWidthScale", world_.presentation.playerMeleeTrailWidthScale_));
-        world_.presentation.playerMeleeTrailAlphaScale_ =
-            (std::max)(0.0f, ReadCustomFloat(gridJson, "playerMeleeTrailAlphaScale", world_.presentation.playerMeleeTrailAlphaScale_));
-        world_.presentation.playerMeleeAfterimageAlphaScale_ =
-            (std::max)(0.0f,
-                       ReadCustomFloat(gridJson, "playerMeleeAfterimageAlphaScale", world_.presentation.playerMeleeAfterimageAlphaScale_));
-        if (gridJson.contains("meleeComboVisuals") && gridJson["meleeComboVisuals"].is_array()) {
-            std::vector<MeleeComboVisualProfile> loadedProfiles;
-            for (const nlohmann::json& profileJson : gridJson["meleeComboVisuals"]) {
-                if (!profileJson.is_object()) {
-                    continue;
-                }
-                MeleeComboVisualProfile profile{};
-                profile.startAngleDeg = ReadCustomFloat(profileJson, "startAngleDeg", profile.startAngleDeg);
-                profile.endAngleDeg = ReadCustomFloat(profileJson, "endAngleDeg", profile.endAngleDeg);
-                profile.durationScale = (std::max)(0.05f, ReadCustomFloat(profileJson, "durationScale", profile.durationScale));
-                profile.bladeLengthScale = (std::max)(0.05f, ReadCustomFloat(profileJson, "bladeLengthScale", profile.bladeLengthScale));
-                profile.bladeWidthScale = (std::max)(0.05f, ReadCustomFloat(profileJson, "bladeWidthScale", profile.bladeWidthScale));
-                profile.hiltSideOffset = ReadCustomFloat(profileJson, "hiltSideOffset", profile.hiltSideOffset);
-                profile.windupAngleDeg = ReadCustomFloat(profileJson, "windupAngleDeg", profile.windupAngleDeg);
-                profile.returnAngleDeg = ReadCustomFloat(profileJson, "returnAngleDeg", profile.returnAngleDeg);
-                if (profileJson.contains("colorScale")) {
-                    profile.colorScale = ReadJsonVector4(profileJson["colorScale"], profile.colorScale);
-                }
-                loadedProfiles.push_back(profile);
-            }
-            if (!loadedProfiles.empty()) {
-                world_.presentation.playerMeleeComboVisuals_ = std::move(loadedProfiles);
-            }
-        }
         world_.presentation.showNeonTriangleDemo_ = ReadCustomBool(gridJson, "showTriangleDemo", world_.presentation.showNeonTriangleDemo_);
         if (gridJson.contains("triangleCenter")) {
             world_.presentation.neonTriangleDemoCenter_ =

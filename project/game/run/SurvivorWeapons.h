@@ -9,7 +9,7 @@ namespace survivor {
 struct WeaponDefinition {
     std::string key;
     std::string name;
-    /// @brief 砲塔と固有の能力を借りる形態。Count は基本砲（playerClasses.json の Basic）。
+    /// @brief 砲塔と固有の能力を借りる形態。Count は基本砲（砲身1本）。
     FormId form = FormId::Count;
     /// @brief 右クリックのため撃ちを使う（形態が持っていても、false なら右クリックはダッシュ）。
     /// @note 区切りA の感想で、光線砲のため撃ち（範囲攻撃）が強すぎたので、既定では全部の武器で切ってある。右クリックは後でダッシュか盾に割り当てる。
@@ -132,8 +132,6 @@ inline FormDefinition WeaponForm(const std::array<FormDefinition, kFormCount>& f
     FormDefinition form{};
     if (weapon.form != FormId::Count) {
         form = forms[static_cast<size_t>(weapon.form)];
-    } else {
-        form.stage = 0;
     }
     form.key = weapon.key.c_str();
     form.name = weapon.name.c_str();

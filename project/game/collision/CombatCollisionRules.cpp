@@ -64,9 +64,7 @@ void CombatCollisionRules::Resolve(Collider* colliderA, Collider* colliderB)
     // 床コアの通常接触だけを省く。直前の明示ダッシュ攻撃は既存経路で成立させる。
     auto isDepthCoreContact = [](Collider* candidateCore, Collider* body) {
         const auto* core = ColliderCast<const Enemy>(candidateCore);
-        const uint32_t attribute = body->GetCollisionAttribute();
-        return core && core->IsNeonDepthEncounterEnabled() &&
-               (attribute == kCollisionAttributePlayer || attribute == kCollisionAttributePlayerDrone);
+        return core && core->IsNeonDepthEncounterEnabled() && body->GetCollisionAttribute() == kCollisionAttributePlayer;
     };
     if (isDepthCoreContact(colliderA, colliderB) || isDepthCoreContact(colliderB, colliderA)) {
         return;

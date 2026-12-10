@@ -11,17 +11,6 @@ public:
     /// @param deltaTime この処理で進める経過時間（秒）。
     void UpdatePlayerNeonAfterimages(float deltaTime);
 
-    /// @brief 発射イベントの壁までの表示を登録し、その時点の対象へレーザーダメージを適用する。
-    /// @note 方向がほぼ0なら登録・ダメージ適用を行わない。残存表示から追加の命中判定は行わない。
-    void SpawnPlayerLaser(const Player::LaserShotEvent& event);
-
-    /// @brief レーザーの表示寿命だけを進め、期限切れの表示を消去する。
-    /// @param deltaTime この処理で進める経過時間（秒）。
-    void UpdatePlayerLasers(float deltaTime);
-
-    /// @brief 自機のレーザーを描画待ちに積む。
-    void QueuePlayerLasers(const myEngine::Vector3& cameraForward);
-
     /// @brief 発射イベントから地雷の位置・威力・待機時間・寿命を登録する。
     void SpawnPlayerMine(const Player::MineDropEvent& event);
 
@@ -36,18 +25,6 @@ public:
     /// @brief 自機の地雷を描画待ちに積む。
     void QueuePlayerMines(const myEngine::Vector3& cameraRight, const myEngine::Vector3& cameraUp, const myEngine::Vector3& cameraForward);
 
-    /// @brief 斬撃イベントから予備動作・振り・回復動作と命中履歴を持つ斬撃状態を登録する。
-    /// @note 方向がほぼ0なら登録しない。この時点では命中ダメージを適用しない。
-    void SpawnPlayerMeleeSlash(const Player::MeleeSlashEvent& event);
-
-    /// @brief 自機に追従する斬撃の時間・命中・押し飛ばし・軌跡を処理し、期限切れの斬撃を消去する。
-    /// @note 同じ斬撃の命中履歴にある対象へは再適用しない。
-    /// @param deltaTime この処理で進める経過時間（秒）。
-    void UpdatePlayerMeleeSlashes(float deltaTime);
-
-    /// @brief 自機の近接攻撃の斬撃を描画待ちに積む。
-    void QueuePlayerMeleeSlashes();
-
     /// @brief 強化/特殊戦闘のイベントを消費して演出へ写し、既存演出の経過時間と特殊弾の表示情報を更新する。
     /// @note 攻撃結果は適用済み。表示上限でもイベントは消費し、ダメージを再適用しない。
     /// @param deltaTime この処理で進める経過時間（秒）。
@@ -55,13 +32,6 @@ public:
 
     /// @brief 特殊戦闘の演出を描画待ちに積む。
     void QueueSpecialCombatPresentation();
-
-    /// @brief 自機近接攻撃軌跡設定を作成して返す。
-    myEngine::TrailConfig MakePlayerMeleeTrailConfig(const PlayerMeleeSlash& slash, float alphaScale = 1.0f) const;
-
-    /// @brief 振りの進行度を0～1へ制限して刃外側の軌跡の2端点を計算し、base/tipへ書き込む。
-    void ComputePlayerMeleeBladeSection(const PlayerMeleeSlash& slash, float progress, myEngine::Vector3& base,
-                                        myEngine::Vector3& tip) const;
 
 private:
     GameWorld& world_;

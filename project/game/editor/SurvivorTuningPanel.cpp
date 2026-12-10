@@ -204,15 +204,11 @@ bool DrawNumbersAndForms(SpawnConfig& config)
     ImGui::SeparatorText("形態（倍率・扇・ばらつき・太さは次に選んだときから、印・跳ね返り・放電はすぐ効く）");
     for (auto& form : config.forms) {
         ImGui::PushID(form.key);
-        if (form.stage >= 2) {
-            ImGui::Text("%s（%s から）", form.name, config.forms[static_cast<size_t>(form.parent)].name);
-        } else {
-            ImGui::TextUnformatted(form.name);
-        }
+        ImGui::TextUnformatted(form.name);
         changed |= ImGui::DragFloat("連射の倍率", &form.reloadScale, 0.01f, 0.05f, 5.0f, "%.2f");
         changed |= ImGui::DragFloat("威力の倍率", &form.damageScale, 0.01f, 0.05f, 10.0f, "%.2f");
         changed |= ImGui::DragFloat("熱の倍率", &form.heatScale, 0.01f, 0.0f, 5.0f, "%.2f");
-        // 第2段の固有の能力。持っている形態だけ出す。
+        // 固有の能力。持っている形態だけ出す。
         if (form.fanAngle > 0.0f) {
             changed |= ImGui::DragFloat("扇の角度", &form.fanAngle, 0.2f, 1.0f, 60.0f, "%.1f°");
         }

@@ -49,16 +49,8 @@ void SurvivorRunController::AddExperience(int amount)
     }
 }
 
-void SurvivorRunController::ApplyFormToPlayer(const survivor::FormDefinition& form, survivor::FormId id)
+void SurvivorRunController::ApplyFormToPlayer(const survivor::FormDefinition& form)
 {
-    auto& player = *world_.resources.player_;
-    const PlayerClassConfig* source = player.FindCatalogClassConfig(form.sourceClass);
-    if (!source) {
-        source = player.GetActiveClassConfig();
-    }
-    if (!source) {
-        return;
-    }
     Player::SurvivorFormTuning tuning{};
     tuning.heatScale = form.heatScale;
     tuning.railPower = form.railPower;
@@ -67,7 +59,7 @@ void SurvivorRunController::ApplyFormToPlayer(const survivor::FormDefinition& fo
     tuning.railWidthScale = form.railWidth;
     tuning.railExtraPierce = form.railPierce;
     tuning.bulletColor = form.color;
-    player.ApplySurvivorForm(survivor::BuildFormConfig(*source, form, id), tuning);
+    world_.resources.player_->EquipMainGun(survivor::BuildMainGun(form), tuning);
 }
 
 void SurvivorRunController::EquipPrimary(bool keepHeat)
@@ -78,7 +70,7 @@ void SurvivorRunController::EquipPrimary(bool keepHeat)
     }
     auto& player = *world_.resources.player_;
     const PlayerHeat::Snapshot heat = keepHeat ? player.GetHeat().Save() : PlayerHeat::Snapshot{};
-    ApplyFormToPlayer(survivor::WeaponForm(config_.forms, *weapon), weapon->form);
+    ApplyFormToPlayer(survivor::WeaponForm(config_.forms, *weapon));
     // 固有の能力（機関砲の加速・狙撃の印など）は、ApplyParts が formId_ の形態から渡す。
     formId_ = weapon->form;
     formKey_ = weapon->key;

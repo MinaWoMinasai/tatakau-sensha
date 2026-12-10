@@ -76,12 +76,11 @@ void AttackController::FireInternal(const myEngine::Vector3& origin, const myEng
             bullet->ConfigureHoming(param.homingTarget, param.homingTurnDeg, param.bulletLifetime);
         }
         bullet->ConfigureGrowth(param.maxWallBounces, param.actorPierceCount, param.impactSplitCount, param.impactSplitDamageScale);
-        // 射撃強化とドローンの命中元は自機弾だけに設定する。敵側の基本生成条件は維持する。
+        // 射撃強化は自機弾だけに設定する。敵側の基本生成条件は維持する。
         if (owner == kPlayer) {
             bullet->ConfigureShooterAbilities(param.shooterChain, param.shooterMark, param.shooterBoomerang, param.shooterKillBurst,
                                               param.shooterChainPower, param.shooterMarkPower, param.shooterBoomerangPower,
                                               param.shooterKillBurstPower);
-            bullet->ConfigureDroneSource(param.sourceDroneIndex, param.sourcePlayer);
             bullet->ConfigureVisualScale(param.bulletVisualScale, param.bulletTrailScale);
             bullet->SetColorOverride({param.bulletColor[0], param.bulletColor[1], param.bulletColor[2], param.bulletColor[3]});
         }

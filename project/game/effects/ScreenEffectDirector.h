@@ -13,8 +13,6 @@ class ScreenEffectDirector {
 public:
     /// @brief ScreenEffectDirectorで使う設定値をまとめる。生成・更新される実行状態とは分けて扱う。
     struct Config {
-        float justDodgeDuration = 0.20f;
-        float justDodgeTimeScale = 0.20f;
         float playerDamageDuration = 0.16f;
         float enemyDefeatDuration = 0.24f;
         float bossEntryDuration = 1.10f;
@@ -79,8 +77,6 @@ public:
         return config_.outlineEnabled;
     }
 
-    /// @brief JustDodgeを発動させる。
-    void TriggerJustDodge(const myEngine::Vector2& screenPosition);
     /// @brief 自機ダメージを発動させる。
     void TriggerPlayerDamage(const myEngine::Vector2& hitDirection);
     /// @brief 低下したHP比率を設定する。
@@ -132,7 +128,6 @@ private:
                       float width, float strength) const;
 
     Config config_{};
-    TimedEffect justDodge_{};
     TimedEffect playerDamage_{};
     TimedEffect enemyDefeat_{};
     TimedEffect bossEntry_{};

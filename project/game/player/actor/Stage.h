@@ -2,7 +2,6 @@
 #include <string>
 #include "InitializationTask.h"
 #include "Player.h"
-#include "PlayerDrone.h"
 #include "Enemy.h"
 #include "Bullet.h"
 #include "MapChip.h"
@@ -99,9 +98,6 @@ public:
     /// @brief 統合AABBとの接触で、指定したX/Y軸の位置を押し戻して同軸の速度を0にする。
     /// @note 各軸の移動後に呼ぶ。ダメージブロックではDamageも呼び、Y軸でブロックの上側へ押し戻す場合は接地を設定する。
     void ResolvePlayerCollision(Player& player, myEngine::AxisXYZ axis);
-    /// @brief 統合AABBとの接触で、指定したX/Y軸の位置を押し戻して同軸の速度を0にする。
-    /// @note 各軸の移動後に呼ぶ。ダメージブロックでも、この経路はドローンのHPを減らさない。
-    void ResolvePlayerDroneCollision(PlayerDrone& playerDrone, myEngine::AxisXYZ axis);
     /// @brief ボスの移動後、統合AABBとの接触で指定したX/Y軸の位置だけを押し戻す。速度は変更しない。
     void ResolveEnemyCollision(Enemy& enemy, myEngine::AxisXYZ axis);
     /// @brief 生存中の弾の現在位置の球と統合AABBを調べ、壁外の補正位置・XY法線をOnWallImpactへ渡す。

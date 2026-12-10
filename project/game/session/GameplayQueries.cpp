@@ -281,7 +281,7 @@ float GameplayQueries::GetFinalDeltaTime() const
         return myEngine::kFixedStepSeconds;
     }
     // 育つ戦車の試作で3択を開いている間のスローは、色を残す（グレースケールはジャスト回避などの演出だけに使う）。
-    // 3択の倍率だけを割り戻すので、ジャスト回避の減速が重なっていれば、その分はグレースケールになる。
+    // 3択の倍率だけを割り戻すので、演出の減速が重なっていれば、その分はグレースケールになる。
     // 形態を選ぶ間と調整パネルでの停止も、スロー演出ではないので色を残す。
     if (world_.survivorRunController->IsPaused()) {
         return myEngine::kFixedStepSeconds;

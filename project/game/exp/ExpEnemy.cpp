@@ -190,7 +190,7 @@ void ExpEnemy::ApplyAuthoredDefinition(const tankcontent::Enemy& definition)
 
 void ExpEnemy::RefreshCollisionMask()
 {
-    uint32_t mask = kCollisionAttributePlayer | kCollisionAttributePlayerBullet | kCollisionAttributePlayerDrone;
+    uint32_t mask = kCollisionAttributePlayer | kCollisionAttributePlayerBullet;
     if (enemyInteractionConfig_.hostileToBoss || isRunResource_) {
         mask |= kCollisionAttributeEnemy;
     }
@@ -1209,8 +1209,7 @@ void ExpEnemy::OnCollision(Collider* other)
         return;
     }
     const uint32_t otherAttribute = other->GetCollisionAttribute();
-    if (isRunResource_ && (otherAttribute == kCollisionAttributePlayer || otherAttribute == kCollisionAttributeEnemy ||
-                           otherAttribute == kCollisionAttributePlayerDrone)) {
+    if (isRunResource_ && (otherAttribute == kCollisionAttributePlayer || otherAttribute == kCollisionAttributeEnemy)) {
         return;
     }
     if (isRunResource_) {
@@ -1245,7 +1244,6 @@ void ExpEnemy::OnCollision(Collider* other)
 
     const bool canTakeDamage = other->GetCollisionAttribute() == kCollisionAttributePlayer ||
                                other->GetCollisionAttribute() == kCollisionAttributePlayerBullet ||
-                               other->GetCollisionAttribute() == kCollisionAttributePlayerDrone ||
                                (other->GetCollisionAttribute() == kCollisionAttributeEnemyBullet && (IsHostileToBoss() || isRunResource_));
     if (!canTakeDamage) {
         return;

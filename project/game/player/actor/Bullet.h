@@ -73,21 +73,6 @@ public:
         return shooter_;
     }
 
-    /// @brief 命中元ドローンの添字と自機の借用先を設定する。
-    /// @note indexの負値はドローン弾以外を表す。playerはnullptrを許容し、衝突通知で使う間は有効に保つ。
-    void ConfigureDroneSource(int index, Player* player)
-    {
-        sourceDroneIndex_ = index;
-        sourcePlayer_ = player;
-    }
-
-    /// @brief 命中元ドローンの添字を返す。負値はドローン弾以外を表す。
-    int GetSourceDroneIndex() const
-    {
-        return sourceDroneIndex_;
-    }
-
-
     /// @brief 帰還中かを返す。
     bool GetIsReturning() const
     {
@@ -414,8 +399,6 @@ private:
     ShooterAbilities shooter_{};
     tankshooter::ReturnFlight returnFlight_{};
     myEngine::Vector3 returnTarget_{};
-    Player* sourcePlayer_ = nullptr;
-    int sourceDroneIndex_ = -1;
     bool armorReflected_ = false, burstChild_ = false;
     int burstRepeats_ = 0;
     myEngine::Vector4 colorOverride_{0, 0, 0, 0};

@@ -125,8 +125,6 @@
     <ClCompile Include="game\player\actor\BulletManager.cpp" />
     <ClCompile Include="game\player\actor\Player.cpp" />
     <ClCompile Include="game\player\actor\PlayerVisuals.cpp" />
-    <ClCompile Include="game\player\PlayerClassCatalog.cpp" />
-    <ClCompile Include="game\player\actor\PlayerDrone.cpp" />
     <ClCompile Include="game\player\actor\Stage.cpp" />
     <ClCompile Include="game\ui\NeonProgressBar.cpp" />
     <ClCompile Include="game\ui\NeonSegmentedBar.cpp" />
@@ -254,10 +252,6 @@
     <ClInclude Include="game\player\actor\Bullet.h" />
     <ClInclude Include="game\player\actor\BulletManager.h" />
     <ClInclude Include="game\player\actor\Player.h" />
-    <ClInclude Include="game\player\actor\PlayerTargets.h" />
-    <ClInclude Include="game\player\PlayerClassConfig.h" />
-    <ClInclude Include="game\player\PlayerClassCatalog.h" />
-    <ClInclude Include="game\player\actor\PlayerDrone.h" />
     <ClInclude Include="game\player\actor\Stage.h" />
     <ClInclude Include="game\ui\NeonProgressBar.h" />
     <ClInclude Include="game\ui\NeonSegmentedBar.h" />
@@ -479,7 +473,6 @@
     <ClCompile Include="game\session\SessionBootstrap.cpp" />
     <ClCompile Include="game\session\CombatFramePipeline.cpp" />
     <ClCompile Include="game\flow\CombatFlow.cpp" />
-    <ClCompile Include="game\editor\session\ClassConfigWatcher.cpp" />
     <ClCompile Include="game\session\GameplayQueries.cpp" />
     <ClCompile Include="game\render\session\GameplayRenderer.cpp" />
     <ClCompile Include="game\effects\session\CombatEffects.cpp" />
@@ -570,7 +563,6 @@
     <ClInclude Include="game\session\SessionBootstrap.h" />
     <ClInclude Include="game\session\CombatFramePipeline.h" />
     <ClInclude Include="game\flow\CombatFlow.h" />
-    <ClInclude Include="game\editor\session\ClassConfigWatcher.h" />
     <ClInclude Include="game\session\GameplayQueries.h" />
     <ClInclude Include="game\render\session\GameplayRenderer.h" />
     <ClInclude Include="game\effects\session\CombatEffects.h" />
@@ -600,6 +592,7 @@
     <ClInclude Include="game\editor\session\GameplayEditor.h" />
     <ClInclude Include="game\demo\TitleDemoController.h" />
     <ClInclude Include="game\run\session\SurvivorRunController.h" />
+    <ClInclude Include="game\player\combat\MainGunConfig.h" />
     <ClInclude Include="game\run\session\SurvivorAutoTestState.h" />
     <ClInclude Include="game\ui\session\SurvivorHintBanner.h" />
     <ClInclude Include="game\run\session\EnemySeparation.h" />
@@ -633,11 +626,8 @@
     <ClInclude Include="game\session\GameplayHelpers.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="game\player\editor\PlayerClassEditor.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="game\player\editor\PlayerClassEditor.h" />
-    <ClInclude Include="game\player\editor\PlayerClassEditorTarget.h" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="game\session\state\TitleDemoState.h" />
@@ -660,6 +650,5 @@
   <ItemGroup>
     <ClInclude Include="game\player\TankShooterAbilities.h" />
     <ClInclude Include="game\scene\GameStartMode.h" />
-    <ClInclude Include="game\weapon\WeaponMount.h" />
   </ItemGroup>
 </Project>

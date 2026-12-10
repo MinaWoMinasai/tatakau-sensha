@@ -17,11 +17,9 @@
 #include "Sprite.h"
 #include "TextLabel.h"
 #include "AttackController.h"
-#include "PlayerDrone.h"
 #include "Easing.h"
 #include "ParticleManager.h"
-#include "game/weapon/WeaponMount.h"
-#include "game/player/PlayerClassCatalog.h"
+#include "game/player/combat/MainGunConfig.h"
 #include "game/ui/NeonProgressBar.h"
 #include "game/ui/NeonSegmentedBar.h"
 #include "game/ui/NeonTextEffect.h"
@@ -33,7 +31,6 @@
 
 class PlayerWeapons;
 class PlayerProgression;
-class PlayerClassEditor;
 
 class EnemyManager;
 class Enemy;
@@ -45,7 +42,7 @@ namespace myEngine {
 class ObjectPostEffect;
 }
 
-/// @brief 自機の移動・攻撃・装備と成長状態を管理する。機体の制作データはPlayerClassCatalogから取得する。
+/// @brief 自機の移動・攻撃・装備と成長状態を管理する。主砲の砲塔と撃ち方は、ランの側が武器から作って渡す（EquipMainGun）。
 class Player : public Collider {
 public:
     /// @brief 当たり判定で使う種類。ColliderCastで使う。
@@ -53,7 +50,7 @@ public:
 
     /// @brief 自機の画面状態と表示担当を生成する。
     Player();
-    using BodyShape = PlayerBodyShape;
+    using BodyShape = TankBodyShape;
 
     /// @brief 自機の性能値と現在のスタミナを保持する。基礎値と補正後の実行値の両方に使う。
     /// @note reloadSpeedは発射間隔の60FPS相当の基準フレーム数。bulletSpeed・moveSpeedは基準1フレームの移動量。
@@ -80,19 +77,6 @@ public:
         bool healToFull = false;
     };
 
-    /// @brief レーザー発射の位置・方向・性能を戦闘側へ渡す。
-    /// @note duration・damageIntervalは秒。range・widthはワールド座標の長さ。
-    struct LaserShotEvent {
-        myEngine::Vector3 origin{};
-        myEngine::Vector3 direction{1.0f, 0.0f, 0.0f};
-        float range = 18.0f;
-        float width = 0.18f;
-        float duration = 0.12f;
-        float damageInterval = 0.08f;
-        uint32_t damage = 1;
-        myEngine::Vector4 color{0.25f, 1.0f, 0.95f, 1.0f};
-    };
-
     /// @brief 地雷の配置位置と性能を戦闘側へ渡す。
     /// @note fuseTime・lifeTimeは秒。radiusはワールド座標の半径。
     struct MineDropEvent {
@@ -102,24 +86,6 @@ public:
         float lifeTime = 5.0f;
         uint32_t damage = 1;
         myEngine::Vector4 color{1.0f, 0.25f, 0.95f, 1.0f};
-    };
-
-    /// @brief 近接斬撃の範囲と威力を戦闘側へ渡す。
-    /// @note windupDurationは予備動作、durationは有効時間、recoveryDurationは硬直時間で、いずれも秒。
-    /// arcDegは度。通常のcomboStepは0・1・2で、回転斬撃は-1を使う。
-    struct MeleeSlashEvent {
-        myEngine::Vector3 origin{};
-        myEngine::Vector3 direction{1.0f, 0.0f, 0.0f};
-        float range = 3.4f;
-        float arcDeg = 105.0f;
-        float width = 0.20f;
-        float duration = 0.18f;
-        float windupDuration = 0.08f;
-        float recoveryDuration = 0.10f;
-        int comboStep = 0;
-        float knockback = 0.16f;
-        uint32_t damage = 1;
-        myEngine::Vector4 color{0.55f, 1.25f, 1.0f, 1.0f};
     };
 
     /// @brief ダッシュ衝突の位置・方向と、ボス・強化攻撃の有無を演出へ渡す。
@@ -149,9 +115,6 @@ public:
         uint32_t railShots = 0;
     };
 
-
-
-
     /// @brief EMP妨害の残り時間を基準2.5秒で割った値を返す。
     /// @note 0～1への制限はなく、3秒の妨害を適用した直後は1.2になる。
     float GetEmpRatio() const
@@ -166,7 +129,6 @@ public:
         empJammerTimer_ = tankspecial::EmpDuration(empJammerTimer_, seconds);
     }
 
-
     /// @brief レール砲の押下中の蓄積時間（秒）を返す。押下継続状態でなければ0。
     /// @note 最大時間で割る正規化は行わない。現在のkRailMaxChargeSecondsが1秒のため、比率と同じ数値になる。
     float GetRailChargeRatio() const
@@ -176,7 +138,6 @@ public:
 
     /// @brief チャージ演出用に先頭砲塔の銃口のワールド座標を返す。設定がなければ照準方向の既定位置。
     myEngine::Vector3 GetRailChargeMuzzle() const;
-
 
     /// @brief 特殊戦闘の累積集計への読み取り専用参照を返す。
     const SpecialCombatStats& GetSpecialCombatStats() const
@@ -193,21 +154,11 @@ public:
     /// @brief ダッシュ衝撃イベントの未処理分を取り出し、内部の保留分を消費済みにする。
     std::vector<DashImpactEvent> ConsumeDashImpactEvents();
 
-
-
-
-
-
-    /// @brief 主攻撃を実行した累積回数を返す。弾数ではなく、近接攻撃やランドローンの発射も含む。
+    /// @brief 主攻撃を実行した累積回数を返す。弾数ではない。
     uint32_t GetPrimaryAttackCount() const
     {
         return primaryAttackCount_;
     }
-
-
-
-
-
 
     /// @brief 所有する装備とUI資源を破棄する。Initializeで借用した本体オブジェクトの所有権は持たない。
     ~Player();
@@ -219,7 +170,7 @@ public:
     /// @brief 自機の戦闘資源・機体設定・初期位置を用意する。
     /// @param objectBullet 自機本体の描画オブジェクト。nullptr不可。所有権は移らず、自機の利用中は有効に保つ。
     /// @param position ワールド座標での初期位置。
-    /// @note 初回生成に使う。機体設定の再読込にはReloadPlayerClassConfigsを使う。
+    /// @note 初回生成に使う。
     void Initialize(myEngine::Object3d* objectBullet, const myEngine::Vector3& position);
 
     /// @brief 自機の移動・攻撃・装備を更新する。
@@ -227,16 +178,11 @@ public:
     /// @note 初期化後、有効なカメラと弾管理先を渡す。経過時間は非負とする。
     void Update(myEngine::Camera* viewProjection, Stage& stage, BulletManager* bulletManager, float deltaTime);
 
-    /// @brief 通常モデルを使うドローンと、指定に応じて自機本体・砲塔を描画する。
-    /// @param drawBody 自機本体・砲塔も描画するか。ドローンの描画には影響しない。
+    /// @brief 自機本体・砲塔を描画する。
+    /// @param drawBody 偽なら何もしない。
     void Draw(bool drawBody = true);
     /// @brief 自機本体・砲塔を描画する。死亡時の溜め演出中は本体だけ描画する。
     void DrawBodyOnly();
-
-
-    /// @brief 管理するドローンの借用ポインター一覧を値で返す。死亡済みの要素も含む。
-    /// @note 所有権は移らない。次の更新・装備変更・部屋リセットで削除され得るため、都度取得する。
-    std::vector<PlayerDrone*> GetDronePtrs() const;
 
     /// @brief 確定した接触を受け、回避・ノックバック・被ダメージを処理する。接触判定は呼び出し側で行う。
     /// @param other 接触相手。nullptr不可。
@@ -278,7 +224,7 @@ public:
     /// @brief 受けたダメージをHPなどの戦闘状態へ反映する。
     /// @param invincibleTime 適用後に設定する無敵時間（秒）。
     /// @note 死亡中、amountが0、無敵中、無傷の開発設定中は何もしない。
-    /// カウンターが成立すれば被ダメージを省略する。HPが0になれば死亡演出を開始する。
+    /// HPが0になれば死亡演出を開始する。
     void TakeDamage(uint32_t amount, float invincibleTime = 0.45f);
 
     /// @brief Depth専用の傾斜カメラでは、表示中のVPから安全にZ=0の照準を求める。
@@ -294,10 +240,8 @@ public:
     /// @brief 性能調整設定を現在の状態へ適用する。
     void ApplyBalanceConfig(const BalanceConfig& config);
 
-
     /// @brief ラン補正をコピーして性能・装備へ反映する。補正の有効化・無効化に伴う状態も初期化する。
     void SetRunModifiers(const TankRunModifiers& modifiers);
-
 
     /// @brief 自動で撃つ（ランの機体、計画書 p6）。有効なら、左クリックを押さなくても、向いている方へ主砲を撃ち続ける
     /// （撃つ間隔と熱はふつうのまま）。向きはふつうどおりマウスか右スティックで決め、右スティックを離している間は動いている方を向く。
@@ -332,13 +276,10 @@ public:
     /// @return 正のamountを支払ってHPが1以上残る場合true。ラン補正無効・死亡中・支払不可なら変更せずfalse。
     bool SpendRunHealth(int amount);
 
-
-    /// @brief 誘導・ドローン照準に使う対象のワールド座標を、先頭48件までコピーする。
+    /// @brief 誘導に使う対象のワールド座標を、先頭48件までコピーする。
     void SetRunHomingTargets(const std::vector<myEngine::Vector3>& targets);
 
-
-
-    /// @brief 部屋移動時に一時的な戦闘状態・ドローン・イベントをリセットし、指定ワールド座標へ移す。
+    /// @brief 部屋移動時に一時的な戦闘状態・イベントをリセットし、指定ワールド座標へ移す。
     /// @note ラン補正有効かつ生存中に行う。HP・成長は保ち、スタミナを全回復して短い無敵時間を設定する。
     /// 通常入力はマウスボタンを解放するまで攻撃を待つ。生成済みの弾はここでは消去しない。
     void ResetRunRoomState(const myEngine::Vector3& position);
@@ -386,7 +327,7 @@ public:
     struct SurvivorFormTuning {
         /// @brief 主砲1発の熱の倍率。
         float heatScale = 1.0f;
-        /// @brief 右クリックのため撃ち（specialActionId が rail_charge の形態）の威力の強さ。
+        /// @brief 右クリックのため撃ち（MainGunConfig::railCharge の形態）の威力の強さ。
         float railPower = 1.0f;
         /// @brief ため撃ち1発の熱。熱 = railHeatBase + railHeatPerCharge × ためた秒数（最大1秒）。
         float railHeatBase = 10.0f;
@@ -397,8 +338,13 @@ public:
         /// @brief 主砲とため撃ちの弾と軌跡の色（A が0なら変えない）。
         myEngine::Vector4 bulletColor{0, 0, 0, 0};
     };
-    /// @brief 育つ戦車の試作で、形態の装備に替える。HP・経験値・部品はそのまま。
-    void ApplySurvivorForm(const PlayerClassConfig& config, const SurvivorFormTuning& tuning);
+    /// @brief 主砲を替える。HP・熱・弾はそのまま。
+    void EquipMainGun(const MainGunConfig& gun, const SurvivorFormTuning& tuning);
+    /// @brief 今の主砲。武器を入れる前は基本砲。
+    const MainGunConfig& GetMainGun() const
+    {
+        return mainGun_;
+    }
     /// @brief Shift でダッシュできるようにする（育つ戦車の試作。右クリックを形態の技に使うため）。
     /// @brief 右クリックでのダッシュを許すか（育つ戦車の試作の武器の遊び方では、右クリックはバリア）。
     void SetRightClickDashEnabled(bool enabled)
@@ -551,7 +497,10 @@ public:
         demoSpecialHold_ = held;
     }
     /// @brief 右クリックをため撃ちに使う形態か。
-    bool HasRailChargeForm() const;
+    bool HasRailChargeForm() const
+    {
+        return mainGun_.railCharge;
+    }
     /// @brief 育つ戦車の試作の武器の弾（計画書 p3 の W1）。rounds は撃てる残り（負なら数えない＝既定）、
     /// railCost はため撃ち1発で使う数。主砲1回で1つ、ため撃ち1回で railCost 減る。
     void SetSurvivorAmmo(int rounds, int railCost)
@@ -632,16 +581,6 @@ public:
     {
         shieldConfig_ = config;
     }
-    /// @brief playerClasses.json から読んだ機体設定を借用して返す。無ければ nullptr。
-    const PlayerClassConfig* FindCatalogClassConfig(const std::string& classId) const
-    {
-        return GetClassConfig(classId);
-    }
-    /// @brief 今使っている機体設定（形態・ランの進化を含む）を借用して返す。
-    const PlayerClassConfig* GetActiveClassConfig() const
-    {
-        return GetCurrentClassConfig();
-    }
 
     /// @brief 死亡状態にして死亡演出を開始する。既に死亡中なら何もしない。
     void Die();
@@ -701,7 +640,6 @@ public:
         return inputDir_;
     }
 
-
     /// @brief ネオン描画する砲塔の位置・方向・形状を表す。
     struct NeonBarrelLayout {
         myEngine::Vector3 offset{};
@@ -709,30 +647,25 @@ public:
         float angleRad = 0.0f;
         float recoilOffset = 0.0f;
         float muzzleFlashRatio = 0.0f;
-        bool isMelee = false;
         BarrelShape shape = BarrelShape::Box;
-        int fireGroup = 0;
-        myEngine::Vector4 barrelColor{0.25f, 1.0f, 0.95f, 1.0f};
-        myEngine::Vector4 outlineColor{0.80f, 1.0f, 0.95f, 1.0f};
+        myEngine::Vector4 outlineColor{0.55f, 1.0f, 0.35f, 1.0f};
     };
 
-    /// @brief ネオン描画する機体本体の形状・大きさ・色を表す。
+    /// @brief ネオン描画する機体本体の形状・輪郭の色を表す。
     struct NeonBodyLayout {
         BodyShape shape = BodyShape::Circle;
-        myEngine::Vector2 scale{1.0f, 1.0f};
-        myEngine::Vector4 fillColor{0.18f, 0.28f, 0.34f, 0.38f};
         myEngine::Vector4 outlineColor{0.50f, 1.0f, 0.35f, 1.0f};
     };
 
-    /// @brief ネオン描画用の砲塔・刃の配置を値で返す。ドローン装備系統では空。
+    /// @brief ネオン描画用の砲身の配置を値で返す。
     std::vector<NeonBarrelLayout> GetNeonBarrelLayouts() const;
-    /// @brief 現在の機体設定から、ネオン描画用の本体情報を値で返す。設定がなければ既定値。
+    /// @brief ネオン描画用の本体情報を値で返す。
     NeonBodyLayout GetNeonBodyLayout() const;
     /// @brief 被ダメージ演出の残り時間を継続時間で割り、0～1に制限して返す。継続時間が0以下なら0。
     float GetDamageFeedbackRatio() const;
 
-    /// @brief 主攻撃とラン用に使う弾管理先を借用し、条件が整っていれば護衛ドローンを揃える。
-    /// @note 所有権は移らない。攻撃中は有効な管理先を保つ。nullptrでは護衛ドローンを生成しない。
+    /// @brief 主攻撃とラン用に使う弾管理先を借用する。
+    /// @note 所有権は移らない。攻撃中は有効な管理先を保つ。
     void SetAttackControllerBulletManager(BulletManager* bulletManager)
     {
         attackController_.SetBulletManager(bulletManager);
@@ -744,14 +677,6 @@ public:
     /// @note 初期化後に有効な弾管理先を渡す。内部でAddが拒否した場合も、攻撃の集計は登録弾数を保証しない。
     void Attack(BulletManager* bulletManager, float deltaTime);
 
-    /// @brief ドローン数と待ち時間の条件を満たせば、ドローンを1機生成して弾管理先を設定する。
-    /// @note この関数自体は弾を発射しない。ドローンの射撃は各ドローンの更新で行う。
-    void DroneShoot(BulletManager* bulletManager);
-
-    /// @brief Smasherの押下中の突進力を蓄積し、入力を離したときに突進速度を設定する。
-    /// @param deltaTime この処理で進める経過時間（秒）。
-    void Smash(float deltaTime);
-
     /// @brief 現在のワールド座標とkRadiusから、衝突判定用の球を値で返す。
     myEngine::Sphere GetSphere() const;
 
@@ -759,8 +684,6 @@ public:
     /// @param amount 獲得した経験値。呼び出し側では非負の値を渡す。
     /// @note 通常方式ではレベル上限で加算を止める。通貨方式の保留上限は1000000。
     void AddExp(int amount);
-
-
 
     /// @brief レベルを返す。
     int GetLevel() const
@@ -786,39 +709,15 @@ public:
         return skillPoints_;
     }
 
-
     /// @brief 強化レベルを返す。
     /// @param index 強化項目の添字（0～6）。範囲外なら0。
     int GetUpgradeLevel(int index) const;
-    /// @brief 現在の機体の表示名を借用して返す。設定がなければ旧機体名またはUnknown。
-    /// @note 設定の編集・再読込・機体切り替えをまたいで保持せず、必要なら文字列をコピーする。
-    const char* GetCurrentClassName() const;
-    /// @brief 通常方式の強化ポイントを1消費し、指定項目を1段階上げて性能と実行イベントを更新する。
-    /// @param index 0: スタミナ回復、1: 最大HP、2: 接触ダメージ、3: 弾速、4: 弾の威力、5: 発射間隔、6: 移動速度。
-    /// @return 強化した場合true。ラン補正有効・範囲外・ポイント不足・上限到達なら変更せずfalse。
-    bool ApplyStatUpgrade(int index);
-    /// @brief 通常方式の指定強化を1段階戻し、ポイントを1返却して性能を再計算する。
-    /// @return 返却した場合true。ラン補正有効・添字の範囲外・未強化なら変更せずfalse。
-    bool RefundStatUpgrade(int index);
 
     /// @brief 補正後の性能と現在のスタミナへの読み取り専用参照を返す。
     const PlayerStats& GetStats() const
     {
         return stats_;
     }
-
-    /// @brief 機体設定を再読込し、現在の機体の砲塔と配置に反映する。
-    /// @return 現在の機体を保ったまま再読込できた場合true。
-    /// @note HPと成長状態を初期化しない。
-    /// 読み込み失敗や現在の機体IDが欠けている場合は既存設定を保持する。成功時は設定の借用ポインターを再取得する。
-    bool ReloadPlayerClassConfigs(const std::string& path = "resources/configs/playerClasses.json");
-
-    /// @brief 保留中のスロー要求があれば消費してtrueを返す。要求がなければfalse。
-    bool RequestSlow();
-
-    /// @brief 機体設定の選択・複製・編集・JSON保存を行う制作画面を表示する。
-    /// @note USE_IMGUIが有効な構成で表示する。戦闘の更新と分けて呼ぶ。
-    void DrawPlayerClassEditor();
 
 #if defined(USE_IMGUI) && !defined(NDEBUG)
     /// @brief 主攻撃入力を継続させる開発用設定を切り替える。
@@ -833,20 +732,10 @@ public:
         return debugAutoFireEnabled_;
     }
 #endif
-    /// @brief レーザー射撃イベントの未処理分を取り出し、内部の保留分を消費済みにする。
-    std::vector<LaserShotEvent> ConsumeLaserShotEvents();
     /// @brief 地雷配置イベントの未処理分を取り出し、内部の保留分を消費済みにする。
     std::vector<MineDropEvent> ConsumeMineDropEvents();
-    /// @brief 近接攻撃斬撃イベントの未処理分を取り出し、内部の保留分を消費済みにする。
-    std::vector<MeleeSlashEvent> ConsumeMeleeSlashEvents();
-
-    /// @brief レベルから解放ランク（1～4）を返す。5・10・15以上でそれぞれランク2・3・4になる。
-    int GetRankFromLevel(int level) const;
-
 
 private:
-
-    using PlayerClassConfig = ::PlayerClassConfig;
 
     // ワールド変換データ
     myEngine::Transform worldTransform_;
@@ -865,20 +754,12 @@ private:
 
     static constexpr float kMuzzleFlashDuration = 0.06f;
     std::vector<BarrelModel> barrels_;
-    PlayerClassCatalog classCatalog_;
-    // テクスチャハンドル
-    uint32_t textureHandle_ = 0u;
 
     // キーボード入力
     myEngine::Input* input_ = nullptr;
 
     myEngine::Vector3 dir_;
 
-    // キャラクターの移動速さ
-    float kCharacterSpeed = 0.2f;
-    myEngine::Vector3 move_;
-
-    const int kBulletTime = 10;
     float bulletCoolTime = 0.0f;
 
     // キャラクターの当たり判定サイズ
@@ -888,17 +769,11 @@ private:
     myEngine::Vector3 velocity_{0, 0, 0}; // 現在速度
     myEngine::Vector3 inputDir_{0, 0, 0}; // 入力方向
 
-    float maxSpeed_ = 0.15f; // 最高速度
     float accel_ = 2.5f;     // 加速
     float decel_ = 3.5f;     // 減速（ブレーキ）
 
-
     bool isOnGround_ = false;
 
-    myEngine::Transform hpTransform_;
-
-    // HPモデル
-    std::unique_ptr<myEngine::Sprite> hpFont;
     static constexpr uint32_t kDamageBlockDamage = 75;
     int hp_ = 10000;
 
@@ -970,18 +845,11 @@ private:
     // 攻撃コントローラ
     AttackController attackController_;
 
-    // プレイヤーのドローン
-    std::vector<std::unique_ptr<PlayerDrone>> drones_;
-    std::vector<LaserShotEvent> pendingLaserShots_;
     std::vector<MineDropEvent> pendingMineDrops_;
-    std::vector<MeleeSlashEvent> pendingMeleeSlashes_;
     std::vector<DashImpactEvent> pendingDashImpacts_;
     std::vector<uint64_t> dashImpactTargets_;
     uint32_t dashStartedCount_ = 0, damageTakenCount_ = 0;
     uint32_t primaryAttackCount_ = 0;
-    int meleeComboStep_ = 0;
-    float meleeComboTimer_ = 0.0f;
-    float saberCounterTimer_ = 0.0f;
     tankspecial::RailCharge railCharge_{};
     std::vector<SpecialCombatEvent> pendingSpecialCombatEvents_;
     SpecialCombatStats specialCombatStats_{};
@@ -1002,8 +870,6 @@ private:
     PlayerStats stats_;
     PlayerStats baseStats_;
     TankRunModifiers runModifiers_{};
-    /// @brief 発射間隔の基準値を60FPS相当のフレーム数で返す。基礎値を使う。
-    float GetRunBaseReloadFrames() const;
     BulletManager* runBulletManager_ = nullptr;
     bool demoInputEnabled_ = false, demoShoot_ = false, demoDash_ = false;
     // 自動で撃つ（SetAutoFire）。
@@ -1012,18 +878,9 @@ private:
     myEngine::Vector3 demoAim_{};
     myEngine::Vector3 runAimWorld_{};
     bool neonDepthAimEnabled_ = false;
-    PlayerClassConfig runEvolutionConfig_{};
-    bool runEvolutionActive_ = false;
+    MainGunConfig mainGun_{};
     bool runRoomAwaitInputRelease_ = false;
     std::vector<myEngine::Vector3> runHomingTargets_;
-    /// @brief 現在の機体・ラン補正・EMPなどから、ドローンの射撃性能・発射間隔・追従設定を更新する。
-    void ConfigureRunDrone(PlayerDrone& drone) const;
-    /// @brief 発射条件へ現在の射撃強化・反射・耐久度・貫通などを反映する。
-    /// @param applyFan 互換用の未使用引数。
-    /// @note ラン補正無効でも弾数を1、分裂数を0に設定する。自機の扇状配置は砲身で表す。
-    void ApplyRunProjectileRules(AttackParam& param, bool applyFan = true) const;
-    /// @brief ランの加速効果と突撃系統のダッシュ後の補正を含む、発射間隔に掛ける倍率を返す。
-    float GetRunFireIntervalScale() const;
     /// @brief 登録した対象位置と誘導能力に従って、往路の自機弾の向きを更新する。弾の移動は行わない。
     /// @param deltaTime この処理で進める経過時間（秒）。
     void UpdateRunProjectiles(BulletManager* bulletManager, float deltaTime);
@@ -1035,56 +892,12 @@ private:
     float reloadUpgradeRate_ = 0.07f;
     float moveSpeedUpgradeRate_ = 0.06f;
     float minReloadSpeed_ = 3.0f;
-    ClassType currentClass_ = ClassType::Basic;
-    std::string currentClassId_ = "Basic";
 
-    /// @brief 旧機体種類をIDへ変換し、EvolveByIdへ渡す。
-    void Evolve(ClassType newClass);
-    /// @brief 指定IDの機体へ進化し、装備と外観を反映する。
-    /// @note 設定がないかランで使用できない機体なら何もしない。ランク・進化経路の判定は呼び出し側で行う。
-    void EvolveById(const std::string& classId);
-    /// @brief ランで使用できるドローン機体または射撃砲塔を持つ機体か判定する。ラン補正無効ならtrue。
-    /// @note ランではSmasherを対象外とする。
-    bool IsRunCompatibleClass(const PlayerClassConfig& config) const;
-    /// @brief 機体設定を一時Catalogへ読み、現在の機体IDを検証してから置き換える。
-    /// @return 読み込みと現在の機体の検証に成功した場合true。
-    /// @note 失敗時は現在の設定を保つ。実行中のHPや装備の再初期化は行わない。
-    bool LoadPlayerClassConfigs(const std::string& path = "resources/configs/playerClasses.json");
-    /// @brief 機体Catalogを指定パスのJSONへ保存する。保存の成否は戻り値で通知しない。
-    void SavePlayerClassConfigs(const std::string& path = "resources/configs/playerClasses.json") const;
-    /// @brief 指定した旧機体種類の既定設定を値で返す。
-    PlayerClassConfig CreateDefaultClassConfig(ClassType type) const;
-    /// @brief 機体種類からCatalogの設定を借用する。見つからなければnullptr。
-    /// @note 読み込み成功・既定値へのリセット・対象の削除後は再取得する。
-    const PlayerClassConfig* GetClassConfig(ClassType type) const;
-    /// @brief 機体IDからCatalogの設定を借用する。見つからなければnullptr。
-    /// @note 読み込み成功・既定値へのリセット・対象の削除後は再取得する。
-    const PlayerClassConfig* GetClassConfig(const std::string& classId) const;
-    /// @brief 現在使用する機体設定を借用する。ランの進化設定・初期装備を優先し、なければCatalogを参照する。
-    /// @note 設定切り替えや再読込後は再取得する。Catalogに現在IDがなければnullptrになり得る。
-    const PlayerClassConfig* GetCurrentClassConfig() const;
-    /// @brief 指定IDのCatalog設定を編集用に借用する。見つからなければnullptr。寿命はGetClassConfigと同じ。
-    PlayerClassConfig* GetMutableClassConfig(const std::string& classId);
-    /// @brief 機体設定に従って弾・レーザー・地雷・近接攻撃を生成または予約し、発射待ち時間を更新する。
-    /// @param baseReload 基準の発射間隔（秒）。
-    /// @param recoilDir 発射後の反動方向の出力先。
-    /// @param recoilPower 発射後の反動の大きさの出力先。ドローン方式では0にする。
-    /// @return 攻撃処理を進めた場合true。待ち時間・上限などで処理しない場合false。
-    /// @note 有効な弾管理先が必要。trueでも、ドローン上限やAddの拒否などにより生成弾数が増えるとは限らない。
-    bool FireConfiguredClass(const PlayerClassConfig& config, BulletManager* bulletManager, float baseReload, myEngine::Vector3& recoilDir,
-                             float& recoilPower);
-    /// @brief 機体設定と再使用待ち時間から特殊行動を選んで開始する。開始した場合true。
-    bool TryActivateSpecialAction();
-    /// @brief スタミナと移動方向の条件を満たせばダッシュを開始し、trueを返す。
-    /// @note ジャスト回避の成立は後の衝突通知で判定する。この関数は回避成功を保証しない。
-    bool ActivatePerfectDodge(const PlayerClassConfig& config);
-    /// @brief 使用可能な近接装備とスタミナがあれば、剣カウンターの受付時間を設定してtrueを返す。
-    bool ActivateSaberCounter(const PlayerClassConfig& config);
-    /// @brief 最初の使用可能な近接装備で反撃を予約し、受付時間の解除・無敵時間・スロー要求を設定する。
-    void TriggerSaberCounter(const PlayerClassConfig& config);
+    /// @brief 待ち時間・スタミナ・移動方向の条件を満たせばダッシュを開始し、trueを返す。
+    bool TryStartDash();
     /// @brief 方向ベクトルをXY平面でangleDeg度回転し、Z成分を保って値で返す。
     myEngine::Vector3 RotateDirection(const myEngine::Vector3& direction, float angleDeg) const;
-    /// @brief 現在の機体設定から砲塔の描画オブジェクトを作り直す。
+    /// @brief 今の主砲から砲塔の描画オブジェクトを作り直す。
     void InitializeBarrels();
     /// @brief 砲塔の反動・発光時間をdt_秒進め、機体の位置と照準に合わせて配置を更新する。
     void UpdateBarrelLayout();
@@ -1102,15 +915,9 @@ private:
     /// @brief 射撃時の薬莢用パーティクルを照準方向へ出す。
     void SpawnCasing();
     int shootBarrelIndex_ = 0; // 次に撃つ砲身の番号
-    int shootGroupIndex_ = 0;
-    std::vector<float> weaponGroupCooldowns_;
 
-    int maxEnhancePoint = 5;
     std::array<int, 7> upgradeLevels_{};
     int skillPoints_ = 0;
-    /// @brief ステルスを更新する。
-    /// @param deltaTime この処理で進める経過時間（秒）。
-    void UpdateStealth(float deltaTime);
 
 private:
     /// @brief 死亡用パーティクルを発生させ、本体の溜め時間と演出終了タイマーを設定する。
@@ -1121,10 +928,6 @@ private:
 
     /// @brief 移動方向の後方へ煙とネオンの移動演出を発生させる。
     void SpawnAfterimage();
-    /// @brief バフ継続中の煙パーティクルを自機位置へ出す。
-    void SpawnBuffParticle();
-    /// @brief ワールド座標をカメラの画面座標へ変換する。
-    myEngine::Vector2 WorldToScreen(const myEngine::Vector3& worldPos, myEngine::Camera* camera);
 
     float angle_ = 0.0f;
 
@@ -1138,28 +941,10 @@ private:
     const float kDashCooldown = 0.3f; // クールタイム（秒）
     const float kDashSpeed = 0.3f;    // ダッシュの強さ
 
-    // ジャスト回避ができるかのスタミナ
-
-    // ジャスト回避判定用
-    const float kJustEvadeWindow = 0.2f; // ダッシュ開始から何秒間が「ジャスト」か
-
-    // ジャスト回避したか
-    bool isJustEvaded_ = false;
-
-    // スロー要求
-    bool requestSlow_ = false;
+    const float kDashImpactWindow = 0.2f; // ダッシュ開始から何秒間、敵への体当たりになるか
 
     // デルタタイム
     float dt_ = myEngine::kFixedStepSeconds;
-
-    float buffTimer_ = 0.0f;          // バフの残り時間
-    bool isBuffActive_ = false;       // バフ中かどうかのフラグ
-    const float kBuffDuration = 2.0f; // 能力倍率を掛ける前のバフ持続時間（2秒）
-
-    float smashCharge_ = 0.0f; // スマッシュチャージ時間
-    float maxCharge_ = 1.0f;
-    bool isSmash_ = false; // スマッシュ中かどうか
-    myEngine::Vector3 smashDir_;
 
 #if defined(USE_IMGUI) && !defined(NDEBUG)
 
@@ -1168,16 +953,6 @@ private:
 
     myEngine::Vector2 mousePosition_;
 
-
-    float stealthAlpha_ = 1.0f; // ステルス時の透明度 (1.0:不透明, 0.0:透明)
-    bool isStealth_ = false;    // 現在ステルス中か
-    float stealthTimer_ = 0.0f; // ステルス移行までの待機時間
-
-    // 制作画面へ渡す窓口（定義はPlayerTargets.h）。入れ子クラスなので非公開メンバを使えるが、画面からは窓口の操作しか見えない。
-    // 画面より先に作り、画面より後に破棄するため、画面のメンバより前に置く。
-    class ClassEditorTarget;
-    std::unique_ptr<ClassEditorTarget> classEditorTarget_;
-    std::unique_ptr<PlayerClassEditor> playerClassEditor_;
     std::unique_ptr<PlayerWeapons> playerWeapons_;
     std::unique_ptr<PlayerProgression> playerProgression_;
     friend class PlayerWeapons;

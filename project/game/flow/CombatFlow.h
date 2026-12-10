@@ -12,8 +12,7 @@ public:
     void UpdateGameFlow(float baseDeltaTime);
 
     /// @brief 適用済みHPの差分・行動イベント・死亡状態を読み、演出と戦闘終了状態を反映する。
-    /// @note 進化確定/取消の通知は消費し、ラン時は主攻撃通知も消費する。2つの引数は現在の実装では使わない。
-    void UpdateGameplayEventEffects(float baseDeltaTime, bool justDodgeTriggered);
+    void UpdateGameplayEventEffects();
 
     /// @brief ボス撃破演出状態へ移り、次回の戦闘更新を止める。敵・弾はこの関数では消去しない。
     void BeginBossDefeatSequence();

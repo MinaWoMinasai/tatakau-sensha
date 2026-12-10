@@ -27,7 +27,7 @@ namespace gameplay {
 
 using namespace detail;
 
-void CombatFlow::UpdateGameplayEventEffects(float, bool)
+void CombatFlow::UpdateGameplayEventEffects()
 {
     if (!world_.resources.player_ || !world_.resources.enemy_) {
         return;
@@ -70,8 +70,6 @@ void CombatFlow::UpdateGameplayEventEffects(float, bool)
             world_.gameplayQueries->WorldToScreenUv(world_.resources.player_->GetWorldPosition()));
     }
     world_.combat.previousDashing_ = dashing;
-
-
 
     world_.combat.previousBossHp_ = world_.resources.enemy_->GetHp();
     // 育つ戦車の試作の宿敵は、倒しても結果画面へ移らず、出口を開いて区画を続ける。

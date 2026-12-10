@@ -194,11 +194,6 @@ void GameplayHud::DrawSprite()
                 DrawFollowStaminaBar(world_.resources.player_->GetWorldPosition(), stats.stamina, stats.maxStamina, 54.0f, -2.35f);
             }
         }
-        for (PlayerDrone* drone : world_.resources.player_->GetDronePtrs()) {
-            if (drone && !drone->IsDead()) {
-                DrawFollowHpBar(drone, drone->GetWorldPosition(), drone->GetHp(), drone->GetMaxHp(), 42.0f, -1.45f);
-            }
-        }
         if (world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead()) {
             DrawFollowHpBar(world_.resources.enemy_.get(), world_.resources.enemy_->GetWorldPosition(), world_.resources.enemy_->GetHp(),
                             world_.resources.enemy_->GetMaxHp(), 92.0f, -3.25f);

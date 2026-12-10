@@ -188,8 +188,6 @@ struct NeonPresentationState {
 
     bool showParticleEditor_ = false;
 
-    bool showPlayerClassEditor_ = false;
-
     bool showNeonGrid_ = true;
 
     bool showActorLocalGrid_ = true;
@@ -425,52 +423,11 @@ struct NeonPresentationState {
 
     float playerAfterimageSpawnTimer_ = 0.0f;
 
-    bool showPlayerIdleMeleeSaber_ = true;
-
-    bool enablePlayerMeleeRibbonTrail_ = false;
-
-    float playerIdleSaberSideOffset_ = 0.72f;
-
-    float playerIdleSaberForwardOffset_ = 0.18f;
-
-    float playerIdleSaberLength_ = 1.18f;
-
-    float playerIdleSaberAngleDeg_ = 58.0f;
-
-    float playerIdleSaberHiltLength_ = 0.24f;
-
-    float playerIdleSaberBladeWidth_ = 0.08f;
-
-    float playerIdleSaberOuterWidthScale_ = 2.65f;
-
-    float playerIdleSaberCoreWidthScale_ = 0.30f;
-
-    float playerMeleeBladeOuterWidthScale_ = 2.35f;
-
-    float playerMeleeBladeHaloWidthScale_ = 1.05f;
-
-    float playerMeleeBladeCoreWidthScale_ = 0.26f;
-
-    float playerMeleeTrailWidthScale_ = 1.0f;
-
-    float playerMeleeTrailAlphaScale_ = 1.0f;
-
-    float playerMeleeAfterimageAlphaScale_ = 1.0f;
-
     std::vector<PlayerNeonAfterimage> playerNeonAfterimages_;
-
-    std::vector<PlayerLaserBeam> playerLaserBeams_;
 
     std::vector<PlayerMine> playerMines_;
 
     std::vector<PlayerMineExplosion> playerMineExplosions_;
-
-    std::vector<PlayerMeleeSlash> playerMeleeSlashes_;
-
-    std::vector<MeleeComboVisualProfile> playerMeleeComboVisuals_ = {
-        {-75.0f, 45.0f, 0.92f, 0.96f, 0.90f, -0.04f, -105.0f, 58.0f, {0.90f, 1.05f, 1.10f, 1.0f}},
-        {70.0f, -55.0f, 1.00f, 1.02f, 1.00f, 0.05f, 110.0f, 58.0f, {1.08f, 0.94f, 1.08f, 1.0f}},
-        {-145.0f, 135.0f, 1.28f, 1.16f, 1.30f, 0.00f, -178.0f, 58.0f, {1.12f, 1.02f, 0.82f, 1.0f}}};
 
     std::vector<NeonTriangleParticle> neonTriangleParticles_;
 

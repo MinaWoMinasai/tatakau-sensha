@@ -48,7 +48,6 @@
 #include "game/ui/NeonTextEffect.h"
 #include "game/run/TankEnemyCatalog.h"
 
-
 namespace gameplay {
 using GameFlowState = CombatFlowState;
 
@@ -136,8 +135,6 @@ struct HpBarMaterialBuffer {
     myEngine::Material* data = nullptr;
 };
 
-struct PlayerMeleeSlash;
-
 /// @brief 特殊戦闘イベント・表示終点と、フラッシュ開始からの経過秒を保持する。
 struct SpecialCombatFlash {
     Player::SpecialCombatEvent event;
@@ -208,9 +205,7 @@ struct PerformanceCaptureFrame {
     size_t hostileExpEnemyBulletCount = 0;
     size_t bulletTrailCount = 0;
     myEngine::TrailManager::DrawStats trailDrawStats{};
-    size_t playerLaserCount = 0;
     size_t playerMineCount = 0;
-    size_t playerMeleeSlashCount = 0;
     size_t neonTriangleParticleCount = 0;
 };
 #endif
@@ -227,16 +222,6 @@ struct PlayerNeonAfterimage {
     myEngine::Vector3 position{};
     myEngine::Vector3 direction{0.0f, -1.0f, 0.0f};
     float life = 0.0f;
-};
-
-/// @brief 命中適用後のレーザーの端点・幅・色・残り表示秒を保持する。威力は保持しない。
-struct PlayerLaserBeam {
-    myEngine::Vector3 start{};
-    myEngine::Vector3 end{};
-    float width = 0.18f;
-    float life = 0.0f;
-    float maxLife = 0.12f;
-    myEngine::Vector4 color{0.25f, 1.0f, 0.95f, 1.0f};
 };
 
 /// @brief 自機の地雷の位置・起爆条件・寿命を保持する。
@@ -258,49 +243,6 @@ struct PlayerMineExplosion {
     float life = 0.28f;
     float maxLife = 0.28f;
     myEngine::Vector4 color{1.0f, 0.25f, 0.95f, 1.0f};
-};
-
-/// @brief 自機の斬撃の形状・威力・有効時間を保持する。
-struct PlayerMeleeSlash {
-    myEngine::Vector3 origin{};
-    myEngine::Vector3 followAnchor{};
-    myEngine::Vector3 direction{1.0f, 0.0f, 0.0f};
-    float range = 3.4f;
-    float arcDeg = 105.0f;
-    float startAngleDeg = -52.5f;
-    float endAngleDeg = 52.5f;
-    float bladeLengthScale = 1.0f;
-    float hiltSideOffset = 0.0f;
-    float windupAngleDeg = -100.0f;
-    float returnAngleDeg = 58.0f;
-    float width = 0.20f;
-    float windupDuration = 0.08f;
-    float swingDuration = 0.18f;
-    float recoveryDuration = 0.10f;
-    float elapsed = 0.0f;
-    uint32_t damage = 1;
-    bool hitApplied = false;
-    float knockback = 0;
-    bool finisher = false;
-    // 同じ斬撃の重複命中照合に使う借用アドレス。所有せず、この履歴から対象のメンバーへアクセスしない。
-    std::vector<const Collider*> hitTargets;
-    float life = 0.18f;
-    float maxLife = 0.18f;
-    myEngine::Vector4 color{0.55f, 1.25f, 1.0f, 1.0f};
-    myEngine::TrailInstance* trail = nullptr;
-};
-
-/// @brief 近接コンボの段数ごとの斬撃外観を指定する。
-struct MeleeComboVisualProfile {
-    float startAngleDeg = -70.0f;
-    float endAngleDeg = 45.0f;
-    float durationScale = 1.0f;
-    float bladeLengthScale = 1.0f;
-    float bladeWidthScale = 1.0f;
-    float hiltSideOffset = 0.0f;
-    float windupAngleDeg = -100.0f;
-    float returnAngleDeg = 58.0f;
-    myEngine::Vector4 colorScale{1.0f, 1.0f, 1.0f, 1.0f};
 };
 
 /// @brief ネオン三角形演出の位置・速度・色・寿命を保持する。

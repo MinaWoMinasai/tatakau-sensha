@@ -322,7 +322,7 @@ void BulletManager::QueueKillBurst(const Bullet& bullet, const myEngine::Vector3
 
 void BulletManager::NotifyPlayerHit(Bullet& bullet, Collider& target, bool killed)
 {
-    if (bullet.GetOwner() != kPlayer || bullet.GetSourceDroneIndex() >= 0) {
+    if (bullet.GetOwner() != kPlayer) {
         return;
     }
     if (auto* ordinary = dynamic_cast<ExpEnemy*>(&target); ordinary && ordinary->IsRunResource()) {

@@ -36,8 +36,6 @@ bool ScreenEffectDirector::LoadConfig(const std::string& filePath)
         const nlohmann::json& timing = root.value("timing", nlohmann::json::object());
         const nlohmann::json& intensity = root.value("intensity", nlohmann::json::object());
 
-        config_.justDodgeDuration = ReadFloat(timing, "justDodge", config_.justDodgeDuration, 0.05f, 1.0f);
-        config_.justDodgeTimeScale = ReadFloat(timing, "justDodgeTimeScale", config_.justDodgeTimeScale, 0.05f, 1.0f);
         config_.playerDamageDuration = ReadFloat(timing, "playerDamage", config_.playerDamageDuration, 0.05f, 1.0f);
         config_.enemyDefeatDuration = ReadFloat(timing, "enemyDefeat", config_.enemyDefeatDuration, 0.05f, 1.0f);
         config_.bossEntryDuration = ReadFloat(timing, "bossEntry", config_.bossEntryDuration, 0.10f, 4.0f);
@@ -86,11 +84,6 @@ bool ScreenEffectDirector::LoadConfig(const std::string& filePath)
     return true;
 }
 
-void ScreenEffectDirector::TriggerJustDodge(const myEngine::Vector2& screenPosition)
-{
-    justDodge_ = {config_.justDodgeDuration, config_.justDodgeDuration, screenPosition, 1.0f};
-}
-
 void ScreenEffectDirector::TriggerPlayerDamage(const myEngine::Vector2& hitDirection)
 {
     playerDamage_ = {config_.playerDamageDuration, config_.playerDamageDuration, {0.5f, 0.5f}, 1.0f};
@@ -136,7 +129,6 @@ void ScreenEffectDirector::TriggerGameOver()
 void ScreenEffectDirector::Update(float deltaTime)
 {
     const float safeDeltaTime = (std::clamp)(Safe(deltaTime), 0.0f, 0.10f);
-    Tick(justDodge_, safeDeltaTime);
     Tick(playerDamage_, safeDeltaTime);
     Tick(enemyDefeat_, safeDeltaTime);
     Tick(bossEntry_, safeDeltaTime);
@@ -162,18 +154,6 @@ void ScreenEffectDirector::ApplyTo(myEngine::BloomParam& param) const
         const float pulse = 0.82f + std::sin(lowHpRatio_ * 37.0f) * 0.06f;
         param.vignetteIntensity = (std::max)(param.vignetteIntensity, config_.lowHpVignette * danger * pulse);
         param.vignetteScale = (std::max)(param.vignetteScale, 1.08f);
-    }
-
-    if (justDodge_.remaining > 0.0f) {
-        const float envelope = GetEnvelope(justDodge_);
-        param.isGrayscale = (std::max)(param.isGrayscale, config_.grayscaleStrength);
-        param.intensity += config_.bloomBoost * envelope;
-        param.chromAbAmount += config_.chromaticAberration * envelope;
-        param.radialBlurCenter = justDodge_.center;
-        param.radialBlurWidth = (std::max)(param.radialBlurWidth, 0.018f);
-        param.radialBlurIntensity = (std::max)(param.radialBlurIntensity, config_.radialBlurIntensity * envelope);
-        SetShockwave(param, shockwavePriority, 80, justDodge_, config_.shockwaveMaxRadius, config_.shockwaveWidth,
-                     config_.shockwaveStrength);
     }
 
     if (playerDamage_.remaining > 0.0f) {
@@ -277,9 +257,6 @@ float ScreenEffectDirector::GetTimeScaleMultiplier() const
         }
         return 0.22f;
     }
-    if (justDodge_.remaining > 0.0f) {
-        return config_.justDodgeTimeScale;
-    }
     if (bossPhase_.remaining > bossPhase_.duration * 0.72f) {
         return 0.42f;
     }
@@ -292,7 +269,7 @@ float ScreenEffectDirector::GetTimeScaleMultiplier() const
 bool ScreenEffectDirector::IsActive() const
 {
     return config_.outlineEnabled || (lowHpRatio_ > 0.0f && lowHpRatio_ < config_.lowHpThreshold) ||
-           justDodge_.remaining > 0.0f || playerDamage_.remaining > 0.0f || enemyDefeat_.remaining > 0.0f || bossEntry_.remaining > 0.0f ||
+           playerDamage_.remaining > 0.0f || enemyDefeat_.remaining > 0.0f || bossEntry_.remaining > 0.0f ||
            bossPhase_.remaining > 0.0f || bossDefeat_.remaining > 0.0f || gameOver_.remaining > 0.0f || dash_.remaining > 0.0f;
 }
 

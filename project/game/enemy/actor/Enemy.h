@@ -128,7 +128,7 @@ public:
     static inline const int32_t kFireInterval = 60;
     static inline std::function<void(const myEngine::Vector3&, uint32_t)> damageCallback_{};
 
-    /// @brief 成立済みの接触を受け、通常敵へのダメージ、自機・ドローンによる押し返し、弾によるHP減算を行う。
+    /// @brief 成立済みの接触を受け、通常敵へのダメージ、自機による押し返し、弾によるHP減算を行う。
     /// @note otherは有効な相手が必要。遭遇戦が無効または死亡済みなら何もしない。致死ダメージは直ちに死亡を確定する。
     void OnCollision(Collider* other) override;
 

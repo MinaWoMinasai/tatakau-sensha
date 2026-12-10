@@ -41,13 +41,6 @@ myEngine::Vector4 LerpColor(const myEngine::Vector4& a, const myEngine::Vector4&
 
 void Player::Draw(bool drawBody)
 {
-    // ドローンの描画
-    for (auto& drone : drones_) {
-        if (!drone->UsesNeonVisual()) {
-            drone->Draw();
-        }
-    }
-
     if (drawBody) {
         DrawBodyOnly();
     }
@@ -81,14 +74,10 @@ void Player::DrawBodyOnly()
     if (!isDead_) {
         // 無敵時間中は点滅
 
-        if (invincibleTimer_ > 0.0f && !isJustEvaded_) {
+        if (invincibleTimer_ > 0.0f) {
             if (static_cast<int>(invincibleTimer_ * 10) % 5 == 0) {
                 // 透明度を下げる
-                if (isStealth_) {
-                    SetVehicleAlpha(0.2f);
-                } else {
-                    SetVehicleAlpha(0.5f);
-                }
+                SetVehicleAlpha(0.5f);
                 if (damageFeedbackTimer_ > 0.0f) {
                     myEngine::Transform drawTransform = worldTransform_;
                     const float t = damageFeedbackTimer_ / damageFeedbackDuration_;
@@ -102,9 +91,7 @@ void Player::DrawBodyOnly()
                 return;
             }
         }
-        if (!isStealth_) {
-            SetVehicleAlpha(1.0f);
-        }
+        SetVehicleAlpha(1.0f);
         if (damageFeedbackTimer_ > 0.0f) {
             myEngine::Transform drawTransform = worldTransform_;
             const float t = damageFeedbackTimer_ / damageFeedbackDuration_;
@@ -121,18 +108,16 @@ void Player::DrawBodyOnly()
 void Player::InitializeBarrels()
 {
     barrels_.clear();
-    const PlayerClassConfig* config = GetCurrentClassConfig();
-    const size_t barrelCount = config ? config->barrels.size() : 1u;
-    barrels_.reserve(barrelCount);
-    for (size_t i = 0; i < barrelCount; ++i) {
+    barrels_.reserve(mainGun_.barrels.size());
+    for (const GunBarrelConfig& config : mainGun_.barrels) {
         BarrelModel barrel{};
         barrel.object = std::make_unique<myEngine::Object3d>();
         barrel.object->Initialize();
-        barrel.object->SetModel(config ? config->barrels[i].model : "gunBarrel.obj");
+        barrel.object->SetModel("gunBarrel.obj");
         barrel.object->SetColor(myEngine::Vector4(0.48f, 0.86f, 0.22f, 1.0f));
         baseBarrelColor_ = myEngine::Vector4(0.48f, 0.86f, 0.22f, 1.0f);
         barrel.transform = myEngine::InitWorldTransform();
-        barrel.transform.scale = config ? config->barrels[i].scale : myEngine::Vector3{1.25f, 0.24f, 0.24f};
+        barrel.transform.scale = config.scale;
         barrels_.push_back(std::move(barrel));
     }
 }
@@ -145,13 +130,12 @@ void Player::UpdateBarrelLayout()
 
     const myEngine::Vector3 forward = myEngine::NormalizeOr(dir_, myEngine::Vector3{1.0f, 0.0f, 0.0f});
     const myEngine::Vector3 right = {-forward.y, forward.x, 0.0f};
-    const PlayerClassConfig* config = GetCurrentClassConfig();
     const float recoilReturn = 0.055f;
 
+    // barrels_ は主砲を替えるたびに作り直すので、数は mainGun_.barrels と同じ。
     for (size_t i = 0; i < barrels_.size(); ++i) {
         BarrelModel& barrel = barrels_[i];
-        const WeaponMountConfig barrelConfig = (config && i < config->barrels.size()) ? config->barrels[i] : WeaponMountConfig{};
-        const bool active = config ? i < config->barrels.size() : i == 0;
+        const GunBarrelConfig& barrelConfig = mainGun_.barrels[i];
 
         barrel.recoilOffset = (std::max)(0.0f, barrel.recoilOffset - recoilReturn * dt_ * myEngine::kFixedStepsPerSecond);
         barrel.muzzleFlashTimer = (std::max)(0.0f, barrel.muzzleFlashTimer - dt_);
@@ -160,7 +144,7 @@ void Player::UpdateBarrelLayout()
         barrel.transform.translate = worldTransform_.translate + barrel.localOffset;
         barrel.transform.rotate = worldTransform_.rotate;
         barrel.transform.rotate.z += barrelConfig.angleDeg * 3.1415926535f / 180.0f;
-        barrel.transform.scale = active ? barrelConfig.scale : myEngine::Vector3{0.0f, 0.0f, 0.0f};
+        barrel.transform.scale = barrelConfig.scale;
         barrel.object->SetTransform(barrel.transform);
         barrel.object->Update();
     }
@@ -168,10 +152,8 @@ void Player::UpdateBarrelLayout()
 
 void Player::DrawBarrels()
 {
-    const PlayerClassConfig* config = GetCurrentClassConfig();
-    const size_t activeCount = config ? config->barrels.size() : 1u;
-    for (size_t i = 0; i < barrels_.size() && i < activeCount; ++i) {
-        barrels_[i].object->Draw();
+    for (BarrelModel& barrel : barrels_) {
+        barrel.object->Draw();
     }
 }
 
@@ -226,29 +208,14 @@ void Player::SpawnAfterimage()
 std::vector<Player::NeonBarrelLayout> Player::GetNeonBarrelLayouts() const
 {
     std::vector<NeonBarrelLayout> layouts;
-    const PlayerClassConfig* config = GetCurrentClassConfig();
-    if (!config) {
-        NeonBarrelLayout layout{};
-        if (!barrels_.empty()) {
-            layout.muzzleFlashRatio =
-                kMuzzleFlashDuration > 0.0f ? (std::clamp)(barrels_[0].muzzleFlashTimer / kMuzzleFlashDuration, 0.0f, 1.0f) : 0.0f;
-        }
-        layouts.push_back(layout);
-        return layouts;
-    }
-
-    layouts.reserve(config->barrels.size());
-    for (size_t i = 0; i < config->barrels.size(); ++i) {
-        const WeaponMountConfig& barrel = config->barrels[i];
+    layouts.reserve(mainGun_.barrels.size());
+    for (size_t i = 0; i < mainGun_.barrels.size(); ++i) {
+        const GunBarrelConfig& barrel = mainGun_.barrels[i];
         NeonBarrelLayout layout{};
         layout.offset = barrel.offset;
         layout.scale = barrel.scale;
         layout.angleRad = barrel.angleDeg * 3.1415926535f / 180.0f;
-        layout.isMelee = barrel.weaponType == WeaponType::Melee;
-        layout.shape = barrel.barrelShape;
-        layout.fireGroup = barrel.fireGroup;
-        layout.barrelColor = barrel.barrelColor;
-        layout.outlineColor = barrel.outlineColor;
+        layout.shape = barrel.shape;
         if (i < barrels_.size()) {
             layout.recoilOffset = barrels_[i].recoilOffset;
             layout.muzzleFlashRatio =
@@ -262,14 +229,7 @@ std::vector<Player::NeonBarrelLayout> Player::GetNeonBarrelLayouts() const
 Player::NeonBodyLayout Player::GetNeonBodyLayout() const
 {
     NeonBodyLayout layout{};
-    const PlayerClassConfig* config = GetCurrentClassConfig();
-    if (!config) {
-        return layout;
-    }
-    layout.shape = config->bodyShape;
-    layout.scale = config->bodyScale;
-    layout.fillColor = config->bodyFillColor;
-    layout.outlineColor = config->bodyOutlineColor;
+    layout.shape = mainGun_.bodyShape;
     return layout;
 }
 
@@ -281,17 +241,3 @@ float Player::GetDamageFeedbackRatio() const
     return (std::clamp)(damageFeedbackTimer_ / damageFeedbackDuration_, 0.0f, 1.0f);
 }
 
-myEngine::Vector2 Player::WorldToScreen(const myEngine::Vector3& worldPos, myEngine::Camera* camera)
-{
-    // 1. ビュープロジェクション行列で変換
-
-    myEngine::Matrix4x4 matVP = camera->GetViewMatrix() * camera->GetProjectionMatrix();
-    myEngine::Vector3 ndcPos = myEngine::TransformMatrix(worldPos, matVP);
-
-    // 2. NDC座標 (-1.0 ~ 1.0) をスクリーン座標 (0 ~ ウィンドウ幅/高) に変換
-    // ※ WinAppなどのシングルトンから画面サイズを取得してください
-    float screenX = (ndcPos.x + 1.0f) * 0.5f * myEngine::WinApp::kClientWidth;
-    float screenY = (1.0f - ndcPos.y) * 0.5f * myEngine::WinApp::kClientHeight;
-
-    return {screenX, screenY};
-}

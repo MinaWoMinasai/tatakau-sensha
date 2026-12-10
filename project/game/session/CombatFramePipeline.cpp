@@ -144,15 +144,6 @@ void CombatFramePipeline::Update()
         world_.combat.eventCalloutTimer_ = (std::max)(0.0f, world_.combat.eventCalloutTimer_ - baseDeltaTime);
     }
 
-    const bool justDodgeTriggered = world_.resources.player_->RequestSlow();
-    if (justDodgeTriggered) {
-        world_.combat.screenEffectDirector_.TriggerJustDodge(
-            world_.gameplayQueries->WorldToScreenUv(world_.resources.player_->GetWorldPosition()));
-        ++world_.combat.justDodgeCount_;
-        world_.combatFlow->SetEventCallout("ジャスト回避", 0.70f);
-        myEngine::Audio::GetInstance()->PlayAudioSE(L"bulletShoot", 0.25f);
-    }
-
     const float requestedTimeScale = world_.combat.screenEffectDirector_.GetTimeScaleMultiplier();
     if (requestedTimeScale < world_.combat.timeScale_) {
         world_.combat.timeScale_ = requestedTimeScale;
@@ -163,27 +154,11 @@ void CombatFramePipeline::Update()
 
     // 戦闘へ渡す時間は基準時間に演出の時間倍率を掛ける。
     world_.combat.finalDeltaTime = baseDeltaTime * world_.combat.timeScale_;
-    // 育つ戦車の試作で3択を開いている間は、さらにスローにする（ジャスト回避の減速とは掛け合わせる）。
+    // 育つ戦車の試作で3択を開いている間は、さらにスローにする（演出の減速とは掛け合わせる）。
     world_.combat.finalDeltaTime *= world_.survivorRunController->GetTimeScale();
     // 時間倍率が基準時間の95%を超えたら基準時間へ戻す。
     if (world_.combat.finalDeltaTime * myEngine::kFixedStepsPerSecond > 0.95f) {
         world_.combat.finalDeltaTime = baseDeltaTime;
-    }
-    if (!world_.demo.titleDemo_ &&
-        world_.resources.input_->IsTrigger(world_.resources.input_->GetKey()[DIK_H], world_.resources.input_->GetPreKey()[DIK_H])) {
-        world_.combat.showControlGuide_ = !world_.combat.showControlGuide_;
-        if (world_.combat.controlGuideText_) {
-            world_.combat.controlGuideText_->SetText(
-                world_.combat.showControlGuide_
-                    ? "WASD 移動 / 左クリック 射撃 / 右クリック ダッシュ\nC 進化ツリー / ESC タイトルへ / H ヘルプ切替"
-                    : "H:操作説明ON");
-        }
-    }
-    if (myEngine::kDeveloperTools && !world_.demo.titleDemo_ && world_.resources.input_->IsTrigger(world_.resources.input_->GetKey()[DIK_F5], world_.resources.input_->GetPreKey()[DIK_F5])) {
-        world_.classConfigWatcher->ReloadPlayerClassConfig(false);
-    }
-    if (myEngine::kDeveloperTools) {
-        world_.classConfigWatcher->UpdatePlayerClassConfigWatch(baseDeltaTime);
     }
     world_.presentation.slowMotionPostActive_ = world_.combat.finalDeltaTime < baseDeltaTime * 0.98f;
 
@@ -236,9 +211,6 @@ void CombatFramePipeline::Update()
         return;
     }
 #endif
-    if (!world_.demo.titleDemo_ && world_.presentation.showPlayerClassEditor_) {
-        world_.resources.player_->DrawPlayerClassEditor();
-    }
 
 #endif // defined(USE_IMGUI) && !defined(NDEBUG)
 
@@ -382,7 +354,7 @@ void CombatFramePipeline::Update()
         world_.levelRuntime->UpdateLevelItems();
 
         world_.resources.player_->SetDebugNoDamage(world_.presentation.debugPlayerNoDamage_);
-        // 誘導先は敵の位置の写し。これを設定してから自機・ドローンを更新し、弾の生成とレーザー・地雷・斬撃の予約を進める。
+        // 誘導先は敵の位置の写し。これを設定してから自機を更新し、弾の生成と爆発の予約を進める。
         std::vector<myEngine::Vector3> targets;
         if ((world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead())) {
             targets.push_back(world_.resources.enemy_->GetWorldPosition());
@@ -394,25 +366,17 @@ void CombatFramePipeline::Update()
         }
         world_.resources.player_->SetRunHomingTargets(targets);
         {
-            myEngine::RuntimeProfiler::CpuScope scope("Player / Drones Update");
+            myEngine::RuntimeProfiler::CpuScope scope("Player Update");
             world_.resources.player_->Update(world_.resources.camera.get(), *world_.resources.stage_, world_.resources.bulletManager_.get(),
                                              world_.combat.finalDeltaTime);
         }
-        // 自機が予約した攻撃をここで消費する。レーザーは受取時に命中を適用し、地雷・斬撃は状態を登録する。
-        for (const Player::LaserShotEvent& event : world_.resources.player_->ConsumeLaserShotEvents()) {
-            world_.playerAttackEffects->SpawnPlayerLaser(event);
-        }
+        // 自機が予約した爆発をここで登録する。
         for (const Player::MineDropEvent& event : world_.resources.player_->ConsumeMineDropEvents()) {
             world_.playerAttackEffects->SpawnPlayerMine(event);
         }
-        for (const Player::MeleeSlashEvent& event : world_.resources.player_->ConsumeMeleeSlashEvents()) {
-            world_.playerAttackEffects->SpawnPlayerMeleeSlash(event);
-        }
-        // レーザー表示と地雷は基準時間、斬撃の有効時間は減速を含む戦闘時間で進める。
+        // 残像と爆発は基準時間で進める。
         world_.playerAttackEffects->UpdatePlayerNeonAfterimages(baseDeltaTime);
-        world_.playerAttackEffects->UpdatePlayerLasers(baseDeltaTime);
         world_.playerAttackEffects->UpdatePlayerMines(baseDeltaTime);
-        world_.playerAttackEffects->UpdatePlayerMeleeSlashes(world_.combat.finalDeltaTime);
         world_.combatEffects->UpdateNeonTriangleParticles(baseDeltaTime);
         if (world_.resources.player_->IsDead() && !world_.presentation.playerDeathShakeStarted_) {
             world_.presentation.playerDeathShakeStarted_ = true;
@@ -456,7 +420,7 @@ void CombatFramePipeline::Update()
         }
         world_.resources.collisionDebugRingManager_->Update(world_.combat.finalDeltaTime);
         // そのフレームの攻撃・衝突結果を受けてHP差分と死亡状態を調べ、死亡時は次回の戦闘を止める状態へ移る。
-        world_.combatFlow->UpdateGameplayEventEffects(baseDeltaTime, justDodgeTriggered);
+        world_.combatFlow->UpdateGameplayEventEffects();
     } else {
         // 戦闘本体を呼ばないフレームでも、撃破・死亡演出は基準時間で進める。
         world_.resources.collisionDebugRingManager_->Clear();

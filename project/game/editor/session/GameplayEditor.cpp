@@ -80,7 +80,7 @@ void GameplayEditor::DrawGameplayDebugUi()
             ImGui::Text("レベル: %d", world_.resources.player_->GetLevel());
             ImGui::Text("経験値: %d / %d", world_.resources.player_->GetExp(), world_.resources.player_->GetNextLevelExpValue());
             ImGui::Text("スキルポイント: %d", world_.resources.player_->GetSkillPoints());
-            ImGui::Text("機体クラス: %s", world_.resources.player_->GetCurrentClassName());
+            ImGui::Text("主砲: %s", world_.resources.player_->GetMainGun().name.c_str());
             ImGui::Checkbox("デバッグ無敵: プレイヤーHPを減らさない", &world_.presentation.debugPlayerNoDamage_);
             ImGui::Separator();
             ImGui::Text("1 自然回復       Lv.%d", world_.resources.player_->GetUpgradeLevel(0));
@@ -285,44 +285,6 @@ void GameplayEditor::DrawGameplayDebugUi()
                 ImGui::SliderFloat("残像の濃度", &world_.presentation.playerAfterimageAlpha_, 0.05f, 1.0f);
                 ImGui::DragFloat("残像の生成間隔", &world_.presentation.playerAfterimageInterval_, 0.005f, 0.01f, 0.25f);
                 ImGui::DragFloat("残像の寿命", &world_.presentation.playerAfterimageLifetime_, 0.01f, 0.05f, 1.0f);
-                ImGui::SeparatorText("プレイヤー近接剣");
-                ImGui::Checkbox("待機中の剣を表示", &world_.presentation.showPlayerIdleMeleeSaber_);
-                ImGui::Checkbox("攻撃中のリボン軌跡を表示", &world_.presentation.enablePlayerMeleeRibbonTrail_);
-                ImGui::DragFloat("待機剣 横位置", &world_.presentation.playerIdleSaberSideOffset_, 0.01f, -2.0f, 2.0f);
-                ImGui::DragFloat("待機剣 前後位置", &world_.presentation.playerIdleSaberForwardOffset_, 0.01f, -2.0f, 2.0f);
-                ImGui::DragFloat("待機剣 長さ", &world_.presentation.playerIdleSaberLength_, 0.01f, 0.05f, 4.0f);
-                ImGui::DragFloat("待機剣 角度", &world_.presentation.playerIdleSaberAngleDeg_, 0.25f, -180.0f, 180.0f);
-                ImGui::DragFloat("待機剣 柄の長さ", &world_.presentation.playerIdleSaberHiltLength_, 0.01f, 0.02f, 1.0f);
-                ImGui::DragFloat("待機剣 刃の基準幅", &world_.presentation.playerIdleSaberBladeWidth_, 0.005f, 0.005f, 0.5f);
-                ImGui::DragFloat("待機剣 外光幅倍率", &world_.presentation.playerIdleSaberOuterWidthScale_, 0.01f, 0.05f, 8.0f);
-                ImGui::DragFloat("待機剣 芯幅倍率", &world_.presentation.playerIdleSaberCoreWidthScale_, 0.01f, 0.01f, 2.0f);
-                ImGui::DragFloat("攻撃剣 外光幅倍率", &world_.presentation.playerMeleeBladeOuterWidthScale_, 0.01f, 0.05f, 8.0f);
-                ImGui::DragFloat("攻撃剣 発光幅倍率", &world_.presentation.playerMeleeBladeHaloWidthScale_, 0.01f, 0.05f, 4.0f);
-                ImGui::DragFloat("攻撃剣 芯幅倍率", &world_.presentation.playerMeleeBladeCoreWidthScale_, 0.01f, 0.01f, 2.0f);
-                ImGui::DragFloat("攻撃軌跡 太さ倍率", &world_.presentation.playerMeleeTrailWidthScale_, 0.01f, 0.05f, 5.0f);
-                ImGui::DragFloat("攻撃軌跡 濃度倍率", &world_.presentation.playerMeleeTrailAlphaScale_, 0.01f, 0.0f, 5.0f);
-                ImGui::DragFloat("攻撃残像 濃度倍率", &world_.presentation.playerMeleeAfterimageAlphaScale_, 0.01f, 0.0f, 5.0f);
-                if (ImGui::TreeNode("コンボ段ごとの軌道")) {
-                    for (size_t i = 0; i < world_.presentation.playerMeleeComboVisuals_.size(); ++i) {
-                        MeleeComboVisualProfile& profile = world_.presentation.playerMeleeComboVisuals_[i];
-                        ImGui::PushID(static_cast<int>(i));
-                        const std::string label = std::to_string(i + 1) + "段目";
-                        if (ImGui::TreeNode(label.c_str())) {
-                            ImGui::DragFloat("開始角度", &profile.startAngleDeg, 0.5f, -360.0f, 360.0f);
-                            ImGui::DragFloat("終了角度", &profile.endAngleDeg, 0.5f, -360.0f, 360.0f);
-                            ImGui::DragFloat("演出時間倍率", &profile.durationScale, 0.01f, 0.05f, 3.0f);
-                            ImGui::DragFloat("刃の長さ倍率", &profile.bladeLengthScale, 0.01f, 0.05f, 3.0f);
-                            ImGui::DragFloat("刃の太さ倍率", &profile.bladeWidthScale, 0.01f, 0.05f, 3.0f);
-                            ImGui::DragFloat("柄の横位置", &profile.hiltSideOffset, 0.005f, -1.0f, 1.0f);
-                            ImGui::DragFloat("振りかぶり角度", &profile.windupAngleDeg, 0.5f, -360.0f, 360.0f);
-                            ImGui::DragFloat("戻り先角度", &profile.returnAngleDeg, 0.5f, -360.0f, 360.0f);
-                            ImGui::ColorEdit4("色倍率", &profile.colorScale.x, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
-                            ImGui::TreePop();
-                        }
-                        ImGui::PopID();
-                    }
-                    ImGui::TreePop();
-                }
                 ImGui::SeparatorText("ネオン三角形デモ");
                 ImGui::Checkbox("ネオン三角形デモを表示", &world_.presentation.showNeonTriangleDemo_);
                 ImGui::DragFloat3("ネオン三角形 位置", &world_.presentation.neonTriangleDemoCenter_.x, 0.05f);
@@ -512,7 +474,6 @@ void GameplayEditor::DrawGameplayDebugUi()
 
         if (ImGui::BeginTabItem("ツール")) {
             ImGui::Checkbox("パーティクルエディタを開く", &world_.presentation.showParticleEditor_);
-            ImGui::Checkbox("プレイヤー機体エディタを開く", &world_.presentation.showPlayerClassEditor_);
             ImGui::Separator();
             ImGui::Text("弾耐久デバッグ");
             ImGui::Checkbox("画面上ラベル", &world_.presentation.showBulletStatusDebugOverlay_);

@@ -522,7 +522,7 @@ public:
         return HitRequest{snapshot_.generation, plan.instance, target, snapshot_.contactClaims, index, plan.damage};
     }
 
-    // 実際のアクターのアダプタは、既存の無敵・ジャスト回避・軽減を経て
+    // 実際のアクターのアダプタは、既存の無敵・軽減を経て
     // 受け入れたHP減少を報告する。接触の許可だけでは実際の命中にはならない。
     bool ReportAcceptedHit(const HitRequest& request, uint32_t actualHpLoss)
     {

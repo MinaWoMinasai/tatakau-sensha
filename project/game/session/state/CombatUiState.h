@@ -28,8 +28,6 @@ struct CombatUiState {
 
     std::unique_ptr<myEngine::TextLabel> titleGuideText_;
 
-    std::unique_ptr<myEngine::TextLabel> controlGuideText_;
-
     std::unique_ptr<myEngine::TextLabel> fpsText_;
 
     std::unique_ptr<myEngine::TextLabel> postProfileText_;
@@ -96,8 +94,6 @@ struct CombatUiState {
 
     bool showPlayerStaminaBar_ = true;
 
-    bool showControlGuide_ = true;
-
     // カメラ合わせフラグ
     bool cameraFollow_ = true;
 
@@ -120,23 +116,7 @@ struct CombatUiState {
 
     float eventCalloutTimer_ = 0.0f;
 
-    std::filesystem::file_time_type playerClassConfigObservedWriteTime_{};
-
-    std::filesystem::file_time_type playerClassConfigLoadedWriteTime_{};
-
-    float playerClassConfigPollTimer_ = 0.0f;
-
-    float playerClassConfigDebounceTimer_ = 0.0f;
-
-    bool playerClassConfigHasObservedWriteTime_ = false;
-
-    bool playerClassConfigHasLoadedWriteTime_ = false;
-
-    bool playerClassConfigReloadPending_ = false;
-
     int resultSelection_ = 0;
-
-    int justDodgeCount_ = 0;
 
     int damageTaken_ = 0;
 

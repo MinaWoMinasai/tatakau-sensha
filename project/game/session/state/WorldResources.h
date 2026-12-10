@@ -110,8 +110,6 @@ struct WorldResources {
 
     std::unique_ptr<NeonProjectileRenderer> neonProjectileRenderer_;
 
-    std::unique_ptr<myEngine::TrailManager> playerMeleeTrailManager_;
-
     std::unique_ptr<myEngine::Skybox> skybox_;
 
     std::unique_ptr<myEngine::ObjectPostEffect> neonGridPostEffect_;

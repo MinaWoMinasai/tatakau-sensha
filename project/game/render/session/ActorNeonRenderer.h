@@ -12,7 +12,7 @@ public:
                                   bool drawBarrels = true);
 
     /// @brief アクターネオン機体塗りつぶし描画パスを描画する。
-    /// @brief 描く本体の範囲。丸い機体（自機・ボス・ドローン）は線のブルーム後にシーンへ直接描く。
+    /// @brief 描く本体の範囲。丸い機体（自機・ボス）は線のブルーム後にシーンへ直接描く。
     enum class BodySet {
         All,
         Enemies,

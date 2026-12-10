@@ -25,8 +25,6 @@ void Bullet::Initialize(const myEngine::Vector3& position, const myEngine::Vecto
     shooter_ = {};
     returnFlight_ = {};
     returnTarget_ = position;
-    sourcePlayer_ = nullptr;
-    sourceDroneIndex_ = -1;
     armorReflected_ = burstChild_ = false;
     burstRepeats_ = 0;
     colorOverride_ = {0, 0, 0, 0};
@@ -43,8 +41,7 @@ void Bullet::Initialize(const myEngine::Vector3& position, const myEngine::Vecto
         SetCollisionMask(kCollisionAttributeEnemy | kCollisionAttributeExpEnemy | kCollisionAttributeEnemyBullet);
     } else if (owner_ == kEnemy) {
         SetCollisionAttribute(kCollisionAttributeEnemyBullet);
-        SetCollisionMask(kCollisionAttributePlayer | kCollisionAttributePlayerDrone | kCollisionAttributeExpEnemy |
-                         kCollisionAttributePlayerBullet);
+        SetCollisionMask(kCollisionAttributePlayer | kCollisionAttributeExpEnemy | kCollisionAttributePlayerBullet);
     } else if (owner_ == kExpEnemyHostile) {
         SetCollisionAttribute(kCollisionAttributeHostileExpEnemyBullet);
         SetCollisionMask(kCollisionAttributeEnemy);
@@ -303,8 +300,6 @@ void Bullet::AppendImpactChildren(std::vector<std::unique_ptr<Bullet>>& children
         child->hitActorIds_ = hitActorIds_;
         child->armorReflected_ = armorReflected_;
         child->burstChild_ = true;
-        child->sourcePlayer_ = sourcePlayer_;
-        child->sourceDroneIndex_ = sourceDroneIndex_;
         children.push_back(std::move(child));
     }
 }

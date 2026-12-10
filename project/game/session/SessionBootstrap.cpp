@@ -357,9 +357,6 @@ myEngine::InitializationTask SessionBootstrap::Build()
                                                        "resources/white512x512.png");
         world_.resources.neonProjectileRenderer_ = std::make_unique<NeonProjectileRenderer>();
         world_.resources.neonProjectileRenderer_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon());
-        world_.resources.playerMeleeTrailManager_ = std::make_unique<myEngine::TrailManager>();
-        world_.resources.playerMeleeTrailManager_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
-                                                              myEngine::Object3dCommon::GetInstance(), "resources/white512x512.png");
         world_.gameplaySettings->LoadGameVisualConfig();
 
         co_await std::suspend_always{};
@@ -405,19 +402,6 @@ myEngine::InitializationTask SessionBootstrap::Build()
                                                           "titleGuide");
 
         co_await std::suspend_always{};
-        myEngine::TextStyle controlGuideStyle{};
-        controlGuideStyle.fontFamily = "Meiryo";
-        controlGuideStyle.fontSize = 14.0f;
-        controlGuideStyle.color = {0.88f, 0.94f, 1.0f, 0.78f};
-        controlGuideStyle.outlineColor = {0.0f, 0.02f, 0.04f, 0.88f};
-        controlGuideStyle.outlineThickness = 2.0f;
-        controlGuideStyle.padding = 5.0f;
-        world_.combat.controlGuideText_ = std::make_unique<myEngine::TextLabel>();
-        world_.combat.controlGuideText_->Initialize(
-            myEngine::SpriteCommon::GetInstance(),
-            "WASD 移動 / 左クリック 射撃 / 右クリック ダッシュ\nC 進化ツリー / ESC タイトルへ / H ヘルプ切替", controlGuideStyle);
-        world_.combat.controlGuideText_->SetPosition({22.0f, 636.0f});
-
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
         myEngine::TextStyle fpsStyle{};
         fpsStyle.fontFamily = "Meiryo";
@@ -448,9 +432,6 @@ myEngine::InitializationTask SessionBootstrap::Build()
                                                       myEngine::Object3dCommon::GetInstance()->GetSrvManager());
         world_.gameplayHud->ApplyGameTextAppearance();
         co_await std::suspend_always{};
-        if (myEngine::kDeveloperTools) {
-            world_.classConfigWatcher->InitializePlayerClassConfigWatch();
-        }
     }
     // ランごとのネオン管の見た目（計画書 p9 の H1）は、無限の場が毎フレーム決める。ほかのランでは既定値（今まで通り）。
     world_.presentation.runNeonLook_ = {};

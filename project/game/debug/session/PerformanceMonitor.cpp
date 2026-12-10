@@ -266,9 +266,7 @@ void PerformanceMonitor::CapturePerformanceFrame()
         frame.bulletTrailCount = world_.resources.bulletManager_->GetTrailInstanceCount();
         frame.trailDrawStats = world_.resources.bulletManager_->GetTrailDrawStats();
     }
-    frame.playerLaserCount = world_.presentation.playerLaserBeams_.size();
     frame.playerMineCount = world_.presentation.playerMines_.size();
-    frame.playerMeleeSlashCount = world_.presentation.playerMeleeSlashes_.size();
     frame.neonTriangleParticleCount = world_.presentation.neonTriangleParticles_.size();
     world_.presentation.performanceCaptureFrames_.push_back(frame);
 
@@ -402,7 +400,7 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
            "trail_drawable_instances,trail_total_points,trail_requested_vertices,trail_generated_vertices,trail_draw_calls,"
            "trail_vertex_capacity,trail_capacity_hit,trail_truncated_vertices,trail_draw_cpu_ms,"
            "trail_vertex_build_cpu_ms,trail_draw_command_cpu_ms,"
-           "player_laser_count,player_mine_count,player_melee_slash_count,"
+           "player_mine_count,"
            "neon_triangle_particle_count,player_level,skill_points,capture_label,"
            "condition_post_profile_mode,condition_post_profile_mode_index,"
            "condition_grid_post_enabled,condition_stage_post_enabled,condition_bullet_trail_post_enabled,"
@@ -427,8 +425,7 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
             << frame.bulletTrailCount << ',' << trail.totalInstances << ',' << trail.activeInstances << ',' << trail.drawableInstances
             << ',' << trail.totalPoints << ',' << trail.requestedVertices << ',' << trail.generatedVertices << ',' << trail.drawCalls << ','
             << trail.vertexCapacity << ',' << (trail.capacityHit ? 1 : 0) << ',' << trail.truncatedVertices << ',' << trail.drawCpuMs << ','
-            << trail.vertexBuildCpuMs << ',' << trail.drawCommandCpuMs << ',' << frame.playerLaserCount << ',' << frame.playerMineCount
-            << ',' << frame.playerMeleeSlashCount << ',' << frame.neonTriangleParticleCount << ',' << frame.playerLevel << ','
+            << trail.vertexBuildCpuMs << ',' << trail.drawCommandCpuMs << ',' << frame.playerMineCount << ',' << frame.neonTriangleParticleCount << ',' << frame.playerLevel << ','
             << frame.skillPoints << ',' << escapeCsv(conditions.label) << ','
             << escapeCsv(conditions.postProfileModeName) << ',' << conditions.postProfileMode << ',' << (conditions.gridPostEnabled ? 1 : 0) << ',' << (conditions.stagePostEnabled ? 1 : 0)
             << ',' << (conditions.bulletTrailPostEnabled ? 1 : 0) << ',' << (conditions.playerPostEnabled ? 1 : 0) << ','
@@ -618,14 +615,8 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
                                           }));
     summary << "\nTrail Capacity Hit Frames\nCount: " << trailCapacityHitFrames << " / "
             << world_.presentation.performanceCaptureFrames_.size() << "\n";
-    writeStats("Player Laser Count", "", [](const auto& f) {
-        return f.playerLaserCount;
-    });
     writeStats("Player Mine Count", "", [](const auto& f) {
         return f.playerMineCount;
-    });
-    writeStats("Player Melee Slash Count", "", [](const auto& f) {
-        return f.playerMeleeSlashCount;
     });
     writeStats("Neon Triangle Particle Count", "", [](const auto& f) {
         return f.neonTriangleParticleCount;

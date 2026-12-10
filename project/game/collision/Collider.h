@@ -13,11 +13,10 @@ enum class ColliderShape {
 /// @brief コライダーを持つゲームオブジェクトの種類。キャストせずに相手の型を判定するために使う。
 /// @note 値ごとに対応する型は1つだけで、その型はさらに継承しない。型の側は kColliderKind で自分の値を示す。
 enum class ColliderKind {
-    Player,      // 自機
-    PlayerDrone, // 自機のドローン
-    Bullet,      // 弾（自機・敵の両方）
-    ExpEnemy,    // 通常の敵
-    Enemy,       // ボス
+    Player,   // 自機
+    Bullet,   // 弾（自機・敵の両方）
+    ExpEnemy, // 通常の敵
+    Enemy,    // ボス
 };
 
 /// @brief 衝突形状・属性・識別子を保持し、衝突した相手をゲームオブジェクトへ通知する。

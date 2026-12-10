@@ -4,7 +4,7 @@ namespace gameplay {
 GameWorld::GameWorld()
     : performanceMonitor(std::make_unique<PerformanceMonitor>(*this)), sessionBootstrap(std::make_unique<SessionBootstrap>(*this)),
       combatFramePipeline(std::make_unique<CombatFramePipeline>(*this)),
-      combatFlow(std::make_unique<CombatFlow>(*this)), classConfigWatcher(std::make_unique<ClassConfigWatcher>(*this)),
+      combatFlow(std::make_unique<CombatFlow>(*this)),
       gameplayQueries(std::make_unique<GameplayQueries>(*this)), gameplayRenderer(std::make_unique<GameplayRenderer>(*this)),
       combatEffects(std::make_unique<CombatEffects>(*this)), stageNeonRenderer(std::make_unique<StageNeonRenderer>(*this)),
       playerAttackEffects(std::make_unique<PlayerAttackEffects>(*this)), actorNeonRenderer(std::make_unique<ActorNeonRenderer>(*this)),

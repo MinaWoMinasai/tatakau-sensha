@@ -43,9 +43,6 @@ inline myEngine::Vector4 GetCollisionDebugColor(uint32_t attribute)
     if (attribute & kCollisionAttributePlayer) {
         return {0.15f, 1.0f, 0.95f, 0.85f};
     }
-    if (attribute & kCollisionAttributePlayerDrone) {
-        return {0.25f, 0.75f, 1.0f, 0.85f};
-    }
     if (attribute & kCollisionAttributeExpEnemy) {
         return {1.0f, 0.72f, 0.15f, 0.85f};
     }
@@ -462,34 +459,6 @@ inline myEngine::Vector3 GetActiveCameraPosition(myEngine::Camera* camera, myEng
 {
     return myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera() && debugCamera ? debugCamera->GetEyePosition()
                                                                                       : camera->GetTranslate();
-}
-
-/// @brief XY平面で点と有限線分の最短距離を返す。Z座標は距離に含めない。
-/// @param outT 非nullなら最近点の線分上の割合（0～1）を書き込む。XYの長さの二乗が0.0001以下なら0。
-inline float DistancePointToSegment2D(const myEngine::Vector3& point, const myEngine::Vector3& start, const myEngine::Vector3& end,
-                                      float* outT = nullptr)
-{
-    const myEngine::Vector3 segment = end - start;
-    const myEngine::Vector3 toPoint = point - start;
-    const float lengthSq = segment.x * segment.x + segment.y * segment.y;
-    float t = 0.0f;
-    if (lengthSq > 0.0001f) {
-        t = (std::clamp)((toPoint.x * segment.x + toPoint.y * segment.y) / lengthSq, 0.0f, 1.0f);
-    }
-    if (outT) {
-        *outT = t;
-    }
-    const myEngine::Vector3 closest = start + segment * t;
-    const myEngine::Vector3 diff = point - closest;
-    return std::sqrt(diff.x * diff.x + diff.y * diff.y);
-}
-
-/// @brief XY平面のベクトルをangleRadラジアンだけ回転し、Z成分は保持する。
-inline myEngine::Vector3 RotateVector2D(const myEngine::Vector3& value, float angleRad)
-{
-    const float c = std::cos(angleRad);
-    const float s = std::sin(angleRad);
-    return {value.x * c - value.y * s, value.x * s + value.y * c, value.z};
 }
 
 } // namespace gameplay::detail

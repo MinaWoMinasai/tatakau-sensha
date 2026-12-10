@@ -163,8 +163,7 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
     const bool queueActorBillboards = world_.presentation.playerNeonRenderMode_ == 1 || world_.presentation.bossNeonRenderMode_ == 1 ||
                                       !world_.presentation.playerNeonAfterimages_.empty();
     if (world_.presentation.showNeonTriangleDemo_ || queueExpEnemyNeonInGridPass || queueActorBillboards ||
-        !world_.presentation.playerLaserBeams_.empty() || !world_.presentation.playerMines_.empty() ||
-        !world_.presentation.playerMineExplosions_.empty() || !world_.presentation.playerMeleeSlashes_.empty() ||
+        !world_.presentation.playerMines_.empty() || !world_.presentation.playerMineExplosions_.empty() ||
         !world_.presentation.neonTriangleParticles_.empty()) {
         myEngine::Matrix4x4 viewMatrix = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
                                              ? world_.resources.debugCamera->GetViewMatrix()
@@ -179,9 +178,7 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
         if (queueActorBillboards) {
             world_.actorNeonRenderer->QueueActorNeonBillboards(cameraRight, cameraUp);
         }
-        world_.playerAttackEffects->QueuePlayerLasers(cameraForward);
         world_.playerAttackEffects->QueuePlayerMines(cameraRight, cameraUp, cameraForward);
-        world_.playerAttackEffects->QueuePlayerMeleeSlashes();
         world_.combatEffects->QueueNeonTriangleParticles(cameraRight, cameraUp, cameraForward);
         if (world_.presentation.showNeonTriangleDemo_) {
             world_.resources.neonGridRenderer_->QueueBillboardTriangle(

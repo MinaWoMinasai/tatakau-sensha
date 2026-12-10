@@ -11,7 +11,6 @@ class PerformanceMonitor;
 class SessionBootstrap;
 class CombatFramePipeline;
 class CombatFlow;
-class ClassConfigWatcher;
 class GameplayQueries;
 class GameplayRenderer;
 class CombatEffects;
@@ -49,7 +48,6 @@ struct GameWorld {
     std::unique_ptr<SessionBootstrap> sessionBootstrap;
     std::unique_ptr<CombatFramePipeline> combatFramePipeline;
     std::unique_ptr<CombatFlow> combatFlow;
-    std::unique_ptr<ClassConfigWatcher> classConfigWatcher;
     std::unique_ptr<GameplayQueries> gameplayQueries;
     std::unique_ptr<GameplayRenderer> gameplayRenderer;
     std::unique_ptr<CombatEffects> combatEffects;

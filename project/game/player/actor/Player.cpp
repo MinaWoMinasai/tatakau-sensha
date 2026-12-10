@@ -1,9 +1,7 @@
 #include "game/player/combat/PlayerSystems.h"
 #include "FixedTimestep.h"
-#include "game/player/editor/PlayerClassEditor.h"
 #include "game/weapon/CombatTypes.h"
 #include "Player.h"
-#include "PlayerTargets.h"
 #include "game/player/PlayerMovement.h"
 #include "game/enemy/visual/NeonDepthPlacement.h"
 #include "StartupTrace.h"
@@ -68,15 +66,6 @@ myEngine::Sphere Player::GetSphere() const
     s.radius = kRadius;
 
     return s;
-}
-
-bool Player::RequestSlow()
-{
-    if (requestSlow_) {
-        requestSlow_ = false;
-        return true;
-    }
-    return false;
 }
 
 void Player::RotateToMouse(myEngine::Camera* viewProjection)
@@ -193,10 +182,6 @@ void Player::Initialize(myEngine::Object3d* object, const myEngine::Vector3& pos
     worldTransform_.translate = position;
     object_->SetTransform(worldTransform_);
     object_->Update();
-    if (!LoadPlayerClassConfigs()) {
-        classCatalog_.ResetToDefaults();
-        std::cerr << "[PlayerClass] Using built-in defaults." << std::endl;
-    }
     InitializeBarrels();
     UpdateBarrelLayout();
 
@@ -228,16 +213,6 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
         runRoomAwaitInputRelease_ = false;
     }
 
-
-    // バフタイマーの更新
-    if (buffTimer_ > 0.0f) {
-        buffTimer_ -= deltaTime;
-        SpawnBuffParticle();
-        if (buffTimer_ <= 0.0f) {
-            isBuffActive_ = false;
-        }
-    }
-
     dt_ = deltaTime;
     empJammerTimer_ = (std::max)(0.0f, empJammerTimer_ - deltaTime);
 
@@ -255,17 +230,11 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
     if (damageFeedbackTimer_ > 0.0f) {
         damageFeedbackTimer_ = (std::max)(0.0f, damageFeedbackTimer_ - deltaTime);
     }
-    if (meleeComboTimer_ > 0.0f) {
-        meleeComboTimer_ = (std::max)(0.0f, meleeComboTimer_ - deltaTime);
-    } else {
-        meleeComboStep_ = 0;
-    }
 
     if (dashTimer_ > 0.0f) {
         dashTimer_ -= deltaTime;
         if (dashTimer_ <= 0.0f) {
             isDashing_ = false;
-            isJustEvaded_ = false;
         }
     }
 
@@ -273,7 +242,6 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
         dashCooldown_ -= deltaTime;
     }
 
-    // 右クリックは機体ごとの特殊行動スロットとして扱う。
     // ダッシュの前に現在の方向を読む。新たに押した移動キーで
     // 次のフレームではなく即座に加速の向きを変えるため。
     inputDir_ = demoInputEnabled_ ? myEngine::Vector3{demoMove_.x, demoMove_.y, 0} : ReadMoveInput(input_);
@@ -284,10 +252,7 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
     const bool shiftDash = shiftDashEnabled_ && input_->IsTrigger(input_->GetKey()[DIK_LSHIFT], input_->GetPreKey()[DIK_LSHIFT]);
     if (!runRoomAwaitInputRelease_ && (demoInputEnabled_ ? demoDash_ : rightClickDash || shiftDash)) {
         demoDash_ = false;
-        TryActivateSpecialAction();
-    }
-    if (saberCounterTimer_ > 0.0f) {
-        saberCounterTimer_ = (std::max)(0.0f, saberCounterTimer_ - deltaTime);
+        TryStartDash();
     }
 
     // スタミナ回復
@@ -297,8 +262,6 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
             stats_.stamina = stats_.maxStamina;
         }
     }
-
-    UpdateStealth(deltaTime);
 
     // ----------------------
     // 横入力
@@ -350,32 +313,8 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
 
     if (!isDead_) {
 
-        if (currentClass_ == ClassType::Smasher) {
-            Smash(deltaTime);
-        } else {
-            Attack(bulletManager, deltaTime);
-        }
+        Attack(bulletManager, deltaTime);
 
-        size_t companionIndex = 0;
-        for (auto& drone : drones_) {
-            ConfigureRunDrone(*drone);
-            drone->SetRunOwner(this, static_cast<int>(companionIndex));
-            const bool wantsAttack = !runRoomAwaitInputRelease_ &&
-                                     (demoInputEnabled_ ? demoShoot_ : input_->IsPress(input_->GetMouseState().rgbButtons[0]));
-            myEngine::Vector3 aim = runAimWorld_;
-            if (demoInputEnabled_) {
-                drone->SetRunInput(aim, wantsAttack);
-            }
-            ++companionIndex;
-            drone->SetNeonDepthAimEnabled(neonDepthAimEnabled_);
-            drone->Update(viewProjection, stage, worldTransform_.translate, deltaTime);
-        }
-
-        drones_.erase(std::remove_if(drones_.begin(), drones_.end(),
-                                     [](const std::unique_ptr<PlayerDrone>& drone) {
-                                         return drone->IsDead();
-                                     }),
-                      drones_.end());
         UpdateRunProjectiles(bulletManager, deltaTime);
     }
 
@@ -385,16 +324,6 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
     if (isExploding_) {
         UpdateParticles(deltaTime);
     }
-}
-
-std::vector<PlayerDrone*> Player::GetDronePtrs() const
-{
-    std::vector<PlayerDrone*> result;
-    result.reserve(drones_.size());
-    for (const auto& d : drones_) {
-        result.push_back(d.get());
-    }
-    return result;
 }
 
 myEngine::Vector3 Player::GetWorldPosition() const
@@ -415,12 +344,7 @@ void Player::OnCollision(Collider* other)
         return;
     }
 
-    if (currentClass_ == ClassType::Assassin) {
-        isStealth_ = false;
-        stealthTimer_ = 0.0f;
-    }
-
-    if ((invincibleTimer_ > 0.0f && !isDashing_) || isJustEvaded_ || isSmash_) {
+    if (invincibleTimer_ > 0.0f && !isDashing_) {
         // 無敵中に敵の弾を受けてもノックバックしない
         if (other->GetCollisionAttribute() == kCollisionAttributeEnemyBullet) {
             return;
@@ -490,11 +414,7 @@ uint32_t Player::ReceiveHostileHazard(uint32_t amount, bool dodgeable)
     if (isDead_ || amount == 0) {
         return 0;
     }
-    if (currentClass_ == ClassType::Assassin) {
-        isStealth_ = false;
-        stealthTimer_ = 0.0f;
-    }
-    if ((invincibleTimer_ > 0.0f && !isDashing_) || isJustEvaded_ || isSmash_) {
+    if (invincibleTimer_ > 0.0f && !isDashing_) {
         return 0;
     }
     const int before = hp_;
@@ -520,7 +440,7 @@ bool Player::TryDashImpact(Collider* target)
         // このダッシュで処理済みなら、受付時間を過ぎてもtrueを返して通常の双方通知を抑える。
         return true;
     }
-    if (kDashDuration - dashTimer_ > kJustEvadeWindow) {
+    if (kDashDuration - dashTimer_ > kDashImpactWindow) {
         return false;
     }
     dashImpactTargets_.push_back(id);
@@ -544,7 +464,6 @@ bool Player::TryDashImpact(Collider* target)
     }
     pendingDashImpacts_.push_back({target->GetWorldPosition(), direction, boss != nullptr, false});
     velocity_ = velocity_ * 0.72f;
-    // 体当たりの成立はジャスト回避とは独立しており、回避状態・スロー要求・弾への無敵は付与しない。
     return true;
 }
 
@@ -599,14 +518,6 @@ void Player::TakeDamage(uint32_t amount, float invincibleTime)
     }
     if (debugNoDamage_) {
         return;
-    }
-    if (saberCounterTimer_ > 0.0f) {
-        // 受付中の反撃はHP減少と被ダメージ回数の記録より先に処理する。
-        const PlayerClassConfig* config = GetCurrentClassConfig();
-        if (config && config->specialActionId == "saber_counter") {
-            TriggerSaberCounter(*config);
-            return;
-        }
     }
 
     uint32_t appliedDamage = amount;
@@ -666,28 +577,18 @@ void Player::ConfigureSurvivorResources(const PlayerHeat::Config& heat, const Sh
     shield_ = GetShieldMax();
 }
 
-void Player::ApplySurvivorForm(const PlayerClassConfig& config, const SurvivorFormTuning& tuning)
+void Player::EquipMainGun(const MainGunConfig& gun, const SurvivorFormTuning& tuning)
 {
-    if (isDead_ || config.barrels.empty()) {
+    if (isDead_ || gun.barrels.empty()) {
         return;
     }
-    // ランの進化と同じく、run 中の機体設定として持つ（GetCurrentClassConfig がこれを返す）。
-    runEvolutionConfig_ = config;
-    runEvolutionActive_ = true;
+    mainGun_ = gun;
     formTuning_ = tuning;
     bulletCoolTime = 0.0f;
     shootBarrelIndex_ = 0;
-    shootGroupIndex_ = 0;
-    weaponGroupCooldowns_.clear();
     railCharge_.Reset();
     InitializeBarrels();
     UpdateBarrelLayout();
-}
-
-bool Player::HasRailChargeForm() const
-{
-    const PlayerClassConfig* config = GetCurrentClassConfig();
-    return config && config->specialActionId == "rail_charge";
 }
 
 void Player::TriggerBlastAt(const myEngine::Vector3& position, float radius, float damageScale, const myEngine::Vector4& color, float fuse)
@@ -748,24 +649,10 @@ void Player::UpdateDefeatPresentation(float deltaTime)
     }
 }
 
-std::vector<Player::LaserShotEvent> Player::ConsumeLaserShotEvents()
-{
-    std::vector<LaserShotEvent> events = std::move(pendingLaserShots_);
-    pendingLaserShots_.clear();
-    return events;
-}
-
 std::vector<Player::MineDropEvent> Player::ConsumeMineDropEvents()
 {
     std::vector<MineDropEvent> events = std::move(pendingMineDrops_);
     pendingMineDrops_.clear();
-    return events;
-}
-
-std::vector<Player::MeleeSlashEvent> Player::ConsumeMeleeSlashEvents()
-{
-    std::vector<MeleeSlashEvent> events = std::move(pendingMeleeSlashes_);
-    pendingMeleeSlashes_.clear();
     return events;
 }
 
@@ -780,93 +667,19 @@ void Player::TriggerDamageFeedback()
     damageFeedbackTimer_ = damageFeedbackDuration_;
 }
 
-void Player::UpdateStealth(float deltaTime)
-{
-    // Assassinの仕様: しばらく経つとステルス
-    if (currentClass_ == ClassType::Assassin) {
-        // 移動入力があるか、攻撃しているかをチェック
-        if (myEngine::Length(velocity_) > 0.1f || input_->IsPress(input_->GetMouseState().rgbButtons[0])) {
-            stealthTimer_ = 0.0f;
-            isStealth_ = false;
-        } else {
-            stealthTimer_ += deltaTime;
-            if (stealthTimer_ >= 2.0f) { // 2秒静止でステルス
-                isStealth_ = true;
-            }
-        }
-    }
-
-    // Ninjaの仕様: ダッシュまたはジャスト回避でステルス
-    if (currentClass_ == ClassType::Ninja) {
-        if (isDashing_ || isJustEvaded_) {
-            isStealth_ = true;
-            stealthTimer_ = 1.5f; // 1.5秒間持続
-        }
-
-        if (stealthTimer_ > 0) {
-            stealthTimer_ -= deltaTime;
-        } else {
-            isStealth_ = false;
-        }
-    }
-
-    // アルファ値の適用 (描画時に反映させる)
-    float targetAlpha = isStealth_ ? 0.2f : 1.0f;
-    stealthAlpha_ = myEngine::Lerp(stealthAlpha_, targetAlpha, 0.1f);
-    // 実際のモデルのカラーに適用
-    object_->SetAlpha(stealthAlpha_);
-    for (BarrelModel& barrel : barrels_) {
-        if (barrel.object) {
-            barrel.object->SetAlpha(stealthAlpha_);
-        }
-    }
-}
-
 void Player::SpawnCasing()
 {
     myEngine::ParticleManager::GetInstance()->Emit("CasingSpark", GetWorldPosition() + dir_ * 1.0f, 2);
 }
 
-void Player::SpawnBuffParticle()
-{
-    myEngine::ParticleManager::GetInstance()->Emit("DashDust", GetWorldPosition(), 1);
-}
-
 Player::Player()
-    : Collider(kColliderKind), classEditorTarget_(std::make_unique<ClassEditorTarget>(*this)),
-      playerClassEditor_(std::make_unique<PlayerClassEditor>(*classEditorTarget_)),
-      playerWeapons_(std::make_unique<PlayerWeapons>(*this)), playerProgression_(std::make_unique<PlayerProgression>(*this))
+    : Collider(kColliderKind), playerWeapons_(std::make_unique<PlayerWeapons>(*this)), playerProgression_(std::make_unique<PlayerProgression>(*this))
 {
-}
-
-void Player::DrawPlayerClassEditor()
-{
-    playerClassEditor_->DrawPlayerClassEditor();
 }
 
 void Player::Attack(BulletManager* bulletManager, float deltaTime)
 {
     playerWeapons_->Attack(bulletManager, deltaTime);
-}
-
-void Player::DroneShoot(BulletManager* bulletManager)
-{
-    playerWeapons_->DroneShoot(bulletManager);
-}
-
-void Player::Smash(float deltaTime)
-{
-    playerWeapons_->Smash(deltaTime);
-}
-
-void Player::ApplyRunProjectileRules(AttackParam& param, bool applyFan) const
-{
-    playerWeapons_->ApplyRunProjectileRules(param, applyFan);
-}
-
-float Player::GetRunFireIntervalScale() const
-{
-    return playerWeapons_->GetRunFireIntervalScale();
 }
 
 myEngine::Vector3 Player::GetRailChargeMuzzle() const
@@ -884,35 +697,9 @@ void Player::UpdateRunProjectiles(BulletManager* bulletManager, float deltaTime)
     playerWeapons_->UpdateRunProjectiles(bulletManager, deltaTime);
 }
 
-void Player::ConfigureRunDrone(PlayerDrone& drone) const
+bool Player::TryStartDash()
 {
-    playerWeapons_->ConfigureRunDrone(drone);
-}
-
-bool Player::TryActivateSpecialAction()
-{
-    return playerWeapons_->TryActivateSpecialAction();
-}
-
-bool Player::ActivatePerfectDodge(const PlayerClassConfig& config)
-{
-    return playerWeapons_->ActivatePerfectDodge(config);
-}
-
-bool Player::ActivateSaberCounter(const PlayerClassConfig& config)
-{
-    return playerWeapons_->ActivateSaberCounter(config);
-}
-
-void Player::TriggerSaberCounter(const PlayerClassConfig& config)
-{
-    playerWeapons_->TriggerSaberCounter(config);
-}
-
-bool Player::FireConfiguredClass(const PlayerClassConfig& config, BulletManager* bulletManager, float baseReload,
-                                 myEngine::Vector3& recoilDir, float& recoilPower)
-{
-    return playerWeapons_->FireConfiguredClass(config, bulletManager, baseReload, recoilDir, recoilPower);
+    return playerWeapons_->TryStartDash();
 }
 
 void Player::ResetAdditionalAbilities()
@@ -933,11 +720,6 @@ void Player::ApplyBalanceConfig(const BalanceConfig& config)
 void Player::SetRunModifiers(const TankRunModifiers& modifiers)
 {
     playerProgression_->SetRunModifiers(modifiers);
-}
-
-float Player::GetRunBaseReloadFrames() const
-{
-    return playerProgression_->GetRunBaseReloadFrames();
 }
 
 void Player::HealRunPlayer(int amount)
@@ -1041,84 +823,9 @@ int Player::GetNextLevelExp() const
     return playerProgression_->GetNextLevelExp();
 }
 
-void Player::Evolve(ClassType newClass)
-{
-    playerProgression_->Evolve(newClass);
-}
-
-void Player::EvolveById(const std::string& classId)
-{
-    playerProgression_->EvolveById(classId);
-}
-
-bool Player::IsRunCompatibleClass(const PlayerClassConfig& config) const
-{
-    return playerProgression_->IsRunCompatibleClass(config);
-}
-
-bool Player::LoadPlayerClassConfigs(const std::string& path)
-{
-    return playerProgression_->LoadPlayerClassConfigs(path);
-}
-
-bool Player::ReloadPlayerClassConfigs(const std::string& path)
-{
-    return playerProgression_->ReloadPlayerClassConfigs(path);
-}
-
-Player::PlayerClassConfig Player::CreateDefaultClassConfig(ClassType type) const
-{
-    return playerProgression_->CreateDefaultClassConfig(type);
-}
-
-void Player::SavePlayerClassConfigs(const std::string& path) const
-{
-    playerProgression_->SavePlayerClassConfigs(path);
-}
-
-const Player::PlayerClassConfig* Player::GetClassConfig(ClassType type) const
-{
-    return playerProgression_->GetClassConfig(type);
-}
-
-const Player::PlayerClassConfig* Player::GetClassConfig(const std::string& classId) const
-{
-    return playerProgression_->GetClassConfig(classId);
-}
-
-const Player::PlayerClassConfig* Player::GetCurrentClassConfig() const
-{
-    return playerProgression_->GetCurrentClassConfig();
-}
-
-Player::PlayerClassConfig* Player::GetMutableClassConfig(const std::string& classId)
-{
-    return playerProgression_->GetMutableClassConfig(classId);
-}
-
-int Player::GetRankFromLevel(int level) const
-{
-    return playerProgression_->GetRankFromLevel(level);
-}
-
 int Player::GetUpgradeLevel(int index) const
 {
     return playerProgression_->GetUpgradeLevel(index);
-}
-
-const char* Player::GetCurrentClassName() const
-{
-    return playerProgression_->GetCurrentClassName();
-}
-
-bool Player::ApplyStatUpgrade(int index)
-{
-    return playerProgression_->ApplyStatUpgrade(index);
-}
-
-bool Player::RefundStatUpgrade(int index)
-{
-    return playerProgression_->RefundStatUpgrade(index);
 }
 
 void Player::RecalculateStatsFromBase(bool healToFull)

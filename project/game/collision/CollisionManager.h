@@ -5,7 +5,6 @@
 
 class Enemy;
 class Player;
-class PlayerDrone;
 class BulletManager;
 class EnemyManager;
 
@@ -24,12 +23,12 @@ public:
     /// @note ダッシュ衝撃や装甲反射は通常通知を置き換える。CheckAllCollisionsの走査外で単独に呼ぶ場合は管理クラスへの射撃強化通知を行わない。
     void CheckCollisionPair(Collider* colliderA, Collider* colliderB);
 
-    /// @brief 自機・利用可能なドローン・敵・弾の借用ポインターを内部一覧の末尾へ追加する。
+    /// @brief 自機・敵・弾の借用ポインターを内部一覧の末尾へ追加する。
     /// @note 既存一覧は消去しない。CheckAllCollisionsは呼び出し前に消去する。nullptrの条件は同関数と同じ。
     void SetColliders(Player* player, Enemy* enemy, BulletManager* bulletManager, EnemyManager* enemyManager = nullptr);
 
     /// @brief 最後に登録した衝突対象一覧への読み取り専用参照を返す。要素の所有権は持たない。
-    /// @note 弾・敵・ドローンの削除後は要素を利用しない。次の走査で一覧を作り直す。
+    /// @note 弾・敵の削除後は要素を利用しない。次の走査で一覧を作り直す。
     const std::vector<Collider*>& GetColliders() const
     {
         return colliders_;

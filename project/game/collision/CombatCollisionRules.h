@@ -20,7 +20,7 @@ public:
     bool HitsBySweep(Collider* colliderA, Collider* colliderB) const;
 
     /// @brief 接触が成立した組に戦闘のルールを適用し、通常の接触なら双方へ通知する。
-    /// @note ダッシュ衝撃・床コア・装甲反射は通常の通知を置き換える。ドローンの命中補正は今回の接触だけに使う。
+    /// @note ダッシュ衝撃・床コア・装甲反射は通常の通知を置き換える。
     void Resolve(Collider* colliderA, Collider* colliderB);
 
 private:

@@ -65,7 +65,7 @@ public:
     }
 
     /// @brief 戦闘の時間に掛ける倍率を返す。3択を止めずに開いている間（choices.pause が false）はスロー（既定0.25）、それ以外は1。
-    /// @note CombatFramePipeline が、演出の減速（ジャスト回避など）を掛けた後の時間にさらに掛ける。
+    /// @note CombatFramePipeline が、演出の減速を掛けた後の時間にさらに掛ける。
     float GetTimeScale() const
     {
         if (cineMode_ == CineMode::RivalDefeat) {
@@ -520,8 +520,8 @@ private:
     // 主武器の形態：固有の能力を借りる形（基本砲は Count）と、記録に書く名前。
     survivor::FormId formId_ = survivor::FormId::Count;
     std::string formKey_ = "basic";
-    /// @brief 形態の数値を自機に入れる（砲塔・倍率・ため撃ち・弾の色）。id は固有の能力を借りる形態（基本砲は Count）。
-    void ApplyFormToPlayer(const survivor::FormDefinition& form, survivor::FormId id);
+    /// @brief 形態の数値を自機に入れる（砲塔・倍率・ため撃ち・弾の色）。
+    void ApplyFormToPlayer(const survivor::FormDefinition& form);
 
     // 機体（計画書 p4 の K0）。SurvivorRunHero.cpp。武器の枠を主武器1つにし、Q を機体の必殺技にする。
     // 土台（HeroAbilityCore）へ渡す、試作での答え。機体を選び終えるまでは偽。

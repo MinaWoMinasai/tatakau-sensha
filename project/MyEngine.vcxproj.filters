@@ -64,9 +64,6 @@
     <Filter Include="game\player\combat">
       <UniqueIdentifier>{68a78e6e-a938-3a91-8d3b-29a491abaf7c}</UniqueIdentifier>
     </Filter>
-    <Filter Include="game\player\editor">
-      <UniqueIdentifier>{95b6ad19-8696-d819-0a52-174d040ae93e}</UniqueIdentifier>
-    </Filter>
     <Filter Include="game\player\progression">
       <UniqueIdentifier>{d17e5275-d83d-5ef4-ad16-ce4d66dfcf30}</UniqueIdentifier>
     </Filter>
@@ -189,9 +186,6 @@
     <ClCompile Include="game\demo\TitleDemoController.cpp">
       <Filter>game\demo</Filter>
     </ClCompile>
-    <ClCompile Include="game\editor\session\ClassConfigWatcher.cpp">
-      <Filter>game\editor\session</Filter>
-    </ClCompile>
     <ClCompile Include="game\editor\session\GameplayEditor.cpp">
       <Filter>game\editor\session</Filter>
     </ClCompile>
@@ -264,9 +258,6 @@
     <ClCompile Include="game\player\actor\Player.cpp">
       <Filter>game\player\actor</Filter>
     </ClCompile>
-    <ClCompile Include="game\player\actor\PlayerDrone.cpp">
-      <Filter>game\player\actor</Filter>
-    </ClCompile>
     <ClCompile Include="game\player\actor\PlayerVisuals.cpp">
       <Filter>game\player\actor</Filter>
     </ClCompile>
@@ -275,12 +266,6 @@
     </ClCompile>
     <ClCompile Include="game\player\combat\PlayerWeapons.cpp">
       <Filter>game\player\combat</Filter>
-    </ClCompile>
-    <ClCompile Include="game\player\editor\PlayerClassEditor.cpp">
-      <Filter>game\player\editor</Filter>
-    </ClCompile>
-    <ClCompile Include="game\player\PlayerClassCatalog.cpp">
-      <Filter>game\player</Filter>
     </ClCompile>
     <ClCompile Include="game\player\progression\PlayerProgression.cpp">
       <Filter>game\player\progression</Filter>
@@ -656,9 +641,6 @@
     <ClInclude Include="game\demo\TitleDemoController.h">
       <Filter>game\demo</Filter>
     </ClInclude>
-    <ClInclude Include="game\editor\session\ClassConfigWatcher.h">
-      <Filter>game\editor\session</Filter>
-    </ClInclude>
     <ClInclude Include="game\editor\session\GameplayEditor.h">
       <Filter>game\editor\session</Filter>
     </ClInclude>
@@ -782,14 +764,11 @@
     <ClInclude Include="game\player\actor\Player.h">
       <Filter>game\player\actor</Filter>
     </ClInclude>
-    <ClInclude Include="game\player\actor\PlayerDrone.h">
-      <Filter>game\player\actor</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\actor\PlayerTargets.h">
-      <Filter>game\player\actor</Filter>
-    </ClInclude>
     <ClInclude Include="game\player\actor\Stage.h">
       <Filter>game\player\actor</Filter>
+    </ClInclude>
+    <ClInclude Include="game\player\combat\MainGunConfig.h">
+      <Filter>game\player\combat</Filter>
     </ClInclude>
     <ClInclude Include="game\player\combat\PlayerHeat.h">
       <Filter>game\player\combat</Filter>
@@ -799,18 +778,6 @@
     </ClInclude>
     <ClInclude Include="game\player\combat\PlayerWeapons.h">
       <Filter>game\player\combat</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\editor\PlayerClassEditor.h">
-      <Filter>game\player\editor</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\editor\PlayerClassEditorTarget.h">
-      <Filter>game\player\editor</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\PlayerClassCatalog.h">
-      <Filter>game\player</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\PlayerClassConfig.h">
-      <Filter>game\player</Filter>
     </ClInclude>
     <ClInclude Include="game\player\PlayerDerivedStats.h">
       <Filter>game\player</Filter>
@@ -1095,9 +1062,6 @@
       <Filter>game\ui</Filter>
     </ClInclude>
     <ClInclude Include="game\weapon\CombatTypes.h">
-      <Filter>game\weapon</Filter>
-    </ClInclude>
-    <ClInclude Include="game\weapon\WeaponMount.h">
       <Filter>game\weapon</Filter>
     </ClInclude>
   </ItemGroup>

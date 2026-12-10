@@ -11,7 +11,7 @@ void CollisionManager::CheckAllCollisions(Player* player, Enemy* enemy, BulletMa
     rules_.SetBulletManager(bulletManager);
     bulletManager->SetCombatContext(player, enemy, enemyManager);
 
-    // この走査で借用する一覧を作り直す。通知が終わるまで弾・敵・ドローンを削除しない。
+    // この走査で借用する一覧を作り直す。通知が終わるまで弾・敵を削除しない。
     // clearは容量を残すので、毎フレームの確保を避けられる。
     colliders_.clear();
 
@@ -46,7 +46,7 @@ void CollisionManager::CheckCollisionPair(Collider* colliderA, Collider* collide
     if (!IsTouching(colliderA, colliderB)) {
         return;
     }
-    // 接触した組への処理（ダッシュ衝撃・床コア・装甲反射・ドローン補正・通知）は戦闘のルールに任せる。
+    // 接触した組への処理（ダッシュ衝撃・床コア・装甲反射・通知）は戦闘のルールに任せる。
     myEngine::RuntimeProfiler::CpuScope scope("Collision Resolve");
     rules_.Resolve(colliderA, colliderB);
 }
@@ -77,13 +77,6 @@ void CollisionManager::SetColliders(Player* player, Enemy* enemy, BulletManager*
 {
     // 自機はここでは死亡状態で除外しない。各通知の受付条件とシーン側の呼び出し条件を併せて確認する。
     colliders_.push_back(player);
-
-    // 死んだドローンを除外する。
-    for (PlayerDrone* drone : player->GetDronePtrs()) {
-        if (drone && !drone->IsDead()) {
-            colliders_.push_back(drone);
-        }
-    }
 
     // 敵を登録
     if (enemy && !enemy->IsDead()) {
