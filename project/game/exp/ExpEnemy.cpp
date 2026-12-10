@@ -1381,8 +1381,6 @@ bool ExpEnemy::ApplyDamage(uint32_t amount, bool playerOwned, bool reportOrdinar
         } else if (playerOwned && !IsSummonedUnit()) {
             if (playerExpDropCallback_) {
                 playerExpDropCallback_(*this, expValue_);
-            } else if (player_) {
-                player_->AddExp(expValue_);
             }
             if (playerDefeatCallback_) {
                 playerDefeatCallback_(GetWorldPosition());

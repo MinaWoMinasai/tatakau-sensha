@@ -28,19 +28,7 @@ public:
     /// 通常入力はマウスボタンを解放するまで攻撃を待つ。生成済みの弾はここでは消去しない。
     void ResetRunRoomState(const myEngine::Vector3& position);
 
-    /// @brief 経験値を加算してレベル・強化ポイントを更新する。通貨方式では獲得通貨として保留する。
-    /// @param amount 獲得した経験値。呼び出し側では非負の値を渡す。
-    /// @note 通常方式ではレベル上限で加算を止める。通貨方式の保留上限は1000000。
-    void AddExp(int amount);
-
-    /// @brief 強化レベルを返す。
-    /// @param index 強化項目の添字（0～6）。範囲外なら0。
-    int GetUpgradeLevel(int index) const;
-
-    /// @brief 現在のレベルから、次のレベルアップに必要な経験値を計算する。
-    int GetNextLevelExp() const;
-
-    /// @brief 基礎性能に、強化・ランの補正を掛けて性能を再計算する。
+    /// @brief 基礎性能を範囲に収めて、今の性能にする。
     /// @param healToFull HPを新しい最大値まで回復するか。
     /// @note falseでも再計算前が満タンなら新しい最大HPにする。それ以外は新しい上限内に保つ。
     void RecalculateStatsFromBase(bool healToFull);

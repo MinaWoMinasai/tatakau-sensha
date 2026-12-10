@@ -79,7 +79,6 @@ public:
     /// @note 自機自身の死亡通知ではない。資源・召喚個体は対象外で、空の関数で解除できる。
     static void SetPlayerDefeatCallback(std::function<void(const myEngine::Vector3&)> callback);
     /// @brief 自機側の撃破で経験値を直接渡す代わりに、倒した敵と量を受け取る共有コールバックを設定する（試作の欠片）。
-    /// @note 設定中は Player::AddExp を呼ばない。空の関数で解除すると、従来どおり直接渡す。
     static void SetPlayerExpDropCallback(std::function<void(const ExpEnemy&, uint32_t)> callback);
     /// @brief 自機側の攻撃でHPが減ったときに、敵と量を受け取る共有コールバックを設定する（試作のダメージの数字）。資源には呼ばない。
     /// @note 衝突処理の途中から呼ばれるので、受け取る側は控えるだけにする。空の関数で解除する。

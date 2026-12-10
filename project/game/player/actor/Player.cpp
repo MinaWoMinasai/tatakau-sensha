@@ -194,11 +194,7 @@ void Player::Initialize(myEngine::Object3d* object, const myEngine::Vector3& pos
     SetCollisionMask(kCollisionAttributeEnemy | kCollisionAttributeExpEnemy | kCollisionAttributeEnemyBullet);
     SetDamage(static_cast<uint32_t>(stats_.bodyDamage));
 
-    level_ = 1;
-    exp_ = 0;
-    nextLevelExp_ = GetNextLevelExp();
     hp_ = GetMaxHp();
-
 }
 
 void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManager* bulletManager, float deltaTime)
@@ -707,11 +703,6 @@ void Player::ResetAdditionalAbilities()
     playerWeapons_->ResetAdditionalAbilities();
 }
 
-void Player::AddExp(int amount)
-{
-    playerProgression_->AddExp(amount);
-}
-
 void Player::ApplyBalanceConfig(const BalanceConfig& config)
 {
     playerProgression_->ApplyBalanceConfig(config);
@@ -816,16 +807,6 @@ bool Player::SpendRunHealth(int amount)
 void Player::ResetRunRoomState(const myEngine::Vector3& position)
 {
     playerProgression_->ResetRunRoomState(position);
-}
-
-int Player::GetNextLevelExp() const
-{
-    return playerProgression_->GetNextLevelExp();
-}
-
-int Player::GetUpgradeLevel(int index) const
-{
-    return playerProgression_->GetUpgradeLevel(index);
 }
 
 void Player::RecalculateStatsFromBase(bool healToFull)

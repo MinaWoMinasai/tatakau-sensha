@@ -66,13 +66,6 @@ public:
         float staminaRecovery = 1.0f;
         float maxStamina = 3.0f;
         uint32_t bodyDamage = 3;
-        float healthRegenUpgrade = 0.08f;
-        float maxHpUpgradeAmount = 0.10f;
-        float bodyDamageUpgrade = 0.10f;
-        float bulletSpeedUpgrade = 0.08f;
-        float bulletDamageUpgrade = 0.10f;
-        float reloadUpgrade = 0.07f;
-        float moveSpeedUpgrade = 0.06f;
         float minReloadSpeed = 3.0f;
         bool healToFull = false;
     };
@@ -680,39 +673,6 @@ public:
     /// @brief 現在のワールド座標とkRadiusから、衝突判定用の球を値で返す。
     myEngine::Sphere GetSphere() const;
 
-    /// @brief 経験値を加算してレベル・強化ポイントを更新する。通貨方式では獲得通貨として保留する。
-    /// @param amount 獲得した経験値。呼び出し側では非負の値を渡す。
-    /// @note 通常方式ではレベル上限で加算を止める。通貨方式の保留上限は1000000。
-    void AddExp(int amount);
-
-    /// @brief レベルを返す。
-    int GetLevel() const
-    {
-        return level_;
-    }
-
-    /// @brief 経験値を返す。
-    int GetExp() const
-    {
-        return exp_;
-    }
-
-    /// @brief 次のレベルアップに必要な経験値を返す。
-    int GetNextLevelExpValue() const
-    {
-        return nextLevelExp_;
-    }
-
-    /// @brief 未使用の性能強化ポイント数を返す。
-    int GetSkillPoints() const
-    {
-        return skillPoints_;
-    }
-
-    /// @brief 強化レベルを返す。
-    /// @param index 強化項目の添字（0～6）。範囲外なら0。
-    int GetUpgradeLevel(int index) const;
-
     /// @brief 補正後の性能と現在のスタミナへの読み取り専用参照を返す。
     const PlayerStats& GetStats() const
     {
@@ -857,16 +817,6 @@ private:
     void ResetAdditionalAbilities();
     float empJammerTimer_ = 0;
 
-    // プレイヤーの経験値とレベル
-    int exp_ = 0;
-    int level_ = 1;
-    // 次のレベルまでの必要経験値
-    int nextLevelExp_ = 0;
-    // 最大レベル
-    const int kMaxLevel = 15;
-    /// @brief 現在のレベルから、次のレベルアップに必要な経験値を計算する。
-    int GetNextLevelExp() const;
-
     PlayerStats stats_;
     PlayerStats baseStats_;
     TankRunModifiers runModifiers_{};
@@ -884,13 +834,6 @@ private:
     /// @brief 登録した対象位置と誘導能力に従って、往路の自機弾の向きを更新する。弾の移動は行わない。
     /// @param deltaTime この処理で進める経過時間（秒）。
     void UpdateRunProjectiles(BulletManager* bulletManager, float deltaTime);
-    float healthRegenUpgradeRate_ = 0.08f;
-    float maxHpUpgradeRate_ = 0.10f;
-    float bodyDamageUpgradeRate_ = 0.10f;
-    float bulletSpeedUpgradeRate_ = 0.08f;
-    float bulletDamageUpgradeRate_ = 0.10f;
-    float reloadUpgradeRate_ = 0.07f;
-    float moveSpeedUpgradeRate_ = 0.06f;
     float minReloadSpeed_ = 3.0f;
 
     /// @brief 待ち時間・スタミナ・移動方向の条件を満たせばダッシュを開始し、trueを返す。
@@ -908,16 +851,13 @@ private:
     /// @brief ダメージフィードバックを発動させる。
     void TriggerDamageFeedback();
 
-    /// @brief 基礎性能に、強化・ランの補正を掛けて性能を再計算する。
+    /// @brief 基礎性能を範囲に収めて、今の性能にする。
     /// @param healToFull HPを新しい最大値まで回復するか。
     /// @note falseでも再計算前が満タンなら新しい最大HPにする。それ以外は新しい上限内に保つ。
     void RecalculateStatsFromBase(bool healToFull);
     /// @brief 射撃時の薬莢用パーティクルを照準方向へ出す。
     void SpawnCasing();
     int shootBarrelIndex_ = 0; // 次に撃つ砲身の番号
-
-    std::array<int, 7> upgradeLevels_{};
-    int skillPoints_ = 0;
 
 private:
     /// @brief 死亡用パーティクルを発生させ、本体の溜め時間と演出終了タイマーを設定する。

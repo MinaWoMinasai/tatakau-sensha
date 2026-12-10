@@ -1,7 +1,5 @@
 #pragma once
 #include <algorithm>
-#include <array>
-
 
 // アクターに依存しない実行時の値。Playerはソース互換の別名を持っている。
 struct TankPlayerStats {
@@ -16,40 +14,12 @@ struct TankPlayerStats {
     float bodyDamage = 3.0f;
 };
 
-/// @brief 強化1段階あたりの能力値の上昇率。
-struct PlayerUpgradeRates {
-    float staminaRecovery = 0.08f, maxHp = 0.10f, bodyDamage = 0.10f;
-    float bulletSpeed = 0.08f, bulletDamage = 0.10f, reload = 0.07f, moveSpeed = 0.06f;
-    float minimumReloadFrames = 3.0f;
-};
-
-// この境界を越えるのは合成に使う値だけ。ここではアクター、入力、
-// リソース、UIへのアクセスは行わない。プロファイルはスタイル選択時にコピーする。
-struct PlayerDerivedStatsInput {
-    TankPlayerStats base{};
-    std::array<int, 7> upgradeLevels{};
-    PlayerUpgradeRates upgradeRates{};
-    bool runEnabled = false;
-    float previousStamina = 3.0f;
-};
-
-// 合成順を保つ: クラスの基本値 -> 強化 -> 範囲制限。
-inline TankPlayerStats CalculatePlayerDerivedStats(const PlayerDerivedStatsInput& input)
+/// @brief 基礎性能を、使える範囲に収める。
+/// @param minimumReloadFrames 装填にかかる時間の下限（60FPS のフレーム数）。
+inline TankPlayerStats ClampPlayerStats(TankPlayerStats stats, float minimumReloadFrames)
 {
-    TankPlayerStats stats = input.base;
-    stats.staminaRecovery *= 1.0f + input.upgradeRates.staminaRecovery * static_cast<float>(input.upgradeLevels[0]);
-    stats.maxHp *= 1.0f + input.upgradeRates.maxHp * static_cast<float>(input.upgradeLevels[1]);
-    stats.bodyDamage *= 1.0f + input.upgradeRates.bodyDamage * static_cast<float>(input.upgradeLevels[2]);
-    stats.bulletSpeed *= 1.0f + input.upgradeRates.bulletSpeed * static_cast<float>(input.upgradeLevels[3]);
-    stats.bulletDamage *= 1.0f + input.upgradeRates.bulletDamage * static_cast<float>(input.upgradeLevels[4]);
-    stats.reloadSpeed *= (std::max)(0.05f, 1.0f - input.upgradeRates.reload * static_cast<float>(input.upgradeLevels[5]));
-    stats.reloadSpeed = (std::max)(input.upgradeRates.minimumReloadFrames, stats.reloadSpeed);
-    stats.moveSpeed *= 1.0f + input.upgradeRates.moveSpeed * static_cast<float>(input.upgradeLevels[6]);
-    if (input.runEnabled) {
-        stats.stamina = input.previousStamina;
-    }
     stats.maxHp = (std::max)(1.0f, stats.maxHp);
-    stats.reloadSpeed = (std::max)(0.05f, stats.reloadSpeed);
+    stats.reloadSpeed = (std::max)({0.05f, minimumReloadFrames, stats.reloadSpeed});
     stats.bulletDamage = (std::max)(0.1f, stats.bulletDamage);
     stats.bulletSpeed = (std::max)(0.01f, stats.bulletSpeed);
     stats.moveSpeed = (std::max)(0.01f, stats.moveSpeed);

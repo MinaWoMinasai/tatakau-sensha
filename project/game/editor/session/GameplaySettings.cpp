@@ -50,30 +50,11 @@ void GameplaySettings::LoadBalanceEditorFromJson(const nlohmann::json& balanceJs
             ReadCustomFloat(playerJson, "staminaRecovery", world_.resources.balanceEditor_.playerStaminaRecovery);
         world_.resources.balanceEditor_.playerMaxStamina =
             ReadCustomFloat(playerJson, "maxStamina", world_.resources.balanceEditor_.playerMaxStamina);
-        world_.resources.balanceEditor_.maxHpUpgradeAmount =
-            ReadCustomFloat(playerJson, "maxHpUpgradeAmount", world_.resources.balanceEditor_.maxHpUpgradeAmount);
+        world_.resources.balanceEditor_.playerMinReloadSpeed =
+            ReadCustomFloat(playerJson, "minReloadSpeed", world_.resources.balanceEditor_.playerMinReloadSpeed);
         world_.resources.balanceEditor_.playerBodyDamage =
             ReadCustomInt(playerJson, "bodyDamage", world_.resources.balanceEditor_.playerBodyDamage);
         world_.resources.balanceEditor_.healToFull = ReadCustomBool(playerJson, "healToFull", world_.resources.balanceEditor_.healToFull);
-    }
-    if (balanceJson.contains("playerUpgrades") && balanceJson["playerUpgrades"].is_object()) {
-        const nlohmann::json& upgradeJson = balanceJson["playerUpgrades"];
-        world_.resources.balanceEditor_.playerHealthRegenUpgrade =
-            ReadCustomFloat(upgradeJson, "healthRegen", world_.resources.balanceEditor_.playerHealthRegenUpgrade);
-        world_.resources.balanceEditor_.maxHpUpgradeAmount =
-            ReadCustomFloat(upgradeJson, "maxHp", world_.resources.balanceEditor_.maxHpUpgradeAmount);
-        world_.resources.balanceEditor_.playerBodyDamageUpgrade =
-            ReadCustomFloat(upgradeJson, "bodyDamage", world_.resources.balanceEditor_.playerBodyDamageUpgrade);
-        world_.resources.balanceEditor_.playerBulletSpeedUpgrade =
-            ReadCustomFloat(upgradeJson, "bulletSpeed", world_.resources.balanceEditor_.playerBulletSpeedUpgrade);
-        world_.resources.balanceEditor_.playerBulletDamageUpgrade =
-            ReadCustomFloat(upgradeJson, "bulletDamage", world_.resources.balanceEditor_.playerBulletDamageUpgrade);
-        world_.resources.balanceEditor_.playerReloadUpgrade =
-            ReadCustomFloat(upgradeJson, "reloadSpeed", world_.resources.balanceEditor_.playerReloadUpgrade);
-        world_.resources.balanceEditor_.playerMoveSpeedUpgrade =
-            ReadCustomFloat(upgradeJson, "moveSpeed", world_.resources.balanceEditor_.playerMoveSpeedUpgrade);
-        world_.resources.balanceEditor_.playerMinReloadSpeed =
-            ReadCustomFloat(upgradeJson, "minReloadSpeed", world_.resources.balanceEditor_.playerMinReloadSpeed);
     }
     if (balanceJson.contains("damage") && balanceJson["damage"].is_object()) {
         const nlohmann::json& damageJson = balanceJson["damage"];
@@ -149,6 +130,7 @@ nlohmann::json GameplaySettings::BuildBalanceJsonFromEditor() const
     balance["defaultRandomSpawnEnabled"] = world_.resources.balanceEditor_.defaultRandomSpawnEnabled;
     balance["player"] = {{"maxHp", (std::max)(1, world_.resources.balanceEditor_.playerMaxHp)},
                          {"reloadSpeed", (std::max)(0.05f, world_.resources.balanceEditor_.playerReloadSpeed)},
+                         {"minReloadSpeed", (std::max)(0.05f, world_.resources.balanceEditor_.playerMinReloadSpeed)},
                          {"bulletDamage", (std::max)(0.1f, world_.resources.balanceEditor_.playerBulletDamage)},
                          {"bulletSpeed", (std::max)(0.01f, world_.resources.balanceEditor_.playerBulletSpeed)},
                          {"moveSpeed", (std::max)(0.01f, world_.resources.balanceEditor_.playerMoveSpeed)},
@@ -156,14 +138,6 @@ nlohmann::json GameplaySettings::BuildBalanceJsonFromEditor() const
                          {"maxStamina", (std::max)(0.0f, world_.resources.balanceEditor_.playerMaxStamina)},
                          {"bodyDamage", (std::max)(1, world_.resources.balanceEditor_.playerBodyDamage)},
                          {"healToFull", world_.resources.balanceEditor_.healToFull}};
-    balance["playerUpgrades"] = {{"healthRegen", (std::max)(0.0f, world_.resources.balanceEditor_.playerHealthRegenUpgrade)},
-                                 {"maxHp", (std::max)(0.0f, world_.resources.balanceEditor_.maxHpUpgradeAmount)},
-                                 {"bodyDamage", (std::max)(0.0f, world_.resources.balanceEditor_.playerBodyDamageUpgrade)},
-                                 {"bulletSpeed", world_.resources.balanceEditor_.playerBulletSpeedUpgrade},
-                                 {"bulletDamage", (std::max)(0.0f, world_.resources.balanceEditor_.playerBulletDamageUpgrade)},
-                                 {"reloadSpeed", (std::max)(0.0f, world_.resources.balanceEditor_.playerReloadUpgrade)},
-                                 {"moveSpeed", world_.resources.balanceEditor_.playerMoveSpeedUpgrade},
-                                 {"minReloadSpeed", (std::max)(0.05f, world_.resources.balanceEditor_.playerMinReloadSpeed)}};
     balance["damage"] = {{"damageBlock", (std::max)(1, world_.resources.balanceEditor_.damageBlock)},
                          {"bossContact", (std::max)(1, world_.resources.balanceEditor_.bossContact)},
                          {"expEnemyContact", (std::max)(1, world_.resources.balanceEditor_.expEnemyContact)},

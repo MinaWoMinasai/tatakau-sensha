@@ -77,27 +77,8 @@ void GameplayEditor::DrawGameplayDebugUi()
         }
 
         if (ImGui::BeginTabItem("ゲームプレイ")) {
-            ImGui::Text("レベル: %d", world_.resources.player_->GetLevel());
-            ImGui::Text("経験値: %d / %d", world_.resources.player_->GetExp(), world_.resources.player_->GetNextLevelExpValue());
-            ImGui::Text("スキルポイント: %d", world_.resources.player_->GetSkillPoints());
             ImGui::Text("主砲: %s", world_.resources.player_->GetMainGun().name.c_str());
             ImGui::Checkbox("デバッグ無敵: プレイヤーHPを減らさない", &world_.presentation.debugPlayerNoDamage_);
-            ImGui::Separator();
-            ImGui::Text("1 自然回復       Lv.%d", world_.resources.player_->GetUpgradeLevel(0));
-            ImGui::Text("2 最大HP         Lv.%d", world_.resources.player_->GetUpgradeLevel(1));
-            ImGui::Text("3 体当たりダメージ Lv.%d", world_.resources.player_->GetUpgradeLevel(2));
-            ImGui::Text("4 弾速           Lv.%d", world_.resources.player_->GetUpgradeLevel(3));
-            ImGui::Text("5 弾ダメージ     Lv.%d", world_.resources.player_->GetUpgradeLevel(4));
-            ImGui::Text("6 リロード       Lv.%d", world_.resources.player_->GetUpgradeLevel(5));
-            ImGui::Text("7 移動速度       Lv.%d", world_.resources.player_->GetUpgradeLevel(6));
-            ImGui::Separator();
-            if (ImGui::Button("+ 次レベル分の経験値")) {
-                world_.resources.player_->AddExp(world_.resources.player_->GetNextLevelExpValue());
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("+200 経験値")) {
-                world_.resources.player_->AddExp(200);
-            }
             ImGui::EndTabItem();
         }
 
@@ -629,6 +610,7 @@ void GameplayEditor::DrawLevelEditorBalanceLab(bool embedded)
     if (ImGui::CollapsingHeader("プレイヤー", ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::DragInt("最大HP", &world_.resources.balanceEditor_.playerMaxHp, 10.0f, 1, 9999);
         ImGui::DragFloat("リロード速度 基礎値", &world_.resources.balanceEditor_.playerReloadSpeed, 0.05f, 0.05f, 60.0f);
+        ImGui::DragFloat("リロード最小値", &world_.resources.balanceEditor_.playerMinReloadSpeed, 0.05f, 0.05f, 60.0f);
         ImGui::DragFloat("弾ダメージ 基礎値", &world_.resources.balanceEditor_.playerBulletDamage, 0.1f, 0.1f, 999.0f);
         ImGui::DragFloat("弾速 基礎値", &world_.resources.balanceEditor_.playerBulletSpeed, 0.01f, 0.01f, 5.0f);
         ImGui::DragFloat("移動速度 基礎値", &world_.resources.balanceEditor_.playerMoveSpeed, 0.005f, 0.01f, 5.0f);
@@ -642,19 +624,6 @@ void GameplayEditor::DrawLevelEditorBalanceLab(bool embedded)
             ImGui::Text("現在値: リロード %.2f / 弾ダメ %.2f / 弾速 %.3f / 移動 %.3f / 回復 %.2f", stats.reloadSpeed, stats.bulletDamage,
                         stats.bulletSpeed, stats.moveSpeed, stats.staminaRecovery);
         }
-    }
-
-    if (ImGui::CollapsingHeader("プレイヤー強化幅", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::TextWrapped(
-            "1回強化したときの倍率です。0.10なら10%%/Lvです。リロードだけは数値が小さいほど速いため、この割合ぶん短縮されます。");
-        ImGui::DragFloat("自然回復 倍率/Lv", &world_.resources.balanceEditor_.playerHealthRegenUpgrade, 0.005f, 0.0f, 2.0f);
-        ImGui::DragFloat("最大HP 倍率/Lv", &world_.resources.balanceEditor_.maxHpUpgradeAmount, 0.005f, 0.0f, 2.0f);
-        ImGui::DragFloat("体当たり倍率/Lv", &world_.resources.balanceEditor_.playerBodyDamageUpgrade, 0.005f, 0.0f, 2.0f);
-        ImGui::DragFloat("弾速倍率/Lv", &world_.resources.balanceEditor_.playerBulletSpeedUpgrade, 0.005f, -0.95f, 2.0f);
-        ImGui::DragFloat("弾ダメージ倍率/Lv", &world_.resources.balanceEditor_.playerBulletDamageUpgrade, 0.005f, 0.0f, 2.0f);
-        ImGui::DragFloat("リロード短縮率/Lv", &world_.resources.balanceEditor_.playerReloadUpgrade, 0.005f, 0.0f, 0.95f);
-        ImGui::DragFloat("リロード最小値", &world_.resources.balanceEditor_.playerMinReloadSpeed, 0.05f, 0.05f, 60.0f);
-        ImGui::DragFloat("移動速度倍率/Lv", &world_.resources.balanceEditor_.playerMoveSpeedUpgrade, 0.005f, -0.95f, 2.0f);
     }
 
     if (ImGui::CollapsingHeader("接触/被弾ダメージ", ImGuiTreeNodeFlags_DefaultOpen)) {

@@ -29,29 +29,6 @@
 #include "externals/imgui/imgui.h"
 #endif
 
-void PlayerProgression::AddExp(int amount)
-{
-    if (player_.level_ >= player_.kMaxLevel) {
-        return;
-    }
-
-    player_.exp_ += amount;
-    // レベルアップ判定（余剰分も考慮してループ）
-    while (player_.exp_ >= player_.nextLevelExp_) {
-        player_.exp_ -= player_.nextLevelExp_;
-        player_.level_++;
-        player_.skillPoints_++;
-
-        // 次の必要経験値を再計算（例: レベル * 100 + 補正）
-        player_.nextLevelExp_ = GetNextLevelExp();
-
-        if (player_.level_ >= player_.kMaxLevel) {
-            player_.exp_ = player_.nextLevelExp_; // カンスト表示用
-            break;
-        }
-    }
-}
-
 void PlayerProgression::ApplyBalanceConfig(const BalanceConfig& config)
 {
     player_.baseStats_.maxHp = static_cast<float>((std::max)(1, config.maxHp));
@@ -63,13 +40,6 @@ void PlayerProgression::ApplyBalanceConfig(const BalanceConfig& config)
     player_.baseStats_.maxStamina = (std::max)(0.0f, config.maxStamina);
     player_.baseStats_.bodyDamage = static_cast<float>((std::max)(1u, config.bodyDamage));
 
-    player_.healthRegenUpgradeRate_ = (std::max)(0.0f, config.healthRegenUpgrade);
-    player_.maxHpUpgradeRate_ = (std::max)(0.0f, config.maxHpUpgradeAmount);
-    player_.bodyDamageUpgradeRate_ = (std::max)(0.0f, config.bodyDamageUpgrade);
-    player_.bulletSpeedUpgradeRate_ = config.bulletSpeedUpgrade;
-    player_.bulletDamageUpgradeRate_ = (std::max)(0.0f, config.bulletDamageUpgrade);
-    player_.reloadUpgradeRate_ = (std::max)(0.0f, config.reloadUpgrade);
-    player_.moveSpeedUpgradeRate_ = config.moveSpeedUpgrade;
     player_.minReloadSpeed_ = (std::max)(0.05f, config.minReloadSpeed);
 
     RecalculateStatsFromBase(config.healToFull);
@@ -136,33 +106,14 @@ void PlayerProgression::ResetRunRoomState(const myEngine::Vector3& position)
     player_.UpdateBarrelLayout();
 }
 
-int PlayerProgression::GetNextLevelExp() const
-{
-    // 簡易的な計算式（必要に応じて調整）
-    return player_.level_ * 10 + 20;
-}
-
-int PlayerProgression::GetUpgradeLevel(int index) const
-{
-    if (index < 0 || index >= static_cast<int>(player_.upgradeLevels_.size())) {
-        return 0;
-    }
-    return player_.upgradeLevels_[index];
-}
-
 void PlayerProgression::RecalculateStatsFromBase(bool healToFull)
 {
     const int oldMaxHp = player_.GetMaxHp();
-    PlayerDerivedStatsInput derivedStatsInput{};
-    derivedStatsInput.base = player_.baseStats_;
-    derivedStatsInput.upgradeLevels = player_.upgradeLevels_;
-    derivedStatsInput.upgradeRates = {player_.healthRegenUpgradeRate_, player_.maxHpUpgradeRate_,        player_.bodyDamageUpgradeRate_,
-                                      player_.bulletSpeedUpgradeRate_, player_.bulletDamageUpgradeRate_, player_.reloadUpgradeRate_,
-                                      player_.moveSpeedUpgradeRate_,   player_.minReloadSpeed_};
-    derivedStatsInput.runEnabled = player_.runModifiers_.enabled;
-    derivedStatsInput.previousStamina = player_.stats_.stamina;
-
-    player_.stats_ = CalculatePlayerDerivedStats(derivedStatsInput);
+    const float previousStamina = player_.stats_.stamina;
+    player_.stats_ = ClampPlayerStats(player_.baseStats_, player_.minReloadSpeed_);
+    if (player_.runModifiers_.enabled) {
+        player_.stats_.stamina = (std::min)(previousStamina, player_.stats_.maxStamina);
+    }
     // 機体の最大HP（育つ戦車の試作の機体の遊び方）。
     if (player_.survivorMaxHp_ > 0) {
         player_.stats_.maxHp = static_cast<float>(player_.survivorMaxHp_);

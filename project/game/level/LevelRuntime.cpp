@@ -112,20 +112,9 @@ void LevelRuntime::ApplyLevelBalance(const nlohmann::json& balanceJson)
         config.moveSpeed = ReadCustomFloat(playerJson, "moveSpeed", config.moveSpeed);
         config.staminaRecovery = ReadCustomFloat(playerJson, "staminaRecovery", config.staminaRecovery);
         config.maxStamina = ReadCustomFloat(playerJson, "maxStamina", config.maxStamina);
-        config.maxHpUpgradeAmount = ReadCustomFloat(playerJson, "maxHpUpgradeAmount", 0.10f);
         config.bodyDamage = static_cast<uint32_t>(
             (std::max)(1, ReadCustomInt(playerJson, "bodyDamage", static_cast<int>(world_.resources.player_->GetDamage()))));
-        if (balanceJson.contains("playerUpgrades") && balanceJson["playerUpgrades"].is_object()) {
-            const nlohmann::json& upgradeJson = balanceJson["playerUpgrades"];
-            config.healthRegenUpgrade = ReadCustomFloat(upgradeJson, "healthRegen", config.healthRegenUpgrade);
-            config.maxHpUpgradeAmount = ReadCustomFloat(upgradeJson, "maxHp", config.maxHpUpgradeAmount);
-            config.bodyDamageUpgrade = ReadCustomFloat(upgradeJson, "bodyDamage", config.bodyDamageUpgrade);
-            config.bulletSpeedUpgrade = ReadCustomFloat(upgradeJson, "bulletSpeed", config.bulletSpeedUpgrade);
-            config.bulletDamageUpgrade = ReadCustomFloat(upgradeJson, "bulletDamage", config.bulletDamageUpgrade);
-            config.reloadUpgrade = ReadCustomFloat(upgradeJson, "reloadSpeed", config.reloadUpgrade);
-            config.moveSpeedUpgrade = ReadCustomFloat(upgradeJson, "moveSpeed", config.moveSpeedUpgrade);
-            config.minReloadSpeed = ReadCustomFloat(upgradeJson, "minReloadSpeed", config.minReloadSpeed);
-        }
+        config.minReloadSpeed = ReadCustomFloat(playerJson, "minReloadSpeed", config.minReloadSpeed);
         config.healToFull = ReadCustomBool(playerJson, "healToFull", false);
         world_.resources.player_->ApplyBalanceConfig(config);
     }

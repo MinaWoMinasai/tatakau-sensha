@@ -44,19 +44,10 @@
       "healToFull": true,
       "maxHp": 2000,
       "maxStamina": 3.0,
+      "minReloadSpeed": 3.0,
       "moveSpeed": 0.25,
       "reloadSpeed": 15.0,
       "staminaRecovery": 1.0
-    },
-    "playerUpgrades": {
-      "bodyDamage": 0.10000000149011612,
-      "bulletDamage": 0.20000000298023224,
-      "bulletSpeed": 0.07999999821186066,
-      "healthRegen": 0.07999999821186066,
-      "maxHp": 0.10000000149011612,
-      "minReloadSpeed": 3.0,
-      "moveSpeed": 0.05999999865889549,
-      "reloadSpeed": 0.07000000029802322
     }
   },
   "bossPhases": [

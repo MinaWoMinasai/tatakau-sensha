@@ -250,10 +250,6 @@ void PerformanceMonitor::CapturePerformanceFrame()
     frame.render = world_.presentation.renderProfile_;
     frame.postEntryCount = (std::min)(world_.presentation.postProfileEntryCount_, frame.postEntries.size());
     std::copy_n(world_.presentation.postProfileEntries_.begin(), frame.postEntryCount, frame.postEntries.begin());
-    if (world_.resources.player_) {
-        frame.playerLevel = world_.resources.player_->GetLevel();
-        frame.skillPoints = world_.resources.player_->GetSkillPoints();
-    }
     frame.enemyCount =
         world_.resources.enemy_ && (world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead()) ? 1 : 0;
     frame.expEnemyCount = world_.resources.enemyManager_ ? world_.resources.enemyManager_->GetEnemyCount() : 0;
@@ -401,7 +397,7 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
            "trail_vertex_capacity,trail_capacity_hit,trail_truncated_vertices,trail_draw_cpu_ms,"
            "trail_vertex_build_cpu_ms,trail_draw_command_cpu_ms,"
            "player_mine_count,"
-           "neon_triangle_particle_count,player_level,skill_points,capture_label,"
+           "neon_triangle_particle_count,capture_label,"
            "condition_post_profile_mode,condition_post_profile_mode_index,"
            "condition_grid_post_enabled,condition_stage_post_enabled,condition_bullet_trail_post_enabled,"
            "condition_player_post_enabled,condition_enemy_post_enabled,condition_exp_enemy_post_enabled,"
@@ -425,8 +421,8 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
             << frame.bulletTrailCount << ',' << trail.totalInstances << ',' << trail.activeInstances << ',' << trail.drawableInstances
             << ',' << trail.totalPoints << ',' << trail.requestedVertices << ',' << trail.generatedVertices << ',' << trail.drawCalls << ','
             << trail.vertexCapacity << ',' << (trail.capacityHit ? 1 : 0) << ',' << trail.truncatedVertices << ',' << trail.drawCpuMs << ','
-            << trail.vertexBuildCpuMs << ',' << trail.drawCommandCpuMs << ',' << frame.playerMineCount << ',' << frame.neonTriangleParticleCount << ',' << frame.playerLevel << ','
-            << frame.skillPoints << ',' << escapeCsv(conditions.label) << ','
+            << trail.vertexBuildCpuMs << ',' << trail.drawCommandCpuMs << ',' << frame.playerMineCount
+            << ',' << frame.neonTriangleParticleCount << ',' << escapeCsv(conditions.label) << ','
             << escapeCsv(conditions.postProfileModeName) << ',' << conditions.postProfileMode << ',' << (conditions.gridPostEnabled ? 1 : 0) << ',' << (conditions.stagePostEnabled ? 1 : 0)
             << ',' << (conditions.bulletTrailPostEnabled ? 1 : 0) << ',' << (conditions.playerPostEnabled ? 1 : 0) << ','
             << (conditions.enemyPostEnabled ? 1 : 0) << ',' << (conditions.expEnemyPostEnabled ? 1 : 0) << ','
@@ -620,12 +616,6 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
     });
     writeStats("Neon Triangle Particle Count", "", [](const auto& f) {
         return f.neonTriangleParticleCount;
-    });
-    writeStats("Player Level", "", [](const auto& f) {
-        return f.playerLevel;
-    });
-    writeStats("Skill Points", "", [](const auto& f) {
-        return f.skillPoints;
     });
     for (const char* name : postNames) {
         writeStats(name, " ms", [&](const PerformanceCaptureFrame& frame) {

@@ -87,13 +87,6 @@ struct BalanceEditorState {
     float playerStaminaRecovery = 1.0f;
     float playerMaxStamina = 3.0f;
     int playerBodyDamage = 3;
-    float playerHealthRegenUpgrade = 0.08f;
-    float maxHpUpgradeAmount = 0.10f;
-    float playerBodyDamageUpgrade = 0.10f;
-    float playerBulletSpeedUpgrade = 0.08f;
-    float playerBulletDamageUpgrade = 0.10f;
-    float playerReloadUpgrade = 0.07f;
-    float playerMoveSpeedUpgrade = 0.06f;
     float playerMinReloadSpeed = 3.0f;
     bool healToFull = false;
     int damageBlock = 90;
@@ -195,8 +188,6 @@ struct PerformanceCaptureFrame {
     IScene::RenderProfile render{};
     std::array<PostProfileEntry, 16> postEntries{};
     size_t postEntryCount = 0;
-    int playerLevel = 0;
-    int skillPoints = 0;
     size_t enemyCount = 0;
     size_t expEnemyCount = 0;
     size_t bulletCount = 0;
