@@ -47,6 +47,43 @@ public:
     void DrawBulletStatusDebugTable();
 
 private:
+    // ゲームデバッグコンソールの中身（GameplayDebugConsole.cpp）。
+    /// @brief 「概要」：fps と処理時間、当たり判定などの表示の切り替え。
+    void DrawOverviewTab();
+
+    /// @brief 「見た目」：文字・床と壁・ネオン・弾の軌跡。
+    void DrawLookTab();
+
+    /// @brief 文字の字体・縁・光り方。
+    void DrawGameTextLook();
+
+    /// @brief 床と壁の形・材質・照明。
+    void DrawStageSurfaceLook();
+
+    /// @brief 床の格子と、自機・敵・ブロックのネオンの線。
+    void DrawNeonLook();
+
+    /// @brief 弾の軌跡の太さ・色・長さ。
+    void DrawBulletTrailLook();
+
+    /// @brief 「ポスト」：画面の光と色の効果。
+    void DrawPostTab();
+
+    /// @brief 開発用のブルームの見比べと、画面の保存。
+    void DrawBloomComparison();
+
+    /// @brief 格子・弾の軌跡・パーティクルの光の強さ。
+    void DrawGridAndTrailPost();
+
+    /// @brief 死亡したときの画面の衝撃波。
+    void DrawDeathPulsePost();
+
+    /// @brief スロー中の自機の色と乱れ。
+    void DrawSlowMotionPost();
+
+    /// @brief 「ツール」：パーティクルの編集と弾の表など。
+    void DrawToolsTab();
+
     GameWorld& world_;
 };
 } // namespace gameplay

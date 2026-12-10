@@ -186,6 +186,9 @@
     <ClCompile Include="game\demo\TitleDemoController.cpp">
       <Filter>game\demo</Filter>
     </ClCompile>
+    <ClCompile Include="game\editor\session\GameplayDebugConsole.cpp">
+      <Filter>game\editor\session</Filter>
+    </ClCompile>
     <ClCompile Include="game\editor\session\GameplayEditor.cpp">
       <Filter>game\editor\session</Filter>
     </ClCompile>

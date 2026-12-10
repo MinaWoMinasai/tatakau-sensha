@@ -500,6 +500,7 @@
     <ClCompile Include="game\editor\session\GameplayEditor.cpp" />
     <ClCompile Include="game\demo\TitleDemoController.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunController.cpp" />
+    <ClCompile Include="game\editor\session\GameplayDebugConsole.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunSectorTest.cpp" />
     <ClCompile Include="game\ui\session\SurvivorHintBanner.cpp" />
     <ClCompile Include="game\run\session\EnemySeparation.cpp" />
