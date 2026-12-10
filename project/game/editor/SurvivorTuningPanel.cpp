@@ -794,7 +794,6 @@ bool DrawEndlessNumbers(SpawnConfig& config)
     bool changed = false;
     if (ImGui::TreeNodeEx("数字と HP バー", ImGuiTreeNodeFlags_DefaultOpen)) {
         auto& numbers = config.damageNumbers;
-        changed |= ImGui::SliderFloat("数字の大きさ", &numbers.scale, 0.3f, 2.0f, "×%.2f");
         changed |= ImGui::SliderFloat("ふつうの数字の濃さ", &numbers.alpha, 0.0f, 1.0f, "%.2f");
         changed |= ImGui::SliderFloat("大きな数字の大きさ", &numbers.bigScale, 0.5f, 2.0f, "×%.2f");
         changed |= ImGui::SliderFloat("自機のまわりで薄くする半径", &numbers.nearRadius, 0.0f, 10.0f, "%.1f");
