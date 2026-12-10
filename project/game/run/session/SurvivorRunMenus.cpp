@@ -227,41 +227,20 @@ void SurvivorRunController::LeaveRun(int selection)
     world_.combatFlow->ConfirmResultSelection();
 }
 
-void SurvivorRunController::UpdateTitleDemoBot()
+void SurvivorRunController::UpdateTitleDemoBot(float dt)
 {
     // 敵がほどよく出る時刻を、行き来させる。出来事（壁・包囲など）・群れ・敵戦車は出さない。
-    constexpr float kFrom = 120.0f, kTo = 180.0f;
-    if (elapsed_ < kFrom || elapsed_ > kTo) {
-        elapsed_ = kFrom;
+    const auto& demo = config_.titleDemo;
+    if (elapsed_ < demo.from || elapsed_ > demo.to) {
+        elapsed_ = demo.from;
     }
-    nextSwarm_ = nextTank_ = nextBigPentagon_ = kTo * 100.0f;
-    auto& player = *world_.resources.player_;
-    const myEngine::Vector3 self = player.GetWorldPosition();
-    myEngine::Vector3 aim = self + myEngine::Vector3{10.0f, 0.0f, 0.0f};
-    float nearest = 22.0f;
-    for (const ExpEnemy* enemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
-        if (!enemy || enemy->IsDead()) {
-            continue;
-        }
-        const myEngine::Vector3 to = enemy->GetWorldPosition() - self;
-        const float distance = std::sqrt(to.x * to.x + to.y * to.y);
-        if (distance < nearest) {
-            nearest = distance;
-            aim = enemy->GetWorldPosition();
-        }
+    nextSwarm_ = nextTank_ = nextBigPentagon_ = demo.to * 100.0f;
+    // 動きは倒れる自動確認と同じ：敵を避けながら近い敵を撃ち、欠片を拾い、囲まれかけたら必殺技を使う。
+    DriveMortalPlayer(dt);
+    if (test_.ultimatePress) {
+        UseUltimate();
+        test_.ultimatePress = false;
     }
-    const float time = world_.demo.titleDemoSeconds_;
-    myEngine::Vector2 move{std::cos(time * 0.7f), std::sin(time * 1.2f) * 0.8f};
-    // 場の端へ寄りすぎたら、真ん中へ戻る。
-    const myEngine::Vector3 home = kPlayerStart - self;
-    if (std::sqrt(home.x * home.x + home.y * home.y) > 14.0f) {
-        move = {home.x, home.y};
-    }
-    const float length = std::sqrt(move.x * move.x + move.y * move.y);
-    if (length > 1.0f) {
-        move = {move.x / length, move.y / length};
-    }
-    player.SetDemoInput(true, move, aim, true, false);
     primaryHeld_ = true;
     world_.presentation.debugPlayerNoDamage_ = true;
 }

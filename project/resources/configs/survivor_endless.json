@@ -28,6 +28,15 @@
     "targetAlive": [[0.0,30.0],[60.0,50.0],[180.0,80.0],[300.0,110.0],[420.0,140.0],[540.0,180.0]],
     "weights": [{"from":0.0,"pentagon":1.0,"square":6.0,"triangle":3.0},{"from":120.0,"pentagon":2.0,"square":5.0,"triangle":3.0}]
   },
+  "titleDemo": {
+    "comment": "タイトルの後ろで動く見本だけの湧き方。自機はレベルが上がらないので、本番より敵を少なく保つ。interval 秒ごとに count 体ずつ、生きている図形が maxAlive になるまで足す。区画の時刻は from〜to 秒を行き来させる（敵の HP と、図形の種類の割合が決まる）。ultimateCharge は必殺技のゲージが満タンになる量（時々見せるために、機体の値の代わりに使う）。",
+    "count": 1.2,
+    "from": 120.0,
+    "interval": 0.8,
+    "maxAlive": 32.0,
+    "to": 180.0,
+    "ultimateCharge": 500.0
+  },
   "triangleSwarm": {
     "comment": "三角の群れが周期的に寄ってくる。加速度と最高速度はワールド単位/秒。",
     "acceleration": 14.0,

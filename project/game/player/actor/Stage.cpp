@@ -295,24 +295,13 @@ const std::vector<SurfaceWall>& Stage::GetSurfaceWalls(const stagesurface::Setti
     return surfaceWalls_;
 }
 
-void Stage::Initialize()
-{
-    auto initialization = BuildInitialization();
-    while (!initialization.Advance()) {
-    }
-}
-
-myEngine::InitializationTask Stage::BuildInitialization()
+void Stage::LoadDefaultMap()
 {
     mapChip_ = std::make_unique<MapChip>();
     mapChip_->LoadMapChipCsv("resources/map.csv");
-    auto blocks = BuildBlocks();
-    while (!blocks.Advance()) {
-        co_await std::suspend_always{};
-    }
 }
 
-bool Stage::LoadRunMap(const std::string& csvPath, bool deferBlockBuild)
+bool Stage::LoadRunMap(const std::string& csvPath)
 {
     std::ifstream input(csvPath);
     if (!input) {
@@ -354,11 +343,8 @@ bool Stage::LoadRunMap(const std::string& csvPath, bool deferBlockBuild)
     }
     // 全行の検証後に差し替える。途中の読み込み失敗では既存のマップ・モデルを保持する。
     mapChip_ = std::move(nextMap);
-    // GenerateBlocksは空白セルの旧ブロックを消さないため、前の部屋の有効ブロックを先に全消去する。
+    // BuildBlocksは空白セルの旧ブロックを消さないため、前の部屋の有効ブロックを先に全消去する。
     ClearBlocksForPreview();
-    if (!deferBlockBuild) {
-        GenerateBlocks();
-    }
     return true;
 }
 
@@ -468,16 +454,10 @@ void Stage::ClearLevelObstacles()
     RebuildMergedBlocks();
 }
 
-void Stage::GenerateBlocks()
-{
-    auto blocks = BuildBlocks();
-    while (!blocks.Advance()) {
-    }
-}
-
 myEngine::InitializationTask Stage::BuildBlocks()
 {
     InitializeSurfaceModels();
+    co_await std::suspend_always{};
 
     uint32_t numBlockHorizontal = mapChip_->GetNumBlockHorizontal();
     uint32_t numBlockVirtical = mapChip_->GetNumBlockVirtical();
@@ -487,6 +467,7 @@ myEngine::InitializationTask Stage::BuildBlocks()
         blocks_[y].resize(numBlockHorizontal);
     }
 
+    int built = 0;
     // 配列はCSVの行y・列x。セル中心はMapChipが行の上下を反転してワールド座標へ変換する。
     for (uint32_t y = 0; y < numBlockVirtical; ++y) {
         for (uint32_t x = 0; x < numBlockHorizontal; ++x) {
@@ -527,9 +508,13 @@ myEngine::InitializationTask Stage::BuildBlocks()
                 block.obb.orientation[2] = {0, 0, 1};
                 block.isActive = true;
                 block.type = mapChip_->GetMapChipTypeByIndex(x, y);
+                // 上下の端の行は壁が45個並ぶので、行の途中でも区切る。
+                constexpr int kBlocksPerStep = 2;
+                if (++built % kBlocksPerStep == 0) {
+                    co_await std::suspend_always{};
+                }
             }
         }
-        co_await std::suspend_always{};
     }
 
     RebuildMergedBlocks();

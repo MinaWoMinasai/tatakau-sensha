@@ -39,6 +39,16 @@ void SeparationFields(auto& v, auto& separation)
     v("maxPush", separation.maxPush, 0.0f, 2.0f);
 }
 
+void TitleDemoFields(auto& v, auto& demo)
+{
+    v("from", demo.from);
+    v("to", demo.to);
+    v("interval", demo.interval, 0.05f);
+    v("count", demo.count);
+    v("maxAlive", demo.maxAlive);
+    v("ultimateCharge", demo.ultimateCharge, 1.0f);
+}
+
 void GrowthFields(auto& v, auto& growth)
 {
     v("enabled", growth.enabled);
@@ -619,6 +629,7 @@ void ConfigFileFields(auto& v, auto& config)
     v.OptionalSection("separation", separation.radiusScale != 1.0f || separation.strength != 0.5f || separation.maxPush > 0.0f,
                       [&](auto& section) { SeparationFields(section, config.separation); });
     v.Section("shapes", [&](auto& section) { ShapeFields(section, config); });
+    v.Section("titleDemo", [&](auto& section) { TitleDemoFields(section, config.titleDemo); });
     v.Section("triangleSwarm", [&](auto& section) { SwarmFields(section, config); });
     v.Section("tanks", [&](auto& section) {
         TimedFields(section, config.tanks);

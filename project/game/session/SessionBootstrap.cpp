@@ -273,10 +273,8 @@ myEngine::InitializationTask SessionBootstrap::Build()
 
         co_await std::suspend_always{};
         world_.resources.stage_ = std::make_unique<Stage>();
-        auto stage = world_.resources.stage_->BuildInitialization();
-        while (!stage.Advance()) {
-            co_await std::suspend_always{};
-        }
+        // 壁はここでは作らない。どの場のマップを使うかは後で決まるので、SurvivorRunController が1回だけ作る。
+        world_.resources.stage_->LoadDefaultMap();
 
         co_await std::suspend_always{};
         // 弾マネージャの生成
@@ -426,7 +424,9 @@ myEngine::InitializationTask SessionBootstrap::Build()
 
         co_await std::suspend_always{};
         world_.gameplayHud->InitializeFollowHpBarBatch();
+        co_await std::suspend_always{};
         world_.gameplayHud->InitializeCombatTextUi();
+        co_await std::suspend_always{};
         world_.combat.gameTextNeonEffect_ = std::make_unique<NeonTextEffect>();
         world_.combat.gameTextNeonEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
                                                       myEngine::Object3dCommon::GetInstance()->GetSrvManager());
@@ -437,7 +437,13 @@ myEngine::InitializationTask SessionBootstrap::Build()
     world_.presentation.runNeonLook_ = {};
     myEngine::ParticleManager::GetInstance()->SetNeonTriangleEffectMode(
         static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(world_.presentation.neonTriangleEffectMode_));
-    world_.survivorRunController->Initialize();
+    {
+        myEngine::StartupTrace::Mark("GameScene.SurvivorRun");
+        auto run = world_.survivorRunController->BuildInitialization();
+        while (!run.Advance()) {
+            co_await std::suspend_always{};
+        }
+    }
     co_await std::suspend_always{};
     world_.combat.previousPlayerHp_ = world_.resources.player_ ? world_.resources.player_->GetHp() : 0;
     world_.combat.previousBossHp_ = world_.resources.enemy_ ? world_.resources.enemy_->GetHp() : 0;

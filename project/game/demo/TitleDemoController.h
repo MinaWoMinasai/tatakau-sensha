@@ -3,7 +3,7 @@
 #include <string>
 
 namespace gameplay {
-/// @brief タイトルの後ろで動かす見本の始め・時計・画面の写真を担当する。戦車の動きは SurvivorRunController が決める。
+/// @brief タイトルの後ろで動かす見本の始めと画面の写真を担当する。戦車の動きは SurvivorRunController が決める。
 class TitleDemoController {
 public:
     explicit TitleDemoController(GameWorld& world) : world_(world) {}
@@ -25,10 +25,6 @@ public:
 
     /// @brief タイトルデモを初期化する（自機は倒れない）。
     void InitializeTitleDemo();
-
-    /// @brief タイトルデモの時計を進める。
-    /// @param dt この処理で進める経過時間（秒）。
-    void UpdateTitleDemo(float dt);
 
 private:
     GameWorld& world_;

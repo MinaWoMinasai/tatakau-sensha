@@ -1,4 +1,5 @@
 #pragma once
+#include "InitializationTask.h"
 #include <array>
 #include <cstdint>
 #include <memory>
@@ -19,7 +20,8 @@ public:
         float edge = 0.6f;
     };
 
-    void Initialize();
+    /// @note 画像を1枚ずつ作るので、途中で区切って進める。
+    myEngine::InitializationTask BuildInitialization();
     void SetConfig(const Config& config)
     {
         config_ = config;

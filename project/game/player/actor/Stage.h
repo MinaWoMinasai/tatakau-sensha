@@ -38,18 +38,16 @@ struct SurfaceWall {
 /// @brief ステージの地形と障害物を保持し、移動と弾の衝突を解決する。
 class Stage {
 public:
-    /// @brief resources/map.csvからマップチップを読み込み、描画モデルと衝突形状を生成する。
-    void Initialize();
-    /// @brief ステージの初期化を分割して行うコルーチンを作る。
-    myEngine::InitializationTask BuildInitialization();
-    /// @brief ブロックの生成を分割して行うコルーチンを作る。
+    /// @brief 既定のマップ（resources/map.csv）の値だけを読む。壁は作らない（BuildBlocks で作る）。
+    void LoadDefaultMap();
+    /// @brief 今のマップチップから、ブロックのモデルと衝突形状を生成する。重いので、途中で区切って進めるコルーチンを作る。
+    /// @note 空白セルに既存の有効ブロックがあっても消去しない。地形の差し替えでは、先にLoadRunMapを呼ぶ。
     myEngine::InitializationTask BuildBlocks();
-    /// @brief 45列・30行、各セル0～2のCSVを検証してからマップを差し替え、既存ブロックを消去して生成し直す。
+    /// @brief 45列・30行、各セル0～2のCSVを検証してからマップを差し替え、既存ブロックを消去する。
     /// @return 読み込み・検証に成功した場合true。失敗時は既存の地形を保持する。
-    /// @note フレーム間で呼ぶ。成功すると取得済みのブロック要素へのポインター・参照は無効になる。
-    /// @param deferBlockBuild 見えないシーンの初期化専用。そのワールドで更新・描画・衝突判定を
-    /// 行う前に BuildBlocks() を呼んで、生成を済ませること。
-    bool LoadRunMap(const std::string& csvPath, bool deferBlockBuild = false);
+    /// @note 成功すると取得済みのブロック要素へのポインター・参照は無効になる。更新・描画・衝突判定の前に、
+    /// BuildBlocks() で生成を済ませること。
+    bool LoadRunMap(const std::string& csvPath);
     /// @brief 更新の互換用入口。現在は何もしない。
     void Update();
     /// @brief 現在の状態を描画する。描画先と対応するパイプラインの準備後に呼ぶ。
@@ -88,9 +86,6 @@ public:
         damageBlockDamage_ = damage;
     }
 
-    /// @brief マップチップの通常/ダメージブロックを、行y・列xのモデルと衝突形状へ生成する。
-    /// @note 空白セルに既存の有効ブロックがあっても消去しない。地形の差し替えにはLoadRunMapを使う。
-    void GenerateBlocks();
     /// @brief 行内で連続する同種の有効ブロックをX方向に統合し、衝突用AABB一覧を作り直す。
     /// @note レベル障害物は1個ずつ登録する。取得済みの統合要素への参照・ポインターは再取得する。
     void RebuildMergedBlocks();

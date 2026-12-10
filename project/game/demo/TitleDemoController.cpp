@@ -11,15 +11,7 @@ void TitleDemoController::InitializeTitleDemo()
     }
     // 無限の場の見本：自機は倒れない。動きは SurvivorRunController が決める（計画書 p11 の R1）。
     world_.presentation.debugPlayerNoDamage_ = true;
-    world_.demo.titleDemoSeconds_ = 0.0f;
     world_.combat.phase_ = Phase::kMain;
-}
-
-void TitleDemoController::UpdateTitleDemo(float dt)
-{
-    if (world_.demo.titleDemo_) {
-        world_.demo.titleDemoSeconds_ += dt;
-    }
 }
 
 void TitleDemoController::RequestTitleDemoCapture(const std::string& name)

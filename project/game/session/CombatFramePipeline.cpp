@@ -64,9 +64,6 @@ void CombatFramePipeline::Update()
         return;
     }
 #endif
-    if (world_.demo.titleDemo_) {
-        world_.titleDemoController->UpdateTitleDemo(baseDeltaTime);
-    }
     world_.runCapture->Finish();
     world_.survivorRunController->Update(baseDeltaTime);
     world_.combat.screenEffectDirector_.Update(baseDeltaTime);

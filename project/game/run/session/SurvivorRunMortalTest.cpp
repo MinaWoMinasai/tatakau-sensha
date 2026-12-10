@@ -143,6 +143,13 @@ void SurvivorRunController::UpdateMortalAutoTest(float dt)
     if (IsPaused()) {
         return;
     }
+    DriveMortalPlayer(dt);
+}
+
+void SurvivorRunController::DriveMortalPlayer(float dt)
+{
+    auto& player = *world_.resources.player_;
+    SurvivorAutoTestState::MortalTest& m = test_.mortal;
     const myEngine::Vector3 self = player.GetWorldPosition();
     m.think -= dt;
     if (m.think <= 0.0f) {

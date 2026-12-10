@@ -1,4 +1,5 @@
 #pragma once
+#include "InitializationTask.h"
 #include "game/session/GameWorld.h"
 #include "game/run/SurvivorLoot.h"
 #include "game/run/SurvivorHeroSave.h"
@@ -38,8 +39,9 @@ public:
     explicit SurvivorRunController(GameWorld& world) : HeroAbilityCore(world), world_(world) {}
 
     /// @brief 試作の見た目と自機の設定を整え、試作用の部屋と湧き方の設定を読み込み、敵のいないアリーナから始める。
-    void Initialize();
-    /// @brief 宿敵を履帯戦車で描くか（計画書 p12 の E1）。Initialize で設定を読んだ後に使える。
+    /// @note タイトルを止めずに後ろで組み立てられるように、途中で区切って進める。
+    myEngine::InitializationTask BuildInitialization();
+    /// @brief 宿敵を履帯戦車で描くか（計画書 p12 の E1）。BuildInitialization で設定を読んだ後に使える。
     bool BossTankLook() const;
     /// @brief 区画の時間を進め、敵を湧かせ、出口を開き、出口に入ったら区画をクリアにする。
     /// @param dt 基準時間（秒）。演出の減速を含まない。
@@ -114,17 +116,17 @@ public:
     void RefreshResult(int selection);
 
 private:
-    // Initialize の段（並びの順に呼ぶ）。
+    // BuildInitialization の段（並びの順に呼ぶ）。
     /// @brief 湧き方の設定と敵戦車の性能を読む。読めなければ既定値で続ける。
     void ReadSettings();
     /// @brief 試作用の部屋に差し替え、自機とカメラを中央に置く。
-    void PrepareArena();
+    myEngine::InitializationTask PrepareArena();
     /// @brief 敵を倒したときに、欠片とスパナを落とすようにする。
     void ConnectEnemyDrops();
     void ResetRunCounters();
-    void CreateUi();
+    myEngine::InitializationTask CreateUi();
     /// @brief 敵に当てたときに、数字を出し、Q のゲージをためるようにする。
-    void ConnectDamageNumbers();
+    myEngine::InitializationTask ConnectDamageNumbers();
     /// @brief 自動確認の環境変数（MYENGINE_SURVIVOR_*）と、乱数の種を読む。
     void ReadTestEnvironment();
     /// @brief 出撃する機体を決めて、主武器を構える。
@@ -273,6 +275,8 @@ private:
     };
     ShakeCount shakeCount_;
     float mainMaxedAt_ = -1.0f;
+    /// @brief 自動で動く自機（倒れる自動確認と、タイトルの後ろの見本）の移動と照準を、敵を避けて撃つように入れる。
+    void DriveMortalPlayer(float dt);
     /// @brief MYENGINE_SURVIVOR_MORTAL=1 なら、ダメージを受ける自動確認にする。
     void StartMortalTest(uint32_t seed);
     void UpdateMortalAutoTest(float dt);
@@ -452,7 +456,7 @@ private:
     /// @brief 初めての強化の画面に添える、キーの絵を積む。
     void QueueCardHints();
     /// @brief タイトルの後ろで、戦車が自動で戦う動き。
-    void UpdateTitleDemoBot();
+    void UpdateTitleDemoBot(float dt);
     /// @brief 画面の出入りの確認（MenuFlow）に、今の画面を知らせる。
     void ReportMenuFlow();
     uint64_t lastHpLost_ = 0;

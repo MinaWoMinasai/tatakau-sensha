@@ -221,6 +221,11 @@ void TitleScene::PrepareForTransition()
         {static_cast<float>(myEngine::WinApp::kClientWidth) - 28, static_cast<float>(myEngine::WinApp::kClientHeight) - 24});
 }
 
+namespace {
+/// @brief 後ろのデモの組み立てに、1フレームで使う時間（ミリ秒）。
+constexpr int kDemoBuildMsPerFrame = 8;
+} // namespace
+
 void TitleScene::Update()
 {
     constexpr float dt = myEngine::kFixedStepSeconds;
@@ -240,10 +245,10 @@ void TitleScene::Update()
         ShowTitle();
     }
     if (!demoReady_) {
-        // タイトルを表示したまま、裏でデモを組み立てる。1ステップが重いこともあるので、
-        // 1フレームあたり約50msまでまとめて進める。フェード中とゲームへ進むフェード中は組み立てない。
+        // タイトルを表示したまま、裏でデモを組み立てる。題字やメニューがなめらかに動き続けるように、
+        // 1フレーム（約16.7ms）に収まる分だけ進める。フェード中とゲームへ進むフェード中は組み立てない。
         if (phase_ == Phase::kMain) {
-            const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(50);
+            const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(kDemoBuildMsPerFrame);
             while (!demoReady_ && std::chrono::steady_clock::now() < deadline) {
                 if (!InitializeDemoStep()) {
                     std::this_thread::sleep_for(std::chrono::milliseconds(1));

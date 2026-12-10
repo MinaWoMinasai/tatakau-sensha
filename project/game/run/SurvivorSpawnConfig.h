@@ -105,6 +105,18 @@ struct SpawnConfig {
         }
     } growth;
 
+    /// @brief タイトルの後ろで動く見本だけの湧き方。自機はレベルが上がらないので、本番より敵を少なく保つ。
+    /// 区画の時刻は from〜to 秒を行き来させる（敵の HP と、図形の種類の割合が決まる）。
+    struct TitleDemo {
+        float from = 120.0f;
+        float to = 180.0f;
+        float interval = 0.8f;
+        float count = 1.2f;
+        float maxAlive = 32.0f;
+        /// @brief 必殺技のゲージが満タンになる量。見本で時々見せるために、機体の値の代わりに使う。
+        float ultimateCharge = 500.0f;
+    } titleDemo;
+
     Timed swarm{20.0f, 20.0f, 0};
     int swarmCount = 7;
     float swarmSpread = 3.0f;

@@ -6,7 +6,5 @@ namespace gameplay {
 struct TitleDemoState {
     /// @brief このプレイがタイトルの見本か。
     bool titleDemo_ = false;
-    /// @brief 見本を始めてからの秒。
-    float titleDemoSeconds_ = 0.0f;
 };
 } // namespace gameplay

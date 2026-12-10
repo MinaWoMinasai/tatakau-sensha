@@ -24,7 +24,15 @@ namespace gameplay {
 
 using namespace survivorrun;
 
-void SurvivorRunController::Initialize()
+namespace {
+/// @brief 小分けの組み立てを次の区切りまで進める。まだ続きがあれば true。
+bool StepBuild(myEngine::InitializationTask& task)
+{
+    return !task.Advance();
+}
+} // namespace
+
+myEngine::InitializationTask SurvivorRunController::BuildInitialization()
 {
     // ランの自機の効果を有効にする（形態・武器の効果は EquipPrimary で入れ直す）。
     TankRunModifiers modifiers{};
@@ -36,14 +44,22 @@ void SurvivorRunController::Initialize()
     world_.runVisualSettings->InitializeTankRunVisuals();
 
     ReadSettings();
-    PrepareArena();
+    co_await std::suspend_always{};
+    for (auto arena = PrepareArena(); StepBuild(arena);) {
+        co_await std::suspend_always{};
+    }
     ConnectEnemyDrops();
     ResetRunCounters();
-    CreateUi();
+    for (auto ui = CreateUi(); StepBuild(ui);) {
+        co_await std::suspend_always{};
+    }
+    co_await std::suspend_always{};
     fpsClock_ = std::chrono::steady_clock::now();
     RefreshHud();
     QueueHint(Hint::Move);
-    ConnectDamageNumbers();
+    for (auto numbers = ConnectDamageNumbers(); StepBuild(numbers);) {
+        co_await std::suspend_always{};
+    }
     ReadTestEnvironment();
     ResetEliteTimers();
     // 音：タイトルの見本では鳴らさない。自動確認は音量0で鳴らして回数だけ数える。
@@ -74,6 +90,16 @@ void SurvivorRunController::ReadSettings()
     if (!survivor::LoadSpawnConfig(ConfigPath(), config_, error)) {
         OutputDebugStringA(("[Survivor] " + error + "\n").c_str());
     }
+    if (world_.demo.titleDemo_) {
+        const auto& demo = config_.titleDemo;
+        config_.growth.enabled = true;
+        config_.growth.points = {{0.0f, demo.interval, demo.count, demo.maxAlive}};
+        // 大きな四角は硬くて倒しきれずに溜まるので、見本では出さない。
+        config_.heavySquare.count = 0;
+        for (auto& hero : config_.heroes.heroes) {
+            hero.ultimateCharge = demo.ultimateCharge;
+        }
+    }
     fileExitOpenSeconds_ = config_.exitOpenSeconds;
     fileRivalEnabled_ = config_.rival.enabled;
     fileHeroStart_ = config_.heroes.start;
@@ -95,7 +121,7 @@ void SurvivorRunController::ReadSettings()
     }
 }
 
-void SurvivorRunController::PrepareArena()
+myEngine::InitializationTask SurvivorRunController::PrepareArena()
 {
     // レベルデータが置いた敵と出現領域を片付け、宿敵も出さない。
     world_.resources.enemy_->SetRunEncounterEnabled(false);
@@ -104,8 +130,14 @@ void SurvivorRunController::PrepareArena()
 
     // 試作用の広い部屋に差し替え、自機とカメラを中央に置く。カメラは CombatFramePipeline が自機を追い、
     // 部屋の外枠（ArenaBounds）からはみ出さないように止める。
-    if (!world_.resources.stage_->LoadRunMap(config_.arenaMap.c_str())) {
+    auto& stage = *world_.resources.stage_;
+    if (!stage.LoadRunMap(config_.arenaMap)) {
         OutputDebugStringA("[Survivor] arena map could not be loaded\n");
+        stage.ClearBlocksForPreview();
+    }
+    // 壁はここで初めて作る（読めなければ、先に読んである既定のマップで作る）。
+    for (auto blocks = stage.BuildBlocks(); StepBuild(blocks);) {
+        co_await std::suspend_always{};
     }
     world_.presentation.stagePostCacheValid_ = false;
     world_.resources.player_->ResetRunRoomState(kPlayerStart);
@@ -161,7 +193,7 @@ void SurvivorRunController::ResetRunCounters()
     separation_.ResetStats();
 }
 
-void SurvivorRunController::CreateUi()
+myEngine::InitializationTask SurvivorRunController::CreateUi()
 {
     myEngine::TextStyle style{};
     style.fontFamily = "Meiryo";
@@ -201,8 +233,14 @@ void SurvivorRunController::CreateUi()
     lootText_ = std::make_unique<myEngine::TextLabel>();
     lootText_->Initialize(myEngine::SpriteCommon::GetInstance(), " ", style);
     lootText_->SetPosition({24.0f, 48.0f});
-    itemScreen_.Initialize(ScreenIconPaths());
+    co_await std::suspend_always{};
+    // タイトルの見本では持ち物の画面を開かないので、作らない。
+    if (!world_.demo.titleDemo_) {
+        itemScreen_.Initialize(ScreenIconPaths());
+    }
+    co_await std::suspend_always{};
     hints_.Initialize();
+    co_await std::suspend_always{};
     // 演出の上下の黒い帯と題字。
     cineBarTop_ = bar({0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.92f});
     cineBarBottom_ = bar({0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.92f});
@@ -218,6 +256,7 @@ void SurvivorRunController::CreateUi()
     };
     cineTitleIntro_ = title("宿敵　出現");
     cineTitleDefeat_ = title("宿敵　撃破");
+    co_await std::suspend_always{};
     // 群れの予告の「！」。
     style.fontSize = 64;
     style.color = {1.0f, 0.25f, 0.25f, 1.0f};
@@ -241,13 +280,19 @@ void SurvivorRunController::CreateUi()
     resultMenu_->SetPosition({290.0f, 612.0f});
 }
 
-void SurvivorRunController::ConnectDamageNumbers()
+myEngine::InitializationTask SurvivorRunController::ConnectDamageNumbers()
 {
     // ダメージの数字。命中の通知は衝突処理の途中から来るので、控えるだけにして、更新で位置を決める。
-    damageNumbers_.Initialize();
+    for (auto numbers = damageNumbers_.BuildInitialization(); StepBuild(numbers);) {
+        co_await std::suspend_always{};
+    }
     compactHud_.Initialize();
-    playerNumbers_.Initialize();
+    co_await std::suspend_always{};
+    for (auto numbers = playerNumbers_.BuildInitialization(); StepBuild(numbers);) {
+        co_await std::suspend_always{};
+    }
     menuKit_.Initialize();
+    co_await std::suspend_always{};
     focusLostSeen_ = world_.resources.input_->GetFocusLostCount();
     // 強化の画面（計画書 p9 の L1）は板が多いので、使う設定のときだけ作る。
     if (LevelUpScreenOn() && !world_.demo.titleDemo_) {
@@ -374,7 +419,7 @@ void SurvivorRunController::Update(float dt)
         return;
     }
     if (world_.demo.titleDemo_) {
-        UpdateTitleDemoBot();
+        UpdateTitleDemoBot(dt);
     } else {
         UpdateTuningPanel();
         DrawPracticePanel();
