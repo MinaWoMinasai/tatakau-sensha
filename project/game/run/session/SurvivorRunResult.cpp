@@ -132,9 +132,9 @@ void SurvivorRunController::WriteRunLog()
            << ",\"dead\":" << (player.IsDead() ? "true" : "false") << ",\"runSeconds\":" << runSeconds_
            << ",\"damageDealt\":" << damageDealt_ << ",\"dps\":" << (runSeconds_ > 0.0f ? static_cast<float>(damageDealt_) / runSeconds_ : 0.0f)
            << ",\"damageTaken\":" << player.GetSurvivorDamageTaken() << ",\"healed\":" << player.GetSurvivorHealed()
-           << ",\"deathCause\":\"" << (player.IsDead() ? player.GetSurvivorLastHit() : std::string()) << "\",\"ultimates\":" << ultimateUses_
+           << ",\"deathCause\":\"" << (player.IsDead() ? player.GetSurvivorLastHit() : std::string()) << "\",\"ultimates\":" << GetUltimateUses()
            << ",\"pointsEarned\":" << pointsEarned_ << ",\"score\":" << score.total << ",\"repairs\":" << repairs_
-           << ",\"damageBy\":{\"shockwave\":" << shockwaveDamage_ << ",\"ultimateShots\":" << UltimateBehavior().GetShots() << ",\"primaryShots\":" << player.GetPrimaryAttackCount() << "}"
+           << ",\"damageBy\":{\"shockwave\":" << GetShockwaveDamage() << ",\"ultimateShots\":" << UltimateBehavior().GetShots() << ",\"primaryShots\":" << player.GetPrimaryAttackCount() << "}"
            << ",\"bossAt\":" << (score.boss ? rivalDefeatedAt_ : -1.0f) << ",\"kills\":" << world_.combat.defeatedEnemies_
            << ",\"repairSpent\":" << repairSpent_ << ",\"shopSpent\":" << shopSpent_ << ",\"tiers\":[" << upgradeTiers_[0] << "," << upgradeTiers_[1] << "],\"bought\":[";
     for (size_t i = 0; i < shopLog_.size(); ++i) {

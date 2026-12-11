@@ -58,7 +58,7 @@ LevelUpCard SurvivorRunController::OfferCard(const ShopOffer& offer) const
         card.effect = survivor::HeroSkillEffect(static_cast<HeroSkill>(offer.index), before);
     } else if (offer.sub) {
         const auto& info = survivor::GetSubWeaponInfo(static_cast<SubWeapon>(offer.index));
-        before = subWeaponTiers_[index];
+        before = GetSubWeaponTiers()[index];
         card.icon = std::string("sub_") + info.key;
         card.color = kSubColor;
         card.name = info.name;
@@ -97,8 +97,8 @@ std::vector<SurvivorLevelUpScreen::Group> SurvivorRunController::OwnedGroups() c
         }
     }
     for (size_t i = 0; i < survivor::kSubWeaponCount; ++i) {
-        if (subWeaponTiers_[i] > 0) {
-            subs.slots.push_back({std::string("sub_") + survivor::GetSubWeaponInfo(static_cast<SubWeapon>(i)).key, kSubColor, subWeaponTiers_[i],
+        if (GetSubWeaponTiers()[i] > 0) {
+            subs.slots.push_back({std::string("sub_") + survivor::GetSubWeaponInfo(static_cast<SubWeapon>(i)).key, kSubColor, GetSubWeaponTiers()[i],
                                   survivor::kMaxSubWeaponTier});
         }
     }
@@ -170,10 +170,10 @@ void SurvivorRunController::OpenInventoryView()
             survivor::MaxUpgradeTier(Hero(), target) + 1, tier > 0 ? survivor::UpgradeEffect(Hero(), target, tier - 1) : std::string(" "));
     }
     for (size_t i = 0; i < survivor::kSubWeaponCount; ++i) {
-        if (subWeaponTiers_[i] > 0) {
+        if (GetSubWeaponTiers()[i] > 0) {
             const auto& info = survivor::GetSubWeaponInfo(static_cast<SubWeapon>(i));
-            add(std::string("sub_") + info.key, kSubColor, info.name, subWeaponTiers_[i], survivor::kMaxSubWeaponTier,
-                survivor::SubWeaponEffect(config_.subWeapons, static_cast<SubWeapon>(i), subWeaponTiers_[i] - 1));
+            add(std::string("sub_") + info.key, kSubColor, info.name, GetSubWeaponTiers()[i], survivor::kMaxSubWeaponTier,
+                survivor::SubWeaponEffect(config_.subWeapons, static_cast<SubWeapon>(i), GetSubWeaponTiers()[i] - 1));
         }
     }
     for (size_t i = 0; i < survivor::kHeroSkillCount; ++i) {

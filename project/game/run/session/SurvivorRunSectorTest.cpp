@@ -98,7 +98,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
     CountHomingTurns();
     CaptureTuningPanel();
     // 機体（計画書 p4 の K0）：Q はゲージが満タンになったら押す（次の更新で使う）。
-    test_.ultimatePress = ultimateCharge_ >= Hero().ultimateCharge;
+    test_.ultimatePress = IsUltimateFull();
     CheckHealthRules();
     // 技の画面：必殺技を、効いている途中で1回保存する。
     if (CanCapture() && !test_.barrageCaptured && UltimateActive() && UltimateBehavior().SecondsLeft() < Ultimate().duration * 0.6f) {
@@ -297,7 +297,7 @@ bool SurvivorRunController::CaptureFirstScenes()
     }
     // 副武器が2つ以上動き出したら、一度だけ画面を保存する（出撃して15秒たってから。MYENGINE_SURVIVOR_SUBS で始めから持つときも、拠点の画面を撮らない）。
     if (!test_.subWeaponCaptured && !baseScreenOpen_ && elapsed_ >= 15.0f && CanCapture() &&
-        std::count_if(subWeaponTiers_.begin(), subWeaponTiers_.end(), [](int tier) { return tier > 0; }) >= 2) {
+        CountOwnedSubWeapons() >= 2) {
         test_.subWeaponCaptured = true;
         RequestCapture("hero_subweapons");
         return true;
@@ -785,7 +785,7 @@ void SurvivorRunController::WriteSectorResult()
         << ",\"heavySquares\":" << heavySpawned_ << ",\"lungePentagons\":" << lungeSpawned_ << ",\"maxChasers\":" << test_.maxChasers
         << ",\"damageNumbers\":" << damageNumbers_.GetSpawnedCount() << ",\"chainHits\":" << test_.chainHits
         << ",\"hero\":{\"enabled\":" << ("true") << ",\"key\":\"" << (Hero().key)
-        << "\",\"primary\":\"" << formKey_ << "\",\"ultimateUses\":" << ultimateUses_
+        << "\",\"primary\":\"" << formKey_ << "\",\"ultimateUses\":" << GetUltimateUses()
         << ",\"walkSpeed\":" << test_.moveDistance / (std::max)(0.001f, test_.moveSeconds) << ",\"speeds\":" << [&] {
                // 速さの分布（真ん中・9割・一番速い）：自機と、四角・三角・五角。
                auto describe = [](std::vector<float> values) {
@@ -819,8 +819,8 @@ void SurvivorRunController::WriteSectorResult()
            }() << "]"
         << ",\"subWeaponTiers\":[" << [&] {
                std::ostringstream tiers;
-               for (size_t i = 0; i < subWeaponTiers_.size(); ++i) {
-                   tiers << (i ? "," : "") << subWeaponTiers_[i];
+               for (size_t i = 0; i < GetSubWeaponTiers().size(); ++i) {
+                   tiers << (i ? "," : "") << GetSubWeaponTiers()[i];
                }
                return tiers.str();
            }() << "]" << [&] {
@@ -831,8 +831,8 @@ void SurvivorRunController::WriteSectorResult()
            }() << ",\"timelineEvents\":" << timelineEvents_ << ",\"spawnSectors\":[" << spawnSectors_[0] << "," << spawnSectors_[1] << "," << spawnSectors_[2] << "," << spawnSectors_[3]
         << "],\"separationDeepPairsAvg\":" << separation_.GetStats().AverageDeepPairs()
         << ",\"separationDeepPairsMax\":" << separation_.GetStats().deepPairsMax << ",\"midBossKills\":" << midBossKills_
-        << ",\"ultimateCharge\":" << ultimateCharge_
-        << ",\"ultimateFullAt\":" << ultimateFullAt_ << ",\"ultimateFills\":" << ultimateFills_
+        << ",\"ultimateCharge\":" << GetUltimateCharge()
+        << ",\"ultimateFullAt\":" << GetUltimateFullAt() << ",\"ultimateFills\":" << GetUltimateFills()
         << ",\"overheats\":" << player.GetHeat().GetOverheatCount()
         << ",\"roundsCounted\":" << (player.GetSurvivorRounds() >= 0 ? "true" : "false")
         << ",\"bulletDamage\":" << player.GetStats().bulletDamage << ",\"primaryShots\":" << player.GetPrimaryAttackCount()

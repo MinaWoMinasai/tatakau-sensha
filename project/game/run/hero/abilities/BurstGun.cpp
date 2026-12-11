@@ -147,7 +147,7 @@ public:
             shot.burnScale = stats.burnDps;
             shot.burnSeconds = stats.burnSeconds;
             if (player.FireSurvivorShot(shot)) {
-                ++shots_;
+                CountShot();
                 steadyShots_ += steady ? 1 : 0;
             }
             if (--shotsLeft_ <= 0) {
@@ -158,7 +158,7 @@ public:
 
     void AppendRecord(std::ostream& out) const override
     {
-        out << ",\"burstShots\":" << shots_ << ",\"burstVolleys\":" << volleys_ << ",\"burstShotsPerVolleyMax\":" << shotsPerVolleyMax_
+        out << ",\"burstShots\":" << GetShots() << ",\"burstVolleys\":" << volleys_ << ",\"burstShotsPerVolleyMax\":" << shotsPerVolleyMax_
             << ",\"steadyShots\":" << steadyShots_ << ",\"battleStacksMax\":" << battleStacksMax_;
     }
 

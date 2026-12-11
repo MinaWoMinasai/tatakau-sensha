@@ -58,7 +58,7 @@ bool SurvivorRunController::IsTutorialLevelUpDone() const
 
 void SurvivorRunController::SetTutorialUltimate(bool full)
 {
-    ultimateCharge_ = full ? Hero().ultimateCharge : 0.0f;
+    SetUltimateRatio(full ? 1.0f : 0.0f);
 }
 
 void SurvivorRunController::StartMainRun()
@@ -69,7 +69,7 @@ void SurvivorRunController::StartMainRun()
     elapsed_ = 0.0f;
     ResetGrowth();
     exp_ = 0;
-    ultimateCharge_ = Hero().ultimateCharge * 0.1f;
+    SetUltimateRatio(0.1f);
     world_.combat.defeatedEnemies_ = 0;
     playLogHitsBase_ = world_.resources.player_->GetSurvivorHits();
     world_.resources.player_->HealRunPlayer(world_.resources.player_->GetMaxHp());

@@ -37,7 +37,7 @@ namespace gameplay {
 /// 実装は役割ごとに分けてある：中心（SurvivorRunController.cpp）、湧き方・脅威・宿敵（SurvivorRunSpawns.cpp）、
 /// 部品と選択（SurvivorRunLoadout.cpp）、結果画面と記録（SurvivorRunResult.cpp）、自動確認（SurvivorRunAutoTest.cpp）。
 /// 変数ごと分けたクラス：宿敵と自機の撃破の演出（SurvivorCinematic）、はじめての説明（SurvivorTutorial）、試す場（SurvivorPractice）、
-/// 線と戦車の見た目（SurvivorNeonLook）。新しい役割は、ここに足さずにクラスを分ける（計画書 p17 の9章）。
+/// 線と戦車の見た目（SurvivorNeonLook）。新しい役割は、ここに足さずにクラスを分ける。
 class SurvivorRunController : private HeroAbilityCore, private SurvivorTutorialHost {
 public:
     explicit SurvivorRunController(GameWorld& world) : HeroAbilityCore(world), world_(world) {}
@@ -502,7 +502,7 @@ private:
         // 歩きの最高速度（毎秒）が決まっていれば、自機の土台の速さで割って倍率にする。
         // 機体の歩き（計画書 p13 の A1）が 0 なら、全機体共通の値。
         const float base = world_.resources.player_->GetStats().moveSpeed * myEngine::kFixedStepsPerSecond;
-        const float walk = heroDef_.walkSpeed > 0.0f ? heroDef_.walkSpeed : config_.heroes.walkSpeed;
+        const float walk = Hero().walkSpeed > 0.0f ? Hero().walkSpeed : config_.heroes.walkSpeed;
         if (walk > 0.0f && base > 0.001f) {
             return walk / base;
         }

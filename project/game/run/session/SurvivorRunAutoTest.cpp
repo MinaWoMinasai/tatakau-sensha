@@ -183,7 +183,7 @@ bool SurvivorRunController::UpdateLookDemo()
             for (ExpEnemy* enemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
                 enemy->SetHp(24);
             }
-            subWeaponTiers_.fill(3);
+            SetAllSubWeaponTiers(3);
         }
         break;
     case 11:
@@ -195,7 +195,7 @@ bool SurvivorRunController::UpdateLookDemo()
     case 12:
         aim = self + myEngine::Vector3{8.0f, 4.0f, 0.0f};
         if (ready) {
-            ultimateCharge_ = Hero().ultimateCharge;
+            SetUltimateRatio(1.0f);
             test_.ultimatePress = true;
             test_.lookDemoAt = elapsed_;
             ++test_.lookDemoState;
@@ -212,7 +212,7 @@ bool SurvivorRunController::UpdateLookDemo()
         // 弾が増えた状態：弾帯を最大にし、離れた敵へ続けて撃つ。
         if (ready && wait >= 2.5f) {
             place({{"Square", 19.0f, 5.0f, 1.0f}, {"Triangle", 19.5f, -1.0f, 1.0f}, {"Pentagon", 18.0f, 9.0f, 1.0f}}, false);
-            subWeaponTiers_.fill(0);
+            SetAllSubWeaponTiers(0);
             heroSkillTiers_[static_cast<size_t>(survivor::HeroSkill::AmmoBelt)] = 5;
         }
         aim = self + myEngine::Vector3{19.0f, 5.0f, 0.0f};

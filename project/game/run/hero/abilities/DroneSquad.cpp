@@ -113,7 +113,7 @@ public:
                 shot.burnSeconds = kBurnSeconds;
             }
             if (player.FireSurvivorShot(shot)) {
-                ++shots_;
+                CountShot();
                 drone.flash = 1.0f;
             }
         }
@@ -135,7 +135,7 @@ public:
 
     void AppendRecord(std::ostream& out) const override
     {
-        out << ",\"squadShots\":" << shots_ << ",\"squadDrones\":" << drones_.size();
+        out << ",\"squadShots\":" << GetShots() << ",\"squadDrones\":" << drones_.size();
     }
 
 private:

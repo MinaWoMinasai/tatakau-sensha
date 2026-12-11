@@ -18,6 +18,7 @@ struct GameWorld;
 /// 部品は機体の中身を直接さわらず、ここにある物だけを使う（計画書 p16 の3章）。
 class HeroHost {
 public:
+    virtual ~HeroHost() = default;
     /// @brief 同じプレイの共有状態（自機・敵・弾・画面の表示）。
     virtual GameWorld& HostWorld() const = 0;
     /// @brief ボス（world の enemy_）を狙ってよいか。
@@ -53,9 +54,6 @@ public:
     /// @brief 衛星の回る角度。地雷の覚醒の爆発の向きと、反応装甲の六角の向きにも使う。
     virtual float SpinAngle() const = 0;
     virtual void SetSpinAngle(float angle) = 0;
-
-protected:
-    ~HeroHost() = default;
 };
 
 /// @brief 機体の部品を描くときに使う物。

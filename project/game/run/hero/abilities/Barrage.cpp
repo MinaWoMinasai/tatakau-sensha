@@ -112,7 +112,7 @@ public:
             // 強化の3段目：弾幕の弾が2体を貫く。
             shot.pierce = tier >= 3 ? 2 : 0;
             if (player.FireSurvivorShot(shot)) {
-                ++shots_;
+                CountShot();
             }
         }
     }
@@ -127,7 +127,7 @@ public:
 
     void AppendRecord(std::ostream& out) const override
     {
-        out << ",\"barrageShots\":" << shots_ << ",\"barrageSeconds\":" << seconds_;
+        out << ",\"barrageShots\":" << GetShots() << ",\"barrageSeconds\":" << seconds_;
     }
 
 private:

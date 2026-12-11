@@ -81,7 +81,9 @@ public:
                 shot.size = kShotSize;
                 shot.pierce = tier >= 3 ? 2 : 0;
                 shot.color = {color.x * 2.0f, color.y * 2.0f, color.z * 2.0f, 1.0f};
-                shots_ += player.FireSurvivorShot(shot) ? 1 : 0;
+                if (player.FireSurvivorShot(shot)) {
+                    CountShot();
+                }
             }
         }
     }
@@ -114,7 +116,7 @@ public:
 
     void AppendRecord(std::ostream& out) const override
     {
-        out << ",\"sweepShots\":" << shots_;
+        out << ",\"sweepShots\":" << GetShots();
     }
 
 private:

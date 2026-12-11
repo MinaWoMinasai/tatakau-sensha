@@ -40,10 +40,13 @@ bool SurvivorRunController::DrawPracticeBuild()
     if (ImGui::TreeNode("副武器")) {
         for (size_t i = 0; i < survivor::kSubWeaponCount; ++i) {
             const auto& info = survivor::GetSubWeaponInfo(static_cast<survivor::SubWeapon>(i));
-            ImGui::SliderInt(info.name, &subWeaponTiers_[i], 0, survivor::kMaxSubWeaponTier);
+            int tier = GetSubWeaponTiers()[i];
+            if (ImGui::SliderInt(info.name, &tier, 0, survivor::kMaxSubWeaponTier)) {
+                SetSubWeaponTier(i, tier);
+            }
         }
         if (ImGui::Button("副武器を全部0にする")) {
-            subWeaponTiers_.fill(0);
+            SetAllSubWeaponTiers(0);
         }
         ImGui::TreePop();
     }

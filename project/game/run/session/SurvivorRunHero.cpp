@@ -38,7 +38,7 @@ void SurvivorRunController::StartHero()
         return;
     }
     hero_ = static_cast<int>(index);
-    heroDef_ = config_.heroes.heroes[index];
+    SetHero(config_.heroes.heroes[index]);
     heroAutoFire_ = config_.heroes.autoFire;
     upgradeTiers_.fill(0);
     perkTiers_.clear();
@@ -52,7 +52,7 @@ void SurvivorRunController::StartHero()
     healsBigDropped_ = 0;
     healsCollected_ = 0;
     healedByPickups_ = 0;
-    subWeaponTiers_.fill(0);
+    SetAllSubWeaponTiers(0);
     mainOfferMissed_ = -1;
     mainMaxedAt_ = -1.0f;
     shakeCount_ = {};
@@ -72,9 +72,9 @@ void SurvivorRunController::StartHero()
     wchar_t subs[64]{};
     if (test_.mode != AutoTest::None && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_SUBS", subs, 64) > 0) {
         size_t index = 0;
-        for (const wchar_t* c = subs; *c && index < subWeaponTiers_.size(); ++c) {
+        for (const wchar_t* c = subs; *c && index < survivor::kSubWeaponCount; ++c) {
             if (*c >= L'0' && *c <= L'9') {
-                subWeaponTiers_[index++] = (std::min)(survivor::kMaxSubWeaponTier, static_cast<int>(*c - L'0'));
+                SetSubWeaponTier(index++, static_cast<int>(*c - L'0'));
             }
         }
     }
@@ -114,7 +114,7 @@ void SurvivorRunController::UpdateHeroInput()
     world_.resources.player_->SetAutoFire(firing && !bot);
     // 左クリックを押しているか（押している間の技：拡散連射）。
     // 速さの確認（test_.speedTest）では、ボットは撃たない（走らせている図形を押さないように）。
-    primaryHeld_ = bot ? !test_.speedTest : firing || input.IsPress(input.GetMouseState().rgbButtons[0]);
+    SetPrimaryHeld(bot ? !test_.speedTest : firing || input.IsPress(input.GetMouseState().rgbButtons[0]));
     // Q（コントローラーは B）：必殺技。
     if (bot ? test_.ultimatePress : input.IsKeyTriggered(DIK_Q) || input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_B)) {
         UseUltimate();

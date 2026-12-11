@@ -256,13 +256,13 @@ SurvivorItemScreen::View SurvivorRunController::HeroBuildView() const
             // 副武器（計画書 p7 の E4）：持っている物を短い名前と段で。
             std::string subs;
             for (size_t i = 0; i < survivor::kSubWeaponCount; ++i) {
-                if (subWeaponTiers_[i] > 0) {
+                if (GetSubWeaponTiers()[i] > 0) {
                     subs += (subs.empty() ? "副武器" + (config_.heroes.subWeaponSlots > 0 ? std::to_string(OwnedSubWeapons()) + "/" +
                                                                                              std::to_string(config_.heroes.subWeaponSlots)
                                                                                        : std::string()) +
                                                 " "
                                           : "・") + std::string(survivor::GetSubWeaponInfo(static_cast<survivor::SubWeapon>(i)).shortName) +
-                            std::to_string(subWeaponTiers_[i]);
+                            std::to_string(GetSubWeaponTiers()[i]);
                 }
             }
             card.stats = subs.empty() ? std::string("副武器なし") : subs;
@@ -298,7 +298,7 @@ SurvivorItemScreen::View SurvivorRunController::HeroBuildView() const
     view.support.icon = Icon("chip_morale");
     view.support.color = {1.0f, 0.85f, 0.35f, 1.0f};
     view.support.dim = false;
-    view.support.title = "Q " + std::to_string(static_cast<int>((std::min)(1.0f, ultimateCharge_ / Hero().ultimateCharge) * 100.0f)) + "%";
+    view.support.title = "Q " + std::to_string(static_cast<int>((std::min)(1.0f, GetUltimateCharge() / Hero().ultimateCharge) * 100.0f)) + "%";
     view.support.body = "Q のゲージは、与えたダメージと回復した量で溜まる。満タンで " + Ultimate().name + " を使える。";
     return view;
 }

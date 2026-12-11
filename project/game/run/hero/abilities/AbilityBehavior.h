@@ -71,6 +71,13 @@ public:
     }
 
 protected:
+    /// @brief 撃った（振った）数を1つ足す。
+    void CountShot()
+    {
+        ++shots_;
+    }
+
+private:
     int shots_ = 0;
 };
 

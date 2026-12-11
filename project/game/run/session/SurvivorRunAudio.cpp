@@ -20,8 +20,8 @@ SurvivorRunController::AudioCounters SurvivorRunController::ReadAudioCounters() 
     counters.cleared = cleared_;
     counters.bossSpawned = rivalSpawned_;
     counters.bossDefeated = rivalDefeated_;
-    counters.ultimateUses = ultimateUses_;
-    counters.ultimateFills = ultimateFills_;
+    counters.ultimateUses = GetUltimateUses();
+    counters.ultimateFills = GetUltimateFills();
     counters.ultimateShots = UltimateBehavior().GetShots();
     counters.primaryShots = PrimaryBehavior().GetShots();
     return counters;

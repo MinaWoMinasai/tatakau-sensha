@@ -52,7 +52,7 @@ int SurvivorRunController::PerkMaxTierOf(size_t index) const
 bool SurvivorRunController::HasPerkStat(PerkStat stat) const
 {
     for (size_t i = 0; i < Perks().size(); ++i) {
-        if (Perks()[i].Changes(stat) && (PerkTier(i) > 0 || (heroDef_.innatePerk == Perks()[i].key && heroDef_.innatePerkTier > 0))) {
+        if (Perks()[i].Changes(stat) && (PerkTier(i) > 0 || (Hero().innatePerk == Perks()[i].key && Hero().innatePerkTier > 0))) {
             return true;
         }
     }
@@ -65,7 +65,7 @@ float SurvivorRunController::PerkSum(PerkStat stat) const
     for (size_t i = 0; i < Perks().size(); ++i) {
         for (const survivor::PerkEffect& effect : Perks()[i].effects) {
             if (effect.stat == stat) {
-                const int innate = heroDef_.innatePerk == Perks()[i].key ? heroDef_.innatePerkTier : 0;
+                const int innate = Hero().innatePerk == Perks()[i].key ? Hero().innatePerkTier : 0;
                 sum += effect.value * static_cast<float>(PerkTier(i) + innate);
             }
         }
@@ -78,18 +78,20 @@ void SurvivorRunController::RebuildHero(bool heal)
     if (hero_ < 0) {
         return;
     }
-    heroDef_ = config_.heroes.heroes[static_cast<size_t>(hero_)];
+    survivor::HeroDefinition hero = config_.heroes.heroes[static_cast<size_t>(hero_)];
     // 技の強化（SurvivorShop.h の ApplyUpgradeTiers）。3段目の挙動は使うところで見る。
-    survivor::ApplyUpgradeTiers(heroDef_, upgradeTiers_);
+    survivor::ApplyUpgradeTiers(hero, upgradeTiers_);
+    SetHero(hero);
     // 主武器が武器なら、威力（1段ごとに ×1.15、2段まで）と、3段目の小さな爆発。
     heroPrimaryDamage_ = survivor::PrimaryWeaponDamageScale(upgradeTiers_[0]);
     heroPrimaryBlast_ = survivor::PrimaryWeaponBlastRadius(upgradeTiers_[0]);
-    if (heroDef_.maxHp > 0) {
-        heroDef_.maxHp += static_cast<int>(PerkSum(PerkStat::Armor)) + fillerMaxHp_;
+    if (hero.maxHp > 0) {
+        hero.maxHp += static_cast<int>(PerkSum(PerkStat::Armor)) + fillerMaxHp_;
+        SetHero(hero);
     }
     auto& player = *world_.resources.player_;
     const int missing = player.GetMaxHp() - player.GetHp();
-    player.SetSurvivorMaxHp(heroDef_.maxHp, heal);
+    player.SetSurvivorMaxHp(hero.maxHp, heal);
     // 最大HPが変わっても、減っていた分はそのまま（増えた分だけ HP も増える。傷があればそこまで）。
     if (!heal) {
         const int target = (std::max)(1, player.GetMaxHp() - (std::max)(0, missing));
@@ -246,7 +248,7 @@ std::vector<SurvivorRunController::ShopOffer> SurvivorRunController::ShopOfferPo
         const int ownedSubs = OwnedSubWeapons();
         const bool subsFull = config_.heroes.subWeaponSlots > 0 && ownedSubs >= config_.heroes.subWeaponSlots;
         for (size_t i = 0; i < survivor::kSubWeaponCount; ++i) {
-            if (subWeaponTiers_[i] < survivor::kMaxSubWeaponTier && (subWeaponTiers_[i] > 0 || !subsFull)) {
+            if (GetSubWeaponTiers()[i] < survivor::kMaxSubWeaponTier && (GetSubWeaponTiers()[i] > 0 || !subsFull)) {
                 pool.push_back({false, static_cast<int>(i), true});
             }
         }
@@ -257,7 +259,7 @@ std::vector<SurvivorRunController::ShopOffer> SurvivorRunController::ShopOfferPo
 int SurvivorRunController::OwnedSubWeapons() const
 {
     int owned = 0;
-    for (const int tier : subWeaponTiers_) {
+    for (const int tier : GetSubWeaponTiers()) {
         owned += tier > 0 ? 1 : 0;
     }
     return owned;
@@ -295,8 +297,8 @@ void SurvivorRunController::ApplyOffer(const ShopOffer& offer)
         return;
     }
     if (offer.sub) {
-        int& tier = subWeaponTiers_[static_cast<size_t>(offer.index)];
-        tier = (std::min)(survivor::kMaxSubWeaponTier, tier + 1);
+        const size_t index = static_cast<size_t>(offer.index);
+        SetSubWeaponTier(index, GetSubWeaponTiers()[index] + 1);
         return;
     }
     if (offer.upgrade) {

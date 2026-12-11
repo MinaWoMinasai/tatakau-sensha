@@ -60,20 +60,20 @@ bool SurvivorRunController::UpdateAbilityDemo()
                 enemy->SetHp(100000);
             }
         }
-        heroDef_.look.slashFill = scene.fill;
+        SetHeroSlashFill(scene.fill);
         upgradeTiers_.fill(0);
         if (scene.awaken) {
             upgradeTiers_[0] = survivor::MaxUpgradeTier(Hero(), 0);
         }
         RebuildHero(false);
-        heroDef_.look.slashFill = scene.fill;
+        SetHeroSlashFill(scene.fill);
         demo.waiting = false;
         demo.startedAt = -1.0f;
         demo.readyAt = elapsed_ + 0.4f;
         return true;
     }
     if (scene.ultimate && demo.startedAt < 0.0f && elapsed_ >= demo.readyAt && !UltimateActive()) {
-        ultimateCharge_ = Hero().ultimateCharge;
+        SetUltimateRatio(1.0f);
         demo.shots = behavior.GetShots();
         test_.ultimatePress = true;
     }

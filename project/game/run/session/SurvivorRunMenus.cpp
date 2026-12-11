@@ -241,7 +241,7 @@ void SurvivorRunController::UpdateTitleDemoBot(float dt)
         UseUltimate();
         test_.ultimatePress = false;
     }
-    primaryHeld_ = true;
+    SetPrimaryHeld(true);
     world_.presentation.debugPlayerNoDamage_ = true;
 }
 
@@ -276,9 +276,9 @@ void SurvivorRunController::ReportMenuFlow()
         timelineNext_ = config_.timeline.size();
     }
     if (menuflow::TakeCommand("gear")) {
-        subWeaponTiers_[0] = 4;
-        subWeaponTiers_[1] = 3;
-        subWeaponTiers_[2] = 1;
+        SetSubWeaponTier(0, 4);
+        SetSubWeaponTier(1, 3);
+        SetSubWeaponTier(2, 1);
         SetPerkTier(0, 2);
         SetPerkTier(1, 1);
         SetPerkTier(2, 3);

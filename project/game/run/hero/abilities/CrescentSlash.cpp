@@ -92,7 +92,7 @@ public:
 
     void AppendRecord(std::ostream& out) const override
     {
-        out << ",\"slashes\":" << shots_ << ",\"slashHits\":" << hits_ << ",\"slashDamage\":" << damage_ << ",\"slashBulletsCut\":" << bulletsCut_;
+        out << ",\"slashes\":" << GetShots() << ",\"slashHits\":" << hits_ << ",\"slashDamage\":" << damage_ << ",\"slashBulletsCut\":" << bulletsCut_;
     }
 
 private:
@@ -119,7 +119,7 @@ private:
         slash.cutsBullets = tier >= 1;
         slashes_.push_back(std::move(slash));
         turn_ = -turn_;
-        ++shots_;
+        CountShot();
     }
 
     /// @brief 覚醒：前へ飛ぶ斬撃を足す。

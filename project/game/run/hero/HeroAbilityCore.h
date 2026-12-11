@@ -9,6 +9,7 @@
 #include "game/run/hero/abilities/AbilityBehavior.h"
 #include "game/run/hero/subweapons/SubWeaponBehavior.h"
 #include "game/run/hero/traits/TraitBehavior.h"
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <string>
@@ -109,7 +110,16 @@ protected:
         return heroDef_;
     }
 
-    survivor::HeroDefinition heroDef_{};
+    /// @brief 出撃する機体の定義を入れ替える。機体を選んだときと、強化・パークを効かせ直したときに呼ぶ。
+    void SetHero(const survivor::HeroDefinition& hero)
+    {
+        heroDef_ = hero;
+    }
+    /// @brief 斬撃の塗り方だけを変える（見た目の見比べに使う）。
+    void SetHeroSlashFill(survivor::SlashFill fill)
+    {
+        heroDef_.look.slashFill = fill;
+    }
 
     /// @brief Q（必殺技）の技。
     const survivor::AbilityDefinition& Ultimate() const
@@ -127,13 +137,34 @@ protected:
     void AddUltimateCharge(float amount);
     /// @brief 画面の下の一行（Q のゲージ）。
     std::string DescribeHeroAbilities() const;
-    /// @brief Q を使った回数（自動確認と記録）。
-    int ultimateUses_ = 0;
-    // Q のゲージ（0〜Hero().ultimateCharge）・初めて満タンになった時計の秒・満タンになった回数・満タンの間の脈の時間。
-    float ultimateCharge_ = 0.0f;
-    float ultimateFullAt_ = -1.0f;
-    int ultimateFills_ = 0;
-    float ultimatePulse_ = 0.0f;
+    /// @brief Q のゲージ（0〜Hero().ultimateCharge）。
+    float GetUltimateCharge() const
+    {
+        return ultimateCharge_;
+    }
+    /// @brief Q のゲージが満タンか。
+    bool IsUltimateFull() const
+    {
+        return ultimateCharge_ >= Hero().ultimateCharge;
+    }
+    /// @brief Q のゲージを、満タンに対する割合（0〜1）で決める。満タンになった回数と時刻には数えない。
+    void SetUltimateRatio(float ratio)
+    {
+        ultimateCharge_ = Hero().ultimateCharge * (std::clamp)(ratio, 0.0f, 1.0f);
+    }
+    /// @brief Q を使った回数・満タンになった回数・初めて満タンになった時計の秒（まだなら負）。音・自動確認・記録に使う。
+    int GetUltimateUses() const
+    {
+        return ultimateUses_;
+    }
+    int GetUltimateFills() const
+    {
+        return ultimateFills_;
+    }
+    float GetUltimateFullAt() const
+    {
+        return ultimateFullAt_;
+    }
     /// @brief 技・衝撃波・副武器の見た目を積む。
     void QueueHeroVisuals(myEngine::NeonGridRenderer& renderer, const myEngine::Vector3& cameraForward) const;
     /// @brief 敵の線の上に重ねる見た目（斬撃など）を、今の描画先へ直接描く。
@@ -146,8 +177,7 @@ protected:
         return HeroActive() && Hero().primaryAbility.kind != survivor::AbilityKind::None;
     }
 
-    // 技（計画書 p16）：種類の順に1つずつ。動かすのは、機体に付いている2つだけ。
-    ability::AbilityList abilities_;
+    /// @brief 機体に付いている技（主武器の部品と Q）。
     ability::AbilityBehavior& PrimaryBehavior() const
     {
         return *abilities_[static_cast<size_t>(Hero().primaryAbility.kind)];
@@ -156,8 +186,7 @@ protected:
     {
         return *abilities_[static_cast<size_t>(Ultimate().kind)];
     }
-    // 固有の働き：種類の順に1つずつ。動かすのは、機体に付いている1つだけ。
-    trait::TraitList traits_;
+    /// @brief 機体に付いている固有の働き。
     trait::TraitBehavior& Trait() const
     {
         return *traits_[static_cast<size_t>(Hero().trait.kind)];
@@ -170,7 +199,6 @@ public:
     void OnHeroKill();
 
 protected:
-
     /// @brief Q（アルティメット）が効いている間か。間は Q のゲージを溜めない。
     bool UltimateActive() const
     {
@@ -184,13 +212,16 @@ protected:
     /// @brief origin のまわり半径 radius の敵を strength の強さで押し返し、damage を与える。clearBullets なら敵の弾も消す。押し返した数を返す。
     /// 予備の動力で立ち直ったときに使う。
     int TriggerShockwave(const myEngine::Vector3& origin, float radius, float damage, float strength, bool clearBullets);
-    // 衝撃波の見た目：中心・半径・経った秒。与えた量（記録）。
-    myEngine::Vector3 shockCenter_{};
-    float shockRadius_ = 0.0f;
-    float shockAge_ = 10.0f;
-    uint64_t shockwaveDamage_ = 0;
-    // 左クリックを押しているか（押している間の技。受け継いだ側が入力を読んで入れる）。
-    bool primaryHeld_ = false;
+    /// @brief 衝撃波で与えた量（記録）。
+    uint64_t GetShockwaveDamage() const
+    {
+        return shockwaveDamage_;
+    }
+    /// @brief 主武器を撃つ操作をしているかを入れる（受け継いだ側が入力を読む）。次の更新までの間だけ効く。
+    void SetPrimaryHeld(bool held)
+    {
+        primaryHeld_ = held;
+    }
 
     // 副武器（計画書 p7 の E4。p15 の S1 で1種1ファイルに分けた：subweapons/）。HeroSubWeapons.cpp。段が0の副武器は動かない（ランでは全部0のまま）。
     /// @brief 持っている副武器を動かす。UpdateHeroAbilities から呼ぶ。dt は区画の時間。
@@ -207,11 +238,26 @@ protected:
     {
         return subWeaponTiers_[static_cast<size_t>(weapon)];
     }
-    std::array<int, survivor::kSubWeaponCount> subWeaponTiers_{};
-    // 副武器の働きを、列挙の順に1つずつ。
-    std::array<std::unique_ptr<subweapon::SubWeaponBehavior>, survivor::kSubWeaponCount> subWeapons_;
-    // 衛星の回った角度。地雷の覚醒の爆発の向きと、反応装甲の六角の向きにも使う。
-    float orbitAngle_ = 0.0f;
+    /// @brief 副武器の段の表（列挙の順）。読むだけ。
+    const std::array<int, survivor::kSubWeaponCount>& GetSubWeaponTiers() const
+    {
+        return subWeaponTiers_;
+    }
+    /// @brief 副武器の段を決める。0〜kMaxSubWeaponTier に収める。index は列挙の番号。
+    void SetSubWeaponTier(size_t index, int tier)
+    {
+        subWeaponTiers_[index] = (std::clamp)(tier, 0, survivor::kMaxSubWeaponTier);
+    }
+    /// @brief 副武器の段を、全部同じにする。
+    void SetAllSubWeaponTiers(int tier)
+    {
+        subWeaponTiers_.fill((std::clamp)(tier, 0, survivor::kMaxSubWeaponTier));
+    }
+    /// @brief 持っている（段が1以上の）副武器の数。
+    int CountOwnedSubWeapons() const
+    {
+        return static_cast<int>(std::count_if(subWeaponTiers_.begin(), subWeaponTiers_.end(), [](int tier) { return tier > 0; }));
+    }
 
     // 技と副武器に渡す、機体の側の働き（HeroHost）。
     GameWorld& HostWorld() const override { return heroWorld_; }
@@ -237,6 +283,33 @@ protected:
     float SubShotPower() const override { return SubPowerScale(); }
     float SpinAngle() const override { return orbitAngle_; }
     void SetSpinAngle(float angle) override { orbitAngle_ = angle; }
+
+private:
+    survivor::HeroDefinition heroDef_{};
+
+    // Q のゲージ・使った回数・初めて満タンになった時計の秒・満タンになった回数・満タンの間の脈の時間。
+    float ultimateCharge_ = 0.0f;
+    int ultimateUses_ = 0;
+    float ultimateFullAt_ = -1.0f;
+    int ultimateFills_ = 0;
+    float ultimatePulse_ = 0.0f;
+
+    // 技と固有の働き：種類の順に1つずつ。動かすのは、機体に付いている技2つと、固有の働き1つだけ。
+    ability::AbilityList abilities_;
+    trait::TraitList traits_;
+    bool primaryHeld_ = false;
+
+    // 衝撃波の見た目：中心・半径・経った秒。与えた量（記録）。
+    myEngine::Vector3 shockCenter_{};
+    float shockRadius_ = 0.0f;
+    float shockAge_ = 10.0f;
+    uint64_t shockwaveDamage_ = 0;
+
+    // 副武器の段と働きを、列挙の順に1つずつ。
+    std::array<int, survivor::kSubWeaponCount> subWeaponTiers_{};
+    std::array<std::unique_ptr<subweapon::SubWeaponBehavior>, survivor::kSubWeaponCount> subWeapons_;
+    // 衛星の回った角度。地雷の覚醒の爆発の向きと、反応装甲の六角の向きにも使う。
+    float orbitAngle_ = 0.0f;
     // ばらけ方などの乱数（xorshift で十分）。技と副武器で同じ並びを使う。
     uint32_t random_ = 0x9E3779B9u;
 

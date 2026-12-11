@@ -112,9 +112,7 @@ void SurvivorRunController::UpdateMortalAutoTest(float dt)
         m.levelAtBoss = level_;
         m.hitsAtBoss = static_cast<int>(m.hits);
         m.mainAtBoss = UpgradeTier(0);
-        m.subsAtBoss = static_cast<int>(std::count_if(subWeaponTiers_.begin(), subWeaponTiers_.end(), [](int tier) {
-            return tier > 0;
-        }));
+        m.subsAtBoss = CountOwnedSubWeapons();
     }
     const double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - m.start).count();
     // 宿敵を倒したときは、撃破の演出の終わり（FinishRivalDefeat）で終える。
@@ -319,7 +317,7 @@ void SurvivorRunController::ThinkMortal(const myEngine::Vector3& self)
     }
     m.nextMove = bestMove;
     // Q：満タンで、近くに敵が8体以上いるか、HP が半分を切って囲まれかけているときに使う。
-    if (ultimateCharge_ >= Hero().ultimateCharge && (close >= 8 || (hpRatio < 0.5f && close >= 4))) {
+    if (IsUltimateFull() && (close >= 8 || (hpRatio < 0.5f && close >= 4))) {
         test_.ultimatePress = true;
     }
 }
@@ -365,7 +363,7 @@ void SurvivorRunController::FinishMortalTest(const char* outcome, double wall)
                         {"maxHp", player.GetMaxHp()},
                         {"healed", player.GetSurvivorHealed()},
                         {"healsCollected", healsCollected_},
-                        {"ultimates", ultimateUses_},
+                        {"ultimates", GetUltimateUses()},
                         {"levelTimes", levelTimes_},
                         {"picks", heroLevelUpLog_},
                         {"noDamageSeen", m.noDamageSeen},
@@ -379,9 +377,9 @@ void SurvivorRunController::FinishMortalTest(const char* outcome, double wall)
 nlohmann::json SurvivorRunController::BuildRecord() const
 {
     nlohmann::json subs = nlohmann::json::object(), perks = nlohmann::json::object(), skills = nlohmann::json::object();
-    for (size_t i = 0; i < subWeaponTiers_.size(); ++i) {
-        if (subWeaponTiers_[i] > 0) {
-            subs[survivor::GetSubWeaponInfo(static_cast<survivor::SubWeapon>(i)).name] = subWeaponTiers_[i];
+    for (size_t i = 0; i < GetSubWeaponTiers().size(); ++i) {
+        if (GetSubWeaponTiers()[i] > 0) {
+            subs[survivor::GetSubWeaponInfo(static_cast<survivor::SubWeapon>(i)).name] = GetSubWeaponTiers()[i];
         }
     }
     for (size_t i = 0; i < Perks().size(); ++i) {

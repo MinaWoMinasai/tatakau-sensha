@@ -73,7 +73,7 @@ public:
 
     void AppendRecord(std::ostream& out) const override
     {
-        out << ",\"spins\":" << shots_ << ",\"spinHits\":" << hits_ << ",\"spinDamage\":" << damage_;
+        out << ",\"spins\":" << GetShots() << ",\"spinHits\":" << hits_ << ",\"spinDamage\":" << damage_;
     }
 
 private:
@@ -92,7 +92,7 @@ private:
         slash_.damage = ability.power;
         slash_.push = ability.push;
         turn_ = -turn_;
-        ++shots_;
+        CountShot();
     }
 
     Slash slash_;
