@@ -4,6 +4,36 @@
 #include "ParticleManager.h"
 #include <cmath>
 
+namespace {
+constexpr float kMinDurability = 0.1f;
+constexpr float kMinRadius = 0.1f;
+constexpr float kMaxRadius = 2.5f;
+constexpr float kMinLifetime = 0.05f;
+constexpr float kMaxHomingLifetime = 10.0f;
+constexpr size_t kMaxPendingImpacts = 8;
+constexpr int kMaxWallBounces = 32;
+constexpr int kMaxActorPierces = 8;
+constexpr int kMaxImpactSplits = 2;
+// 弾どうしが当たったとき・相手に当たったときの火花の数。
+constexpr uint32_t kBulletHitSparks = 7;
+constexpr uint32_t kActorHitSparks = 11;
+// 当たって割れる弾。角度はラジアン。
+constexpr float kSplitAngle = 0.42f;
+constexpr float kSplitSpeedScale = 0.9f;
+constexpr float kSplitMinOutward = 0.1f;
+constexpr float kSplitGap = 0.1f;
+// レールの弾の軌跡。
+constexpr float kRailTrailLifetime = 0.30f;
+constexpr uint32_t kRailTrailPoints = 24;
+constexpr float kRailTrailWidthScale = 0.85f;
+// 設定が無いときの軌跡。
+constexpr float kPlayerTrailHalfWidth = 0.26f;
+constexpr float kEnemyTrailHalfWidth = 0.22f;
+constexpr float kMinCurvePower = 0.05f;
+constexpr float kMinTrailScale = 0.1f;
+constexpr float kTrailDepthOffset = 0.015f;
+} // namespace
+
 void Bullet::Initialize(const myEngine::Vector3& position, const myEngine::Vector3& velocity, uint32_t damage, BulletOwner owner,
                         bool reflectable, float bulletHp, float bulletPenetration)
 {
@@ -31,8 +61,8 @@ void Bullet::Initialize(const myEngine::Vector3& position, const myEngine::Vecto
     visualTrailScale_ = 1;
     visualAge_ = 0.0f;
     isReflectable_ = reflectable;
-    bulletHp_ = (std::max)(0.1f, bulletHp);
-    bulletPenetration_ = (std::max)(0.1f, bulletPenetration);
+    bulletHp_ = (std::max)(kMinDurability, bulletHp);
+    bulletPenetration_ = (std::max)(kMinDurability, bulletPenetration);
 
     // 所有者に合わせて衝突属性・マスクを設定する。敵対する経験値敵の弾はボスを対象にする。
     // 弾は軌跡とネオンの描画で見せるので、3D モデル（Object3d）は持たない。生成のたびに GPU の資源を作らないため。
@@ -127,7 +157,8 @@ void Bullet::OnCollision(Collider* other)
             return;
         }
         myEngine::Vector3 impactNormal = velocity_ * -1.0f;
-        myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(GetWorldPosition(), impactNormal, GetBulletColor(), 7);
+        myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(GetWorldPosition(), impactNormal, GetBulletColor(),
+                                                                       kBulletHitSparks);
         ApplyBulletDurabilityDamage(otherBullet->GetBulletPenetration());
         return;
     }
@@ -137,12 +168,12 @@ void Bullet::OnCollision(Collider* other)
         return;
     }
     hitActorIds_.push_back(other->GetCollisionId());
-    if (specialKind_ != SpecialKind::None && specialImpacts_.size() < 8) {
+    if (specialKind_ != SpecialKind::None && specialImpacts_.size() < kMaxPendingImpacts) {
         specialImpacts_.push_back({specialKind_, other->GetWorldPosition(), velocity_, false});
     }
     QueueImpactSplit(velocity_);
     myEngine::Vector3 impactNormal = velocity_ * -1.0f;
-    myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(GetWorldPosition(), impactNormal, GetBulletColor(), 11);
+    myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(GetWorldPosition(), impactNormal, GetBulletColor(), kActorHitSparks);
     if (shooter_.boomerang) {
         // 帰還弾は命中で消費せず、往路・帰路それぞれの履歴で1対象1回にする。帰還開始時に新規分裂を止める。
         ++growthEvents_.actorPierces;
@@ -157,8 +188,8 @@ void Bullet::OnCollision(Collider* other)
 void Bullet::ConfigureSpecial(SpecialKind kind, float radius, float lifetime)
 {
     specialKind_ = kind;
-    radius_ = (std::clamp)(radius, .1f, 2.5f);
-    deathTimer_ = (std::clamp)(lifetime, .05f, kLifeTime);
+    radius_ = (std::clamp)(radius, kMinRadius, kMaxRadius);
+    deathTimer_ = (std::clamp)(lifetime, kMinLifetime, kLifeTime);
 }
 
 void Bullet::ConfigureHoming(const Collider* target, float turnDeg, float lifetime)
@@ -166,7 +197,7 @@ void Bullet::ConfigureHoming(const Collider* target, float turnDeg, float lifeti
     homingTarget_ = target;
     homingTurn_ = (std::max)(0.0f, turnDeg) * myEngine::kDegToRad;
     if (lifetime > 0.0f) {
-        deathTimer_ = (std::clamp)(lifetime, .05f, 10.0f);
+        deathTimer_ = (std::clamp)(lifetime, kMinLifetime, kMaxHomingLifetime);
     }
 }
 
@@ -185,7 +216,7 @@ void Bullet::BeginReturn()
     returnFlight_.returning = true;
     hitActorIds_.clear();
     impactSplitCount_ = 0;
-    if (specialImpacts_.size() < 8) {
+    if (specialImpacts_.size() < kMaxPendingImpacts) {
         specialImpacts_.push_back({specialKind_, GetWorldPosition(), velocity_, false});
     }
 }
@@ -193,9 +224,9 @@ void Bullet::BeginReturn()
 void Bullet::ConfigureGrowth(int maxWallBounces, int actorPierceCount, int impactSplitCount, float impactSplitDamageScale)
 {
     // 壁反射の-1は回数無制限。回数・ダメージ倍率を補正し、ランの弾数上限を受けるかも更新する。
-    remainingWallBounces_ = (std::clamp)(maxWallBounces, -1, 32);
-    remainingActorPierces_ = (std::clamp)(actorPierceCount, 0, 8);
-    impactSplitCount_ = (std::clamp)(impactSplitCount, 0, 2);
+    remainingWallBounces_ = (std::clamp)(maxWallBounces, -1, kMaxWallBounces);
+    remainingActorPierces_ = (std::clamp)(actorPierceCount, 0, kMaxActorPierces);
+    impactSplitCount_ = (std::clamp)(impactSplitCount, 0, kMaxImpactSplits);
     impactSplitDamageScale_ = std::isfinite(impactSplitDamageScale) ? (std::clamp)(impactSplitDamageScale, 0.1f, 0.95f) : 0.55f;
     usesRunProjectileRules_ = maxWallBounces >= 0 || remainingActorPierces_ > 0 || impactSplitCount_ > 0;
 }
@@ -278,19 +309,19 @@ void Bullet::AppendImpactChildren(std::vector<std::unique_ptr<Bullet>>& children
     const myEngine::Vector3 base = pendingImpactDirection_ / speed;
     for (int index = 0; index < count; ++index) {
         // 分裂角はラジアン。1発なら中心、2発なら左右へ分ける。
-        const float angle = count == 1 ? 0.0f : (index == 0 ? -0.42f : 0.42f);
+        const float angle = count == 1 ? 0.0f : (index == 0 ? -kSplitAngle : kSplitAngle);
         const float cosine = std::cos(angle), sine = std::sin(angle);
         myEngine::Vector3 direction = {base.x * cosine - base.y * sine, base.x * sine + base.y * cosine, base.z};
         // 壁での分裂では、外向き成分が小さすぎる方向を補正し、壁へ戻る向きで生成しない。
         const float outward = myEngine::Dot(direction, pendingImpactWallNormal_);
-        if (outward < 0.1f && myEngine::Length(pendingImpactWallNormal_) > 0.5f) {
-            direction = myEngine::Normalize(direction + pendingImpactWallNormal_ * (0.1f - outward));
+        if (outward < kSplitMinOutward && myEngine::Length(pendingImpactWallNormal_) > 0.5f) {
+            direction = myEngine::Normalize(direction + pendingImpactWallNormal_ * (kSplitMinOutward - outward));
         }
         auto child = std::make_unique<Bullet>();
         const uint32_t childDamage =
             static_cast<uint32_t>((std::max)(1.0, std::round(static_cast<double>(GetDamage()) * impactSplitDamageScale_)));
-        child->Initialize(pendingImpactPosition_ + direction * (radius_ + 0.1f), direction * (speed * 0.9f), childDamage, owner_,
-                          isReflectable_, bulletHp_, bulletPenetration_);
+        child->Initialize(pendingImpactPosition_ + direction * (radius_ + kSplitGap), direction * (speed * kSplitSpeedScale), childDamage,
+                          owner_, isReflectable_, bulletHp_, bulletPenetration_);
         // 残り寿命・所有者・命中履歴・資源取得可否を引き継ぐ。子の分裂回数は0で、連鎖的な分裂を作らない。
         child->ConfigureGrowth(remainingWallBounces_, remainingActorPierces_, 0, impactSplitDamageScale_);
         child->usesRunProjectileRules_ = true;
@@ -421,12 +452,12 @@ myEngine::TrailConfig Bullet::MakeTrailConfig() const
         config.lifetime = (std::max)(0.01f, trailSettings_->lifetime);
         config.startWidthScale = (std::max)(0.0f, trailSettings_->headWidthScale);
         config.endWidthScale = (std::max)(0.0f, trailSettings_->tailWidthScale);
-        config.widthCurvePower = (std::max)(0.05f, trailSettings_->widthCurvePower);
-        config.colorCurvePower = (std::max)(0.05f, trailSettings_->colorCurvePower);
+        config.widthCurvePower = (std::max)(kMinCurvePower, trailSettings_->widthCurvePower);
+        config.colorCurvePower = (std::max)(kMinCurvePower, trailSettings_->colorCurvePower);
         if (owner_ == kPlayer) {
-            config.lifetime *= (std::clamp)(trailSettings_->playerTrailLifetimeScale, 0.1f, 1.0f);
-            config.startColor.w *= (std::clamp)(trailSettings_->playerTrailAlphaScale, 0.1f, 1.0f);
-            config.endColor.w *= (std::clamp)(trailSettings_->playerTrailAlphaScale, 0.1f, 1.0f);
+            config.lifetime *= (std::clamp)(trailSettings_->playerTrailLifetimeScale, kMinTrailScale, 1.0f);
+            config.startColor.w *= (std::clamp)(trailSettings_->playerTrailAlphaScale, kMinTrailScale, 1.0f);
+            config.endColor.w *= (std::clamp)(trailSettings_->playerTrailAlphaScale, kMinTrailScale, 1.0f);
         }
     } else {
         config.startColor = {1.0f, 0.98f, 0.78f, 1.0f};
@@ -436,8 +467,8 @@ myEngine::TrailConfig Bullet::MakeTrailConfig() const
         config.lifetime = 0.24f;
     }
     if (specialKind_ == SpecialKind::Rail) {
-        config.lifetime = (std::max)(config.lifetime, .30f);
-        config.maxPoints = (std::max)(config.maxPoints, 24u);
+        config.lifetime = (std::max)(config.lifetime, kRailTrailLifetime);
+        config.maxPoints = (std::max)(config.maxPoints, kRailTrailPoints);
     }
     return config;
 }
@@ -458,15 +489,16 @@ void Bullet::UpdateTrail(float deltaTime)
     dir = dir / speed;
 
     myEngine::Vector3 side = {-dir.y, dir.x, 0.0f};
-    float halfWidth = (owner_ == kPlayer) ? 0.26f : 0.22f;
+    float halfWidth = (owner_ == kPlayer) ? kPlayerTrailHalfWidth : kEnemyTrailHalfWidth;
     if (trailSettings_) {
         halfWidth = (owner_ == kPlayer) ? trailSettings_->playerHalfWidth : trailSettings_->enemyHalfWidth;
     }
     if (specialKind_ == SpecialKind::Rail) {
-        halfWidth = (std::max)(halfWidth, radius_ * .85f);
+        halfWidth = (std::max)(halfWidth, radius_ * kRailTrailWidthScale);
     }
     halfWidth *= visualTrailScale_;
-    const myEngine::Vector3 center = {worldTransform_.translate.x, worldTransform_.translate.y, worldTransform_.translate.z - 0.015f};
+    const myEngine::Vector3 center = {worldTransform_.translate.x, worldTransform_.translate.y,
+                                      worldTransform_.translate.z - kTrailDepthOffset};
     const myEngine::Vector3 tip = center + side * halfWidth;
     const myEngine::Vector3 base = center - side * halfWidth;
     trail_->Update(deltaTime, tip, base, MakeTrailConfig());

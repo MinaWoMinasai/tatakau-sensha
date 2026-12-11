@@ -96,12 +96,12 @@ public:
     /// @note 0～1への制限はなく、3秒の妨害を適用した直後は1.2になる。
     float GetEmpRatio() const
     {
-        return empJammerTimer_ / 2.5f;
+        return empJammerTimer_ / kEmpJammerSeconds;
     }
 
     /// @brief EMP妨害の残り時間を延長する。現在より短い要求では短縮しない。
     /// @param seconds 要求する残り時間（秒）。0～3秒に制限する。
-    void ApplyEmpJammer(float seconds = 2.5f)
+    void ApplyEmpJammer(float seconds = kEmpJammerSeconds)
     {
         empJammerTimer_ = tankspecial::EmpDuration(empJammerTimer_, seconds);
     }
@@ -768,6 +768,7 @@ private:
     float dashCooldown_ = 0.0f; // 再使用までの時間
     float movementParticleTimer_ = 0.0f;
     float movementParticleInterval_ = 0.08f;
+    static constexpr float kEmpJammerSeconds = 2.5f;
     static constexpr float kDashDuration = 0.3f; // ダッシュしている時間（秒）
     static constexpr float kDashCooldown = 0.3f; // クールタイム（秒）
     static constexpr float kDashSpeed = 0.3f;    // ダッシュの強さ

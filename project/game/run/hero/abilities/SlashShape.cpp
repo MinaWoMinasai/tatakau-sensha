@@ -73,7 +73,7 @@ int CutBullets(const HeroHost& host, const Slash& slash)
     int cut = 0;
     for (Bullet* bullet : host.HostWorld().resources.bulletManager_->GetBulletPtrs()) {
         if (bullet && !bullet->IsDead() && bullet->GetOwner() != kPlayer && Reached(slash, bullet->GetWorldPosition(), 0.3f)) {
-            bullet->ApplyBulletDurabilityDamage(1000000.0f);
+            bullet->Erase();
             ++cut;
         }
     }

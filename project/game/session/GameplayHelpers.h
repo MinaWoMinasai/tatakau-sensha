@@ -17,6 +17,8 @@
 #include <iostream>
 #include <limits>
 #include <sstream>
+#include <string_view>
+#include <utility>
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
@@ -40,23 +42,18 @@ inline void ApplyGameplayNeonBloomPreset(myEngine::BloomParam& param, float gain
 /// @brief 衝突属性に対応する、デバッグ表示の色を返す。
 inline myEngine::Vector4 GetCollisionDebugColor(uint32_t attribute)
 {
-    if (attribute & kCollisionAttributePlayer) {
-        return {0.15f, 1.0f, 0.95f, 0.85f};
-    }
-    if (attribute & kCollisionAttributeExpEnemy) {
-        return {1.0f, 0.72f, 0.15f, 0.85f};
-    }
-    if (attribute & kCollisionAttributeEnemy) {
-        return {1.0f, 0.18f, 0.35f, 0.85f};
-    }
-    if (attribute & kCollisionAttributePlayerBullet) {
-        return {1.0f, 0.95f, 0.2f, 0.75f};
-    }
-    if (attribute & kCollisionAttributeEnemyBullet) {
-        return {1.0f, 0.35f, 0.1f, 0.75f};
-    }
-    if (attribute & kCollisionAttributeHostileExpEnemyBullet) {
-        return {1.0f, 0.12f, 0.04f, 0.8f};
+    // 上から順に調べ、最初に当たった色を使う。
+    static constexpr std::pair<uint32_t, myEngine::Vector4> kColors[]{
+        {kCollisionAttributePlayer, {0.15f, 1.0f, 0.95f, 0.85f}},
+        {kCollisionAttributeExpEnemy, {1.0f, 0.72f, 0.15f, 0.85f}},
+        {kCollisionAttributeEnemy, {1.0f, 0.18f, 0.35f, 0.85f}},
+        {kCollisionAttributePlayerBullet, {1.0f, 0.95f, 0.2f, 0.75f}},
+        {kCollisionAttributeEnemyBullet, {1.0f, 0.35f, 0.1f, 0.75f}},
+        {kCollisionAttributeHostileExpEnemyBullet, {1.0f, 0.12f, 0.04f, 0.8f}}};
+    for (const auto& [bit, color] : kColors) {
+        if (attribute & bit) {
+            return color;
+        }
     }
     return {1.0f, 1.0f, 1.0f, 0.7f};
 }
@@ -111,17 +108,13 @@ inline int ReadCustomInt(const nlohmann::json& customProperties, const char* key
 /// @brief 項目モデルを取得を試みる。
 inline bool TryGetItemModel(const std::string& prefab, std::string& model)
 {
-    if (prefab == "Default" || prefab == "Heal") {
-        model = "jewelry.obj";
-        return true;
-    }
-    if (prefab == "Power") {
-        model = "ball.obj";
-        return true;
-    }
-    if (prefab == "Exp") {
-        model = "bloomBall.obj";
-        return true;
+    static constexpr std::pair<std::string_view, const char*> kModels[]{
+        {"Default", "jewelry.obj"}, {"Heal", "jewelry.obj"}, {"Power", "ball.obj"}, {"Exp", "bloomBall.obj"}};
+    for (const auto& [name, path] : kModels) {
+        if (prefab == name) {
+            model = path;
+            return true;
+        }
     }
     return false;
 }
@@ -161,14 +154,12 @@ inline std::string GetBossPhaseDisplayName(const LevelBossPhase& phase)
         return configuredDisplayName;
     }
 
-    if (phase.name == "phase_75_add_exp_pressure") {
-        return "PHASE 2";
-    }
-    if (phase.name == "phase_50_add_hazard") {
-        return "HAZARD DEPLOYED";
-    }
-    if (phase.name == "phase_25_final_pressure") {
-        return "FINAL PHASE";
+    static constexpr std::pair<std::string_view, const char*> kNames[]{
+        {"phase_75_add_exp_pressure", "PHASE 2"}, {"phase_50_add_hazard", "HAZARD DEPLOYED"}, {"phase_25_final_pressure", "FINAL PHASE"}};
+    for (const auto& [name, display] : kNames) {
+        if (phase.name == name) {
+            return display;
+        }
     }
     return "PHASE CHANGE";
 }

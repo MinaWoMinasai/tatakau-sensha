@@ -1,4 +1,5 @@
 #include "EnemyManager.h"
+#include "ExpEnemyTypes.h"
 #include "Stage.h"
 #include "Player.h"
 #include "Calculation.h"
@@ -10,66 +11,41 @@ namespace {
 static_assert(static_cast<int>(ExpEnemyType::ReflectArmor) == static_cast<int>(tankcontent::EnemyBehavior::ReflectArmor),
               "Authored behavior IDs must keep the same enum order as runtime enemies");
 
-/// @brief 互換prefab名を実行時の種類へ変換する。未対応ならtypeを変更せずfalseを返す。
-bool TryGetExpEnemyType(const std::string& prefab, ExpEnemyType& type)
+// 湧かせる場所の条件。
+constexpr float kSpawnBodyRadius = 1.0f;
+constexpr float kSpawnPlayerDistance = 10.0f;
+constexpr float kAreaSpawnPlayerDistance = 6.0f;
+constexpr int kSpawnAttempts = 10;
+
+// 召喚。呼び出した敵のまわりの輪で、空いている所を探す。
+constexpr int kMaxSummons = 24;
+constexpr size_t kMaxEnemiesForSummon = 128;
+constexpr int kSummonCandidates = 12;
+constexpr float kSummonAngleStep = myEngine::kTwoPi / kSummonCandidates;
+constexpr float kSummonDistance = 2.8f;
+constexpr float kSummonBodyRadius = 0.85f;
+constexpr float kSummonPlayerDistance = 3.0f;
+constexpr float kSummonActorDistance = 1.8f;
+
+/// @brief 設定の無い部屋での、種類の割合（重み）。
+struct SpawnWeight {
+    ExpEnemyType type;
+    int weight;
+};
+
+constexpr SpawnWeight kDefaultSpawnWeights[]{
+    {ExpEnemyType::Square, 38}, {ExpEnemyType::Triangle, 30}, {ExpEnemyType::Shooter, 20}, {ExpEnemyType::Pentagon, 12}};
+
+ExpEnemyType PickDefaultType()
 {
-    if (prefab == "Default" || prefab == "Basic" || prefab == "Square") {
-        type = ExpEnemyType::Square;
-        return true;
+    int roll = static_cast<int>(myEngine::Rand(0.0f, 100.0f));
+    for (const SpawnWeight& entry : kDefaultSpawnWeights) {
+        if (roll < entry.weight) {
+            return entry.type;
+        }
+        roll -= entry.weight;
     }
-    if (prefab == "Triangle") {
-        type = ExpEnemyType::Triangle;
-        return true;
-    }
-    if (prefab == "Pentagon") {
-        type = ExpEnemyType::Pentagon;
-        return true;
-    }
-    if (prefab == "Shooter") {
-        type = ExpEnemyType::Shooter;
-        return true;
-    }
-    if (prefab == "Charger") {
-        type = ExpEnemyType::Charger;
-        return true;
-    }
-    if (prefab == "Sniper") {
-        type = ExpEnemyType::Sniper;
-        return true;
-    }
-    if (prefab == "Skirmisher") {
-        type = ExpEnemyType::Skirmisher;
-        return true;
-    }
-    if (prefab == "Flanker") {
-        type = ExpEnemyType::Flanker;
-        return true;
-    }
-    if (prefab == "Suppressor") {
-        type = ExpEnemyType::Suppressor;
-        return true;
-    }
-    if (prefab == "ShieldGuard") {
-        type = ExpEnemyType::ShieldGuard;
-        return true;
-    }
-    if (prefab == "BladeGuard") {
-        type = ExpEnemyType::BladeGuard;
-        return true;
-    }
-    if (prefab == "SummonerCommander") {
-        type = ExpEnemyType::SummonerCommander;
-        return true;
-    }
-    if (prefab == "EMPJammer") {
-        type = ExpEnemyType::EMPJammer;
-        return true;
-    }
-    if (prefab == "ReflectArmor") {
-        type = ExpEnemyType::ReflectArmor;
-        return true;
-    }
-    return false;
+    return ExpEnemyType::Pentagon;
 }
 
 } // namespace
@@ -165,19 +141,19 @@ void EnemyManager::UpdateSummonedUnits(Stage& stage)
         }
         // 所有者の同時生存数と生成累計を分け、全体の生存召喚数・管理個体数も制限する。
         const int slots = expguard::SummonSlots(owned, commander->GetSummonTotal());
-        for (int slot = 0; slot < slots && liveSummons < 24 && enemies_.size() < 128; ++slot) {
+        for (int slot = 0; slot < slots && liveSummons < kMaxSummons && enemies_.size() < kMaxEnemiesForSummon; ++slot) {
             bool spawned = false;
-            for (int candidate = 0; candidate < 12; ++candidate) {
-                const float angle = (static_cast<float>(candidate) + slot * 4.0f) * 0.52359878f;
-                const myEngine::Vector3 position =
-                    commander->GetWorldPosition() + myEngine::Vector3{std::cos(angle) * 2.8f, std::sin(angle) * 2.8f, 0};
-                if (stage.IsCollisionWithAnyBlock(position, 0.85f) ||
-                    (player_ && myEngine::Length(position - player_->GetWorldPosition()) < 3.0f)) {
+            for (int candidate = 0; candidate < kSummonCandidates; ++candidate) {
+                const float angle = (static_cast<float>(candidate) + slot * 4.0f) * kSummonAngleStep;
+                const myEngine::Vector3 position = commander->GetWorldPosition() + myEngine::Vector3{std::cos(angle) * kSummonDistance,
+                                                                                                     std::sin(angle) * kSummonDistance, 0};
+                if (stage.IsCollisionWithAnyBlock(position, kSummonBodyRadius) ||
+                    (player_ && myEngine::Length(position - player_->GetWorldPosition()) < kSummonPlayerDistance)) {
                     continue;
                 }
                 bool occupied = false;
                 for (const auto& actor : enemies_) {
-                    if (actor && !actor->IsDead() && myEngine::Length(position - actor->GetWorldPosition()) < 1.8f) {
+                    if (actor && !actor->IsDead() && myEngine::Length(position - actor->GetWorldPosition()) < kSummonActorDistance) {
                         occupied = true;
                         break;
                     }
@@ -209,26 +185,18 @@ void EnemyManager::Spawn(Stage& stage)
     const float kMapMaxX = MapChip::kBlockWidth * (MapChip::kNumBlockHorizontal - 3.0f);
     const float kMapMaxY = MapChip::kBlockHeight * (MapChip::kNumBlockVirtical - 3.0f);
 
-    for (int i = 0; i < 10; ++i) { // 最大10回リトライ
+    for (int i = 0; i < kSpawnAttempts; ++i) { // 空きが見つかるまで、決めた回数だけ試す
         myEngine::Vector3 spawnPos = {myEngine::Rand(kMapMin, kMapMaxX), myEngine::Rand(kMapMin, kMapMaxY), 0.0f};
 
         // 壁と重なっていないか確認
-        if (!stage.IsCollisionWithAnyBlock(spawnPos, 1.0f)) {
+        if (!stage.IsCollisionWithAnyBlock(spawnPos, kSpawnBodyRadius)) {
             // プレイヤーのすぐ近くには出さない（安全のため）
             float dist = myEngine::Length(spawnPos - player_->GetWorldPosition());
-            if (dist < 10.0f) {
+            if (dist < kSpawnPlayerDistance) {
                 continue;
             }
 
-            ExpEnemyType type = ExpEnemyType::Square;
-            const int roll = static_cast<int>(myEngine::Rand(0.0f, 100.0f));
-            if (roll >= 88) {
-                type = ExpEnemyType::Pentagon;
-            } else if (roll >= 68) {
-                type = ExpEnemyType::Shooter;
-            } else if (roll >= 38) {
-                type = ExpEnemyType::Triangle;
-            }
+            const ExpEnemyType type = PickDefaultType();
 
             // 生成
             auto newEnemy = std::make_unique<ExpEnemy>();
@@ -263,7 +231,9 @@ bool EnemyManager::SpawnLevelEnemy(const myEngine::Vector3& position, const std:
     const auto* authored = useEnemyCatalog_ ? tankcontent::FindEnemy(enemyCatalog_, prefab) : nullptr;
     if (authored) {
         type = static_cast<ExpEnemyType>(authored->behavior);
-    } else if (!TryGetExpEnemyType(prefab, type)) {
+    } else if (const auto found = FindExpEnemyType(prefab)) {
+        type = *found;
+    } else {
         std::cerr << "[LevelLoader] Unsupported Enemy prefab: " << prefab << std::endl;
         return false;
     }
@@ -364,14 +334,14 @@ void EnemyManager::UpdateLevelSpawnAreas(Stage& stage, float deltaTime)
             continue;
         }
 
-        for (int i = 0; i < 10; ++i) {
+        for (int i = 0; i < kSpawnAttempts; ++i) {
             myEngine::Vector3 spawnPos = {myEngine::Rand(area.center.x - area.size.x * 0.5f, area.center.x + area.size.x * 0.5f),
                                           myEngine::Rand(area.center.y - area.size.y * 0.5f, area.center.y + area.size.y * 0.5f),
                                           area.center.z};
-            if (stage.IsCollisionWithAnyBlock(spawnPos, 1.0f)) {
+            if (stage.IsCollisionWithAnyBlock(spawnPos, kSpawnBodyRadius)) {
                 continue;
             }
-            if (player_ && myEngine::Length(spawnPos - player_->GetWorldPosition()) < 6.0f) {
+            if (player_ && myEngine::Length(spawnPos - player_->GetWorldPosition()) < kAreaSpawnPlayerDistance) {
                 continue;
             }
             SpawnLevelEnemy(spawnPos, area.prefab, area.hp);

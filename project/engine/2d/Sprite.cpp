@@ -1,4 +1,5 @@
 #include "Sprite.h"
+#include "Object3dRootSlots.h"
 
 namespace myEngine {
 
@@ -153,13 +154,12 @@ void Sprite::Update()
 
 void Sprite::Draw()
 {
-    // スプライトの描画
-    spriteCommon_->GetDxCommon()->GetList()->IASetVertexBuffers(0, 1, &vertexBufferView_); //VBVを設定
-    spriteCommon_->GetDxCommon()->GetList()->IASetIndexBuffer(&indexBufferView_);          // IBVを設定
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(1, transformationMatrixResource_->GetGPUVirtualAddress());
-    // 共通VSは、ライティングなしのUIでも頂点処理の分岐を選ぶためにマテリアルb2を読む。
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(10, materialResource_->GetGPUVirtualAddress());
+    ID3D12GraphicsCommandList* commandList = spriteCommon_->GetDxCommon()->GetList().Get();
+    commandList->IASetVertexBuffers(0, 1, &vertexBufferView_); //VBVを設定
+    commandList->IASetIndexBuffer(&indexBufferView_);          // IBVを設定
+    // 共通VSは、ライティングなしのUIでも頂点処理の分岐を選ぶためにマテリアルを読む。
+    BindMaterial(commandList, materialResource_->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(kRootTransform, transformationMatrixResource_->GetGPUVirtualAddress());
     D3D12_GPU_DESCRIPTOR_HANDLE srvHandle{};
 
     if (isRenderTexture_) {
@@ -168,22 +168,10 @@ void Sprite::Draw()
         srvHandle = TextureManager::GetInstance()->GetSrvHandleGPU(textureFilePath_);
     }
 
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootDescriptorTable(2, srvHandle);
-    TextureManager* textureManager = TextureManager::GetInstance();
-    const D3D12_GPU_DESCRIPTOR_HANDLE flatNormalSrv =
-        textureManager->GetSrvHandleGPU(TextureManager::GetFlatNormalTexturePath(), TextureManager::TextureColorSpace::LinearData);
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootDescriptorTable(11, flatNormalSrv);
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootDescriptorTable(12, flatNormalSrv);
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootDescriptorTable(13, flatNormalSrv);
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootDescriptorTable(
-        14, textureManager->GetSrvHandleGPU(TextureManager::GetBrdfLutTexturePath(), TextureManager::TextureColorSpace::LinearData));
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootDescriptorTable(
-        15, textureManager->GetSrvHandleGPU(TextureManager::GetPbrIrradianceTexturePath(), TextureManager::TextureColorSpace::LinearData));
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootDescriptorTable(
-        16, textureManager->GetSrvHandleGPU(TextureManager::GetPbrPrefilteredEnvironmentTexturePath(),
-                                            TextureManager::TextureColorSpace::LinearData));
+    commandList->SetGraphicsRootDescriptorTable(kRootBaseColor, srvHandle);
+    BindFlatSurfaceTextures(commandList);
     // 描画!(DrawCall/ドローコール) 。6個のインデックスを使用しで1つのインスタンスを描画。その他は当面0
-    spriteCommon_->GetDxCommon()->GetList()->DrawIndexedInstanced(6, 1, 0, 0, 0);
+    commandList->DrawIndexedInstanced(6, 1, 0, 0, 0);
 }
 
 void Sprite::SetTexture(const std::string& textureFilePath)

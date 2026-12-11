@@ -1,6 +1,7 @@
 #include "game/weapon/CombatTypes.h"
 #include "FixedTimestep.h"
 #include "ExpEnemy.h"
+#include "ExpEnemyTypes.h"
 #include "Enemy.h"
 #include "Player.h"
 #include "ParticleManager.h"
@@ -18,6 +19,97 @@ namespace {
 constexpr size_t kObjectPoolMax = 320;
 std::vector<std::unique_ptr<myEngine::Object3d>> gObjectPool;
 int gObjectPoolUsers = 0;
+
+// 戦闘役の時間（秒）。同じ種類がいっせいに動かないよう、出現位置から作る「ずれ」（0〜kStaggerMax）を足す。
+constexpr float kStaggerMax = 0.85f;
+constexpr float kFirstShotDelay = 0.55f;
+constexpr float kFirstBladeDelay = 0.35f;
+constexpr float kFirstDashDelay = 2.3f;
+
+// 体の大きさと移動。
+constexpr float kPathClearance = 0.85f;
+constexpr float kPathLookAhead = 1.7f;
+constexpr float kRepathSeconds = 0.32f;
+constexpr float kWaypointReached = 0.35f;
+constexpr float kShieldTurnSpeed = 1.65f; // ラジアン/秒
+constexpr float kMoveResponse = 2.5f;
+constexpr float kStopResponse = 3.5f;
+constexpr float kCastingStopResponse = 12.0f;
+constexpr float kMaxCombatStep = 0.20f;
+
+// 短いダッシュ。
+constexpr float kDashDistance = 4.2f;
+constexpr float kDashSeconds = 0.18f;
+constexpr float kDashSpeed = 21.0f;
+constexpr float kDashClearance = 0.9f;
+constexpr float kDashInterval = 2.8f;
+constexpr float kSniperDashDistance = 15.0f;
+constexpr float kFlankerRetreatDistance = 8.0f;
+
+// 弾倉で撃つ戦車。距離が「好みの距離 ± kDistanceMargin」にある間は横へ回る。
+constexpr float kDistanceMargin = 2.5f;
+constexpr float kRecoveryMobility = 0.25f;
+constexpr float kRoleBulletDamageScale = 0.7f;
+constexpr float kMuzzleDistance = 1.35f;
+constexpr float kMuzzleClearDistance = 1.25f;
+constexpr float kMuzzleFlashSeconds = 0.12f;
+
+// 突進する敵。
+constexpr float kChargerStartDistance = 13.0f;
+constexpr float kChargerSpeed = 30.0f;
+constexpr float kChargerTelegraphLength = 9.0f;
+constexpr float kChargerKeepDistance = 2.2f;
+constexpr float kChargerMoveSpeed = 6.8f;
+constexpr float kChargerTrackingSpeed = 3.0f;
+constexpr float kChargerMinRecoveryScale = 0.8f;
+
+// 斬る敵。
+constexpr float kBladeStartMargin = 0.45f;
+constexpr float kBladeKeepDistance = 2.8f;
+constexpr float kBladeMoveSpeed = 6.2f;
+constexpr float kBladeDamageScale = 1.5f;
+constexpr uint32_t kBladeDefaultDamage = 27;
+constexpr float kBladeInvincibleSeconds = 0.55f;
+
+/// @brief 電波の妨害・召喚をする敵の、種類ごとの値。
+struct SupportRole {
+    float period;
+    float warning;
+    float firstDelay;
+    bool staggerFirst;
+    float startDistance;
+    float preferredDistance;
+    float approachSpeed;
+};
+
+constexpr SupportRole kJammerRole{6.0f, 1.0f, 2.0f, true, 15.0f, 6.4f, 4.0f};
+constexpr SupportRole kSummonerRole{5.0f, 0.75f, 4.25f, false, 32.0f, 15.0f, 3.1f};
+constexpr float kSupportDistanceMargin = 2.0f;
+constexpr float kSupportRetreatSpeed = 3.0f;
+constexpr float kSupportStrafeSpeed = 1.2f;
+constexpr float kSupportFlashSeconds = 0.32f;
+constexpr uint32_t kSupportContactDamage = 8;
+
+// 押し返し。速さは60FPS基準の1フレームあたり。
+constexpr float kMaxKnockbackSpeed = 0.95f;
+constexpr float kKnockbackDamping = 5.0f;
+constexpr float kWallImpactPower = 0.16f;
+constexpr float kInterruptPower = 0.30f;
+constexpr float kInterruptedDashDelay = 0.65f;
+
+// 図形。
+constexpr float kShapeSpin = 0.2f;
+constexpr float kShapeDamping = 0.98f;
+constexpr float kLungeAccelerationScale = 6.0f;
+constexpr float kLungeWindupSpeed = 0.4f;
+constexpr float kBurnTickSeconds = 0.5f;
+constexpr float kShooterSpreadDeg = 3.0f;
+constexpr float kShooterMuzzleDistance = 1.4f;
+
+const SupportRole& SupportRoleOf(ExpEnemyType type)
+{
+    return type == ExpEnemyType::EMPJammer ? kJammerRole : kSummonerRole;
+}
 } // namespace
 
 ExpEnemy::~ExpEnemy()
@@ -143,13 +235,13 @@ void ExpEnemy::Initialize(const myEngine::Vector3& position, Player* player, Exp
     if (IsCombatRole()) {
         const ExpEnemyCombatCycle::Timing timing{0.36f, 0.23f, 0.30f, 0.70f, 0.23f};
         // 出現位置から初回待ち時間を決め、同じ位置なら同じ攻撃開始のずれを使う。
-        combatStagger_ = std::fmod(std::abs(position.x * 0.173f + position.y * 0.319f), 0.85f);
-        combatCycle_.Reset(timing, 0.55f + combatStagger_);
-        bladeCycle_.Reset(0.35f + combatStagger_);
-        supportPulse_.Reset(type_ == ExpEnemyType::EMPJammer ? 6.0f : 5.0f, type_ == ExpEnemyType::EMPJammer ? 1.0f : 0.75f,
-                            type_ == ExpEnemyType::EMPJammer ? 2.0f + combatStagger_ : 4.25f);
+        combatStagger_ = std::fmod(std::abs(position.x * 0.173f + position.y * 0.319f), kStaggerMax);
+        combatCycle_.Reset(timing, kFirstShotDelay + combatStagger_);
+        bladeCycle_.Reset(kFirstBladeDelay + combatStagger_);
+        const SupportRole& support = SupportRoleOf(type_);
+        supportPulse_.Reset(support.period, support.warning, support.firstDelay + (support.staggerFirst ? combatStagger_ : 0.0f));
         orbitSign_ = static_cast<int>(std::abs(position.x + position.y)) % 4 < 2 ? -1.0f : 1.0f;
-        dashCooldown_ = 2.3f + combatStagger_;
+        dashCooldown_ = kFirstDashDelay + combatStagger_;
         ResetMagazine();
         telegraphEnd_ = position;
         object_->SetLighting(false);
@@ -252,99 +344,13 @@ void ExpEnemy::SetRunResource(std::function<void(bool playerOwned)> onClaim)
 
 void ExpEnemy::ApplyTypeParams()
 {
-    switch (type_) {
-    case ExpEnemyType::Square:
-        object_->SetModel("expBlock.obj");
-        baseColor_ = {1.0f, 0.86f, 0.20f, 1.0f};
-        hp_ = 6;
-        expValue_ = 8;
-        shootInterval_ = 0.0f;
-        break;
-    case ExpEnemyType::Triangle:
-        object_->SetModel("expTriangle.obj");
-        baseColor_ = {1.0f, 0.30f, 0.35f, 1.0f};
-        hp_ = 10;
-        expValue_ = 14;
-        shootInterval_ = 0.0f;
-        break;
-    case ExpEnemyType::Pentagon:
-        object_->SetModel("expPentagon.obj");
-        baseColor_ = {0.35f, 0.48f, 1.0f, 1.0f};
-        hp_ = 24;
-        expValue_ = 35;
-        shootInterval_ = 0.0f;
-        break;
-    case ExpEnemyType::Shooter:
-        object_->SetModel("expEnemy.obj");
-        baseColor_ = {0.95f, 0.25f, 0.18f, 1.0f};
-        hp_ = 14;
-        expValue_ = 22;
-        shootInterval_ = balanceConfig_.shooterFireInterval;
-        break;
-    case ExpEnemyType::Charger:
-        object_->SetModel("expTriangle.obj");
-        baseColor_ = {1.60f, 0.36f, 0.10f, 1.0f};
-        baseScale_ = {1.05f, 1.05f, 1.05f};
-        hp_ = 30;
-        expValue_ = 28;
-        break;
-    case ExpEnemyType::Sniper:
-        object_->SetModel("expEnemy.obj");
-        baseColor_ = {1.40f, 0.16f, 0.72f, 1.0f};
-        baseScale_ = {0.90f, 1.10f, 0.90f};
-        hp_ = 24;
-        expValue_ = 30;
-        break;
-    case ExpEnemyType::Skirmisher:
-        object_->SetModel("expEnemy.obj");
-        baseColor_ = {0.20f, 1.45f, 1.75f, 1.0f};
-        hp_ = 28;
-        expValue_ = 30;
-        break;
-    case ExpEnemyType::Flanker:
-        object_->SetModel("expTriangle.obj");
-        baseColor_ = {1.75f, 0.25f, 0.80f, 1.0f};
-        hp_ = 32;
-        expValue_ = 35;
-        break;
-    case ExpEnemyType::Suppressor:
-        object_->SetModel("expPentagon.obj");
-        baseColor_ = {1.60f, 0.95f, 0.16f, 1.0f};
-        hp_ = 42;
-        expValue_ = 45;
-        break;
-    case ExpEnemyType::ShieldGuard:
-        object_->SetModel("expPentagon.obj");
-        baseColor_ = {0.18f, 1.20f, 1.60f, 1.0f};
-        baseScale_ = {1.1f, 1.1f, 1.1f};
-        hp_ = 80;
-        expValue_ = 45;
-        break;
-    case ExpEnemyType::BladeGuard:
-        object_->SetModel("expEnemy.obj");
-        baseColor_ = {1.60f, 0.38f, 0.12f, 1.0f};
-        hp_ = 65;
-        expValue_ = 45;
-        break;
-    case ExpEnemyType::SummonerCommander:
-        object_->SetModel("expPentagon.obj");
-        baseColor_ = {0.85f, 0.45f, 1.7f, 1};
-        hp_ = 75;
-        expValue_ = 60;
-        break;
-    case ExpEnemyType::EMPJammer:
-        object_->SetModel("expBlock.obj");
-        baseColor_ = {0.3f, 0.9f, 1.7f, 1};
-        hp_ = 60;
-        expValue_ = 60;
-        break;
-    case ExpEnemyType::ReflectArmor:
-        object_->SetModel("expPentagon.obj");
-        baseColor_ = {1.5f, 0.25f, 0.9f, 1};
-        hp_ = 90;
-        expValue_ = 70;
-        break;
-    }
+    const ExpEnemyTypeParams& params = GetExpEnemyTypeParams(type_);
+    object_->SetModel(params.model);
+    baseColor_ = params.color;
+    baseScale_ = params.scale;
+    hp_ = params.hp;
+    expValue_ = params.expValue;
+    shootInterval_ = type_ == ExpEnemyType::Shooter ? balanceConfig_.shooterFireInterval : 0.0f;
     object_->SetColor(baseColor_);
     visualColor_ = baseColor_;
     maxHp_ = hp_;
@@ -356,23 +362,14 @@ void ExpEnemy::ApplyTypeParams()
 
 void ExpEnemy::ResetMagazine(int rounds, float reloadSeconds)
 {
-    ExpEnemyMagazineCycle::Timing timing{};
-    if (type_ == ExpEnemyType::Sniper) {
-        timing = {2, 0.52f, 0.26f, 0.20f, 1.55f};
-    } else if (type_ == ExpEnemyType::Flanker) {
-        timing = {2, 0.24f, 0.17f, 0.22f, 1.55f};
-    } else if (type_ == ExpEnemyType::Suppressor) {
-        timing = {5, 0.18f, 0.14f, 0.16f, 2.00f};
-    } else if (type_ == ExpEnemyType::ShieldGuard || type_ == ExpEnemyType::ReflectArmor) {
-        timing = {2, 0.38f, 0.18f, 0.28f, 1.60f};
-    }
+    ExpEnemyMagazineCycle::Timing timing = GetExpEnemyGunRole(type_).timing;
     if (rounds > 0) {
         timing.rounds = rounds;
     }
     if (reloadSeconds > 0) {
         timing.reload = reloadSeconds;
     }
-    magazineCycle_.Reset(timing, 0.55f + combatStagger_);
+    magazineCycle_.Reset(timing, kFirstShotDelay + combatStagger_);
 }
 
 void ExpEnemy::Update(Stage& stage, float deltaTime)
@@ -397,8 +394,8 @@ void ExpEnemy::Update(Stage& stage, float deltaTime)
         burnTimer_ -= deltaTime;
         burnTick_ -= deltaTime;
         if (burnTick_ <= 0.0f) {
-            burnTick_ += 0.5f;
-            const auto amount = static_cast<uint32_t>((std::max)(1.0f, std::round(burnDamagePerSecond_ * 0.5f)));
+            burnTick_ += kBurnTickSeconds;
+            const auto amount = static_cast<uint32_t>((std::max)(1.0f, std::round(burnDamagePerSecond_ * kBurnTickSeconds)));
             myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(GetWorldPosition(), {0.0f, 1.0f, 0.0f},
                                                                            {2.2f, 0.8f, 0.2f, 0.9f}, 3);
             TakeDirectionalDamage(amount, GetWorldPosition());
@@ -424,7 +421,7 @@ void ExpEnemy::Update(Stage& stage, float deltaTime)
     }
 
     // --- 慣性処理 ---
-    velocity_ += (velocity_ * -1.0f) * 0.98f * deltaTime;
+    velocity_ += (velocity_ * -1.0f) * kShapeDamping * deltaTime;
     if (chaseAcceleration_ > 0.0f && type_ != ExpEnemyType::Shooter && player_ && !player_->IsDead()) {
         // 寄ってくる図形は、自機の方向へ加速し、最高速度で頭打ちにする。velocity_ は60FPSの1ステップあたりの変位。
         myEngine::Vector3 toPlayer = chaseFixedDirection_ ? chaseDirection_ * 10.0f : player_->GetWorldPosition() - GetWorldPosition();
@@ -437,11 +434,11 @@ void ExpEnemy::Update(Stage& stage, float deltaTime)
             lungeTimer_ += deltaTime;
             const float cycle = std::fmod(lungeTimer_, lungeInterval_);
             if (cycle >= lungeInterval_ - lungeDuration_) {
-                acceleration *= 6.0f;
+                acceleration *= kLungeAccelerationScale;
                 maxSpeed = lungeSpeed_;
             } else if (cycle >= lungeInterval_ - lungeDuration_ - lungeWindup_) {
                 acceleration = 0.0f;
-                maxSpeed = 0.4f;
+                maxSpeed = kLungeWindupSpeed;
             }
         }
         if (distance > 0.001f) {
@@ -467,9 +464,9 @@ void ExpEnemy::Update(Stage& stage, float deltaTime)
     MoveCombatActor(stage, velocity_ * timeWeight);
 
     if (type_ != ExpEnemyType::Shooter) {
-        worldTransform_.rotate.y += 0.2f * deltaTime;
-        worldTransform_.rotate.x += 0.2f * deltaTime;
-        worldTransform_.rotate.z += 0.2f * deltaTime;
+        worldTransform_.rotate.y += kShapeSpin * deltaTime;
+        worldTransform_.rotate.x += kShapeSpin * deltaTime;
+        worldTransform_.rotate.z += kShapeSpin * deltaTime;
         object_->SetTransform(worldTransform_);
         object_->Update();
         return;
@@ -547,11 +544,11 @@ void ExpEnemy::Update(Stage& stage, float deltaTime)
             AttackParam param{};
             param.bulletSpeed = balanceConfig_.shooterBulletSpeed;
             param.bulletCount = 1;
-            param.spreadAngleDeg = 3.0f;
+            param.spreadAngleDeg = kShooterSpreadDeg;
             param.randomSpread = true;
             param.damage = hasAuthoredDefinition_ ? authoredBulletDamage_ : balanceConfig_.shooterBulletDamage;
             param.canClaimRunResource = false;
-            attackController_.FireFromMuzzle(origin + aimDirection_ * 1.4f, aimDirection_, param, bulletOwner);
+            attackController_.FireFromMuzzle(origin + aimDirection_ * kShooterMuzzleDistance, aimDirection_, param, bulletOwner);
             bulletCoolTime_ = shootInterval_;
             shooterWarningRatio_ = 0.0f;
             shooterMuzzleFlashTimer_ = kShooterMuzzleFlashDuration;
@@ -642,11 +639,11 @@ myEngine::Vector3 ExpEnemy::FindCombatWaypoint(Stage& stage, const myEngine::Vec
             if (!block.isActive) {
                 continue;
             }
-            // 射線と異なり機体の幅を考慮するため、AABBを0.85広げた範囲の格子点を通行不可にする。
-            const int minX = (std::max)(0, static_cast<int>(std::ceil((block.aabb.min.x - 0.85f) / kCellSize)));
-            const int maxX = (std::min)(kWidth - 1, static_cast<int>(std::floor((block.aabb.max.x + 0.85f) / kCellSize)));
-            const int minY = (std::max)(0, static_cast<int>(std::ceil((block.aabb.min.y - 0.85f) / kCellSize)));
-            const int maxY = (std::min)(kHeight - 1, static_cast<int>(std::floor((block.aabb.max.y + 0.85f) / kCellSize)));
+            // 射線と異なり機体の幅を考慮するため、AABBを体の幅だけ広げた範囲の格子点を通行不可にする。
+            const int minX = (std::max)(0, static_cast<int>(std::ceil((block.aabb.min.x - kPathClearance) / kCellSize)));
+            const int maxX = (std::min)(kWidth - 1, static_cast<int>(std::floor((block.aabb.max.x + kPathClearance) / kCellSize)));
+            const int minY = (std::max)(0, static_cast<int>(std::ceil((block.aabb.min.y - kPathClearance) / kCellSize)));
+            const int maxY = (std::min)(kHeight - 1, static_cast<int>(std::floor((block.aabb.max.y + kPathClearance) / kCellSize)));
             for (int y = minY; y <= maxY; ++y) {
                 for (int x = minX; x <= maxX; ++x) {
                     blocked[y * kWidth + x] = true;
@@ -672,7 +669,7 @@ void ExpEnemy::UpdateCombatRole(Stage& stage, float deltaTime)
     if (isDead_ || !std::isfinite(deltaTime)) {
         return;
     }
-    const float dt = (std::clamp)(deltaTime, 0.0f, 0.20f);
+    const float dt = (std::clamp)(deltaTime, 0.0f, kMaxCombatStep);
     if (dt <= 0) {
         return;
     }
@@ -691,7 +688,6 @@ void ExpEnemy::UpdateCombatRole(Stage& stage, float deltaTime)
     const bool charger = type_ == ExpEnemyType::Charger;
     const bool sniper = type_ == ExpEnemyType::Sniper;
     const bool flanker = type_ == ExpEnemyType::Flanker;
-    const bool suppressor = type_ == ExpEnemyType::Suppressor;
     const bool shield = type_ == ExpEnemyType::ShieldGuard || type_ == ExpEnemyType::ReflectArmor;
     const bool blade = type_ == ExpEnemyType::BladeGuard;
     if (hasTarget && !IsAttackAimLocked() && dashTimer_ <= 0 && dashWarningTimer_ <= 0) {
@@ -700,7 +696,7 @@ void ExpEnemy::UpdateCombatRole(Stage& stage, float deltaTime)
             const float oldAngle = std::atan2(aimDirection_.y, aimDirection_.x);
             const float goalAngle = std::atan2(desiredDirection.y, desiredDirection.x);
             const float turn = std::remainder(goalAngle - oldAngle, myEngine::kTwoPi);
-            const float angle = oldAngle + (std::clamp)(turn, -1.65f * dt, 1.65f * dt);
+            const float angle = oldAngle + (std::clamp)(turn, -kShieldTurnSpeed * dt, kShieldTurnSpeed * dt);
             aimDirection_ = {std::cos(angle), std::sin(angle), 0};
         } else {
             aimDirection_ = desiredDirection;
@@ -717,10 +713,10 @@ void ExpEnemy::UpdateCombatRole(Stage& stage, float deltaTime)
             return;
         }
         desired = myEngine::Normalize(desired);
-        if (pathToTarget && (!visible || stage.IsCollisionWithAnyBlock(origin + desired * 1.7f, 0.85f))) {
-            if (combatRepathTimer_ <= 0 || myEngine::Length(combatWaypoint_ - origin) < 0.35f) {
+        if (pathToTarget && (!visible || stage.IsCollisionWithAnyBlock(origin + desired * kPathLookAhead, kPathClearance))) {
+            if (combatRepathTimer_ <= 0 || myEngine::Length(combatWaypoint_ - origin) < kWaypointReached) {
                 combatWaypoint_ = FindCombatWaypoint(stage, player_->GetWorldPosition());
-                combatRepathTimer_ = 0.32f;
+                combatRepathTimer_ = kRepathSeconds;
             }
             const myEngine::Vector3 waypoint = combatWaypoint_ - origin;
             desired = myEngine::NormalizeOr(waypoint, myEngine::Vector3{}, 0.08f);
@@ -731,44 +727,45 @@ void ExpEnemy::UpdateCombatRole(Stage& stage, float deltaTime)
 
     if (IsSupportRole()) {
         const bool jammer = type_ == ExpEnemyType::EMPJammer;
-        const bool mayPulse = hasTarget && distance < (jammer ? 15.0f : 32.0f) && (jammer || summonTotal_ < expguard::kSummonLifetimeLimit);
+        const SupportRole& role = SupportRoleOf(type_);
+        const bool mayPulse = hasTarget && distance < role.startDistance && (jammer || summonTotal_ < expguard::kSummonLifetimeLimit);
         // 発動通知は予告終了時に1回だけ来る。EMPはこの時点の距離と遮蔽で適用し、召喚は管理側へ予約する。
         if (supportPulse_.Advance(dt, mayPulse)) {
-            supportFlashTimer_ = 0.32f;
+            supportFlashTimer_ = kSupportFlashSeconds;
             if (jammer) {
                 ++empPulseCount_;
                 if (visible && distance <= expguard::kEmpRadius + player_->GetRadius()) {
-                    player_->ApplyEmpJammer(2.5f);
+                    player_->ApplyEmpJammer();
                 }
             } else {
                 summonRequested_ = true;
             }
         }
         if (hasTarget && !supportPulse_.IsWarning()) {
-            const float preferred = jammer ? 6.4f : 15.0f;
-            if (!visible || distance > preferred + 2) {
-                navigate(desiredDirection + tangent * 0.18f, jammer ? 4.0f : 3.1f, true);
-            } else if (distance < preferred - 2) {
-                navigate(desiredDirection * -0.75f + tangent * 0.35f, 3.0f, false);
+            if (!visible || distance > role.preferredDistance + kSupportDistanceMargin) {
+                navigate(desiredDirection + tangent * 0.18f, role.approachSpeed, true);
+            } else if (distance < role.preferredDistance - kSupportDistanceMargin) {
+                navigate(desiredDirection * -0.75f + tangent * 0.35f, kSupportRetreatSpeed, false);
             } else {
-                navigate(tangent, 1.2f, false);
+                navigate(tangent, kSupportStrafeSpeed, false);
             }
         }
-        SetDamage(hasAuthoredDefinition_ ? authoredContactDamage_ : 8u);
+        SetDamage(hasAuthoredDefinition_ ? authoredContactDamage_ : kSupportContactDamage);
     } else if (blade) {
         bladeCycle_.SetIntervalScale(authoredFireIntervalScale_);
-        bladeCycle_.Advance(dt, visible && distance <= expguard::kBladeReach + 0.45f);
+        bladeCycle_.Advance(dt, visible && distance <= expguard::kBladeReach + kBladeStartMargin);
         const auto phase = bladeCycle_.GetPhase();
-        if (hasTarget && phase == ExpEnemyCombatPhase::Cooldown && distance > 2.8f) {
-            navigate(desiredDirection + tangent * 0.08f, 6.2f, true);
+        if (hasTarget && phase == ExpEnemyCombatPhase::Cooldown && distance > kBladeKeepDistance) {
+            navigate(desiredDirection + tangent * 0.08f, kBladeMoveSpeed, true);
         }
         // BladeGuardの接触ダメージは0。予告後の斬撃判定が成立したときだけ自機へダメージを要求する。
         SetDamage(0);
         // TryHitが1振りの受付を消費する。自機が無敵でHPを減らせなくても同じ振りで再試行しない。
         if (hasTarget && bladeCycle_.TryHit(aimDirection_.x, aimDirection_.y, toTarget.x, toTarget.y, player_->GetRadius(), visible)) {
             const int previousHp = player_->GetHp();
-            const uint32_t damage = hasAuthoredDefinition_ ? static_cast<uint32_t>(std::ceil(authoredContactDamage_ * 1.5f)) : 27u;
-            player_->TakeDamage(damage, 0.55f);
+            const uint32_t damage =
+                hasAuthoredDefinition_ ? static_cast<uint32_t>(std::ceil(authoredContactDamage_ * kBladeDamageScale)) : kBladeDefaultDamage;
+            player_->TakeDamage(damage, kBladeInvincibleSeconds);
             // 実際にHPが減ったときだけ、ノックバック用の速度と命中演出を設定する。
             if (player_->GetHp() < previousHp) {
                 player_->SetVelocity(player_->GetMove() * 0.25f + desiredDirection * 0.50f);
@@ -777,55 +774,56 @@ void ExpEnemy::UpdateCombatRole(Stage& stage, float deltaTime)
             }
         }
     } else if (charger) {
-        combatCycle_.SetRecoveryScale((std::max)(0.8f, authoredFireIntervalScale_));
-        const bool started = combatCycle_.Advance(dt, visible && distance < 13.0f);
+        combatCycle_.SetRecoveryScale((std::max)(kChargerMinRecoveryScale, authoredFireIntervalScale_));
+        const bool started = combatCycle_.Advance(dt, visible && distance < kChargerStartDistance);
         if (started) {
             ++combatDashCount_;
         }
         const auto phase = combatCycle_.GetPhase();
         // ChargerのActiveでは固定済みの方向へ突進し、地形補正が生じたら回復段階へ移る。
         if (phase == ExpEnemyCombatPhase::Active) {
-            if (MoveCombatActor(stage, aimDirection_ * (30.0f * authoredMoveSpeedScale_ * dt))) {
+            if (MoveCombatActor(stage, aimDirection_ * (kChargerSpeed * authoredMoveSpeedScale_ * dt))) {
                 combatCycle_.EnterRecovery();
                 myEngine::ParticleManager::GetInstance()->EmitNeonDeathEffect(GetWorldPosition(), {1.8f, 0.7f, 0.15f, 1},
                                                                               {0.8f, 0.2f, 0.1f, 0}, 0.12f);
             }
-        } else if (hasTarget && distance > 2.2f && (phase == ExpEnemyCombatPhase::Cooldown || phase == ExpEnemyCombatPhase::Tracking)) {
-            navigate(desiredDirection + tangent * 0.18f, phase == ExpEnemyCombatPhase::Tracking ? 3.0f : 6.8f, true);
+        } else if (hasTarget && distance > kChargerKeepDistance &&
+                   (phase == ExpEnemyCombatPhase::Cooldown || phase == ExpEnemyCombatPhase::Tracking)) {
+            navigate(desiredDirection + tangent * 0.18f, phase == ExpEnemyCombatPhase::Tracking ? kChargerTrackingSpeed : kChargerMoveSpeed,
+                     true);
         }
         SetDamage(phase == ExpEnemyCombatPhase::Recovery
                       ? 0u
                       : (hasAuthoredDefinition_ ? authoredContactDamage_ : balanceConfig_.contactDamage) *
                             (phase == ExpEnemyCombatPhase::Active ? 2u : 1u));
     } else {
-        const float preferred = sniper ? 23.0f : flanker ? 6.5f : suppressor ? 17.5f : shield ? 8.5f : 12.5f;
-        const float speed = sniper ? 5.5f : flanker ? 8.0f : suppressor ? 4.2f : shield ? 3.6f : 6.8f;
-        const float range = sniper ? 64.0f : flanker ? 11.5f : suppressor ? 29.0f : 24.0f;
+        const ExpEnemyGunRole& role = GetExpEnemyGunRole(type_);
         const auto previousPhase = magazineCycle_.GetPhase();
         // ダッシュは弾の到来予測ではなく、周期・距離・射線・移動先の地形で開始を決める。
         // 0.18秒の予告後に短い固定方向の移動を行う。
-        if (hasTarget && visible && !suppressor && !shield && previousPhase == ExpEnemyCombatPhase::Cooldown && dashCooldown_ <= 0 &&
-            dashTimer_ <= 0 && dashWarningTimer_ <= 0 && (!sniper || distance < 15)) {
-            dashDirection_ = sniper    ? desiredDirection * -1.0f
-                             : flanker ? myEngine::Normalize(desiredDirection * (distance > 8 ? 1.0f : -0.65f) + tangent * 0.60f)
-                                       : tangent;
-            const myEngine::Vector3 destination = origin + dashDirection_ * 4.2f;
-            if (!stage.IsCollisionWithAnyBlock(destination, 0.9f) &&
-                myEngine::Length(ClipCombatRay(stage, origin, dashDirection_, 4.2f) - origin) >= 4.1f) {
-                dashWarningTimer_ = 0.18f;
+        if (hasTarget && visible && role.canDash && previousPhase == ExpEnemyCombatPhase::Cooldown && dashCooldown_ <= 0 &&
+            dashTimer_ <= 0 && dashWarningTimer_ <= 0 && (!sniper || distance < kSniperDashDistance)) {
+            dashDirection_ =
+                sniper    ? desiredDirection * -1.0f
+                : flanker ? myEngine::Normalize(desiredDirection * (distance > kFlankerRetreatDistance ? 1.0f : -0.65f) + tangent * 0.60f)
+                          : tangent;
+            const myEngine::Vector3 destination = origin + dashDirection_ * kDashDistance;
+            if (!stage.IsCollisionWithAnyBlock(destination, kDashClearance) &&
+                myEngine::Length(ClipCombatRay(stage, origin, dashDirection_, kDashDistance) - origin) >= kDashDistance - 0.1f) {
+                dashWarningTimer_ = kDashSeconds;
             }
-            dashCooldown_ = 2.8f + combatStagger_;
+            dashCooldown_ = kDashInterval + combatStagger_;
         }
         const bool maneuvering = dashWarningTimer_ > 0 || dashTimer_ > 0;
         if (dashWarningTimer_ > 0) {
             dashWarningTimer_ = (std::max)(0.0f, dashWarningTimer_ - dt);
             if (dashWarningTimer_ <= 0) {
-                dashTimer_ = 0.18f;
+                dashTimer_ = kDashSeconds;
                 ++combatDashCount_;
             }
         } else if (dashTimer_ > 0) {
             const float stepTime = (std::min)(dt, dashTimer_);
-            if (MoveCombatActor(stage, dashDirection_ * (21.0f * stepTime))) {
+            if (MoveCombatActor(stage, dashDirection_ * (kDashSpeed * stepTime))) {
                 dashTimer_ = 0;
             } else {
                 dashTimer_ = (std::max)(0.0f, dashTimer_ - dt);
@@ -833,41 +831,40 @@ void ExpEnemy::UpdateCombatRole(Stage& stage, float deltaTime)
         }
         magazineCycle_.SetIntervalScale(authoredFireIntervalScale_);
         // ダッシュ予告/実行中は弾倉周期を停止する。発射通知時には周期側の残弾は既に消費されている。
-        const bool shot = !maneuvering && magazineCycle_.Advance(dt, visible && distance <= range);
+        const bool shot = !maneuvering && magazineCycle_.Advance(dt, visible && distance <= role.range);
         const auto phase = magazineCycle_.GetPhase();
         if (!maneuvering && hasTarget && phase != ExpEnemyCombatPhase::Locked && phase != ExpEnemyCombatPhase::Active) {
-            const float mobility = phase == ExpEnemyCombatPhase::Recovery   ? 0.25f
-                                   : phase == ExpEnemyCombatPhase::Tracking ? (sniper ? 0.0f : 0.45f)
+            const float mobility = phase == ExpEnemyCombatPhase::Recovery   ? kRecoveryMobility
+                                   : phase == ExpEnemyCombatPhase::Tracking ? role.trackingMobility
                                                                             : 1.0f;
-            if (!visible || distance > preferred + 2.5f) {
-                navigate(desiredDirection + tangent * 0.22f, speed * mobility, true);
-            } else if (distance < preferred - 2.5f) {
-                navigate(desiredDirection * -0.85f + tangent * 0.65f, speed * mobility, false);
+            const float speed = role.moveSpeed * mobility;
+            if (!visible || distance > role.preferredDistance + kDistanceMargin) {
+                navigate(desiredDirection + tangent * 0.22f, speed, true);
+            } else if (distance < role.preferredDistance - kDistanceMargin) {
+                navigate(desiredDirection * -0.85f + tangent * 0.65f, speed, false);
             } else {
-                navigate(tangent, speed * mobility * (sniper ? 0.6f : shield ? 0.3f : 0.85f), false);
+                navigate(tangent, speed * role.strafeScale, false);
             }
         }
         SetDamage(magazineCycle_.IsReloading() ? 0u
                                                : (hasAuthoredDefinition_ ? authoredContactDamage_ : balanceConfig_.shooterContactDamage));
         if (shot) {
             AttackParam param{};
-            param.bulletSpeed = balanceConfig_.shooterBulletSpeed * (sniper ? 1.30f : flanker ? 0.85f : 0.95f);
-            param.bulletCount = flanker ? 5 : suppressor ? 3 : 1;
-            param.spreadAngleDeg = flanker ? 50.0f : suppressor ? 32.0f : 0.0f;
+            param.bulletSpeed = balanceConfig_.shooterBulletSpeed * role.bulletSpeedScale;
+            param.bulletCount = role.bulletCount;
+            param.spreadAngleDeg = role.spreadAngleDeg;
             param.randomSpread = false;
-            // ランの敵の弾は弱めにする：威力は7割、耐久は半分ほど（ふつうの弾6→3、狙撃の装甲弾24→10）。
-            // 狙撃の弾は、近接で切れない「装甲弾」のまま（耐久がふつうの弾の上限6を超える）。
             const uint32_t baseDamage = hasAuthoredDefinition_ ? authoredBulletDamage_ : balanceConfig_.shooterBulletDamage;
-            param.damage = (std::max)(1u, static_cast<uint32_t>(std::lround(static_cast<float>(baseDamage) * 0.7f)));
-            param.bulletHp = sniper ? 10.0f : tankspecial::kOrdinaryEnemyBulletHp * 0.5f;
+            param.damage = (std::max)(1u, static_cast<uint32_t>(std::lround(static_cast<float>(baseDamage) * kRoleBulletDamageScale)));
+            param.bulletHp = role.bulletHp;
             param.bulletPenetration = 1.0f;
             param.canClaimRunResource = false;
             const myEngine::Vector3 shotOrigin = GetWorldPosition();
-            const myEngine::Vector3 muzzle = ClipCombatRay(stage, shotOrigin, aimDirection_, 1.35f);
+            const myEngine::Vector3 muzzle = ClipCombatRay(stage, shotOrigin, aimDirection_, kMuzzleDistance);
             // 銃口までの地形検査に通った場合だけ発射する。塞がれても消費済み残弾は戻さない。
-            if (myEngine::Length(muzzle - shotOrigin) >= 1.25f) {
+            if (myEngine::Length(muzzle - shotOrigin) >= kMuzzleClearDistance) {
                 attackController_.FireFromMuzzle(muzzle, aimDirection_, param, BulletOwner::kEnemy);
-                shooterMuzzleFlashTimer_ = 0.12f;
+                shooterMuzzleFlashTimer_ = kMuzzleFlashSeconds;
                 ++combatShotsFired_;
             }
         }
@@ -878,9 +875,10 @@ void ExpEnemy::UpdateCombatRole(Stage& stage, float deltaTime)
         combatMoveVelocity_ = combatMoveVelocity_ * 0.20f;
     }
     const float response =
-        ((blade && bladeCycle_.GetPhase() != ExpEnemyCombatPhase::Cooldown) || (IsSupportRole() && supportPulse_.IsWarning())) ? 12.0f
-        : myEngine::Length(desiredMoveVelocity) > 0.01f                                                                        ? 2.5f
-                                                                                                                               : 3.5f;
+        ((blade && bladeCycle_.GetPhase() != ExpEnemyCombatPhase::Cooldown) || (IsSupportRole() && supportPulse_.IsWarning()))
+            ? kCastingStopResponse
+        : myEngine::Length(desiredMoveVelocity) > 0.01f ? kMoveResponse
+                                                        : kStopResponse;
     combatMoveVelocity_ += (desiredMoveVelocity - combatMoveVelocity_) * (1.0f - std::exp(-response * dt));
     if (MoveCombatActor(stage, combatMoveVelocity_ * dt)) {
         if (!movingToTarget) {
@@ -893,19 +891,17 @@ void ExpEnemy::UpdateCombatRole(Stage& stage, float deltaTime)
     // 外部衝撃速度は照準固定や再装填中も残す。60FPS基準から変位へ換算し、
     // 自律移動とは別に同じ地形補正を通した後、指数的に減衰させる。
     if (myEngine::Length(velocity_) > 0.001f) {
-        if (myEngine::Length(velocity_) > 0.95f) {
-            velocity_ = myEngine::Normalize(velocity_) * 0.95f;
+        if (myEngine::Length(velocity_) > kMaxKnockbackSpeed) {
+            velocity_ = myEngine::Normalize(velocity_) * kMaxKnockbackSpeed;
         }
         MoveCombatActor(stage, velocity_ * (dt * myEngine::kFixedStepsPerSecond));
-        velocity_ = velocity_ * std::exp(-5.0f * dt);
+        velocity_ = velocity_ * std::exp(-kKnockbackDamping * dt);
     }
     worldTransform_.rotate = {0, 0, std::atan2(aimDirection_.x, -aimDirection_.y)};
     telegraphEnd_ = ClipCombatRay(stage, GetWorldPosition(), aimDirection_,
                                   blade     ? expguard::kBladeReach
-                                  : charger ? 9.0f * authoredMoveSpeedScale_
-                                  : sniper  ? 64.0f
-                                  : flanker ? 11.5f
-                                            : 24.0f);
+                                  : charger ? kChargerTelegraphLength * authoredMoveSpeedScale_
+                                            : GetExpEnemyGunRole(type_).telegraphLength);
     if (GetCombatPhase() == ExpEnemyCombatPhase::Recovery) {
         visualColor_ = myEngine::LerpColor(visualColor_, {0.25f, 0.70f, 0.85f, 1}, 0.65f);
         object_->SetColor(visualColor_);
@@ -1328,21 +1324,21 @@ void ExpEnemy::ApplyKnockback(const myEngine::Vector3& direction, float power)
     if (isDead_ || isRunResource_ || !std::isfinite(power) || power <= 0.0f || myEngine::Length(direction) < 0.001f) {
         return;
     }
-    velocity_ += myEngine::Normalize(direction) * (std::min)(0.95f, power);
-    if (power >= 0.16f) {
+    velocity_ += myEngine::Normalize(direction) * (std::min)(kMaxKnockbackSpeed, power);
+    if (power >= kWallImpactPower) {
         wallImpactArmedTimer_ = 1.0f;
     }
-    if (myEngine::Length(velocity_) > 0.95f) {
-        velocity_ = myEngine::Normalize(velocity_) * 0.95f;
+    if (myEngine::Length(velocity_) > kMaxKnockbackSpeed) {
+        velocity_ = myEngine::Normalize(velocity_) * kMaxKnockbackSpeed;
     }
     // 強い衝撃ではChargerの攻撃周期と短いダッシュを中断する。
     // 弾倉の周期・残弾は保持し、衝撃だけで再装填や即時射撃は行わない。
-    if (power >= 0.30f) {
+    if (power >= kInterruptPower) {
         if (type_ == ExpEnemyType::Charger) {
             combatCycle_.EnterRecovery();
         }
         dashTimer_ = dashWarningTimer_ = 0.0f;
-        dashCooldown_ = (std::max)(dashCooldown_, 0.65f);
+        dashCooldown_ = (std::max)(dashCooldown_, kInterruptedDashDelay);
     }
 }
 

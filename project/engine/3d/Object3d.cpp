@@ -1,4 +1,5 @@
 #include "Object3d.h"
+#include "Object3dRootSlots.h"
 #include "SkinCluster.h"
 
 #include <algorithm>
@@ -168,17 +169,17 @@ void Object3d::DrawSkinned(SkinnedModel& model)
     commandList->SetGraphicsRootSignature(pso.root.GetSignature().Get());
     commandList->SetPipelineState(pso.graphicsState.Get());
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    commandList->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootConstantBufferView(1, transformationMatrixResource_->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootConstantBufferView(3, directionalLightResource_->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootConstantBufferView(4, cameraResource_->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootConstantBufferView(5, pointLightResource_->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootConstantBufferView(6, shadowDataResource_->GetGPUVirtualAddress());
-    object3dCommon_->GetSrvManager()->SetGraphicsRootDescriptorTable(7, object3dCommon_->GetShadowMap()->GetSrvIndex());
-    object3dCommon_->GetSrvManager()->SetGraphicsRootDescriptorTable(8, environmentMapIndex_);
-    commandList->SetGraphicsRootConstantBufferView(10, materialResource_->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootConstantBufferView(17, oceanWakeResource_->GetGPUVirtualAddress());
-    object3dCommon_->GetSrvManager()->SetGraphicsRootDescriptorTable(18, causticsTextureIndex_);
+    commandList->SetGraphicsRootConstantBufferView(kRootMaterial, materialResource_->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(kRootTransform, transformationMatrixResource_->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(kRootDirectionalLight, directionalLightResource_->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(kRootCamera, cameraResource_->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(kRootPointLight, pointLightResource_->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(kRootShadowData, shadowDataResource_->GetGPUVirtualAddress());
+    object3dCommon_->GetSrvManager()->SetGraphicsRootDescriptorTable(kRootShadowMap, object3dCommon_->GetShadowMap()->GetSrvIndex());
+    object3dCommon_->GetSrvManager()->SetGraphicsRootDescriptorTable(kRootEnvironmentMap, environmentMapIndex_);
+    commandList->SetGraphicsRootConstantBufferView(kRootSurfaceMaterial, materialResource_->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(kRootOceanWake, oceanWakeResource_->GetGPUVirtualAddress());
+    object3dCommon_->GetSrvManager()->SetGraphicsRootDescriptorTable(kRootCaustics, causticsTextureIndex_);
     UpdateMaterialInstanceData(model.GetAsset().modelData);
     std::vector<D3D12_GPU_VIRTUAL_ADDRESS> materialCbvAddresses;
     materialCbvAddresses.reserve(materialInstanceResources_.size());
@@ -196,7 +197,7 @@ void Object3d::DrawSkinnedShadow(SkinnedModel& model)
     commandList->SetGraphicsRootSignature(pso.root.GetSignature().Get());
     commandList->SetPipelineState(pso.graphicsState.Get());
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    commandList->SetGraphicsRootConstantBufferView(0, transformationMatrixResource_->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(kShadowRootTransform, transformationMatrixResource_->GetGPUVirtualAddress());
     model.DrawShadow();
     object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootSignature(
         object3dCommon_->GetDxCommon()->GetPipeline(PipelineId::Shadow).root.GetSignature().Get());
@@ -244,17 +245,23 @@ void Object3d::UpdateMatrixConstants(const Matrix4x4& worldMatrix)
 
 void Object3d::Draw()
 {
-    object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
-    object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(1, transformationMatrixResource_->GetGPUVirtualAddress());
-    object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(3, directionalLightResource_->GetGPUVirtualAddress());
-    object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(4, cameraResource_->GetGPUVirtualAddress());
-    object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(5, pointLightResource_->GetGPUVirtualAddress());
-    object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(6, shadowDataResource_->GetGPUVirtualAddress());
-    object3dCommon_->GetSrvManager()->SetGraphicsRootDescriptorTable(7, object3dCommon_->GetShadowMap()->GetSrvIndex());
-    object3dCommon_->GetSrvManager()->SetGraphicsRootDescriptorTable(8, environmentMapIndex_);
-    object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(10, materialResource_->GetGPUVirtualAddress());
-    object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(17, oceanWakeResource_->GetGPUVirtualAddress());
-    object3dCommon_->GetSrvManager()->SetGraphicsRootDescriptorTable(18, causticsTextureIndex_);
+    object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(kRootMaterial, materialResource_->GetGPUVirtualAddress());
+    object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(kRootTransform,
+                                                                                 transformationMatrixResource_->GetGPUVirtualAddress());
+    object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(kRootDirectionalLight,
+                                                                                 directionalLightResource_->GetGPUVirtualAddress());
+    object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(kRootCamera, cameraResource_->GetGPUVirtualAddress());
+    object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(kRootPointLight,
+                                                                                 pointLightResource_->GetGPUVirtualAddress());
+    object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(kRootShadowData,
+                                                                                 shadowDataResource_->GetGPUVirtualAddress());
+    object3dCommon_->GetSrvManager()->SetGraphicsRootDescriptorTable(kRootShadowMap, object3dCommon_->GetShadowMap()->GetSrvIndex());
+    object3dCommon_->GetSrvManager()->SetGraphicsRootDescriptorTable(kRootEnvironmentMap, environmentMapIndex_);
+    object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(kRootSurfaceMaterial,
+                                                                                 materialResource_->GetGPUVirtualAddress());
+    object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(kRootOceanWake,
+                                                                                 oceanWakeResource_->GetGPUVirtualAddress());
+    object3dCommon_->GetSrvManager()->SetGraphicsRootDescriptorTable(kRootCaustics, causticsTextureIndex_);
 
     if (model_) {
         UpdateMaterialInstanceData();
@@ -271,7 +278,7 @@ void Object3d::DrawShadow()
 {
     auto list = object3dCommon_->GetDxCommon()->GetList();
 
-    list->SetGraphicsRootConstantBufferView(0, transformationMatrixResource_->GetGPUVirtualAddress());
+    list->SetGraphicsRootConstantBufferView(kShadowRootTransform, transformationMatrixResource_->GetGPUVirtualAddress());
 
     if (model_) {
         // Model側もテクスチャセットを含まない DrawMesh 等の関数を呼ぶか

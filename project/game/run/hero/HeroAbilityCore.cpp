@@ -14,6 +14,16 @@
 
 namespace gameplay {
 
+namespace {
+constexpr float kMaxCritChance = 0.9f;
+constexpr float kGuardFlashSeconds = 0.35f;
+// 予備の動力で立ち直ったときの衝撃波。威力は機体の威力の何倍か。
+constexpr float kReviveShockRadius = 6.0f;
+constexpr float kReviveShockDamage = 3.0f;
+constexpr float kReviveShockStrength = 1.2f;
+constexpr float kShockSeconds = 0.45f;
+} // namespace
+
 using survivor::AbilityKind;
 
 void HeroAbilityCore::ResetHeroState()
@@ -98,8 +108,8 @@ void HeroAbilityCore::QueueHeroVisuals(myEngine::NeonGridRenderer& renderer, con
     UltimateBehavior().Draw(*this, Ultimate(), UpgradeTier(survivor::kUltimateTarget), draw);
     PrimaryBehavior().Draw(*this, Hero().primaryAbility, UpgradeTier(0), draw);
     // 衝撃波（予備の動力で立ち直ったとき）：広がって薄れる輪。
-    if (shockAge_ < 0.45f) {
-        const float t = shockAge_ / 0.45f;
+    if (shockAge_ < kShockSeconds) {
+        const float t = shockAge_ / kShockSeconds;
         draw.Circle(shockCenter_, shockRadius_ * (0.3f + 0.7f * t), 0.3f * (1.0f - t) + 0.05f, {1.8f, 1.5f, 0.6f, 1.0f - t}, 0.0f, 40);
     }
     QueueSubWeapons(draw);
@@ -171,7 +181,7 @@ void HeroAbilityCore::UpdateHeroPerks(float dt)
     auto& player = *heroWorld_.resources.player_;
     Player::SurvivorPerkEffects effects;
     // 会心率は、機体の土台（計画書 p13 の A1）＋パーク「会心の照準」。
-    effects.critChance = (std::min)(0.9f, Hero().critChance + PerkSum(PerkStat::Crit));
+    effects.critChance = (std::min)(kMaxCritChance, Hero().critChance + PerkSum(PerkStat::Crit));
     effects.critScale = survivor::kCritScale;
     effects.areaScale = HeroAreaScale();
     effects.damageTakenScale = Trait().DamageTakenScale(Hero().trait);
@@ -179,7 +189,7 @@ void HeroAbilityCore::UpdateHeroPerks(float dt)
     // 反応装甲：防いだら光らせ、間隔のあいだ待ってから構え直す。
     if (player.GetSurvivorGuardBlocks() != guardSeen_) {
         guardSeen_ = player.GetSurvivorGuardBlocks();
-        guardFlash_ = 0.35f;
+        guardFlash_ = kGuardFlashSeconds;
         guardTimer_ = 0.0f;
     }
     guardFlash_ = (std::max)(0.0f, guardFlash_ - dt);
@@ -196,7 +206,7 @@ void HeroAbilityCore::UpdateHeroPerks(float dt)
         player.SetSurvivorRevives(1, PerkSum(PerkStat::Revive));
     }
     if (player.ConsumeSurvivorRevived()) {
-        TriggerShockwave(player.GetWorldPosition(), 6.0f, HeroDamageUnit(3.0f), 1.2f, true);
+        TriggerShockwave(player.GetWorldPosition(), kReviveShockRadius, HeroDamageUnit(kReviveShockDamage), kReviveShockStrength, true);
         ShowHeroRevived();
     }
 }
@@ -241,7 +251,7 @@ int HeroAbilityCore::TriggerShockwave(const myEngine::Vector3& origin, float rad
         for (Bullet* bullet : heroWorld_.resources.bulletManager_->GetBulletPtrs()) {
             if (bullet && !bullet->IsDead() && bullet->GetOwner() != kPlayer &&
                 myEngine::Length(myEngine::Vector3{bullet->GetWorldPosition().x - origin.x, bullet->GetWorldPosition().y - origin.y, 0.0f}) <= radius) {
-                bullet->ApplyBulletDurabilityDamage(1000000.0f);
+                bullet->Erase();
             }
         }
     }

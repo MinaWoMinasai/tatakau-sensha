@@ -28,9 +28,9 @@ int SurvivorRunController::WavePoints(const ExpEnemy& enemy) const
     case ExpEnemyType::Triangle:
         return config_.waves.triangle;
     case ExpEnemyType::Square:
-        return enemy.GetSizeScale() > 1.4f ? config_.waves.heavySquare : config_.waves.square;
+        return enemy.IsLarge() ? config_.waves.heavySquare : config_.waves.square;
     case ExpEnemyType::Pentagon:
-        return enemy.GetSizeScale() > 1.4f ? config_.waves.bigPentagon : config_.waves.pentagon;
+        return enemy.IsLarge() ? config_.waves.bigPentagon : config_.waves.pentagon;
     default:
         return config_.waves.tank;
     }

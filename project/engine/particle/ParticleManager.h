@@ -218,10 +218,10 @@ public:
 
     /// @brief 演出を登録する。
     void RegisterEffect(const std::string& effectName, const ParticleEmitterConfig& config);
-    /// @brief 演出を登録する。
-    void RegisterEffect(const std::string& effectName, const std::string& jsonPath);
-    /// @brief 演出を保存する。
-    void SaveEffect(const std::string& effectName, const std::string& jsonPath) const;
+    /// @brief 粒の設定のファイル（effects/particles.json）を読み、名前ごとに登録する。もう一度呼べば読み直す。
+    bool LoadEffects();
+    /// @brief 登録してある設定を、すべてファイルへ保存する。
+    bool SaveEffects() const;
     /// @brief 設定に従って演出を発生させる。
     void Emit(const std::string& effectName, const Vector3& position, uint32_t count);
     /// @brief 命中演出を発生させる。
@@ -288,8 +288,9 @@ private:
     /// @brief ビルボード行列を作成して返す。
     Matrix4x4 MakeBillboardMatrix(const Vector3& scale, const Vector3& rotate, const Vector3& translate, Camera* camera,
                                   DebugCamera* debugCamera) const;
-    /// @brief 既定値演出を生成する。
-    void CreateDefaultEffects();
+    static std::string EffectsPath();
+    /// @brief 編集画面で触る設定を切り替える。
+    void SelectEditorEffect(const std::string& effectName);
     /// @brief GPUをGPU計算を実行する。
     /// @param deltaTime この処理で進める経過時間（秒）。
     void DispatchGpu(float deltaTime, const Matrix4x4& viewProjection, const Vector3& cameraPosition);

@@ -15,12 +15,68 @@
 #include "Stage.h"
 
 namespace {
-/// @brief XY方向をangleDeg（度）だけ回転して返す。Z成分は保持する。
-myEngine::Vector3 RotateDirection2D(const myEngine::Vector3& dir, float angleDeg)
-{
-    const float rad = myEngine::ToRadians(angleDeg);
-    return {dir.x * std::cos(rad) - dir.y * std::sin(rad), dir.x * std::sin(rad) + dir.y * std::cos(rad), dir.z};
-}
+// 宿敵の移動。速さは60FPS基準の1フレームあたり、距離はワールド単位。
+constexpr float kRivalFightDistance = 18.0f;
+constexpr float kRivalReloadDistance = 23.0f;
+constexpr float kRivalDistanceRange = 9.0f; // 好みの距離からこれだけ離れると、まっすぐ寄る／下がる
+constexpr float kRivalSpeed = 0.15f;
+constexpr float kRivalPhaseTwoSpeed = 0.18f;
+constexpr float kRivalReloadSpeed = 0.035f;
+constexpr float kRivalStrafe = 0.90f;
+constexpr float kRivalReloadStrafe = 0.20f;
+constexpr float kRivalMoveResponse = 2.5f;
+constexpr float kRivalStopResponse = 3.5f;
+
+// 宿敵の弾。
+constexpr float kRivalBulletSpeed = 0.32f;
+constexpr float kRivalFanSpeedScale = 0.90f;
+constexpr uint32_t kRivalBulletDamage = 9;
+constexpr float kRivalBulletPenetration = 3.0f;
+constexpr float kRivalMuzzleDistance = 1.9f;
+constexpr float kHomingSpacingDeg = 40.0f;
+constexpr int kMaxHomingCount = 6;
+
+// 体当たり・押し返し・地形。
+constexpr uint32_t kContactDamage = 35;
+constexpr float kKnockbackScale = 0.35f;
+constexpr float kMaxKnockbackPower = 0.95f;
+constexpr float kMaxKnockbackSpeed = 0.34f;
+constexpr float kKnockbackDamping = 5.0f;
+constexpr float kExpEnemyPushSpeed = 0.05f;
+constexpr float kDashBlockedDistance = 0.015f;
+
+// 撃ち方ごとの上書き。
+constexpr int kRingMinBullets = 8;
+constexpr float kFullCircleDeg = 360.0f;
+constexpr float kSniperSpeedScale = 1.7f;
+constexpr float kAlternatingSpreadScale = 0.35f;
+constexpr float kAlternatingMinSpreadDeg = 8.0f;
+constexpr float kAlternatingTurnDeg = 18.0f;
+constexpr float kMinCooldown = 0.05f;
+constexpr float kMinAimTurnSeconds = 0.05f;
+
+// ふつうの移動（迷い・よけ・壁）。
+constexpr float kWanderScale = 0.25f;
+constexpr float kWanderSeconds = 3.0f;
+constexpr float kEvadeScale = 0.35f;
+constexpr float kEvadePower = 0.2f;
+constexpr float kMoveBlend = 0.22f;
+constexpr float kPathSpeed = 0.10f;
+constexpr float kPathNoise = 0.22f;
+constexpr float kFreeNoise = 0.12f;
+constexpr float kHesitationChance = 0.18f;
+constexpr float kHesitationSpeedScale = 0.35f;
+constexpr float kBulletDangerDistance = 8.0f;
+constexpr float kWanderDistance = 25.0f;
+constexpr float kEvadeDistance = 10.0f;
+constexpr float kWallFollowSeconds = 1.2f;
+constexpr float kWallBrake = 1.5f;
+
+// 見た目。
+constexpr float kHpBarHeightScale = 1.2f;
+constexpr float kHitScale = 0.07f;
+constexpr float kHitWhite = 0.95f;
+constexpr float kDefeatChargeScale = 0.18f;
 
 /// @brief ラジアン角を-π～πの範囲へ折り返す。両端はそのまま含む。
 float NormalizeAngleRad(float angle)
@@ -107,21 +163,21 @@ void Enemy::ShotgunFire()
 
     switch (bossAttackConfig_.pattern) {
     case BossAttackConfig::Pattern::Ring:
-        param.bulletCount = (std::max)(8, bossAttackConfig_.bulletCount);
-        param.spreadAngleDeg = 360.0f;
+        param.bulletCount = (std::max)(kRingMinBullets, bossAttackConfig_.bulletCount);
+        param.spreadAngleDeg = kFullCircleDeg;
         param.randomSpread = false;
         break;
     case BossAttackConfig::Pattern::Sniper:
         param.bulletCount = 1;
-        param.bulletSpeed = bossAttackConfig_.bulletSpeed * 1.7f;
+        param.bulletSpeed = bossAttackConfig_.bulletSpeed * kSniperSpeedScale;
         param.spreadAngleDeg = 0.0f;
         param.randomSpread = false;
         break;
     case BossAttackConfig::Pattern::Alternating:
         param.bulletCount = (std::max)(1, bossAttackConfig_.bulletCount);
-        param.spreadAngleDeg = (std::max)(8.0f, bossAttackConfig_.spreadAngleDeg * 0.35f);
+        param.spreadAngleDeg = (std::max)(kAlternatingMinSpreadDeg, bossAttackConfig_.spreadAngleDeg * kAlternatingSpreadScale);
         param.randomSpread = false;
-        baseDir = RotateDirection2D(baseDir, (alternatingShotIndex_ % 2 == 0) ? -18.0f : 18.0f);
+        baseDir = myEngine::RotateXY(baseDir, (alternatingShotIndex_ % 2 == 0) ? -kAlternatingTurnDeg : kAlternatingTurnDeg);
         alternatingShotIndex_++;
         break;
     case BossAttackConfig::Pattern::Spread:
@@ -144,7 +200,7 @@ void Enemy::Initialize(myEngine::Object3d* object, const myEngine::Vector3& posi
     hpBarFill_ = std::make_unique<myEngine::Object3d>();
     hpBarFill_->Initialize();
     myEngine::Vector3 hpBarFillScale = hpBarFill_->GetTransform().scale;
-    hpBarFillScale.y = 1.2f;
+    hpBarFillScale.y = kHpBarHeightScale;
     hpBarFill_->SetScale(hpBarFillScale);
     hpBarFill_->SetModel("playerHPBarGreenLong.obj");
 
@@ -156,7 +212,7 @@ void Enemy::Initialize(myEngine::Object3d* object, const myEngine::Vector3& posi
     hpBarBG_ = std::make_unique<myEngine::Object3d>();
     hpBarBG_->Initialize();
     myEngine::Vector3 hpBarBackgroundScale = hpBarBG_->GetTransform().scale;
-    hpBarBackgroundScale.y = 1.2f;
+    hpBarBackgroundScale.y = kHpBarHeightScale;
     hpBarBG_->SetScale(hpBarBackgroundScale);
 
     hpBarBG_->SetModel("playerHPBarLong.obj");
@@ -177,7 +233,7 @@ void Enemy::Initialize(myEngine::Object3d* object, const myEngine::Vector3& posi
     SetCollisionAttribute(kCollisionAttributeEnemy);
     // 自機・自機弾・ボスに敵対する通常敵の弾を対象にする。通常敵本体は設定側で追加する。
     SetCollisionMask(kCollisionAttributePlayer | kCollisionAttributePlayerBullet | kCollisionAttributeHostileExpEnemyBullet);
-    SetDamage(35);
+    SetDamage(kContactDamage);
 
     stage_ = stage;
 }
@@ -189,9 +245,9 @@ void Enemy::SetBossAttackConfig(const BossAttackConfig& config)
     bossAttackConfig_.bulletCount = (std::max)(1, bossAttackConfig_.bulletCount);
     bossAttackConfig_.spreadAngleDeg = (std::clamp)(bossAttackConfig_.spreadAngleDeg, 0.0f, 180.0f);
     if (bossAttackConfig_.pattern == BossAttackConfig::Pattern::Ring) {
-        bossAttackConfig_.spreadAngleDeg = 360.0f;
+        bossAttackConfig_.spreadAngleDeg = kFullCircleDeg;
     }
-    bossAttackConfig_.cooldown = (std::max)(0.05f, bossAttackConfig_.cooldown);
+    bossAttackConfig_.cooldown = (std::max)(kMinCooldown, bossAttackConfig_.cooldown);
     bossAttackConfig_.bulletHp = (std::max)(0.0f, bossAttackConfig_.bulletHp);
     bossAttackConfig_.bulletPenetration = (std::max)(0.0f, bossAttackConfig_.bulletPenetration);
     fireInterval_ = bossAttackConfig_.cooldown;
@@ -208,7 +264,7 @@ void Enemy::SetEnemyProgressConfig(const EnemyProgressConfig& config)
     enemyProgressConfig_.levelingExitPlayerDistance =
         (std::clamp)(enemyProgressConfig_.levelingExitPlayerDistance, 0.5f, enemyProgressConfig_.levelingEnterPlayerDistance);
     enemyProgressConfig_.levelingSearchRadius = (std::max)(1.0f, enemyProgressConfig_.levelingSearchRadius);
-    enemyProgressConfig_.aimTurnHalfSeconds = (std::max)(0.05f, enemyProgressConfig_.aimTurnHalfSeconds);
+    enemyProgressConfig_.aimTurnHalfSeconds = (std::max)(kMinAimTurnSeconds, enemyProgressConfig_.aimTurnHalfSeconds);
     if (!enemyProgressConfig_.expEnemyHostile || !enemyProgressConfig_.levelingModeEnabled) {
         levelingModeActive_ = false;
     }
@@ -463,16 +519,17 @@ void Enemy::UpdateRivalCombat(float deltaTime)
         }
     } else if (phase == Phase::Reposition || phase == Phase::Tracking || phase == Phase::Reload) {
         const myEngine::Vector3 side{-toward.y * rivalStrafeSign_, toward.x * rivalStrafeSign_, 0.0f};
-        const float desiredDistance = phase == Phase::Reload ? 23.0f : 18.0f;
-        const float radial = (std::clamp)((distance - desiredDistance) / 9.0f, -0.90f, 1.0f);
-        myEngine::Vector3 desired = myEngine::Normalize(side * (phase == Phase::Reload ? 0.20f : 0.90f) + toward * radial);
+        const float desiredDistance = phase == Phase::Reload ? kRivalReloadDistance : kRivalFightDistance;
+        const float radial = (std::clamp)((distance - desiredDistance) / kRivalDistanceRange, -kRivalStrafe, 1.0f);
+        myEngine::Vector3 desired =
+            myEngine::Normalize(side * (phase == Phase::Reload ? kRivalReloadStrafe : kRivalStrafe) + toward * radial);
         desired = ResolveRivalMove(desired, toward, deltaTime);
-        const float speed = phase == Phase::Reload ? 0.035f : (rivalCombat_.IsPhaseTwo() ? 0.18f : 0.15f);
-        velocity_ += (desired * speed - velocity_) * (1.0f - std::exp(-2.5f * deltaTime));
+        const float speed = phase == Phase::Reload ? kRivalReloadSpeed : (rivalCombat_.IsPhaseTwo() ? kRivalPhaseTwoSpeed : kRivalSpeed);
+        velocity_ += (desired * speed - velocity_) * (1.0f - std::exp(-kRivalMoveResponse * deltaTime));
     } else {
         // 照準固定・連射・突進予告中は速度を減衰させる。
         // 予告の起点は現在位置を使う一方、固定済みの照準角は行動状態が保持する。
-        velocity_ = velocity_ * std::exp(-3.5f * deltaTime);
+        velocity_ = velocity_ * std::exp(-kRivalStopResponse * deltaTime);
     }
     dir_ = myEngine::NormalizeOr(velocity_, myEngine::Vector3{}, 0.001f);
     worldTransform_.rotate.z = (phase == Phase::Locked || phase == Phase::Volley || phase == Phase::Tracking)
@@ -485,18 +542,18 @@ void Enemy::UpdateRivalCombat(float deltaTime)
     AttackParam param{};
     param.bulletCount = 1;
     param.randomSpread = false;
-    param.bulletSpeed = 0.32f;
+    param.bulletSpeed = kRivalBulletSpeed;
     if (shot.pattern == RivalBossCombat::Pattern::FanBurst) {
-        param.bulletSpeed *= 0.90f;
+        param.bulletSpeed *= kRivalFanSpeedScale;
     }
-    param.damage = 9u;
+    param.damage = kRivalBulletDamage;
     // 見た目と速さだけを変える（計画書 p12 の E1。無限の場では遅くして見やすくする）。
     param.bulletSpeed *= rivalBulletSpeedScale_;
     param.bossBullet = true;
     param.bulletRadius = rivalBulletRadius_;
     // ライバルの弾には専用の最低耐久度を適用する。通常AIの弾設定とは別経路。
     param.bulletHp = (std::max)(tankspecial::kBossEnemyBulletHp, bossAttackConfig_.bulletHp);
-    param.bulletPenetration = 3.0f;
+    param.bulletPenetration = kRivalBulletPenetration;
     param.reflect = param.penetrate = param.canClaimRunResource = false;
     const myEngine::Vector3 base{std::cos(shot.angle), std::sin(shot.angle), 0.0f};
     // 誘導弾（計画書 p12 の E3）：遅く、ゆっくり曲がって自機を追い、決めた秒で消える。扇に広げて撃つ。
@@ -506,18 +563,18 @@ void Enemy::UpdateRivalCombat(float deltaTime)
         param.homingTarget = player_;
         param.homingTurnDeg = tuning.homingTurn;
         param.bulletLifetime = tuning.homingSeconds;
-        const int count = (std::clamp)(tuning.homingCount, 1, 6);
+        const int count = (std::clamp)(tuning.homingCount, 1, kMaxHomingCount);
         for (int i = 0; i < count; ++i) {
-            const float offset = (static_cast<float>(i) - static_cast<float>(count - 1) * 0.5f) * 40.0f;
-            const myEngine::Vector3 direction = RotateDirection2D(base, offset);
-            attackController_.FireFromMuzzle(GetWorldPosition() + direction * 1.9f, direction, param, BulletOwner::kEnemy);
+            const float offset = (static_cast<float>(i) - static_cast<float>(count - 1) * 0.5f) * kHomingSpacingDeg;
+            const myEngine::Vector3 direction = myEngine::RotateXY(base, offset);
+            attackController_.FireFromMuzzle(GetWorldPosition() + direction * kRivalMuzzleDistance, direction, param, BulletOwner::kEnemy);
         }
         return;
     }
     for (int i = 0; i < RivalBossCombat::ProjectileCount(shot.pattern); ++i) {
         const myEngine::Vector3 direction =
-            RotateDirection2D(base, RivalBossCombat::ProjectileOffset(shot.pattern, i, shot.round, rivalCombat_.GetCapacity()));
-        attackController_.FireFromMuzzle(GetWorldPosition() + direction * 1.9f, direction, param, BulletOwner::kEnemy);
+            myEngine::RotateXY(base, RivalBossCombat::ProjectileOffset(shot.pattern, i, shot.round, rivalCombat_.GetCapacity()));
+        attackController_.FireFromMuzzle(GetWorldPosition() + direction * kRivalMuzzleDistance, direction, param, BulletOwner::kEnemy);
     }
 }
 
@@ -557,7 +614,7 @@ void Enemy::Update(float deltaTime)
 
     // AI速度と追加ノックバックは60FPS基準。秒数を基準フレーム数へ換算して移動量を求める。
     myEngine::Vector3 move = (GetMove() + impactVelocity_) * (deltaTime * myEngine::kFixedStepsPerSecond);
-    impactVelocity_ = impactVelocity_ * std::exp(-5.0f * deltaTime);
+    impactVelocity_ = impactVelocity_ * std::exp(-kKnockbackDamping * deltaTime);
     const float maxStep = 0.35f;
     const int subStepCount = (std::max)(1, static_cast<int>((std::max)(std::abs(move.x), std::abs(move.y)) / maxStep) + 1);
     myEngine::Vector3 stepMove = move / static_cast<float>(subStepCount);
@@ -574,7 +631,7 @@ void Enemy::Update(float deltaTime)
         SetWorldPosition(pos);
         stage_->ResolveEnemyCollision(*this, myEngine::kY);
         if (rivalEnabled_ && rivalCombat_.GetPhase() == RivalBossCombat::Phase::Dash &&
-            myEngine::Length(GetWorldPosition() - (before + stepMove)) > 0.015f) {
+            myEngine::Length(GetWorldPosition() - (before + stepMove)) > kDashBlockedDistance) {
             // 意図した位置と地形補正後の位置が離れたら突進を終了する。
             // 通常突進は再装填、弾への反応による回避突進は位置取りへ戻る。
             rivalCombat_.FinishDash();
@@ -613,7 +670,7 @@ void Enemy::DrawBodyOnly()
             deathChargeDuration_ > 0.0f ? (std::clamp)(1.0f - deathChargeTimer_ / deathChargeDuration_, 0.0f, 1.0f) : 1.0f;
         const float charge = deathChargeTimer_ > 0.0f ? std::sin(progress * myEngine::kPi) : 0.0f;
         myEngine::Transform chargeTransform = worldTransform_;
-        chargeTransform.scale = worldTransform_.scale * (1.0f + charge * 0.18f);
+        chargeTransform.scale = worldTransform_.scale * (1.0f + charge * kDefeatChargeScale);
         const myEngine::Vector4 savedColor = object_->GetColor();
         const bool savedLighting = object_->IsLightingEnabled();
         object_->SetTransform(chargeTransform);
@@ -675,7 +732,7 @@ void Enemy::OnCollision(Collider* other)
         }
         myEngine::Vector3 dir = worldTransform_.translate - other->GetWorldPosition();
         if (myEngine::Length(dir) > 0.001f) {
-            velocity_ += myEngine::Normalize(dir) * 0.05f;
+            velocity_ += myEngine::Normalize(dir) * kExpEnemyPushSpeed;
         }
         const bool killed = expEnemy->TakeDamageFromEnemy(enemyProgressConfig_.expEnemyContactDamage);
         if (killed) {
@@ -731,9 +788,9 @@ void Enemy::ApplyKnockback(const myEngine::Vector3& direction, float power)
         return;
     }
     // AI速度とは別の押し返し速度を加える。行動時計や固定済みの攻撃は中断しない。
-    impactVelocity_ += myEngine::Normalize(direction) * ((std::min)(0.95f, power) * 0.35f);
-    if (myEngine::Length(impactVelocity_) > 0.34f) {
-        impactVelocity_ = myEngine::Normalize(impactVelocity_) * 0.34f;
+    impactVelocity_ += myEngine::Normalize(direction) * ((std::min)(kMaxKnockbackPower, power) * kKnockbackScale);
+    if (myEngine::Length(impactVelocity_) > kMaxKnockbackSpeed) {
+        impactVelocity_ = myEngine::Normalize(impactVelocity_) * kMaxKnockbackSpeed;
     }
 }
 
@@ -752,9 +809,9 @@ void Enemy::ApplyDamageFeedback(float deltaTime)
 
     const float impact = t * t;
 
-    worldTransform_.scale = baseScale_ * (1.0f + impact * 0.07f);
+    worldTransform_.scale = baseScale_ * (1.0f + impact * kHitScale);
 
-    object_->SetColor(myEngine::LerpColor(baseColor_, {1.0f, 1.0f, 1.0f, baseColor_.w}, (std::min)(1.0f, impact * 0.95f)));
+    object_->SetColor(myEngine::LerpColor(baseColor_, {1.0f, 1.0f, 1.0f, baseColor_.w}, (std::min)(1.0f, impact * kHitWhite)));
 }
 
 void Enemy::AIStateMovePower()
@@ -805,12 +862,12 @@ void Enemy::Move(float deltaTime)
     } else {
         wanderChangeTimer_ -= deltaTime;
         if (wanderChangeTimer_ <= 0.0f) {
-            wanderVec_ = RandomDirection() * wanderPower_ * 0.25f;
-            wanderChangeTimer_ = 3.0f;
+            wanderVec_ = RandomDirection() * wanderPower_ * kWanderScale;
+            wanderChangeTimer_ = kWanderSeconds;
         }
     }
 
-    evadeVec_ = EvadeBullets() * evadePower_ * 0.35f;
+    evadeVec_ = EvadeBullets() * evadePower_ * kEvadeScale;
     dir_ = attackVec + evadeVec_ + wanderVec_;
 
     if (myEngine::Length(dir_) > 0.0001f) {
@@ -824,9 +881,9 @@ void Enemy::Move(float deltaTime)
 
     RotateTowardTarget(moveTargetPos, deltaTime);
 
-    const float speed = pathDir ? 0.10f : maxSpeed_;
+    const float speed = pathDir ? kPathSpeed : maxSpeed_;
     myEngine::Vector3 targetVelocity = dir_ * speed;
-    velocity_ += (targetVelocity - velocity_) * 0.22f * (deltaTime * myEngine::kFixedStepsPerSecond);
+    velocity_ += (targetVelocity - velocity_) * kMoveBlend * (deltaTime * myEngine::kFixedStepsPerSecond);
 }
 
 void Enemy::RotateTowardTarget(const myEngine::Vector3& targetPos, float deltaTime)
@@ -841,7 +898,7 @@ void Enemy::RotateTowardTarget(const myEngine::Vector3& targetPos, float deltaTi
     const float targetAngle = std::atan2(toTarget.y, toTarget.x);
     const float currentAngle = worldTransform_.rotate.z;
     const float angleDiff = NormalizeAngleRad(targetAngle - currentAngle);
-    const float halfTurnSeconds = (std::max)(0.05f, enemyProgressConfig_.aimTurnHalfSeconds);
+    const float halfTurnSeconds = (std::max)(kMinAimTurnSeconds, enemyProgressConfig_.aimTurnHalfSeconds);
     const float maxStep = myEngine::kPi * (deltaTime / halfTurnSeconds);
     const float step = (std::clamp)(angleDiff, -maxStep, maxStep);
     worldTransform_.rotate.z = NormalizeAngleRad(currentAngle + step);
@@ -857,13 +914,13 @@ myEngine::Vector3 Enemy::ApplyHumanLikeSteering(const myEngine::Vector3& desired
     steeringNoiseTimer_ -= deltaTime;
     if (steeringNoiseTimer_ <= 0.0f) {
         myEngine::Vector3 side = {-desiredDir.y, desiredDir.x, 0.0f};
-        float noisePower = usingPath ? myEngine::Rand(-0.22f, 0.22f) : myEngine::Rand(-0.12f, 0.12f);
+        float noisePower = usingPath ? myEngine::Rand(-kPathNoise, kPathNoise) : myEngine::Rand(-kFreeNoise, kFreeNoise);
         steeringNoise_ = side * noisePower;
         steeringNoiseTimer_ = myEngine::Rand(0.25f, 0.75f);
     }
 
     hesitationCooldown_ -= deltaTime;
-    if (hesitationCooldown_ <= 0.0f && usingPath && myEngine::Rand(0.0f, 1.0f) < 0.18f) {
+    if (hesitationCooldown_ <= 0.0f && usingPath && myEngine::Rand(0.0f, 1.0f) < kHesitationChance) {
         hesitationTimer_ = myEngine::Rand(0.08f, 0.18f);
         hesitationCooldown_ = myEngine::Rand(1.2f, 2.6f);
     }
@@ -883,7 +940,7 @@ myEngine::Vector3 Enemy::ApplyHumanLikeSteering(const myEngine::Vector3& desired
 
     if (hesitationTimer_ > 0.0f) {
         hesitationTimer_ -= deltaTime;
-        return steeringDir_ * 0.35f;
+        return steeringDir_ * kHesitationSpeedScale;
     }
 
     return steeringDir_;
@@ -1188,7 +1245,7 @@ myEngine::Vector3 Enemy::EvadeBullets()
             myEngine::Vector3 dir = myEngine::Normalize(toBullet);
             float power = (kEvadeRadius - dist) / kEvadeRadius;
 
-            evade += dir * power * 0.2f;
+            evade += dir * power * kEvadePower;
         }
     }
 
@@ -1200,7 +1257,7 @@ void Enemy::UpdateAIState()
     myEngine::Vector3 toPlayer = player_->GetWorldPosition() - GetWorldPosition();
     float dist = myEngine::Length(toPlayer);
 
-    // 敵弾属性だけを除き、8ワールド単位未満の弾を回避のきっかけにする。接近速度や死亡は検査しない。
+    // 敵弾属性だけを除き、決めた距離より近くの弾を回避のきっかけにする。接近速度や死亡は検査しない。
     bool bulletDanger = false;
     for (Bullet* bullet : bulletManager_->GetBulletPtrs()) {
         // 敵の弾は無視
@@ -1209,7 +1266,7 @@ void Enemy::UpdateAIState()
         }
 
         float distB = myEngine::Length(bullet->GetWorldPosition() - GetWorldPosition());
-        if (distB < 8.0f) {
+        if (distB < kBulletDangerDistance) {
             bulletDanger = true;
             break;
         }
@@ -1222,9 +1279,9 @@ void Enemy::UpdateAIState()
     }
 
     // ② 距離による切り替え
-    if (dist > 25.0f) {
+    if (dist > kWanderDistance) {
         aiState_ = AIState::Wander; // 遠い → 探しながら徘徊
-    } else if (dist > 10.0f) {
+    } else if (dist > kEvadeDistance) {
         aiState_ = AIState::Attack; // 中距離 → 攻撃に近づく
     } else {
         aiState_ = AIState::Evade; // 近すぎる → 逃げる
@@ -1292,11 +1349,11 @@ myEngine::Vector3 Enemy::WallAvoidByRay()
         float rightScore = ScoreDir(right);
 
         isWallFollowing_ = true;
-        wallFollowTimer_ = 1.2f; // この時間は壁沿い優先
+        wallFollowTimer_ = kWallFollowSeconds; // この時間は壁沿い優先
         wallFollowDir_ = (leftScore < rightScore) ? left : right;
 
         // 正面ブレーキ
-        avoid += -forward * 1.5f;
+        avoid += -forward * kWallBrake;
 
         // 横へ逃がす（壁沿い移動）
         myEngine::Vector3 side(-forward.y, forward.x, 0.0f);

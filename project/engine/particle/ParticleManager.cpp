@@ -250,8 +250,8 @@ void ParticleManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager
     sigDesc.pArgumentDescs = &argDesc;
     device->CreateCommandSignature(&sigDesc, nullptr, IID_PPV_ARGS(&commandSignature_));
 
-    CreateDefaultEffects();
-    editorConfig_ = effectLibrary_["HitSpark"];
+    LoadEffects();
+    SelectEditorEffect(editorEffectName_);
 }
 
 float ParticleManager::ApplyEasing(float t, EasingType type) const
@@ -627,35 +627,55 @@ void ParticleManager::ResetDrawArgs()
                        D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
 }
 
-void ParticleManager::RegisterEffect(const std::string& effectName, const std::string& jsonPath)
-{
-    ParticleEmitterConfig config;
-    std::ifstream file(Utf8ToPath(jsonPath));
-    if (file) {
-        nlohmann::json json;
-        file >> json;
-        config.FromJson(json);
-    }
-    effectLibrary_[effectName] = config;
-}
-
 void ParticleManager::RegisterEffect(const std::string& effectName, const ParticleEmitterConfig& config)
 {
     effectLibrary_[effectName] = config;
 }
 
-void ParticleManager::SaveEffect(const std::string& effectName, const std::string& jsonPath) const
+std::string ParticleManager::EffectsPath()
 {
-    auto it = effectLibrary_.find(effectName);
-    if (it == effectLibrary_.end()) {
-        return;
-    }
+    return ResourcePaths::GameRoot() + "/effects/particles.json";
+}
 
-    std::ofstream file(Utf8ToPath(jsonPath));
-    if (!file) {
-        return;
+bool ParticleManager::LoadEffects()
+{
+    std::ifstream file(Utf8ToPath(EffectsPath()));
+    const nlohmann::json json = nlohmann::json::parse(file, nullptr, false);
+    if (!json.is_object()) {
+        LogWrite().Log("[ParticleManager] 粒の設定を読めない: " + EffectsPath() + "\n");
+        return false;
     }
-    file << it->second.ToJson().dump(4);
+    try {
+        for (const auto& [name, values] : json.items()) {
+            ParticleEmitterConfig config;
+            config.FromJson(values);
+            RegisterEffect(name, config);
+        }
+    }
+    catch (const nlohmann::json::exception& error) {
+        LogWrite().Log("[ParticleManager] 粒の設定の値が正しくない: " + std::string(error.what()) + "\n");
+        return false;
+    }
+    return true;
+}
+
+bool ParticleManager::SaveEffects() const
+{
+    nlohmann::json json;
+    for (const auto& [name, config] : effectLibrary_) {
+        json[name] = config.ToJson();
+    }
+    std::ofstream file(Utf8ToPath(EffectsPath()));
+    file << json.dump(4) << '\n';
+    return file.good();
+}
+
+void ParticleManager::SelectEditorEffect(const std::string& effectName)
+{
+    if (const auto it = effectLibrary_.find(effectName); it != effectLibrary_.end()) {
+        editorEffectName_ = effectName;
+        editorConfig_ = it->second;
+    }
 }
 
 void ParticleManager::Emit(const std::string& effectName, const Vector3& position, uint32_t count)
@@ -980,8 +1000,9 @@ void ParticleManager::EmitNeonImpactEffect(const Vector3& position, const Vector
 
 void ParticleManager::EmitNeonMovementEffect(const Vector3& position, const Vector3& movementDirection)
 {
-    const bool useOutline = neonTriangleEffectMode_ != NeonTriangleEffectMode::LegacyModel;
-    const bool useLegacy = neonTriangleEffectMode_ != NeonTriangleEffectMode::Outline;
+    if (neonTriangleEffectMode_ == NeonTriangleEffectMode::LegacyModel) {
+        return;
+    }
     Vector3 backward = movementDirection;
     backward.z = 0.0f;
     if (Length(backward) < 0.0001f) {
@@ -990,24 +1011,6 @@ void ParticleManager::EmitNeonMovementEffect(const Vector3& position, const Vect
         backward = Normalize(backward) * -1.0f;
     }
     const Vector3 side = {-backward.y, backward.x, 0.0f};
-    if (useLegacy) {
-        auto it = effectLibrary_.find("DashTrail");
-        if (it != effectLibrary_.end()) {
-            ParticleEmitterConfig config = it->second;
-            config.position = position;
-            Particle particle = MakeParticle(config);
-            particle.transform.translate += side * Rand(-0.32f, 0.32f);
-            particle.velocity = backward * Rand(0.8f, 2.4f) + side * Rand(-1.2f, 1.2f);
-            particle.startScaleVector *= 2.35f;
-            particle.endScaleVector *= 2.35f;
-            particle.transform.rotate.z = std::atan2(backward.y, backward.x) - (kPi * 0.5f) + Rand(-0.45f, 0.45f);
-            particle.angularVelocity = {0.0f, 0.0f, Rand(-5.0f, 5.0f)};
-            EmitBatch({particle});
-        }
-    }
-    if (!useOutline) {
-        return;
-    }
     NeonTriangleEvent event{};
     event.position = position + side * Rand(-0.32f, 0.32f) + Vector3{0.0f, 0.0f, Rand(-0.08f, 0.08f)};
     event.velocity = backward * Rand(0.8f, 2.4f) + side * Rand(-1.2f, 1.2f);
@@ -1198,216 +1201,18 @@ void ParticleManager::SetUseGpuUpdate(bool useGpuUpdate)
     }
 }
 
-void ParticleManager::CreateDefaultEffects()
-{
-    ParticleEmitterConfig hit{};
-    hit.speedMin = 18.0f;
-    hit.speedMax = 34.0f;
-    hit.lifeTimeMin = 0.12f;
-    hit.lifeTimeMax = 0.24f;
-    hit.gravity = {0.0f, -8.0f, 0.0f};
-    hit.startScale = 1.0f;
-    hit.endScale = 0.0f;
-    hit.startScaleMin = {0.10f, 0.10f, 0.10f};
-    hit.startScaleMax = {0.30f, 0.30f, 0.30f};
-    hit.endScaleMin = {0.01f, 0.01f, 0.01f};
-    hit.endScaleMax = {0.04f, 0.04f, 0.04f};
-    hit.startColor = {1.0f, 0.78f, 0.26f, 1.0f};
-    hit.endColor = {1.0f, 0.08f, 0.02f, 0.0f};
-    hit.modelPath = "neonTriangleParticle.obj";
-    hit.emitterShape = EmitterShape::Point;
-    hit.easingType = EasingType::EaseOut;
-    hit.isBillboard = true;
-    hit.alignToVelocity = true;
-    hit.neonRadiance = true;
-    RegisterEffect("HitSpark", hit);
-
-    ParticleEmitterConfig burst{};
-    burst.speedMin = 14.0f;
-    burst.speedMax = 42.0f;
-    burst.lifeTimeMin = 0.35f;
-    burst.lifeTimeMax = 0.75f;
-    burst.gravity = {0.0f, -1.2f, 0.0f};
-    burst.startScaleMin = {0.16f, 0.16f, 0.16f};
-    burst.startScaleMax = {0.42f, 0.42f, 0.42f};
-    burst.endScaleMin = {0.02f, 0.02f, 0.02f};
-    burst.endScaleMax = {0.05f, 0.05f, 0.05f};
-    burst.startColor = {0.08f, 1.0f, 0.95f, 1.0f};
-    burst.endColor = {1.0f, 0.10f, 0.85f, 0.0f};
-    burst.modelPath = "triangleParticle.obj";
-    burst.emitterShape = EmitterShape::Sphere;
-    burst.shapeSize = {0.8f, 0.8f, 0.2f};
-    burst.easingType = EasingType::EaseOut;
-    burst.isBillboard = false;
-    burst.alignToVelocity = false;
-    burst.neonRadiance = true;
-    RegisterEffect("PlayerDeathBurst", burst);
-
-    ParticleEmitterConfig debris = burst;
-    debris.speedMin = 10.0f;
-    debris.speedMax = 30.0f;
-    debris.lifeTimeMin = 0.28f;
-    debris.lifeTimeMax = 0.62f;
-    debris.gravity = {0.0f, -0.6f, 0.0f};
-    debris.startScaleMin = {0.12f, 0.12f, 0.12f};
-    debris.startScaleMax = {0.34f, 0.34f, 0.34f};
-    debris.startColor = {1.0f, 0.12f, 0.35f, 1.0f};
-    debris.endColor = {0.15f, 0.85f, 1.0f, 0.0f};
-    RegisterEffect("EnemyDeathBurst", debris);
-
-    ParticleEmitterConfig deathCharge{};
-    deathCharge.speedMin = 0.0f;
-    deathCharge.speedMax = 1.5f;
-    deathCharge.lifeTimeMin = 0.28f;
-    deathCharge.lifeTimeMax = 0.32f;
-    deathCharge.gravity = {0.0f, 0.0f, 0.0f};
-    deathCharge.startScaleMin = {0.28f, 0.28f, 0.28f};
-    deathCharge.startScaleMax = {0.55f, 0.55f, 0.55f};
-    deathCharge.endScaleMin = {2.5f, 2.5f, 2.5f};
-    deathCharge.endScaleMax = {4.0f, 4.0f, 4.0f};
-    deathCharge.startColor = {2.2f, 2.2f, 2.2f, 0.95f};
-    deathCharge.endColor = {1.6f, 1.6f, 1.6f, 0.0f};
-    deathCharge.modelPath = "neonTriangleParticle.obj";
-    deathCharge.emitterShape = EmitterShape::Sphere;
-    deathCharge.shapeSize = {0.18f, 0.18f, 0.05f};
-    deathCharge.easingType = EasingType::EaseOut;
-    deathCharge.isBillboard = true;
-    deathCharge.neonRadiance = true;
-    RegisterEffect("NeonDeathCharge", deathCharge);
-
-    ParticleEmitterConfig deathFlash{};
-    deathFlash.speedMin = 1.5f;
-    deathFlash.speedMax = 7.0f;
-    deathFlash.lifeTimeMin = 0.16f;
-    deathFlash.lifeTimeMax = 0.30f;
-    deathFlash.gravity = {0.0f, 0.0f, 0.0f};
-    deathFlash.startScaleMin = {0.75f, 0.75f, 0.75f};
-    deathFlash.startScaleMax = {1.45f, 1.45f, 1.45f};
-    deathFlash.endScaleMin = {2.8f, 2.8f, 2.8f};
-    deathFlash.endScaleMax = {5.2f, 5.2f, 5.2f};
-    deathFlash.modelPath = "neonTriangleParticle.obj";
-    deathFlash.emitterShape = EmitterShape::Sphere;
-    deathFlash.shapeSize = {0.35f, 0.35f, 0.12f};
-    deathFlash.easingType = EasingType::EaseOut;
-    deathFlash.isBillboard = true;
-    deathFlash.neonRadiance = true;
-    RegisterEffect("NeonDeathFlash", deathFlash);
-
-    ParticleEmitterConfig deathShard{};
-    deathShard.speedMin = 13.0f;
-    deathShard.speedMax = 40.0f;
-    deathShard.lifeTimeMin = 0.34f;
-    deathShard.lifeTimeMax = 0.86f;
-    deathShard.gravity = {0.0f, -1.1f, 0.0f};
-    deathShard.startScaleMin = {0.12f, 0.12f, 0.12f};
-    deathShard.startScaleMax = {0.38f, 0.38f, 0.38f};
-    deathShard.endScaleMin = {0.015f, 0.015f, 0.015f};
-    deathShard.endScaleMax = {0.07f, 0.07f, 0.07f};
-    deathShard.modelPath = "neonTriangleParticle.obj";
-    deathShard.emitterShape = EmitterShape::Sphere;
-    deathShard.shapeSize = {0.65f, 0.65f, 0.18f};
-    deathShard.easingType = EasingType::EaseOut;
-    deathShard.isBillboard = false;
-    deathShard.neonRadiance = true;
-    RegisterEffect("NeonDeathShard", deathShard);
-
-    ParticleEmitterConfig deathFragment = deathShard;
-    deathFragment.speedMin = 4.0f;
-    deathFragment.speedMax = 15.0f;
-    deathFragment.lifeTimeMin = 0.72f;
-    deathFragment.lifeTimeMax = 1.35f;
-    deathFragment.gravity = {0.0f, -0.45f, 0.0f};
-    deathFragment.startScaleMin = {0.34f, 0.34f, 0.34f};
-    deathFragment.startScaleMax = {0.82f, 0.82f, 0.82f};
-    deathFragment.endScaleMin = {0.05f, 0.05f, 0.05f};
-    deathFragment.endScaleMax = {0.18f, 0.18f, 0.18f};
-    deathFragment.shapeSize = {0.9f, 0.9f, 0.25f};
-    RegisterEffect("NeonDeathFragment", deathFragment);
-
-    ParticleEmitterConfig impact{};
-    impact.speedMin = 9.0f;
-    impact.speedMax = 24.0f;
-    impact.lifeTimeMin = 0.14f;
-    impact.lifeTimeMax = 0.32f;
-    impact.gravity = {0.0f, -2.0f, 0.0f};
-    impact.startScaleMin = {0.10f, 0.10f, 0.10f};
-    impact.startScaleMax = {0.28f, 0.28f, 0.28f};
-    impact.endScaleMin = {0.01f, 0.01f, 0.01f};
-    impact.endScaleMax = {0.04f, 0.04f, 0.04f};
-    impact.modelPath = "neonTriangleParticle.obj";
-    impact.emitterShape = EmitterShape::Point;
-    impact.easingType = EasingType::EaseOut;
-    impact.isBillboard = true;
-    impact.neonRadiance = true;
-    RegisterEffect("NeonImpactSpark", impact);
-
-    ParticleEmitterConfig smoke{};
-    smoke.speedMin = 1.0f;
-    smoke.speedMax = 4.0f;
-    smoke.lifeTimeMin = 0.32f;
-    smoke.lifeTimeMax = 0.62f;
-    smoke.gravity = {0.0f, 0.4f, 0.0f};
-    smoke.startScaleMin = {0.35f, 0.35f, 0.35f};
-    smoke.startScaleMax = {0.85f, 0.85f, 0.85f};
-    smoke.endScaleMin = {0.9f, 0.9f, 0.9f};
-    smoke.endScaleMax = {1.5f, 1.5f, 1.5f};
-    smoke.startColor = {0.10f, 0.95f, 1.0f, 0.36f};
-    smoke.endColor = {0.95f, 0.05f, 1.0f, 0.0f};
-    smoke.modelPath = "plane.obj";
-    smoke.emitterShape = EmitterShape::Sphere;
-    smoke.shapeSize = {0.6f, 0.6f, 0.2f};
-    smoke.easingType = EasingType::EaseOut;
-    smoke.isBillboard = true;
-    smoke.alignToVelocity = false;
-    RegisterEffect("DeathSmoke", smoke);
-
-    ParticleEmitterConfig dash{};
-    dash.speedMin = 1.0f;
-    dash.speedMax = 4.0f;
-    dash.lifeTimeMin = 0.12f;
-    dash.lifeTimeMax = 0.25f;
-    dash.gravity = {0.0f, 0.0f, 0.0f};
-    dash.startScaleMin = {0.08f, 0.08f, 0.08f};
-    dash.startScaleMax = {0.18f, 0.18f, 0.18f};
-    dash.endScaleMin = {0.02f, 0.02f, 0.02f};
-    dash.endScaleMax = {0.04f, 0.04f, 0.04f};
-    dash.startColor = {0.3f, 1.0f, 1.0f, 0.8f};
-    dash.endColor = {0.0f, 0.45f, 0.65f, 0.0f};
-    dash.modelPath = "plane.obj";
-    dash.emitterShape = EmitterShape::Sphere;
-    dash.shapeSize = {0.4f, 0.4f, 0.1f};
-    dash.easingType = EasingType::EaseOut;
-    dash.isBillboard = true;
-    RegisterEffect("DashDust", dash);
-
-    ParticleEmitterConfig casing{};
-    casing.speedMin = 3.0f;
-    casing.speedMax = 7.0f;
-    casing.lifeTimeMin = 0.25f;
-    casing.lifeTimeMax = 0.55f;
-    casing.gravity = {0.0f, -6.0f, 0.0f};
-    casing.startScaleMin = {0.05f, 0.22f, 0.05f};
-    casing.startScaleMax = {0.08f, 0.36f, 0.08f};
-    casing.endScaleMin = {0.02f, 0.04f, 0.02f};
-    casing.endScaleMax = {0.03f, 0.08f, 0.03f};
-    casing.startColor = {1.0f, 0.82f, 0.22f, 1.0f};
-    casing.endColor = {0.9f, 0.25f, 0.03f, 0.0f};
-    casing.modelPath = "plane.obj";
-    casing.emitterShape = EmitterShape::Point;
-    casing.easingType = EasingType::EaseOut;
-    casing.isBillboard = true;
-    casing.alignToVelocity = true;
-    RegisterEffect("CasingSpark", casing);
-}
-
 void ParticleManager::DrawImGuiEditor()
 {
 #ifdef USE_IMGUI
     if (ImGui::Begin("Particle Editor")) {
-        char nameBuffer[64]{};
-        std::snprintf(nameBuffer, sizeof(nameBuffer), "%s", editorEffectName_.c_str());
-        if (ImGui::InputText("Effect Name", nameBuffer, sizeof(nameBuffer))) {
-            editorEffectName_ = nameBuffer;
+        if (ImGui::BeginCombo("Effect Name", editorEffectName_.c_str())) {
+            for (const auto& [name, config] : effectLibrary_) {
+                if (ImGui::Selectable(name.c_str(), name == editorEffectName_)) {
+                    SelectEditorEffect(name);
+                    break;
+                }
+            }
+            ImGui::EndCombo();
         }
 
         ImGui::Text("CPU Active: %u", GetActiveCount());
@@ -1448,7 +1253,11 @@ void ParticleManager::DrawImGuiEditor()
         ImGui::SameLine();
         if (ImGui::Button("Save")) {
             RegisterEffect(editorEffectName_, editorConfig_);
-            SaveEffect(editorEffectName_, "resources/effects/hit_spark.json");
+            SaveEffects();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Reload") && LoadEffects()) {
+            SelectEditorEffect(editorEffectName_);
         }
     }
     ImGui::End();

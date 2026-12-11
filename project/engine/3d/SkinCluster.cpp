@@ -1,4 +1,5 @@
 #include "SkinCluster.h"
+#include "Object3dRootSlots.h"
 #include "ModelInternal.h"
 #include "ResourcePaths.h"
 #include "BackgroundLoader.h"
@@ -745,7 +746,7 @@ void SkinnedModel::Draw(const std::vector<D3D12_GPU_VIRTUAL_ADDRESS>& materialCb
 {
     auto commandList = dxCommon_->GetList();
     BindGeometry();
-    BindSkinningPalette(9);
+    BindSkinningPalette(kRootSkinningPalette);
     for (size_t submeshIndex = 0; submeshIndex < GetSubmeshCount(); ++submeshIndex) {
         const SkinningModelAsset::Submesh& submesh = GetSubmesh(submeshIndex);
         const uint32_t materialIndex = submesh.materialIndex < asset_.modelData.materials.size() ? submesh.materialIndex : 0u;
@@ -755,27 +756,12 @@ void SkinnedModel::Draw(const std::vector<D3D12_GPU_VIRTUAL_ADDRESS>& materialCb
         auto& pso = submesh.doubleSided ? dxCommon_->GetPipeline(PipelineId::SkinningDoubleSidedHdr) : dxCommon_->GetPipeline(PipelineId::SkinningHdr);
         commandList->SetPipelineState(pso.graphicsState.Get());
         if (materialIndex < materialCbvAddresses.size() && materialCbvAddresses[materialIndex] != 0) {
-            commandList->SetGraphicsRootConstantBufferView(0, materialCbvAddresses[materialIndex]);
-            commandList->SetGraphicsRootConstantBufferView(10, materialCbvAddresses[materialIndex]);
+            BindMaterial(commandList.Get(), materialCbvAddresses[materialIndex]);
         }
-        commandList->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(material.textureFilePath));
-        commandList->SetGraphicsRootDescriptorTable(11, TextureManager::GetInstance()->GetSrvHandleGPU(
-                                                            material.normalTextureFilePath, TextureManager::TextureColorSpace::LinearData));
-        commandList->SetGraphicsRootDescriptorTable(
-            12, TextureManager::GetInstance()->GetSrvHandleGPU(material.metallicRoughnessTextureFilePath,
-                                                               TextureManager::TextureColorSpace::LinearData));
-        commandList->SetGraphicsRootDescriptorTable(
-            13, TextureManager::GetInstance()->GetSrvHandleGPU(material.occlusionTextureFilePath,
-                                                               TextureManager::TextureColorSpace::LinearData));
-        commandList->SetGraphicsRootDescriptorTable(
-            14, TextureManager::GetInstance()->GetSrvHandleGPU(TextureManager::GetBrdfLutTexturePath(),
-                                                               TextureManager::TextureColorSpace::LinearData));
-        commandList->SetGraphicsRootDescriptorTable(
-            15, TextureManager::GetInstance()->GetSrvHandleGPU(TextureManager::GetPbrIrradianceTexturePath(),
-                                                               TextureManager::TextureColorSpace::LinearData));
-        commandList->SetGraphicsRootDescriptorTable(
-            16, TextureManager::GetInstance()->GetSrvHandleGPU(TextureManager::GetPbrPrefilteredEnvironmentTexturePath(),
-                                                               TextureManager::TextureColorSpace::LinearData));
+        commandList->SetGraphicsRootDescriptorTable(kRootBaseColor,
+                                                    TextureManager::GetInstance()->GetSrvHandleGPU(material.textureFilePath));
+        BindSurfaceTextures(commandList.Get(), material.normalTextureFilePath, material.metallicRoughnessTextureFilePath,
+                            material.occlusionTextureFilePath);
         DrawSubmesh(submeshIndex);
     }
 }

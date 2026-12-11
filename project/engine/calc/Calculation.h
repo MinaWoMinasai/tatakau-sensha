@@ -38,6 +38,8 @@ Vector3 Cross(const Vector3& v1, const Vector3& v2);
 Vector3 Normalize(const Vector3& v);
 /// @brief 長さが minLength より大きければ正規化した値を、そうでなければ fallback を返す。長さ0でもNaNにならない。
 Vector3 NormalizeOr(const Vector3& v, const Vector3& fallback = {}, float minLength = 0.0001f);
+/// @brief XY平面で angleDeg 度だけ回した向きを返す。Z成分はそのまま。
+Vector3 RotateXY(const Vector3& direction, float angleDeg);
 
 /// @brief クォータニオンの内積を返す。
 float DotQuaternion(const Quaternion& q0, const Quaternion& q1);

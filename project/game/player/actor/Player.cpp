@@ -28,6 +28,17 @@
 #endif
 
 namespace {
+// 突進の体当たり。威力は「弾の威力 × 倍率 + 体の威力」。
+constexpr float kDashImpactBulletScale = 2.5f;
+constexpr float kDashImpactKnockback = 0.62f;
+constexpr float kDashImpactSlowdown = 0.72f;
+constexpr float kRunDashSpeedScale = 1.85f;
+constexpr float kContactInvincibleSeconds = 0.45f;
+constexpr float kJammedStaminaScale = 0.6f;
+constexpr float kAutoAimMinInput = 0.2f;
+// 起爆した次の更新で消えるよう、待ち時間に足す秒。
+constexpr float kExplosionLinger = 0.02f;
+
 /// @brief WASDから移動方向を読む。ゲームパッドを使っているときは、スティックの傾きで置き換える。
 myEngine::Vector3 ReadMoveInput(myEngine::Input* input)
 {
@@ -76,7 +87,7 @@ void Player::RotateToMouse(myEngine::Camera* viewProjection)
         myEngine::Vector2 aim{};
         if (input_->TryGetGamepadAim(aim)) {
             dir_ = myEngine::Normalize(myEngine::Vector3{aim.x, aim.y, 0.0f});
-        } else if (autoFireEnabled_ && myEngine::Length(myEngine::Vector3{inputDir_.x, inputDir_.y, 0.0f}) > 0.2f) {
+        } else if (autoFireEnabled_ && myEngine::Length(myEngine::Vector3{inputDir_.x, inputDir_.y, 0.0f}) > kAutoAimMinInput) {
             dir_ = myEngine::Normalize(myEngine::Vector3{inputDir_.x, inputDir_.y, 0.0f});
         }
         runAimWorld_ = worldTransform_.translate + dir_ * 12.0f;
@@ -241,7 +252,7 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, float deltaT
 
     // スタミナ回復
     if (!isDashing_) {
-        stats_.stamina += stats_.staminaRecovery * deltaTime * (empJammerTimer_ > 0 ? .6f : 1.0f);
+        stats_.stamina += stats_.staminaRecovery * deltaTime * (empJammerTimer_ > 0 ? kJammedStaminaScale : 1.0f);
         if (stats_.stamina > stats_.maxStamina) {
             stats_.stamina = stats_.maxStamina;
         }
@@ -374,11 +385,10 @@ void Player::OnCollision(Collider* other)
                     survivorPendingHit_ = "地雷";
                     break;
                 default:
-                    survivorPendingHit_ = shape->GetType() == ExpEnemyType::Triangle ? "三角"
-                                          : shape->GetType() == ExpEnemyType::Square
-                                              ? (shape->GetSizeScale() > 1.4f ? "重い四角" : "四角")
-                                          : shape->GetType() == ExpEnemyType::Pentagon ? (shape->GetSizeScale() > 1.4f ? "大五角" : "五角")
-                                                                                        : "敵戦車";
+                    survivorPendingHit_ = shape->GetType() == ExpEnemyType::Triangle   ? "三角"
+                                          : shape->GetType() == ExpEnemyType::Square   ? (shape->IsLarge() ? "重い四角" : "四角")
+                                          : shape->GetType() == ExpEnemyType::Pentagon ? (shape->IsLarge() ? "大五角" : "五角")
+                                                                                       : "敵戦車";
                     break;
                 }
             } else if (ColliderCast<const Enemy>(other)) {
@@ -434,18 +444,19 @@ bool Player::TryDashImpact(Collider* target)
         direction = {1, 0, 0};
     }
     direction = myEngine::Normalize(direction);
-    const uint32_t damage = static_cast<uint32_t>((std::max)(1.0f, std::round(stats_.bulletDamage * 2.5f + stats_.bodyDamage)));
+    const uint32_t damage =
+        static_cast<uint32_t>((std::max)(1.0f, std::round(stats_.bulletDamage * kDashImpactBulletScale + stats_.bodyDamage)));
     // 速度だけを与え、位置の更新と壁への補正は各敵の通常移動に任せる。
     if (regular) {
-        regular->ApplyKnockback(direction, 0.62f);
+        regular->ApplyKnockback(direction, kDashImpactKnockback);
         regular->TakeDirectionalDamage(damage, GetWorldPosition(), true);
     }
     if (boss) {
-        boss->ApplyKnockback(direction, 0.62f);
+        boss->ApplyKnockback(direction, kDashImpactKnockback);
         boss->TakeDamage(damage);
     }
     pendingDashImpacts_.push_back({target->GetWorldPosition(), direction, boss != nullptr, false});
-    velocity_ = velocity_ * 0.72f;
+    velocity_ = velocity_ * kDashImpactSlowdown;
     return true;
 }
 
@@ -463,7 +474,7 @@ myEngine::AABB Player::GetAABB()
 
 void Player::Damage(uint32_t amount)
 {
-    TakeDamage(amount, 0.45f);
+    TakeDamage(amount, kContactInvincibleSeconds);
 }
 
 void Player::TakeDamage(uint32_t amount, float invincibleTime)
@@ -559,7 +570,7 @@ void Player::TriggerBlastAt(const myEngine::Vector3& position, float radius, flo
     explosion.position = position;
     explosion.radius = radius;
     explosion.fuseTime = (std::max)(0.0f, fuse);
-    explosion.lifeTime = explosion.fuseTime + 0.02f;
+    explosion.lifeTime = explosion.fuseTime + kExplosionLinger;
     // 会心（計画書 p8 の F4）。大きさは呼ぶ側で掛ける（迫撃砲の印と爆発を合わせるため）。
     explosion.damage = static_cast<uint32_t>((std::max)(1.0f, std::round(stats_.bulletDamage * damageScale * RollSurvivorCrit())));
     explosion.color = color;
@@ -645,7 +656,7 @@ void Player::ConfigureSurvivorDamageRules(const SurvivorDamageRules& rules)
 void Player::TakeSurvivorHit(uint64_t source, uint32_t amount)
 {
     survivorDamageSource_ = source;
-    TakeDamage(amount, 0.45f);
+    TakeDamage(amount, kContactInvincibleSeconds);
     survivorDamageSource_ = 0;
     survivorPendingHit_.clear();
 }
@@ -719,7 +730,7 @@ bool Player::TryStartDash()
 
     const myEngine::Vector3 direction = myEngine::Normalize(dashDir);
     // ランではダッシュを速くする。
-    const float speed = kDashSpeed * (runModifiers_.enabled ? 1.85f : 1.0f);
+    const float speed = kDashSpeed * (runModifiers_.enabled ? kRunDashSpeedScale : 1.0f);
     velocity_ = {TankDashMomentum(velocity_.x, direction.x, speed), TankDashMomentum(velocity_.y, direction.y, speed), 0};
     // 新しいダッシュでだけ体当たり履歴を解除する。接触が続いても同じ対象へ繰り返し適用しない。
     dashImpactTargets_.clear();

@@ -1,6 +1,7 @@
 #include "game/player/combat/PlayerWeapons.h"
 #include "Audio.h"
 #include "BulletManager.h"
+#include "Calculation.h"
 #include "FixedTimestep.h"
 #include "ParticleManager.h"
 #include "game/weapon/CombatTypes.h"
@@ -10,13 +11,35 @@
 
 namespace {
 constexpr float kMuzzleFlashSeconds = 0.06f;
+constexpr float kShotVolume = 0.6f;
+// 自機の弾の数の上限。削除待ちの弾も含めて数える（Add の上限とは別に見る）。
+constexpr size_t kMaxPlayerBullets = 240;
 
-/// @brief 向きをXY平面でangleDeg度回す。Z成分はそのまま。
-myEngine::Vector3 RotateDirection(const myEngine::Vector3& direction, float angleDeg)
-{
-    const float rad = myEngine::ToRadians(angleDeg);
-    return {direction.x * cosf(rad) - direction.y * sinf(rad), direction.x * sinf(rad) + direction.y * cosf(rad), direction.z};
-}
+// 撃ち続けると速くなる装填機。最大になるまで・戻るまでの秒と、最大のときに増える連射の割合。
+constexpr float kLoaderRampSeconds = 3.0f;
+constexpr float kLoaderCoolSeconds = 0.5f;
+constexpr float kLoaderMaxBonus = 0.35f;
+
+// 撃ったときの押し返しと、砲身の引っこみ。
+constexpr float kRecoilPower = 0.01f;
+constexpr float kBarrelKick = 0.22f;
+constexpr float kMinShotSpeedScale = 0.05f;
+
+// ため撃ち。溜め具合（0〜1）で、弾の半径と反動が増える。
+constexpr float kRailRadius = 0.35f;
+constexpr float kRailRadiusPerCharge = 0.30f;
+constexpr float kRailLifetime = 1.6f;
+constexpr float kRailRecoil = 0.04f;
+constexpr float kRailRecoilPerCharge = 0.035f;
+constexpr float kRailBarrelKick = 0.32f;
+constexpr size_t kMaxSpecialEvents = 32;
+
+// 弾の誘導。
+constexpr size_t kMaxSteeredBullets = 240;
+constexpr float kJammedTurnScale = 0.55f;
+constexpr float kHomingRange = 14.0f;
+constexpr float kHomingMinDistance = 0.2f;
+constexpr float kHomingMinForward = 0.35f; // 進む向きとの内積。これより横や後ろの相手は追わない
 } // namespace
 
 void PlayerWeapons::SetBulletManager(BulletManager* bullets)
@@ -34,7 +57,7 @@ myEngine::Vector3 PlayerWeapons::Update(const Carrier& carrier, const Trigger& t
     if (partEffects_.loaderRamp) {
         // 3秒撃ち続けると最大。撃つのをやめると0.5秒で戻る。
         const bool firing = trigger.fire && heat_.CanFire();
-        loaderRamp_ = (std::clamp)(loaderRamp_ + (firing ? deltaTime / 3.0f : -deltaTime * 2.0f), 0.0f, 1.0f);
+        loaderRamp_ = (std::clamp)(loaderRamp_ + (firing ? deltaTime / kLoaderRampSeconds : -deltaTime / kLoaderCoolSeconds), 0.0f, 1.0f);
     }
     if (!bullets_) {
         return push;
@@ -66,7 +89,7 @@ myEngine::Vector3 PlayerWeapons::Update(const Carrier& carrier, const Trigger& t
         }
         heat_.AddShot(formTuning_.heatScale);
         ++primaryAttackCount_;
-        myEngine::Audio::GetInstance()->PlayAudioSE(L"bulletShoot", 0.6f);
+        myEngine::Audio::GetInstance()->PlayAudioSE(L"bulletShoot", kShotVolume);
     }
     return push;
 }
@@ -171,7 +194,7 @@ float PlayerWeapons::GetFireIntervalScale() const
     float scale = 1.0f;
     // 試作の装填機の3段：撃ち続けるほど、連射が最大で +35% まで速くなる。
     if (partEffects_.loaderRamp) {
-        scale /= 1.0f + 0.35f * loaderRamp_;
+        scale /= 1.0f + kLoaderMaxBonus * loaderRamp_;
     }
     return scale;
 }
@@ -181,7 +204,7 @@ myEngine::Vector3 PlayerWeapons::GetRailChargeMuzzle(const myEngine::Vector3& po
     const myEngine::Vector3 aim = myEngine::NormalizeOr(direction, myEngine::Vector3{1, 0, 0}, .001f);
     const GunBarrelConfig& barrel = mainGun_.barrels.front();
     const myEngine::Vector3 side{-aim.y, aim.x, 0};
-    return position + aim * barrel.offset.x + side * barrel.offset.y + RotateDirection(aim, barrel.angleDeg) * barrel.muzzleForward;
+    return position + aim * barrel.offset.x + side * barrel.offset.y + myEngine::RotateXY(aim, barrel.angleDeg) * barrel.muzzleForward;
 }
 
 bool PlayerWeapons::FireShot(const Carrier& carrier, const SurvivorShot& shot)
@@ -195,7 +218,7 @@ bool PlayerWeapons::FireShot(const Carrier& carrier, const SurvivorShot& shot)
     AttackParam param{};
     param.damage = static_cast<uint32_t>(
         (std::max)(1.0f, std::round(carrier.stats.bulletDamage * gun.bulletDamageScale * (std::max)(0.0f, shot.damageScale))));
-    param.bulletSpeed = carrier.stats.bulletSpeed * (std::max)(0.05f, shot.speedScale);
+    param.bulletSpeed = carrier.stats.bulletSpeed * (std::max)(kMinShotSpeedScale, shot.speedScale);
     ApplyProjectileRules(carrier.modifiers, param);
     param.actorPierceCount = (std::max)(shot.pierce, param.actorPierceCount);
     if (shot.bulletHp > 0.0f) {
@@ -247,7 +270,7 @@ void PlayerWeapons::FireRailShot(const Carrier& carrier, float charge, float pow
     for (size_t shot = 0; shot < count; ++shot) {
         const size_t index = alternate ? static_cast<size_t>(nextBarrel_) % barrelCount : shot;
         const GunBarrelConfig& barrel = gun.barrels[index];
-        const myEngine::Vector3 fire = RotateDirection(aim, barrel.angleDeg);
+        const myEngine::Vector3 fire = myEngine::RotateXY(aim, barrel.angleDeg);
         const myEngine::Vector3 muzzle = carrier.position + aim * barrel.offset.x + side * barrel.offset.y + fire * barrel.muzzleForward;
         // 交互射撃では1本の威力に砲身の数を掛ける。入力を離すたび、次の砲身へ進める。
         const float damageScale = alternate ? static_cast<float>(barrelCount) : 1.0f;
@@ -256,14 +279,15 @@ void PlayerWeapons::FireRailShot(const Carrier& carrier, float charge, float pow
                            static_cast<uint32_t>((std::max)(1.0f, std::round(static_cast<float>(param.damage) * damageScale))), kPlayer,
                            param.reflect, param.bulletHp, param.bulletPenetration);
         bullet->ConfigureGrowth(param.maxWallBounces, param.actorPierceCount, 0);
-        bullet->ConfigureSpecial(Bullet::SpecialKind::Rail, (.35f + .30f * charge) * formTuning_.railWidthScale, 1.6f);
+        bullet->ConfigureSpecial(Bullet::SpecialKind::Rail, (kRailRadius + kRailRadiusPerCharge * charge) * formTuning_.railWidthScale,
+                                 kRailLifetime);
         bullet->SetColorOverride(formTuning_.bulletColor);
         bullet->ConfigureShooterAbilities(param.shooterChain, param.shooterMark, param.shooterBoomerang, param.shooterKillBurst,
                                           param.shooterChainPower, param.shooterMarkPower, param.shooterBoomerangPower,
                                           param.shooterKillBurstPower);
         bullets_->Add(std::move(bullet));
-        KickBarrel(index, 0.32f);
-        if (pendingSpecialEvents_.size() < 32) {
+        KickBarrel(index, kRailBarrelKick);
+        if (pendingSpecialEvents_.size() < kMaxSpecialEvents) {
             pendingSpecialEvents_.push_back({SpecialEventKind::RailShot, muzzle, fire, charge});
         }
     }
@@ -272,15 +296,13 @@ void PlayerWeapons::FireRailShot(const Carrier& carrier, float charge, float pow
     }
     coolTime_ =
         tankspecial::RailRecovery(carrier.stats.reloadSpeed / myEngine::kFixedStepsPerSecond * gun.reloadScale * GetFireIntervalScale());
-    push += aim * (-.04f - .035f * charge);
+    push += aim * (-kRailRecoil - kRailRecoilPerCharge * charge);
     ++primaryAttackCount_;
     ++specialStats_.railShots;
 }
 
 bool PlayerWeapons::FireMainGun(const Carrier& carrier, myEngine::Vector3& push)
 {
-    // 自機の弾の数の上限。削除待ちの弾も含めて数える（Add の上限とは別に見る）。
-    constexpr size_t kMaxPlayerBullets = 240;
     if (coolTime_ > 0.0f || bullets_->GetBulletCounts().player >= kMaxPlayerBullets) {
         return false;
     }
@@ -307,7 +329,7 @@ bool PlayerWeapons::FireMainGun(const Carrier& carrier, myEngine::Vector3& push)
     myEngine::Vector3 recoil{};
     for (size_t index = first; index < first + count; ++index) {
         const GunBarrelConfig& barrel = gun.barrels[index];
-        const myEngine::Vector3 fireDir = RotateDirection(forward, barrel.angleDeg);
+        const myEngine::Vector3 fireDir = myEngine::RotateXY(forward, barrel.angleDeg);
         recoil = recoil - fireDir;
         if (bullets_->GetBulletCounts().player >= kMaxPlayerBullets) {
             break;
@@ -318,12 +340,11 @@ bool PlayerWeapons::FireMainGun(const Carrier& carrier, myEngine::Vector3& push)
         attackController_.FireFromMuzzle(muzzle, fireDir, param, BulletOwner::kPlayer);
         // 薬莢の火花を、照準の向きへ出す。
         myEngine::ParticleManager::GetInstance()->Emit("CasingSpark", carrier.position + carrier.direction * 1.0f, 2);
-        KickBarrel(index, 0.22f);
+        KickBarrel(index, kBarrelKick);
     }
 
     coolTime_ = carrier.stats.reloadSpeed / myEngine::kFixedStepsPerSecond * GetFireIntervalScale() * gun.reloadScale;
     // 撃った向きと逆に押される。砲身の数だけ強くなり、左右に開いた分は打ち消し合う。
-    constexpr float kRecoilPower = 0.01f;
     push += recoil * kRecoilPower;
     return true;
 }
@@ -333,8 +354,8 @@ void PlayerWeapons::SteerBullets(const TankRunModifiers& modifiers, bool jammed,
     if (!bullets_ || !modifiers.homing || deltaTime <= 0.0f || homingTargets_.empty()) {
         return;
     }
-    const float homingTurnRate = TankHomingTurnRate(modifiers) * (jammed ? 0.55f : 1.0f);
-    // 帰還中を除く自機弾を最大240個まで調べる。静止弾もこの調査枠には含める。
+    const float homingTurnRate = TankHomingTurnRate(modifiers) * (jammed ? kJammedTurnScale : 1.0f);
+    // 帰還中を除く自機弾を、上限の数まで調べる。静止弾もこの調査枠には含める。
     size_t steered = 0;
     for (Bullet* bullet : bullets_->GetBulletPtrs()) {
         if (!bullet || bullet->IsDead() || bullet->GetOwner() != BulletOwner::kPlayer) {
@@ -343,7 +364,7 @@ void PlayerWeapons::SteerBullets(const TankRunModifiers& modifiers, bool jammed,
         if (bullet->GetIsReturning()) {
             continue;
         }
-        if (++steered > 240) {
+        if (++steered > kMaxSteeredBullets) {
             break;
         }
         myEngine::Vector3 direction = bullet->GetMove();
@@ -352,19 +373,19 @@ void PlayerWeapons::SteerBullets(const TankRunModifiers& modifiers, bool jammed,
             continue;
         }
         direction = direction / speed;
-        float nearestSquared = 14.0f * 14.0f;
+        float nearestSquared = kHomingRange * kHomingRange;
         myEngine::Vector3 targetDirection{};
         bool found = false;
-        // XY平面で距離0.2以上・14未満、かつ前方の対象から最も近いものを選ぶ。壁の遮蔽は調べない。
+        // XY平面で決めた距離の間にあり、かつ前方の対象から最も近いものを選ぶ。壁の遮蔽は調べない。
         for (const myEngine::Vector3& target : homingTargets_) {
             myEngine::Vector3 offset = target - bullet->GetWorldPosition();
             offset.z = 0.0f;
             const float distanceSquared = offset.x * offset.x + offset.y * offset.y;
-            if (distanceSquared < 0.04f || distanceSquared >= nearestSquared) {
+            if (distanceSquared < kHomingMinDistance * kHomingMinDistance || distanceSquared >= nearestSquared) {
                 continue;
             }
             const myEngine::Vector3 candidate = offset / std::sqrt(distanceSquared);
-            if (direction.x * candidate.x + direction.y * candidate.y < 0.35f) {
+            if (direction.x * candidate.x + direction.y * candidate.y < kHomingMinForward) {
                 continue;
             }
             nearestSquared = distanceSquared;
@@ -381,6 +402,6 @@ void PlayerWeapons::SteerBullets(const TankRunModifiers& modifiers, bool jammed,
         const float turn = (std::min)(std::acos(dot), targetTurn * deltaTime);
         const float cross = direction.x * targetDirection.y - direction.y * targetDirection.x;
         const float signedDegrees = turn * (cross < 0.0f ? -1.0f : 1.0f) * (180.0f / myEngine::kPi);
-        bullet->SetVelocity(RotateDirection(direction, signedDegrees) * speed);
+        bullet->SetVelocity(myEngine::RotateXY(direction, signedDegrees) * speed);
     }
 }

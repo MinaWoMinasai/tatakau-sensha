@@ -114,6 +114,9 @@
     <ClCompile Include="engine\3d\ModelMaterials.cpp">
       <Filter>engine\3d</Filter>
     </ClCompile>
+    <ClCompile Include="engine\3d\Object3dRootSlots.cpp">
+      <Filter>engine\3d</Filter>
+    </ClCompile>
     <ClCompile Include="engine\3d\ModelTangents.cpp">
       <Filter>engine\3d</Filter>
     </ClCompile>
@@ -345,6 +348,9 @@
       <Filter>engine\3d</Filter>
     </ClInclude>
     <ClInclude Include="engine\3d\Object3d.h">
+      <Filter>engine\3d</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\3d\Object3dRootSlots.h">
       <Filter>engine\3d</Filter>
     </ClInclude>
     <ClInclude Include="engine\3d\Object3dCommon.h">

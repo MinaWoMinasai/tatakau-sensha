@@ -14,6 +14,58 @@ namespace gameplay {
 
 using namespace survivorrun;
 
+namespace {
+// 1回の更新で湧かせる数の上限と、湧かせる場所を探す回数。
+constexpr int kMaxSpawnsPerUpdate = 12;
+constexpr int kEdgeAttempts = 16;
+constexpr int kRingAttempts = 16;
+constexpr int kRoomAttempts = 8;
+constexpr int kGapAttempts = 12;
+// 画面の縁からこれだけ外を「画面の外」とし、そこからさらに外へ出して湧かせる（足す長さはばらける）。
+constexpr float kOffScreenMargin = 2.0f;
+constexpr float kEdgeOut = 1.0f;
+constexpr float kEdgeOutRange = 2.0f;
+constexpr float kMinSpawnInterval = 0.05f;
+constexpr float kMinMoveSpeed = 1.0f;           // これより遅ければ、止まっているとみなす
+constexpr float kChaseAccelerationScale = 1.5f; // 最高速度に対する加速度
+constexpr float kFirstRingDelay = 3.0f;
+
+// 自機の速さのならし。区画の移りや押し返しの跳び（1秒にこの距離以上）は無視する。
+constexpr float kJumpSpeed = 30.0f;
+constexpr float kVelocityBlend = 4.0f;
+
+// 切れ目のある輪の予告。
+constexpr int kWarningDots = 44;
+constexpr float kWarningEdgeMargin = 3.6f;
+constexpr float kWarningHeight = -0.3f;
+
+// 知らせの文字を出す秒。
+constexpr float kNoticeSeconds = 1.4f;
+constexpr float kThreatNoticeSeconds = 1.2f;
+constexpr float kRingNoticeSeconds = 0.8f;
+
+// 宿敵。
+constexpr float kRivalModelScale = 1.5f;
+constexpr float kRivalDefeatPulse = 1.55f;
+
+// 速さを測る自動確認：その間は出口を開けず、測る敵は倒れない。
+constexpr float kSpeedTestExitDelay = 5999.0f;
+constexpr int kSpeedTestHp = 1000000;
+
+/// @brief 画面の中とみなす範囲の半分の大きさ。
+myEngine::Vector2 HalfSpawnView()
+{
+    const float halfHeight = arenacamera::HalfViewHeight();
+    return {halfHeight * arenacamera::kAspect + kOffScreenMargin, halfHeight + kOffScreenMargin};
+}
+
+/// @brief 湧かせてよい範囲の中か。
+bool IsInsideSpawnArea(float x, float y)
+{
+    return x >= kSpawnMinX && x <= kSpawnMaxX && y >= kSpawnMinY && y <= kSpawnMaxY;
+}
+} // namespace
+
 SurvivorRunController::AliveCounts SurvivorRunController::CountAlive() const
 {
     AliveCounts counts;
@@ -103,13 +155,13 @@ void SurvivorRunController::UpdateSpawns(float dt)
 
     // 図形：生存数が目標に届くまで、予算の分だけ湧かせる。
     int missing = static_cast<int>(config_.ShapeTarget(elapsed_)) - alive.shapes;
-    // 足し続ける形（計画書 p8 の G1）：間隔ごとに数を足していき、生存数の上限までの分だけ湧かせる（予算は使わず、1回の更新で12体まで）。
+    // 足し続ける形（計画書 p8 の G1）：間隔ごとに数を足していき、生存数の上限までの分だけ湧かせる（予算は使わず、1回の更新で湧かせる数には上限がある）。
     const bool growth = config_.growth.enabled;
     if (growth) {
         const auto point = CurrentGrowth();
         growthTimer_ -= dt;
         while (growthTimer_ <= 0.0f) {
-            growthTimer_ += (std::max)(0.05f, point.interval);
+            growthTimer_ += (std::max)(kMinSpawnInterval, point.interval);
             growthRemainder_ += point.count;
             const int add = static_cast<int>(growthRemainder_);
             growthRemainder_ -= static_cast<float>(add);
@@ -118,7 +170,7 @@ void SurvivorRunController::UpdateSpawns(float dt)
         const int cap = static_cast<int>(std::lround(point.maxAlive));
         growthPending_ = (std::min)(growthPending_, (std::max)(0, cap));
         growthAliveMax_ = (std::max)(growthAliveMax_, alive.shapes);
-        missing = (std::min)({growthPending_, (std::max)(0, cap - alive.shapes), 12});
+        missing = (std::min)({growthPending_, (std::max)(0, cap - alive.shapes), kMaxSpawnsPerUpdate});
     }
     const auto& weights = config_.ShapeWeightsAt(elapsed_);
     std::discrete_distribution<int> pick(weights.begin(), weights.end());
@@ -164,7 +216,7 @@ survivor::SpawnConfig::SpawnGrowth::Point SurvivorRunController::CurrentGrowth()
     auto point = config_.growth.At(elapsed_);
     for (const Surge& surge : surges_) {
         if (surge.until <= 0.0f || elapsed_ < surge.until) {
-            point.interval *= (std::max)(0.05f, surge.intervalScale);
+            point.interval *= (std::max)(kMinSpawnInterval, surge.intervalScale);
             point.count *= (std::max)(0.0f, surge.countScale);
             point.maxAlive += static_cast<float>(surge.maxAliveAdd);
         }
@@ -179,12 +231,12 @@ survivor::SpawnConfig::SpawnGrowth::Point SurvivorRunController::CurrentGrowth()
 
 ExpEnemy* SurvivorRunController::SpawnChaser(const std::string& prefab, const myEngine::Vector3& position, float speed)
 {
-    if (position.x < kSpawnMinX || position.x > kSpawnMaxX || position.y < kSpawnMinY || position.y > kSpawnMaxY ||
-        world_.resources.stage_->IsCollisionWithAnyBlock(position, kSpawnClearance) || !SpawnShape(prefab.c_str(), position, false)) {
+    if (!IsInsideSpawnArea(position.x, position.y) || world_.resources.stage_->IsCollisionWithAnyBlock(position, kSpawnClearance) ||
+        !SpawnShape(prefab.c_str(), position, false)) {
         return nullptr;
     }
     ExpEnemy* enemy = world_.resources.enemyManager_->GetEnemyPtrs().back();
-    enemy->SetPlayerChase(speed * 1.5f * EnemySpeedScale(), speed * EnemySpeedScale());
+    enemy->SetPlayerChase(speed * kChaseAccelerationScale * EnemySpeedScale(), speed * EnemySpeedScale());
     return enemy;
 }
 
@@ -192,14 +244,14 @@ float SurvivorRunController::PickRingGap(float radius)
 {
     const myEngine::Vector3 self = world_.resources.player_->GetWorldPosition();
     std::uniform_real_distribution<float> unit(0.0f, 1.0f);
-    const bool moving = myEngine::Length(playerVelocity_) > 1.0f;
+    const bool moving = myEngine::Length(playerVelocity_) > kMinMoveSpeed;
     const float heading = std::atan2(playerVelocity_.y, playerVelocity_.x);
     float angle = 0.0f;
-    for (int attempt = 0; attempt < 12; ++attempt) {
+    for (int attempt = 0; attempt < kGapAttempts; ++attempt) {
         // 進む向きの左右60度を除いた、残りの240度から選ぶ。止まっているときは、どこでもよい。
         angle = moving ? heading + myEngine::kTwoPi * (1.0f / 6.0f + unit(random_) * 2.0f / 3.0f) : unit(random_) * myEngine::kTwoPi;
         const float x = self.x + std::cos(angle) * radius, y = self.y + std::sin(angle) * radius;
-        if (x > kSpawnMinX && x < kSpawnMaxX && y > kSpawnMinY && y < kSpawnMaxY) {
+        if (IsInsideSpawnArea(x, y)) {
             break;
         }
     }
@@ -213,17 +265,16 @@ void SurvivorRunController::QueueRingWarning(myEngine::NeonGridRenderer& rendere
     }
     // 自機のまわりの赤い点の輪。切れ目には点が無く、両端に外へ開く短い線を置く。輪は画面に入る大きさにする（湧く輪は画面の外まである）。
     const myEngine::Vector3 center = world_.resources.player_->GetWorldPosition();
-    const float radius = (std::min)(ringWarning_.radius, arenacamera::HalfViewHeight() - 3.6f);
+    const float radius = (std::min)(ringWarning_.radius, arenacamera::HalfViewHeight() - kWarningEdgeMargin);
     const float left = (std::clamp)((ringWarning_.at - elapsed_) / (std::max)(0.1f, ringWarning_.lead), 0.0f, 1.0f);
     const float blink = 0.5f + 0.5f * std::sin(elapsed_ * (10.0f + 14.0f * (1.0f - left)));
     const myEngine::Vector4 color{1.8f, 0.18f, 0.22f, 0.45f + 0.55f * blink};
     const float half = myEngine::ToRadians(ringWarning_.gap * 0.5f);
     auto at = [&](float angle, float r) {
-        return center + myEngine::Vector3{std::cos(angle) * r, std::sin(angle) * r, -0.3f};
+        return center + myEngine::Vector3{std::cos(angle) * r, std::sin(angle) * r, kWarningHeight};
     };
-    constexpr int kDots = 44;
-    for (int n = 0; n < kDots; ++n) {
-        const float angle = myEngine::kTwoPi * static_cast<float>(n) / kDots;
+    for (int n = 0; n < kWarningDots; ++n) {
+        const float angle = myEngine::kTwoPi * static_cast<float>(n) / kWarningDots;
         if (std::abs(std::remainder(angle - ringWarning_.angle, myEngine::kTwoPi)) <= half) {
             continue;
         }
@@ -264,7 +315,7 @@ void SurvivorRunController::UpdateTimeline()
             continue;
         }
         ++midBossKills_;
-        world_.gameplayHud->ShowCallout("中ボスを倒した", 1.4f);
+        world_.gameplayHud->ShowCallout("中ボスを倒した", kNoticeSeconds);
         if (config_.heroes.levelUps && it->second > 0) {
             heroPendingLevelUps_ += it->second;
             if (!heroLevelUpOpen_) {
@@ -280,8 +331,7 @@ void SurvivorRunController::RunTimelineEvent(const survivor::SpawnConfig::Timeli
     ++timelineEvents_;
     const myEngine::Vector3 player = world_.resources.player_->GetWorldPosition();
     const myEngine::Vector3 camera = world_.resources.camera->GetTranslate();
-    const float halfHeight = arenacamera::HalfViewHeight() + 2.0f;
-    const float halfWidth = arenacamera::HalfViewHeight() * arenacamera::kAspect + 2.0f;
+    const auto [halfWidth, halfHeight] = HalfSpawnView();
     if (event.kind == "wall") {
         // 壁：画面のすぐ外の両側に、縁に沿って等間隔に並べる。両側から挟むように寄ってくるので、どちらかを破って抜ける。
         const bool vertical = event.side == "topBottom";
@@ -289,8 +339,9 @@ void SurvivorRunController::RunTimelineEvent(const survivor::SpawnConfig::Timeli
         for (const float sign : {-1.0f, 1.0f}) {
             for (int i = 0; i < count; ++i) {
                 const float t = (static_cast<float>(i) + 0.5f) / static_cast<float>(count) * 2.0f - 1.0f;
-                const myEngine::Vector3 position = vertical ? myEngine::Vector3{camera.x + t * halfWidth, camera.y + sign * (halfHeight + 1.0f), 0.0f}
-                                                            : myEngine::Vector3{camera.x + sign * (halfWidth + 1.0f), camera.y + t * halfHeight, 0.0f};
+                const myEngine::Vector3 position =
+                    vertical ? myEngine::Vector3{camera.x + t * halfWidth, camera.y + sign * (halfHeight + kEdgeOut), 0.0f}
+                             : myEngine::Vector3{camera.x + sign * (halfWidth + kEdgeOut), camera.y + t * halfHeight, 0.0f};
                 SpawnChaser(event.shape, position, event.speed);
             }
         }
@@ -322,7 +373,7 @@ void SurvivorRunController::RunTimelineEvent(const survivor::SpawnConfig::Timeli
                                                                          static_cast<int>(std::lround(static_cast<float>((std::max)(1, event.hp)) * EnemyHpScale())))) {
             ExpEnemy* enemy = world_.resources.enemyManager_->GetEnemyPtrs().back();
             enemy->SetSizeScale(event.scale);
-            enemy->SetPlayerChase(event.speed * 1.5f * EnemySpeedScale(), event.speed * EnemySpeedScale());
+            enemy->SetPlayerChase(event.speed * kChaseAccelerationScale * EnemySpeedScale(), event.speed * EnemySpeedScale());
             if (event.exp > 0) {
                 enemy->SetExpValue(static_cast<uint32_t>(event.exp));
             }
@@ -331,14 +382,14 @@ void SurvivorRunController::RunTimelineEvent(const survivor::SpawnConfig::Timeli
         }
     }
     if (!event.text.empty()) {
-        world_.gameplayHud->ShowCallout(event.text, 1.4f);
+        world_.gameplayHud->ShowCallout(event.text, kNoticeSeconds);
     }
 }
 
 void SurvivorRunController::UpdateSpeedTest(float dt)
 {
     // ボスは出さない。自動で撃つは切る。
-    config_.exitOpenSeconds = elapsed_ + 5999.0f;
+    config_.exitOpenSeconds = elapsed_ + kSpeedTestExitDelay;
     if (test_.speedTestClock <= 0.0f) {
         heroAutoFire_ = false;
     }
@@ -377,7 +428,7 @@ void SurvivorRunController::UpdateSpeedTest(float dt)
                 continue;
             }
             ExpEnemy* enemy = world_.resources.enemyManager_->GetEnemyPtrs().back();
-            enemy->SetHp(1000000);
+            enemy->SetHp(kSpeedTestHp);
             enemy->SetPlayerChase(config_.shapeChase[i].first, config_.shapeChase[i].second);
             enemy->SetChaseDirection({1.0f, 0.0f, 0.0f});
             test_.speedTestIds[i] = enemy->GetCollisionId();
@@ -483,8 +534,7 @@ std::optional<myEngine::Vector3> SurvivorRunController::FindSpawnPosition(float 
     // 自機の周りの輪から探す。壁際で輪が部屋の外に出るときは、画面の外でありさえすればよい。
     const myEngine::Vector3 player = world_.resources.player_->GetWorldPosition();
     const myEngine::Vector3 camera = world_.resources.camera->GetTranslate();
-    const float halfHeight = arenacamera::HalfViewHeight() + 2.0f;
-    const float halfWidth = arenacamera::HalfViewHeight() * arenacamera::kAspect + 2.0f;
+    const auto [halfWidth, halfHeight] = HalfSpawnView();
     std::uniform_real_distribution<float> angle(0.0f, myEngine::kTwoPi);
     std::uniform_real_distribution<float> distance(minDistance, maxDistance);
     std::uniform_real_distribution<float> anyX(kSpawnMinX, kSpawnMaxX), anyY(kSpawnMinY, kSpawnMaxY);
@@ -498,9 +548,9 @@ std::optional<myEngine::Vector3> SurvivorRunController::FindSpawnPosition(float 
         // 進む向きで振り分ける（計画書 p8 の G3）：前（±45度）・横（左右の±45〜135度）・後ろ。止まっているときや割合0は今まで通り。
         const float weightSum = config_.spawnForward + config_.spawnSide + config_.spawnBack;
         const float moveSpeed = myEngine::Length(playerVelocity_);
-        if (weightSum > 0.0f && moveSpeed > 1.0f) {
+        if (weightSum > 0.0f && moveSpeed > kMinMoveSpeed) {
             const float heading = std::atan2(playerVelocity_.y, playerVelocity_.x);
-            for (int attempt = 0; attempt < 16; ++attempt) {
+            for (int attempt = 0; attempt < kEdgeAttempts; ++attempt) {
                 const float pick = unit(random_) * weightSum;
                 int sector = 2;
                 float offset = myEngine::kPi + (unit(random_) - 0.5f) * myEngine::kHalfPi;
@@ -516,7 +566,7 @@ std::optional<myEngine::Vector3> SurvivorRunController::FindSpawnPosition(float 
                 // カメラの中心から、その向きに画面の縁まで伸ばし、少し外へ出す。
                 const float toEdge = (std::min)(std::abs(dx) > 0.0001f ? halfWidth / std::abs(dx) : 1.0e6f,
                                                 std::abs(dy) > 0.0001f ? halfHeight / std::abs(dy) : 1.0e6f);
-                const float out = toEdge + 1.0f + unit(random_) * 2.0f;
+                const float out = toEdge + kEdgeOut + unit(random_) * kEdgeOutRange;
                 myEngine::Vector3 position{camera.x + dx * out, camera.y + dy * out, 0.0f};
                 position = ClampToSpawnArea(position);
                 if (canSpawnAt(position)) {
@@ -526,9 +576,9 @@ std::optional<myEngine::Vector3> SurvivorRunController::FindSpawnPosition(float 
             }
         }
         ++spawnSectors_[3];
-        for (int attempt = 0; attempt < 16; ++attempt) {
+        for (int attempt = 0; attempt < kEdgeAttempts; ++attempt) {
             const float along = unit(random_) * (halfWidth + halfHeight) * 2.0f;
-            const float sideOut = 1.0f + unit(random_) * 2.0f;
+            const float sideOut = kEdgeOut + unit(random_) * kEdgeOutRange;
             myEngine::Vector3 position{};
             if (along < halfWidth * 2.0f) {
                 const float y = unit(random_) < 0.5f ? -(halfHeight + sideOut) : halfHeight + sideOut;
@@ -543,9 +593,9 @@ std::optional<myEngine::Vector3> SurvivorRunController::FindSpawnPosition(float 
             }
         }
     }
-    for (int attempt = 0; attempt < 24; ++attempt) {
+    for (int attempt = 0; attempt < kRingAttempts + kRoomAttempts; ++attempt) {
         myEngine::Vector3 position{};
-        if (attempt < 16) {
+        if (attempt < kRingAttempts) {
             const float a = angle(random_), d = distance(random_);
             position = {player.x + std::cos(a) * d, player.y + std::sin(a) * d, 0.0f};
             position = ClampToSpawnArea(position);
@@ -603,9 +653,9 @@ void SurvivorRunController::UpdateThreat()
         std::string text = "脅威 Lv" + std::to_string(stage);
         if (stage == config_.threat.ringFromStage) {
             text += "　─　包囲が来る";
-            nextRing_ = elapsed_ + 3.0f;
+            nextRing_ = elapsed_ + kFirstRingDelay;
         }
-        world_.gameplayHud->ShowCallout(text, 1.2f);
+        world_.gameplayHud->ShowCallout(text, kThreatNoticeSeconds);
     }
     // 包囲の輪も lead 秒前に予告する（輪の中心は、湧く時刻の自機の位置）。
     if (config_.threat.ringCount > 0 && threatStage_ >= config_.threat.ringFromStage && elapsed_ >= nextRing_ - config_.telegraph.lead) {
@@ -626,8 +676,7 @@ void SurvivorRunController::SpawnRing(int count)
         const float angle = start + myEngine::kTwoPi * static_cast<float>(i) / static_cast<float>(count);
         const myEngine::Vector3 position{center.x + std::cos(angle) * config_.threat.ringRadius,
                                          center.y + std::sin(angle) * config_.threat.ringRadius, 0.0f};
-        if (position.x < kSpawnMinX || position.x > kSpawnMaxX || position.y < kSpawnMinY || position.y > kSpawnMaxY ||
-            world_.resources.stage_->IsCollisionWithAnyBlock(position, kSpawnClearance)) {
+        if (!IsInsideSpawnArea(position.x, position.y) || world_.resources.stage_->IsCollisionWithAnyBlock(position, kSpawnClearance)) {
             continue;
         }
         if (SpawnShape("Triangle", position, true)) {
@@ -636,7 +685,7 @@ void SurvivorRunController::SpawnRing(int count)
     }
     if (placed > 0) {
         ++ringsSpawned_;
-        world_.gameplayHud->ShowCallout("包囲", 0.8f);
+        world_.gameplayHud->ShowCallout("包囲", kRingNoticeSeconds);
     }
 }
 
@@ -646,8 +695,8 @@ void SurvivorRunController::UpdateMoveDirection(float dt)
     if (hasLastPlayerPosition_) {
         const myEngine::Vector3 step{(position.x - lastPlayerPosition_.x) / dt, (position.y - lastPlayerPosition_.y) / dt, 0.0f};
         // 区画の移りや押し返しの跳びは無視する。0.25秒ほどでならす。
-        if (myEngine::Length(step) < 30.0f) {
-            const float blend = 1.0f - std::exp(-dt * 4.0f);
+        if (myEngine::Length(step) < kJumpSpeed) {
+            const float blend = 1.0f - std::exp(-dt * kVelocityBlend);
             playerVelocity_ = playerVelocity_ + (step - playerVelocity_) * blend;
         }
     }
@@ -680,7 +729,7 @@ void SurvivorRunController::SpawnRival()
     world_.combatFlow->WaitForBossDefeat();
     world_.screenEffects.TriggerBossEntry();
     // 試作では、立体の宿敵の頭を常に画面の上へ向け、少し大きく置く（照準へ頭を向けると横に寝て見えるため）。
-    world_.bossPresentation->SetUpright(true, 1.5f);
+    world_.bossPresentation->SetUpright(true, kRivalModelScale);
     // 登場の演出：ゲームを止め、カメラを宿敵へ寄せる（UpdateCinematic）。
     cinematic_.StartRivalIntro();
 }
@@ -699,9 +748,9 @@ void SurvivorRunController::OnRivalDefeated()
     rivalDefeated_ = true;
     rivalDefeatedAt_ = elapsed_;
     cinematic_.StartRivalDefeat(position);
-    world_.combatEffects->TriggerDeathPostPulse(position, 1.55f);
+    world_.combatEffects->TriggerDeathPostPulse(position, kRivalDefeatPulse);
     world_.cameraShake.Start(0.5f, 0.9f);
-    world_.gameplayHud->ShowCallout("宿敵を撃破", 1.4f);
+    world_.gameplayHud->ShowCallout("宿敵を撃破", kNoticeSeconds);
 }
 
 void SurvivorRunController::FinishRivalDefeat()

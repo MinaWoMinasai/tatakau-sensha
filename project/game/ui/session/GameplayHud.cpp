@@ -1,4 +1,5 @@
 #include "game/ui/session/GameplayHud.h"
+#include "Object3dRootSlots.h"
 #include "game/session/GameplaySystems.h"
 #include "game/weapon/CombatTypes.h"
 #include "RuntimeProfiler.h"
@@ -300,10 +301,10 @@ void GameplayHud::DrawHpBarBatch(uint32_t startVertex, uint32_t vertexCount, con
     auto* dxCommon = world_.resources.object3dCommon->GetDxCommon();
     auto* commandList = dxCommon->GetList().Get();
     commandList->IASetVertexBuffers(0, 1, &hpBarVertexBufferView_);
-    commandList->SetGraphicsRootConstantBufferView(0, material.resource->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootConstantBufferView(1, hpBarTransformResource_->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootConstantBufferView(10, material.resource->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootDescriptorTable(2, myEngine::TextureManager::GetInstance()->GetSrvHandleGPU(textureFilePath));
+    myEngine::BindMaterial(commandList, material.resource->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(myEngine::kRootTransform, hpBarTransformResource_->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootDescriptorTable(myEngine::kRootBaseColor,
+                                                myEngine::TextureManager::GetInstance()->GetSrvHandleGPU(textureFilePath));
     commandList->DrawInstanced(vertexCount, 1, startVertex, 0);
 }
 

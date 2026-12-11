@@ -255,6 +255,12 @@ public:
         return sizeScale_;
     }
 
+    /// @brief 大きい個体（重い四角・大五角）かを返す。
+    bool IsLarge() const
+    {
+        return sizeScale_ > kLargeSizeScale;
+    }
+
     /// @brief 表示と衝突半径を scale 倍にする（大五角など）。生成直後に1回だけ呼ぶ。
     void SetSizeScale(float scale)
     {
@@ -677,6 +683,7 @@ private:
     float shooterMuzzleFlashTimer_ = 0.0f;
     bool shooterHadVisibleTarget_ = false;
     static constexpr float kShooterWarningDuration = 0.30f;
+    static constexpr float kLargeSizeScale = 1.4f;
     static constexpr float kShooterMuzzleFlashDuration = 0.08f;
     float damageFeedbackTimer_ = 0.0f;
     float damageFeedbackDuration_ = 0.09f;

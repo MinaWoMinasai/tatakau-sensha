@@ -352,6 +352,12 @@ public:
 
     /// @brief 弾耐久度ダメージを現在の状態へ適用する。
     void ApplyBulletDurabilityDamage(float amount);
+
+    /// @brief 耐久度に関係なく消す（斬撃・衝撃波・ビットに当たったとき）。
+    void Erase()
+    {
+        ApplyBulletDurabilityDamage(bulletHp_);
+    }
     /// @brief 壁反射・アクター貫通・分裂の残り回数と分裂威力を補正して設定する。
     /// @param maxWallBounces -1は無制限。-1～32に制限する。
     /// @param actorPierceCount 命中後も飛行を続けられる回数。0～8に制限する。

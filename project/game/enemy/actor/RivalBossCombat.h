@@ -137,19 +137,19 @@ public:
     /// @brief 突進の行動時計上の継続時間（秒）を返す。
     float GetDashDuration() const
     {
-        return phaseTwo_ ? 0.30f : 0.28f;
+        return Timing().dash;
     }
 
     /// @brief 突進速度（60FPS基準の1フレーム当たりのワールド単位）を返す。
     float GetDashSpeed() const
     {
-        return phaseTwo_ ? 0.62f : 0.55f;
+        return Timing().dashSpeed;
     }
 
     /// @brief 突進時間・速度を60FPS基準で掛けた移動距離（ワールド単位）を返す。実際の通行可能距離はEnemy側で制限する。
     float GetDashDistance() const
     {
-        return GetDashDuration() * GetDashSpeed() * 60.0f;
+        return GetDashDuration() * GetDashSpeed() * kFramesPerSecond;
     }
 
     /// @brief 突進中なら、回避突進は位置取りへ、通常突進は再装填へ移る。その他の段階では何もしない。
@@ -172,10 +172,10 @@ public:
             return result;
         }
         // 1回の経過時間を0.10秒に制限し、その呼び出しの行動状態だけを処理する。長いフレームで連射をまとめない。
-        const float step = (std::min)(dt, 0.10f);
+        const float step = (std::min)(dt, kMaxStep);
         elapsed_ += step;
         dodgeCooldown_ = (std::max)(0.0f, dodgeCooldown_ - step);
-        if (std::isfinite(hpRatio) && hpRatio <= 0.5f) {
+        if (std::isfinite(hpRatio) && hpRatio <= kPhaseTwoHpRatio) {
             phaseTwoPending_ = true;
         }
         const float aim = std::isfinite(targetAngle) ? targetAngle : aimAngle_;
@@ -187,31 +187,32 @@ public:
     /// @note Homing の数は Tuning の homingCount で決まり、ここでは既定の3を返す。
     static int ProjectileCount(Pattern pattern)
     {
-        return pattern == Pattern::AimedBurst ? 2 : 3;
+        return Spec(pattern).projectiles;
     }
 
     /// @brief 固定照準から各弾へ加える角度差（度）を返す。発射位置の差分ではない。
     /// @note projectileは0～ProjectileCount(pattern)-1、roundは弾倉内の発射回番号。これらの範囲は関数内で制限しない。
     static float ProjectileOffset(Pattern pattern, int projectile, int round, int capacity)
     {
-        if (pattern == Pattern::AimedBurst) {
-            return projectile == 0 ? -3.0f : 3.0f;
-        }
-        if (pattern == Pattern::Homing) {
-            return -40.0f + 40.0f * static_cast<float>(projectile);
-        }
+        // 弾を中心から左右へ等しい間隔で並べる。
+        const PatternSpec& spec = Spec(pattern);
+        const float offset = (static_cast<float>(projectile) - static_cast<float>(spec.projectiles - 1) * 0.5f) * spec.spacingDeg;
         if (pattern == Pattern::FanBurst) {
-            // 3本の角度を20度間隔にし、発射回ごとに全体を左右5度ずらす。
-            return -20.0f + 20.0f * static_cast<float>(projectile) + (round % 2 == 0 ? -5.0f : 5.0f);
+            // 発射回ごとに、扇の全体を左右へずらす。
+            return offset + (round % 2 == 0 ? -kFanShiftDeg : kFanShiftDeg);
         }
-        return -32.0f + 64.0f * static_cast<float>(round) / static_cast<float>((std::max)(1, capacity - 1)) +
-               (static_cast<float>(projectile) - 1.0f) * 5.0f;
+        if (pattern == Pattern::Sweep) {
+            // 発射回が進むにつれて、片側から反対側へ振る。
+            return -kSweepHalfDeg + 2.0f * kSweepHalfDeg * static_cast<float>(round) / static_cast<float>((std::max)(1, capacity - 1)) +
+                   offset;
+        }
+        return offset;
     }
 
     /// @brief 攻撃予告の扇形の半角（度）を返す。
     static float WarningHalfAngle(Pattern pattern)
     {
-        return pattern == Pattern::AimedBurst ? 5.0f : (pattern == Pattern::FanBurst ? 27.0f : (pattern == Pattern::Homing ? 45.0f : 39.0f));
+        return Spec(pattern).warningHalfDeg;
     }
 
     /// @brief 相対位置と速度から、27基準フレーム以内の最近接点が半径内に入る弾かを判定する。
@@ -223,7 +224,7 @@ public:
             return false;
         }
         const float frames = -(relativeX * velocityX + relativeY * velocityY) / speedSq;
-        if (frames < 0.0f || frames > 27.0f) {
+        if (frames < 0.0f || frames > kThreatFrames) {
             return false;
         }
         const float x = relativeX + velocityX * frames, y = relativeY + velocityY * frames;
@@ -231,6 +232,57 @@ public:
     }
 
 private:
+    /// @brief HP の段階ごとの、時間（秒）・突進の速さ・弾倉。
+    struct PhaseTiming {
+        float reposition;
+        float tracking;
+        float dash;
+        float dashSpeed;
+        float reload;
+        int capacity;
+    };
+
+    /// @brief 撃ち方ごとの、弾の数と並べ方。角度は度。
+    struct PatternSpec {
+        int projectiles;
+        float spacingDeg;
+        float warningHalfDeg;
+        float shotInterval;
+    };
+
+    static constexpr float kFramesPerSecond = 60.0f;
+    static constexpr float kMaxStep = 0.10f;
+    static constexpr float kPhaseTwoHpRatio = 0.5f;
+    static constexpr float kThreatFrames = 27.0f;
+    static constexpr float kFanShiftDeg = 5.0f;
+    static constexpr float kSweepHalfDeg = 32.0f;
+    static constexpr float kLockedSeconds = 0.24f;
+    static constexpr float kDashWarning = 0.38f;
+    static constexpr float kDodgeWarning = 0.28f;
+    static constexpr float kDodgeCooldown = 5.5f;
+    static constexpr float kDodgeDelayAfterVolley = 2.0f;
+
+    /// @brief 今の HP の段階の値を返す。
+    const PhaseTiming& Timing() const
+    {
+        static constexpr PhaseTiming kPhaseOne{0.62f, 0.52f, 0.28f, 0.55f, 1.35f, 4};
+        static constexpr PhaseTiming kPhaseTwo{0.48f, 0.42f, 0.30f, 0.62f, 1.15f, 5};
+        return phaseTwo_ ? kPhaseTwo : kPhaseOne;
+    }
+
+    /// @brief 撃ち方の値を返す。
+    static const PatternSpec& Spec(Pattern pattern)
+    {
+        // 並びは Pattern と同じ。
+        static constexpr std::array<PatternSpec, 4> kSpecs{{
+            /* AimedBurst */ {2, 6.0f, 5.0f, 0.23f},
+            /* FanBurst   */ {3, 20.0f, 27.0f, 0.29f},
+            /* Sweep      */ {3, 5.0f, 39.0f, 0.23f},
+            /* Homing     */ {3, 40.0f, 45.0f, 0.23f},
+        }};
+        return kSpecs[static_cast<std::size_t>(pattern)];
+    }
+
     /// @brief RivalBossCombatの状態遷移の共通契約を定義する。具体的な状態は同じクラス内の派生型で表す。
     class State {
     public:
@@ -248,7 +300,7 @@ private:
         {
             if (threat && boss.dodgeCooldown_ <= 0.0f && visible) {
                 boss.reactiveDash_ = true;
-                boss.dodgeCooldown_ = 5.5f;
+                boss.dodgeCooldown_ = kDodgeCooldown;
                 boss.Enter(Phase::DashWarning);
             } else if (boss.elapsed_ >= boss.Duration() && visible) {
                 // 第2段階への移行は新しい弾倉の開始時に反映し、連射途中では残弾を増やさない。
@@ -256,10 +308,10 @@ private:
                 // 誘導弾があるときは、奇数の周期で誘導弾を1回だけ撃ち、偶数の周期で今までの撃ち方を順に使う（計画書 p12 の E3）。
                 const bool homing = boss.tuning_.homingCount > 0 && boss.cycle_ % 2 == 1;
                 const int turn = boss.tuning_.homingCount > 0 ? boss.cycle_ / 2 : boss.cycle_;
-                boss.capacity_ = homing ? 1 : (boss.phaseTwo_ ? 5 : 4);
+                boss.capacity_ = homing ? 1 : boss.Timing().capacity;
                 boss.ammo_ = boss.capacity_;
-                boss.pattern_ = homing ? Pattern::Homing
-                                       : (turn % 3 == 1 ? Pattern::FanBurst : (turn % 3 == 2 ? Pattern::Sweep : Pattern::AimedBurst));
+                constexpr std::array<Pattern, 3> kOrder{Pattern::AimedBurst, Pattern::FanBurst, Pattern::Sweep};
+                boss.pattern_ = homing ? Pattern::Homing : kOrder[static_cast<std::size_t>(turn) % kOrder.size()];
                 boss.aimAngle_ = aim;
                 boss.Enter(Phase::Tracking);
             }
@@ -310,7 +362,7 @@ private:
                 return boss.FireRound();
             }
             boss.reactiveDash_ = false;
-            boss.dodgeCooldown_ = (std::max)(boss.dodgeCooldown_, 2.0f);
+            boss.dodgeCooldown_ = (std::max)(boss.dodgeCooldown_, kDodgeDelayAfterVolley);
             boss.Enter(Phase::DashWarning);
             return {};
         }
@@ -391,22 +443,22 @@ private:
     {
         switch (phase_) {
         case Phase::Reposition:
-            return phaseTwo_ ? 0.48f : 0.62f;
+            return Timing().reposition;
         case Phase::Tracking:
-            return phaseTwo_ ? 0.42f : 0.52f;
+            return Timing().tracking;
         case Phase::Locked:
-            return 0.24f;
+            return kLockedSeconds;
         case Phase::Volley:
-            return pattern_ == Pattern::FanBurst ? 0.29f : 0.23f;
+            return Spec(pattern_).shotInterval;
         case Phase::DashWarning:
             if (tuning_.dashWarningSeconds > 0.0f) {
                 return tuning_.dashWarningSeconds;
             }
-            return reactiveDash_ ? 0.28f : 0.38f;
+            return reactiveDash_ ? kDodgeWarning : kDashWarning;
         case Phase::Dash:
             return GetDashDuration();
         case Phase::Reload:
-            return phaseTwo_ ? 1.15f : 1.35f;
+            return Timing().reload;
         }
         return 1.0f;
     }

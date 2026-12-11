@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "Object3dRootSlots.h"
 #include "game/scene/PresentationToggles.h"
 #include "FixedTimestep.h"
 #include "Dump.h"
@@ -616,17 +617,19 @@ int Application::MainLoop()
             srvManager_->PreDraw();
             myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
             auto* list = dxCommon_->GetList().Get();
-            for (const unsigned slot : {3u, 4u, 5u, 6u, 17u}) {
+            for (const UINT slot : {myEngine::kRootDirectionalLight, myEngine::kRootCamera, myEngine::kRootPointLight,
+                                    myEngine::kRootShadowData, myEngine::kRootOceanWake}) {
                 list->SetGraphicsRootConstantBufferView(slot, startupConstants_->GetGPUVirtualAddress());
             }
             auto* textures = myEngine::TextureManager::GetInstance();
             const auto black = textures->GetSrvHandleGPU(myEngine::TextureManager::GetBlackCausticsTexturePath(),
                                                          myEngine::TextureManager::TextureColorSpace::LinearData);
-            list->SetGraphicsRootDescriptorTable(7, black);
-            list->SetGraphicsRootDescriptorTable(18, black);
+            list->SetGraphicsRootDescriptorTable(myEngine::kRootShadowMap, black);
+            list->SetGraphicsRootDescriptorTable(myEngine::kRootCaustics, black);
             list->SetGraphicsRootDescriptorTable(
-                8, textures->GetSrvHandleGPU(myEngine::TextureManager::GetPbrPrefilteredEnvironmentTexturePath(),
-                                             myEngine::TextureManager::TextureColorSpace::LinearData));
+                myEngine::kRootEnvironmentMap,
+                textures->GetSrvHandleGPU(myEngine::TextureManager::GetPbrPrefilteredEnvironmentTexturePath(),
+                                          myEngine::TextureManager::TextureColorSpace::LinearData));
             sceneManager_.DrawSprite();
             hooks_.OnStartupFrameRecorded(*dxCommon_, lastPresentedScene.empty());
             dxCommon_->PostDraw();

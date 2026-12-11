@@ -172,6 +172,7 @@
     <ClCompile Include="engine\3d\ModelLoader.cpp" />
     <ClCompile Include="engine\3d\ModelPrimitives.cpp" />
     <ClCompile Include="engine\3d\ModelMaterials.cpp" />
+    <ClCompile Include="engine\3d\Object3dRootSlots.cpp" />
     <ClCompile Include="engine\3d\ModelTangents.cpp" />
     <ClCompile Include="engine\3d\ModelManager.cpp" />
     <ClCompile Include="engine\graphics\SrvManager.cpp" />
@@ -259,6 +260,7 @@
     <ClInclude Include="engine\2d\TextureManager.h" />
     <ClInclude Include="engine\3d\Object3dCommon.h" />
     <ClInclude Include="engine\3d\Object3d.h" />
+    <ClInclude Include="engine\3d\Object3dRootSlots.h" />
     <ClInclude Include="engine\3d\Animation.h" />
     <ClInclude Include="engine\3d\Skeleton.h" />
     <ClInclude Include="engine\3d\SkinCluster.h" />

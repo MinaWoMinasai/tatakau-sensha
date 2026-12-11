@@ -1,4 +1,5 @@
 #include "Model.h"
+#include "Object3dRootSlots.h"
 #include "ModelInternal.h"
 #include "ResourcePaths.h"
 #include <cmath>
@@ -135,30 +136,14 @@ void Model::Draw(const std::vector<D3D12_GPU_VIRTUAL_ADDRESS>& materialCbvAddres
         const MaterialData& material = modelData_.materials.empty() ? modelData_.material : modelData_.materials[materialIndex];
 
         if (materialIndex < materialCbvAddresses.size() && materialCbvAddresses[materialIndex] != 0) {
-            dxCommon_->GetList()->SetGraphicsRootConstantBufferView(0, materialCbvAddresses[materialIndex]);
-            dxCommon_->GetList()->SetGraphicsRootConstantBufferView(10, materialCbvAddresses[materialIndex]);
+            BindMaterial(dxCommon_->GetList().Get(), materialCbvAddresses[materialIndex]);
         }
 
         dxCommon_->GetList()->SetGraphicsRootDescriptorTable(
-            2, baseColorTexture ? *baseColorTexture : TextureManager::GetInstance()->GetSrvHandleGPU(material.textureFilePath));
-        dxCommon_->GetList()->SetGraphicsRootDescriptorTable(
-            11,
-            TextureManager::GetInstance()->GetSrvHandleGPU(material.normalTextureFilePath, TextureManager::TextureColorSpace::LinearData));
-        dxCommon_->GetList()->SetGraphicsRootDescriptorTable(
-            12, TextureManager::GetInstance()->GetSrvHandleGPU(material.metallicRoughnessTextureFilePath,
-                                                               TextureManager::TextureColorSpace::LinearData));
-        dxCommon_->GetList()->SetGraphicsRootDescriptorTable(
-            13, TextureManager::GetInstance()->GetSrvHandleGPU(material.occlusionTextureFilePath,
-                                                               TextureManager::TextureColorSpace::LinearData));
-        dxCommon_->GetList()->SetGraphicsRootDescriptorTable(
-            14, TextureManager::GetInstance()->GetSrvHandleGPU(TextureManager::GetBrdfLutTexturePath(),
-                                                               TextureManager::TextureColorSpace::LinearData));
-        dxCommon_->GetList()->SetGraphicsRootDescriptorTable(
-            15, TextureManager::GetInstance()->GetSrvHandleGPU(TextureManager::GetPbrIrradianceTexturePath(),
-                                                               TextureManager::TextureColorSpace::LinearData));
-        dxCommon_->GetList()->SetGraphicsRootDescriptorTable(
-            16, TextureManager::GetInstance()->GetSrvHandleGPU(TextureManager::GetPbrPrefilteredEnvironmentTexturePath(),
-                                                               TextureManager::TextureColorSpace::LinearData));
+            kRootBaseColor,
+            baseColorTexture ? *baseColorTexture : TextureManager::GetInstance()->GetSrvHandleGPU(material.textureFilePath));
+        BindSurfaceTextures(dxCommon_->GetList().Get(), material.normalTextureFilePath, material.metallicRoughnessTextureFilePath,
+                            material.occlusionTextureFilePath);
         dxCommon_->GetList()->DrawIndexedInstanced(submesh.indexCount, 1, submesh.startIndex, 0, 0);
     };
 

@@ -1,7 +1,18 @@
 #include "game/weapon/CombatTypes.h"
 #include "AttackController.h"
+#include "Calculation.h"
 #include <algorithm>
 #include <cmath>
+
+namespace {
+/// @brief 中心から撃つときに、弾を前へずらす距離。自機とボスは体の外から出し、その他は中心から出す。
+float SpawnForwardOffset(BulletOwner owner)
+{
+    constexpr float kPlayerOffset = 1.5f;
+    constexpr float kEnemyOffset = 3.0f;
+    return owner == BulletOwner::kPlayer ? kPlayerOffset : owner == BulletOwner::kEnemy ? kEnemyOffset : 0.0f;
+}
+} // namespace
 
 void AttackController::Fire(const myEngine::Vector3& origin, const myEngine::Vector3& baseDir, const AttackParam& param, BulletOwner owner)
 {
@@ -36,29 +47,12 @@ void AttackController::FireInternal(const myEngine::Vector3& origin, const myEng
             angleOffset = (param.bulletCount <= 1) ? 0.0f : -halfSpread + (param.spreadAngleDeg / (param.bulletCount - 1)) * i;
         }
 
-        // 三角関数へ渡すときだけラジアンへ変換し、XY方向を回転する。Z成分は保つ。
-        float rad = myEngine::ToRadians(angleOffset);
-
-        myEngine::Vector3 dirRotated;
-        dirRotated.x = dirNorm.x * cosf(rad) - dirNorm.y * sinf(rad);
-        dirRotated.y = dirNorm.x * sinf(rad) + dirNorm.y * cosf(rad);
-        dirRotated.z = dirNorm.z;
-
-        myEngine::Vector3 velocity = param.bulletSpeed * dirRotated;
+        myEngine::Vector3 velocity = param.bulletSpeed * myEngine::RotateXY(dirNorm, angleOffset);
 
         auto bullet = std::make_unique<Bullet>();
 
         // 銃口指定はその座標を使う。旧中心指定では所有者別にbaseDirで前へずらす（位置補正は正規化前の方向）。
-        myEngine::Vector3 bulletOrigin;
-        if (originIsMuzzle) {
-            bulletOrigin = origin;
-        } else if (owner == BulletOwner::kPlayer) {
-            bulletOrigin = origin + (baseDir * 1.5f);
-        } else if (owner == BulletOwner::kEnemy) {
-            bulletOrigin = origin + (baseDir * 3.0f);
-        } else {
-            bulletOrigin = origin;
-        }
+        const myEngine::Vector3 bulletOrigin = originIsMuzzle ? origin : origin + baseDir * SpawnForwardOffset(owner);
 
         // 耐久度・貫通力の指定が正でなければ、ダメージから最低1の値を補う。
         bullet->Initialize(bulletOrigin, velocity, param.damage, owner, param.reflect,

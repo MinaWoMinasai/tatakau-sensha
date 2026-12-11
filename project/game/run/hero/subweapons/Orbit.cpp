@@ -4,11 +4,10 @@
 
 namespace gameplay::subweapon {
 namespace {
-// 明るく描き始める段と、その明るさ（見た目）。弾を消すときに見る弾の半径と、必ず消える威力。
+// 明るく描き始める段と、その明るさ（見た目）。弾を消すときに見る弾の半径。
 constexpr int kBrightTier = 3;
 constexpr float kBrightScale = 1.3f;
 constexpr float kBulletRadius = 0.3f;
-constexpr float kClearBulletDamage = 1000000.0f;
 
 class OrbitWeapon final : public SubWeaponBehavior {
 public:
@@ -64,7 +63,7 @@ public:
                 }
                 for (size_t i = 0; i < count; ++i) {
                     if (Planar(balls[i], bullet->GetWorldPosition()) <= numbers.ballRadius + kBulletRadius) {
-                        bullet->ApplyBulletDurabilityDamage(kClearBulletDamage);
+                        bullet->Erase();
                         ++bulletsCleared_;
                         break;
                     }
