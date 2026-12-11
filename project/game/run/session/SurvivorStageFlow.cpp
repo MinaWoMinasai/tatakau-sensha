@@ -67,9 +67,9 @@ void SurvivorStageFlow::RecordWave()
     SurvivorWaveRecord record;
     record.wave = state.stage + 1;
     record.points = state.wavePoints;
-    record.damage = player.GetSurvivorDamageTaken() - state.waveDamageStart;
-    record.capped = player.GetSurvivorDamageCapped() - state.waveCappedStart;
-    record.wound = player.GetSurvivorWound();
+    record.damage = player.GetVitality().GetRecords().damageTaken - state.waveDamageStart;
+    record.capped = player.GetVitality().GetRecords().capped - state.waveCappedStart;
+    record.wound = player.GetVitality().GetWound();
     record.hp = player.GetHp();
     record.maxHp = player.GetMaxHp();
     record.seconds = state.elapsed;
@@ -120,10 +120,10 @@ void SurvivorStageFlow::StartNext()
     auto& player = *run_.world.resources.player_;
     const int hpBefore = player.GetHp();
     player.ResetRunRoomState(survivorrun::kPlayerStart);
-    player.SpendRunHealth(player.GetHp() - hpBefore);
+    player.GetVitality().Spend(player.GetHp() - hpBefore);
     run_.state.wavePoints = 0;
-    run_.state.waveDamageStart = player.GetSurvivorDamageTaken();
-    run_.state.waveCappedStart = player.GetSurvivorDamageCapped();
+    run_.state.waveDamageStart = player.GetVitality().GetRecords().damageTaken;
+    run_.state.waveCappedStart = player.GetVitality().GetRecords().capped;
     auto& camera = *run_.world.resources.camera;
     camera.SetTranslate({survivorrun::kPlayerStart.x, survivorrun::kPlayerStart.y, camera.GetTranslate().z});
     camera.Update();

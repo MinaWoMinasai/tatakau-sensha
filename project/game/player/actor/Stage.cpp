@@ -594,11 +594,11 @@ void Stage::ResolvePlayerCollision(Player& player, myEngine::AxisXYZ axis)
 
         // AABBの境界接触も含めて通知する。無敵などの受付条件はPlayer::Damage側で扱う。
         if (block.type == MapChipType::KDamageBlock) {
-            player.Damage(damageBlockDamage_);
+            player.TakeDamage({damageBlockDamage_});
         }
 
-        myEngine::Vector3 overlap = {std::min(playerAABB.max.x, block.aabb.max.x) - std::max(playerAABB.min.x, block.aabb.min.x),
-                                     std::min(playerAABB.max.y, block.aabb.max.y) - std::max(playerAABB.min.y, block.aabb.min.y), 0.0f};
+        myEngine::Vector3 overlap = {(std::min)(playerAABB.max.x, block.aabb.max.x) - (std::max)(playerAABB.min.x, block.aabb.min.x),
+                                     (std::min)(playerAABB.max.y, block.aabb.max.y) - (std::max)(playerAABB.min.y, block.aabb.min.y), 0.0f};
 
         // --------------------
         // X方向衝突
@@ -642,8 +642,8 @@ template <typename EnemyType> void Stage::PushOutOfWalls(EnemyType& enemy, myEng
             continue;
         }
 
-        myEngine::Vector3 overlap = {std::min(enemyAABB.max.x, block.aabb.max.x) - std::max(enemyAABB.min.x, block.aabb.min.x),
-                                     std::min(enemyAABB.max.y, block.aabb.max.y) - std::max(enemyAABB.min.y, block.aabb.min.y), 0.0f};
+        myEngine::Vector3 overlap = {(std::min)(enemyAABB.max.x, block.aabb.max.x) - (std::max)(enemyAABB.min.x, block.aabb.min.x),
+                                     (std::min)(enemyAABB.max.y, block.aabb.max.y) - (std::max)(enemyAABB.min.y, block.aabb.min.y), 0.0f};
 
         if (axis == myEngine::kX) {
             enemyPos.x += (enemyAABB.min.x < block.aabb.min.x) ? -(overlap.x + kEpsilon) : +(overlap.x + kEpsilon);
@@ -678,7 +678,7 @@ void Stage::ResolveBulletsCollision(const std::vector<Bullet*>& bullets)
         myEngine::Sphere bulletSphere{bulletPos, radius};
 
         bool isCollided = false;
-        float nearestDist = std::numeric_limits<float>::max();
+        float nearestDist = (std::numeric_limits<float>::max)();
         myEngine::Vector3 nearestClosestPoint{};
         myEngine::Vector3 nearestNormal{};
 

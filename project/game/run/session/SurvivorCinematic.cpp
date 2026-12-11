@@ -119,7 +119,7 @@ void SurvivorCinematic::ApplyCamera()
     if (!IsCameraActive()) {
         if (cameraTilted_) {
             camera.SetRotate(cameraBaseRotation_);
-            player.SetFloorAimEnabled(false);
+            player.GetControls().SetFloorAimEnabled(false);
             cameraTilted_ = false;
         }
         return;
@@ -143,7 +143,7 @@ void SurvivorCinematic::ApplyCamera()
     camera.SetTranslate(eye);
     camera.SetRotate(rotation);
     // 傾いたカメラでは、照準を床の平面とのレイで求める。
-    player.SetFloorAimEnabled(true);
+    player.GetControls().SetFloorAimEnabled(true);
 }
 
 float SurvivorCinematic::RivalIntroProgress() const

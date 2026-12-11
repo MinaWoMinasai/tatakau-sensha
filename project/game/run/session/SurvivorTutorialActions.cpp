@@ -89,7 +89,7 @@ void SurvivorTutorialActions::StartMainRun()
     run_.hero.SetUltimateRatio(kStartUltimateRatio);
     run_.world.combatFlow->SetDefeatedEnemies(0);
     run_.recorder.RestartHits();
-    run_.world.resources.player_->HealRunPlayer(run_.world.resources.player_->GetMaxHp());
+    run_.world.resources.player_->GetVitality().Heal(run_.world.resources.player_->GetMaxHp());
 }
 
 } // namespace gameplay

@@ -67,7 +67,7 @@ public:
             if (!found) {
                 continue;
             }
-            Player::SurvivorShot shot;
+            PlayerWeapons::SurvivorShot shot;
             shot.direction = myEngine::Vector3{target.x - from.x, target.y - from.y, 0.0f};
             shot.damageScale = t.damage * host.SubShotPower();
             shot.speedScale = numbers.shotSpeed;

@@ -54,7 +54,7 @@ myEngine::InitializationTask SurvivorRunHud::BuildInitialization()
     for (auto numbers = playerNumbers_.BuildInitialization(); !numbers.Advance();) {
         co_await std::suspend_always{};
     }
-    lastHpLost_ = world_.resources.player_->GetSurvivorHpLost();
+    lastHpLost_ = world_.resources.player_->GetVitality().GetRecords().hpLost;
     ApplyConfig();
 }
 
@@ -97,7 +97,7 @@ void SurvivorRunHud::UpdateCompactHud(float dt)
     SurvivorCompactHud::State state;
     state.anchor = world_.gameplayHud->WorldToScreen(player.GetWorldPosition());
     state.hpRatio = Ratio(player.GetHp(), player.GetMaxHp());
-    state.woundRatio = Ratio(player.GetSurvivorWound(), player.GetMaxHp());
+    state.woundRatio = Ratio(player.GetVitality().GetWound(), player.GetMaxHp());
     state.level = state_.level;
     const bool maxLevel = state_.level >= config_.maxLevel;
     state.expRatio =
@@ -117,7 +117,7 @@ void SurvivorRunHud::UpdateCompactHud(float dt)
 void SurvivorRunHud::UpdatePlayerNumbers(float dt)
 {
     const auto& player = *world_.resources.player_;
-    const uint64_t lost = player.GetSurvivorHpLost();
+    const uint64_t lost = player.GetVitality().GetRecords().hpLost;
     if (config_.hud.hurtNumbers && lost > lastHpLost_) {
         const int amount = static_cast<int>(lost - lastHpLost_);
         playerNumbers_.Spawn(PlayerNumber::Hurt, amount, static_cast<float>(amount) / static_cast<float>((std::max)(1, player.GetMaxHp())));

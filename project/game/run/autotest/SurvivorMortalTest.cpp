@@ -32,7 +32,7 @@ SurvivorMortalTest::SurvivorMortalTest(SurvivorRunParts& run)
     char pick[16]{};
     avoidMainWeapon_ = GetEnvironmentVariableA("MYENGINE_SURVIVOR_MORTAL_PICK", pick, sizeof(pick)) > 0 && std::string(pick) == "nomain";
     aimAtRival_ = GetEnvironmentVariableA("MYENGINE_SURVIVOR_MORTAL_BOSSAIM", nullptr, 0) > 0;
-    run_.world.resources.player_->SetDebugNoDamage(false);
+    run_.world.resources.player_->GetVitality().SetDebugNoDamage(false);
     // 動きの乱数は、湧きの乱数と分ける（動き方を変えても、湧きの並びの始まりは同じになる）。
     bot_.Seed(seed_ * 2654435761u + 17u);
     bot_.SetAimAtRival(aimAtRival_);
@@ -42,14 +42,14 @@ void SurvivorMortalTest::CountHits()
 {
     // 同じ更新で2つ以上当たったときは、最後の相手に入れる。
     const auto& player = *run_.world.resources.player_;
-    if (player.GetSurvivorHits() == hits_) {
+    if (player.GetVitality().GetRecords().hits == hits_) {
         return;
     }
-    auto& by = hitsBy_[player.GetSurvivorLastHit()];
-    by.first += player.GetSurvivorHits() - hits_;
-    by.second += player.GetSurvivorDamageTaken() - damage_;
-    hits_ = player.GetSurvivorHits();
-    damage_ = player.GetSurvivorDamageTaken();
+    auto& by = hitsBy_[player.GetVitality().GetRecords().lastHit];
+    by.first += player.GetVitality().GetRecords().hits - hits_;
+    by.second += player.GetVitality().GetRecords().damageTaken - damage_;
+    hits_ = player.GetVitality().GetRecords().hits;
+    damage_ = player.GetVitality().GetRecords().damageTaken;
     if (firstHitAt_ < 0.0f) {
         firstHitAt_ = run_.state.elapsed;
     }
@@ -82,7 +82,7 @@ void SurvivorMortalTest::Sample()
                             {"alive", alive},
                             {"level", run_.state.level},
                             {"hp", player.GetHp()},
-                            {"wound", player.GetSurvivorWound()},
+                            {"wound", player.GetVitality().GetWound()},
                             {"hits", hits_},
                             {"damage", damage_},
                             {"main", run_.hero.Build().UpgradeTier(0)},
@@ -121,7 +121,7 @@ void SurvivorMortalTest::ChooseLevelUp()
 void SurvivorMortalTest::Update(float dt)
 {
     const auto& player = *run_.world.resources.player_;
-    noDamageSeen_ = noDamageSeen_ || player.IsDebugNoDamage();
+    noDamageSeen_ = noDamageSeen_ || player.GetVitality().IsDebugNoDamage();
     CountHits();
     CountCrowd();
     Sample();
@@ -166,24 +166,24 @@ void SurvivorMortalTest::WriteResult(const std::string& outcome)
                               {"mainAtBoss", atRival_.mainTier},
                               {"subsAtBoss", atRival_.subWeapons},
                               {"maxCrowd", maxCrowd_},
-                              {"invincibleBlocked", player.GetSurvivorInvincibleBlocked()},
+                              {"invincibleBlocked", player.GetVitality().GetRecords().invincibleBlocked},
                               {"contactKnockback", run_.config.health.contactKnockback},
                               {"hurtInvincible", run_.config.health.hurtInvincible},
                               {"mainOfferPity", run_.config.heroes.mainOfferPity},
                               {"subWeaponPower", run_.config.heroes.subWeaponPower},
                               {"outcome", outcome},
                               {"seconds", run_.state.elapsed},
-                              {"killer", outcome == "dead" ? player.GetSurvivorLastHit() : std::string()},
+                              {"killer", outcome == "dead" ? player.GetVitality().GetRecords().lastHit : std::string()},
                               {"hits", hits_},
                               {"damageTaken", damage_},
-                              {"hpLost", player.GetSurvivorHpLost()},
+                              {"hpLost", player.GetVitality().GetRecords().hpLost},
                               {"firstHitAt", firstHitAt_},
                               {"hitsBy", by},
                               {"level", run_.state.level},
                               {"kills", run_.world.combatFlow->GetDefeatedEnemies()},
                               {"maxAlive", maxAlive_},
                               {"maxHp", player.GetMaxHp()},
-                              {"healed", player.GetSurvivorHealed()},
+                              {"healed", player.GetVitality().GetRecords().healed},
                               {"healsCollected", run_.heals.GetStats().collected},
                               {"ultimates", run_.hero.GetUltimateUses()},
                               {"levelTimes", run_.state.levelTimes},

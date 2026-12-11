@@ -182,11 +182,9 @@ myEngine::InitializationTask SurvivorRunController::PrepareArena()
     auto& player = *world_.resources.player_;
     player.ResetRunRoomState(kPlayerStart);
     // 熱は基本で持つ。全周のシールドとダッシュは使わない。
-    Player::ShieldConfig shield{};
-    shield.enabled = false;
-    player.ConfigureSurvivorResources(config_.heat, shield);
-    player.SetShiftDashEnabled(false);
-    player.SetRightClickDashEnabled(false);
+    player.GetWeapons().ConfigureHeat(config_.heat);
+    player.GetVitality().ConfigureShield({});
+    player.GetControls().SetDashButtons(false, false);
     world_.resources.camera->SetTranslate({kPlayerStart.x, kPlayerStart.y, world_.resources.camera->GetTranslate().z});
     world_.resources.camera->Update();
 }
@@ -274,7 +272,7 @@ void SurvivorRunController::Update(float dt)
 {
     myEngine::RuntimeProfiler::CpuScope scope("Survivor Update");
     // 自動で撃つのは、戦っている間に機体の入力を読むとき（UpdateHeroInput）だけ入れる。画面を開いている間は撃たない。
-    world_.resources.player_->SetAutoFire(false);
+    world_.resources.player_->GetControls().SetAutoFire(false);
     if (world_.combatFlow->GetPhase() != Phase::kMain) {
         // 始まりのフェードインの間も、今の見た目と自機の形にしておく。
         UpdateNeonLook(0.0f);
@@ -382,7 +380,7 @@ void SurvivorRunController::UpdateHeroInput()
     const bool bot = options_.IsAutomatic();
     // 自動で撃つ：押さなくても、向いている方へ撃ち続ける。説明の動く段と、速さの確認では撃たない。
     const bool autoFire = !bot && !options_.speedTest && config_.heroes.autoFire && usersettings::Get().autoFire && tutorial_.AllowsFiring();
-    world_.resources.player_->SetAutoFire(autoFire);
+    world_.resources.player_->GetControls().SetAutoFire(autoFire);
     // 速さの確認では、ボットは撃たない（走らせている図形を押さないように）。
     hero_.SetPrimaryHeld(bot ? !options_.speedTest : autoFire || input.IsPress(input.GetMouseState().rgbButtons[0]));
     if (bot ? options_.ultimatePress : input.IsKeyTriggered(DIK_Q) || input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_B)) {
@@ -397,7 +395,7 @@ void SurvivorRunController::UpdatePlay(float dt, float gameDt)
     const bool guiding = tutorial_.IsActive() || practice_.IsOn();
     state_.elapsed += guiding ? 0.0f : gameDt;
     // 主武器が技の部品の機体は、主武器の武器の弾を撃たない（技が撃つ）。
-    world_.resources.player_->SetSurvivorFireLocked(hero_.HeroPrimaryLocked());
+    world_.resources.player_->GetWeapons().SetFireLocked(hero_.HeroPrimaryLocked());
     hero_.UpdateHeroAbilities(gameDt);
     state_.runSeconds += guiding ? 0.0f : gameDt;
     if (tutorial_.IsActive() && gameDt > 0.0f) {
@@ -411,7 +409,7 @@ void SurvivorRunController::UpdatePlay(float dt, float gameDt)
         UpdateSpawns(gameDt);
     }
     UpdatePickups(gameDt, guiding);
-    const PlayerHeat& heat = world_.resources.player_->GetHeat();
+    const PlayerHeat& heat = world_.resources.player_->GetWeapons().GetHeat();
     if (heat.GetHeat() >= heat.GetMaxHeat() * kHotRatio) {
         QueueHint(Hint::Heat);
     }

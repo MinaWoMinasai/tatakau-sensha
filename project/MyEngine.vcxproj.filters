@@ -165,6 +165,18 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="game\player\actor\PlayerControls.cpp">
+      <Filter>game\player\actor</Filter>
+    </ClCompile>
+    <ClCompile Include="game\player\actor\PlayerDash.cpp">
+      <Filter>game\player\actor</Filter>
+    </ClCompile>
+    <ClCompile Include="game\player\actor\PlayerLook.cpp">
+      <Filter>game\player\actor</Filter>
+    </ClCompile>
+    <ClCompile Include="game\player\actor\PlayerVitality.cpp">
+      <Filter>game\player\actor</Filter>
+    </ClCompile>
     <ClCompile Include="game\run\autotest\SurvivorAbilityDemo.cpp">
       <Filter>game\run\autotest</Filter>
     </ClCompile>
@@ -366,13 +378,7 @@
     <ClCompile Include="game\player\actor\Player.cpp">
       <Filter>game\player\actor</Filter>
     </ClCompile>
-    <ClCompile Include="game\player\actor\PlayerVisuals.cpp">
-      <Filter>game\player\actor</Filter>
-    </ClCompile>
     <ClCompile Include="game\player\actor\Stage.cpp">
-      <Filter>game\player\actor</Filter>
-    </ClCompile>
-    <ClCompile Include="game\player\actor\PlayerStatus.cpp">
       <Filter>game\player\actor</Filter>
     </ClCompile>
     <ClCompile Include="game\player\combat\PlayerWeapons.cpp">
@@ -758,6 +764,18 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="game\player\actor\PlayerControls.h">
+      <Filter>game\player\actor</Filter>
+    </ClInclude>
+    <ClInclude Include="game\player\actor\PlayerDash.h">
+      <Filter>game\player\actor</Filter>
+    </ClInclude>
+    <ClInclude Include="game\player\actor\PlayerLook.h">
+      <Filter>game\player\actor</Filter>
+    </ClInclude>
+    <ClInclude Include="game\player\actor\PlayerVitality.h">
+      <Filter>game\player\actor</Filter>
+    </ClInclude>
     <ClInclude Include="game\run\autotest\SurvivorAbilityDemo.h">
       <Filter>game\run\autotest</Filter>
     </ClInclude>

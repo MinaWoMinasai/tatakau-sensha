@@ -93,7 +93,7 @@ public:
             }
             drone.wait = (std::max)(0.03f, drone.wait + ability.cooldown);
             drone.facing = myEngine::NormalizeOr(myEngine::Vector3{target.x - drone.position.x, target.y - drone.position.y, 0.0f}, aim, 0.001f);
-            Player::SurvivorShot shot;
+            PlayerWeapons::SurvivorShot shot;
             shot.useOrigin = true;
             shot.origin = drone.position;
             shot.direction = drone.facing;

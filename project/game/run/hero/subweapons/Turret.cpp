@@ -62,7 +62,7 @@ public:
             return a.first < b.first;
         });
         for (size_t i = 0; i < (std::min)(found, static_cast<size_t>(t.targets)); ++i) {
-            Player::SurvivorShot shot;
+            PlayerWeapons::SurvivorShot shot;
             shot.direction = myEngine::Vector3{targets[i].second.x - self.x, targets[i].second.y - self.y, 0.0f};
             shot.damageScale = t.damage * host.SubShotPower();
             shot.speedScale = numbers.shotSpeed;

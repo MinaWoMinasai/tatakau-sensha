@@ -163,9 +163,9 @@ void PerformanceMonitor::DrawPerformanceBreakdownImGui()
 void PerformanceMonitor::DrawPerformanceCaptureImGui()
 {
     ImGui::SeparatorText("パフォーマンスキャプチャ");
-    bool trailAutoFire = world_.resources.player_ && world_.resources.player_->IsDebugAutoFireEnabled();
+    bool trailAutoFire = world_.resources.player_ && world_.resources.player_->GetControls().IsDebugAutoFireEnabled();
     if (ImGui::Checkbox("Trailテスト: 自動射撃", &trailAutoFire) && world_.resources.player_) {
-        world_.resources.player_->SetDebugAutoFireEnabled(trailAutoFire);
+        world_.resources.player_->GetControls().SetDebugAutoFireEnabled(trailAutoFire);
     }
     if (!performanceCaptureActive_) {
         ImGui::InputText("計測名", performanceCaptureLabel_.data(), performanceCaptureLabel_.size());
@@ -208,7 +208,7 @@ void PerformanceMonitor::StartPerformanceCapture()
         world_.visuals->enableExpEnemyPostEffect && IsPostProfileCategoryEnabled("ExpEnemy");
     performanceCaptureConditions_.d3d12DebugLayerEnabled = world_.resources.object3dCommon->GetDxCommon()->IsD3D12DebugLayerEnabled();
     if (world_.resources.player_) {
-        performanceCaptureConditions_.trailAutoFireEnabled = world_.resources.player_->IsDebugAutoFireEnabled();
+        performanceCaptureConditions_.trailAutoFireEnabled = world_.resources.player_->GetControls().IsDebugAutoFireEnabled();
     }
     performanceCaptureFrames_.clear();
     performanceCaptureFrames_.reserve(static_cast<size_t>(performanceCaptureFrameCount_));

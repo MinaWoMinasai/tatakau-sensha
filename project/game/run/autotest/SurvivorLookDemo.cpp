@@ -315,7 +315,7 @@ bool SurvivorLookDemo::Update()
     }
     auto& player = *run_.world.resources.player_;
     const Scene& scene = scenes_[scene_];
-    player.SetDemoInput(true, scene.move, player.GetWorldPosition() + scene.aim, false, false);
+    player.GetControls().SetDemoInput(true, scene.move, player.GetWorldPosition() + scene.aim, false, false);
     const float wait = run_.state.elapsed - at_;
     if (!placed_) {
         if (shots_.CanTake() && wait >= scene.pause) {

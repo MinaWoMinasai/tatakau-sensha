@@ -54,9 +54,9 @@ void SurvivorHealPickups::Update(float dt, float pullScale, const CollectedFunct
         if (distance <= kHealCollectRadius) {
             const float ratio = config_.heroes.healDropHeal * (it->big ? 1.5f : 1.0f);
             const int amount = (std::max)(1, static_cast<int>(std::round(static_cast<float>(player.GetMaxHp()) * ratio)));
-            player.ReduceSurvivorWound(static_cast<float>(amount));
+            player.GetVitality().ReduceWound(static_cast<float>(amount));
             const int hpBefore = player.GetHp();
-            player.HealRunPlayer(amount);
+            player.GetVitality().Heal(amount);
             stats_.healed += amount;
             ++stats_.collected;
             onCollected((std::max)(0, player.GetHp() - hpBefore), amount);

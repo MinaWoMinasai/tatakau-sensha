@@ -135,8 +135,8 @@ void SurvivorPerfTest::Update(float dt)
     time_ += dt;
     const myEngine::Vector3 position = player.GetWorldPosition();
     const ExpEnemy* nearest = run_.world.resources.enemyManager_->FindNearestEnemy(position, 30.0f);
-    player.SetDemoInput(true, {0.0f, 0.0f}, nearest ? nearest->GetWorldPosition() : position + myEngine::Vector3{6.0f, 0.0f, 0.0f},
-                        crowded_, false);
+    player.GetControls().SetDemoInput(
+        true, {0.0f, 0.0f}, nearest ? nearest->GetWorldPosition() : position + myEngine::Vector3{6.0f, 0.0f, 0.0f}, crowded_, false);
     const float crowdFrom = kPhases[0].to;
     if (time_ >= crowdFrom && (!crowded_ || std::fmod(time_ - crowdFrom, kCrowdSeconds) < dt)) {
         crowded_ = true;

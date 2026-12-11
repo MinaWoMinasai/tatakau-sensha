@@ -135,7 +135,7 @@ void SurvivorResultScreen::QueueNumbers()
         x += kit_.Text(text, kNumberSize, x, kNumberY, 0.0f, menucolor::kInk, true) + kNumberGap;
     }
     if (!state_.cleared) {
-        kit_.Icon(FindKillerIcon(world_.resources.player_->GetSurvivorLastHit()), x + kIconSize * 0.5f, kNumberY, kIconSize,
+        kit_.Icon(FindKillerIcon(world_.resources.player_->GetVitality().GetRecords().lastHit), x + kIconSize * 0.5f, kNumberY, kIconSize,
                   menucolor::kRed);
     }
 }

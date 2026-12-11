@@ -153,7 +153,7 @@ void SurvivorSpeedTest::DrivePlayer()
     } else if (self.x < kSpawnMinX + kTurnMargin) {
         runningLeft_ = false;
     }
-    player.SetDemoInput(true, {runningLeft_ ? -1.0f : 1.0f, 0.0f}, self + myEngine::Vector3{6.0f, 0.0f, 0.0f}, false, false);
+    player.GetControls().SetDemoInput(true, {runningLeft_ ? -1.0f : 1.0f, 0.0f}, self + myEngine::Vector3{6.0f, 0.0f, 0.0f}, false, false);
 }
 
 } // namespace gameplay

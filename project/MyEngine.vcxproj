@@ -124,7 +124,6 @@
     <ClCompile Include="game\player\actor\Bullet.cpp" />
     <ClCompile Include="game\player\actor\BulletManager.cpp" />
     <ClCompile Include="game\player\actor\Player.cpp" />
-    <ClCompile Include="game\player\actor\PlayerVisuals.cpp" />
     <ClCompile Include="game\player\actor\Stage.cpp" />
     <ClCompile Include="game\ui\NeonProgressBar.cpp" />
     <ClCompile Include="game\ui\NeonSegmentedBar.cpp" />
@@ -486,6 +485,10 @@
     <ClCompile Include="game\editor\session\GameplayEditor.cpp" />
     <ClCompile Include="game\demo\TitleDemoController.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunController.cpp" />
+    <ClCompile Include="game\player\actor\PlayerVitality.cpp" />
+    <ClCompile Include="game\player\actor\PlayerLook.cpp" />
+    <ClCompile Include="game\player\actor\PlayerDash.cpp" />
+    <ClCompile Include="game\player\actor\PlayerControls.cpp" />
     <ClCompile Include="game\enemy\boss\RivalPilot.cpp" />
     <ClCompile Include="game\enemy\boss\BossRoamer.cpp" />
     <ClCompile Include="game\enemy\boss\BossNavigator.cpp" />
@@ -550,7 +553,6 @@
     <ClCompile Include="game\run\session\SurvivorHealPickups.cpp" />
     <ClCompile Include="game\exp\ExpEnemyTypes.cpp" />
     <ClCompile Include="game\ui\SolidSprite.cpp" />
-    <ClCompile Include="game\player\actor\PlayerStatus.cpp" />
     <ClCompile Include="game\run\session\SurvivorEliteKinds.cpp" />
     <ClCompile Include="game\run\session\SurvivorElites.cpp" />
     <ClCompile Include="game\run\session\SurvivorCinematicPhases.cpp" />
@@ -631,6 +633,10 @@
     <ClInclude Include="game\editor\session\GameplayEditor.h" />
     <ClInclude Include="game\demo\TitleDemoController.h" />
     <ClInclude Include="game\run\session\SurvivorRunController.h" />
+    <ClInclude Include="game\player\actor\PlayerVitality.h" />
+    <ClInclude Include="game\player\actor\PlayerLook.h" />
+    <ClInclude Include="game\player\actor\PlayerDash.h" />
+    <ClInclude Include="game\player\actor\PlayerControls.h" />
     <ClInclude Include="game\enemy\boss\RivalPilot.h" />
     <ClInclude Include="game\enemy\boss\BossRoamer.h" />
     <ClInclude Include="game\enemy\boss\BossNavigator.h" />

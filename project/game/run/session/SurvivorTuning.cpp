@@ -52,7 +52,7 @@ void SurvivorTuning::Update(bool keyEnabled)
 
 survivor::TuningSnapshot SurvivorTuning::TakeSnapshot() const
 {
-    const PlayerHeat& heat = world_.resources.player_->GetHeat();
+    const PlayerHeat& heat = world_.resources.player_->GetWeapons().GetHeat();
     survivor::TuningSnapshot snapshot;
     snapshot.elapsed = state_.elapsed;
     snapshot.level = state_.level;

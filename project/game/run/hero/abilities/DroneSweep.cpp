@@ -72,7 +72,7 @@ public:
         while (shotTimer_ <= 0.0f) {
             shotTimer_ += 1.0f / (std::max)(0.1f, ability.rate);
             for (int i = 0; i < count_; ++i) {
-                Player::SurvivorShot shot;
+                PlayerWeapons::SurvivorShot shot;
                 shot.useOrigin = true;
                 shot.origin = PositionOf(i);
                 shot.direction = DirectionOf(i);

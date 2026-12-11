@@ -17,7 +17,7 @@ SurvivorSoundCues::Counters SurvivorSoundCues::Read() const
         return static_cast<uint64_t>(value);
     };
     Counters counters;
-    counters.shots = count(player.GetPrimaryAttackCount()) + count(player.GetSpecialCombatStats().railShots);
+    counters.shots = count(player.GetWeapons().GetPrimaryAttackCount()) + count(player.GetWeapons().GetSpecialCombatStats().railShots);
     counters.primaryShots = count(hero_.PrimaryBehavior().GetShots());
     counters.hits = count(hud_.DamageNumbers().GetSpawnedCount());
     counters.kills = count(world_.combatFlow->GetDefeatedEnemies());

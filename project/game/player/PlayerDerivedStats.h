@@ -7,7 +7,6 @@ struct TankPlayerStats {
     float bulletDamage = 1.0f;
     float bulletSpeed = 0.3f;
     float moveSpeed = 0.2f;
-    float maxHp = 10000.0f;
     float staminaRecovery = 1.0f;
     float stamina = 3.0f;
     float maxStamina = 3.0f;
@@ -18,7 +17,6 @@ struct TankPlayerStats {
 /// @param minimumReloadFrames 装填にかかる時間の下限（60FPS のフレーム数）。
 inline TankPlayerStats ClampPlayerStats(TankPlayerStats stats, float minimumReloadFrames)
 {
-    stats.maxHp = (std::max)(1.0f, stats.maxHp);
     stats.reloadSpeed = (std::max)({0.05f, minimumReloadFrames, stats.reloadSpeed});
     stats.bulletDamage = (std::max)(0.1f, stats.bulletDamage);
     stats.bulletSpeed = (std::max)(0.01f, stats.bulletSpeed);

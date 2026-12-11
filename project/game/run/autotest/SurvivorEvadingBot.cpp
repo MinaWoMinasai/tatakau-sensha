@@ -64,7 +64,8 @@ void SurvivorEvadingBot::Drive(float dt)
     // 照準は、決めた向きへ少しずつ回す。
     const float turn = std::remainder(wantedAim_ - aim_, 2.0f * myEngine::kPi);
     aim_ += (std::clamp)(turn, -kAimTurnPerSecond * dt, kAimTurnPerSecond * dt);
-    player.SetDemoInput(true, move_, self + myEngine::Vector3{std::cos(aim_) * 8.0f, std::sin(aim_) * 8.0f, 0.0f}, true, false);
+    player.GetControls().SetDemoInput(true, move_, self + myEngine::Vector3{std::cos(aim_) * 8.0f, std::sin(aim_) * 8.0f, 0.0f}, true,
+                                      false);
 }
 
 bool SurvivorEvadingBot::IsVisible(const myEngine::Vector3& at) const

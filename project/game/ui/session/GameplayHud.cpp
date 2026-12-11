@@ -126,7 +126,7 @@ void GameplayHud::DrawSprite()
             DrawFollowHpBar(world_.resources.player_.get(), world_.resources.player_->GetWorldPosition(), world_.resources.player_->GetHp(),
                             world_.resources.player_->GetMaxHp(), 58.0f, -1.65f);
             if (world_.visuals->showPlayerStaminaBar) {
-                const Player::PlayerStats& stats = world_.resources.player_->GetStats();
+                const TankPlayerStats& stats = world_.resources.player_->GetStats();
                 DrawFollowStaminaBar(world_.resources.player_->GetWorldPosition(), stats.stamina, stats.maxStamina, 54.0f, -2.35f);
             }
         }

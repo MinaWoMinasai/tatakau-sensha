@@ -130,7 +130,9 @@ void GameplayRenderer::DrawPostEffect3D()
     world_.performanceMonitor->AddPostProfileEntry("Actor Neon Fill", 0.0f, false);
 
     profile("Base Objects", true, [&]() {
-        world_.resources.player_->Draw(world_.visuals->playerNeonRenderMode == 0);
+        if (world_.visuals->playerNeonRenderMode == 0) {
+            world_.resources.player_->DrawBodyOnly();
+        }
         if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() &&
             world_.combatFlow->GetState() != GameFlowState::BossDefeatSequence && world_.visuals->bossNeonRenderMode == 0) {
             world_.resources.enemy_->DrawBodyOnly();

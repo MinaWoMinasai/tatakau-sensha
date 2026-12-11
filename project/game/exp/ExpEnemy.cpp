@@ -1,5 +1,6 @@
 #include "ExpEnemy.h"
 #include "Calculation.h"
+#include "Easing.h"
 #include "ExpEnemyTypes.h"
 #include "ExpGuardCombat.h"
 #include "FixedTimestep.h"

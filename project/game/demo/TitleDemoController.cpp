@@ -10,7 +10,7 @@ void TitleDemoController::InitializeTitleDemo()
         return;
     }
     // 無限の場の見本：自機は倒れない。動きは SurvivorRunController が決める（計画書 p11 の R1）。
-    world_.resources.player_->SetDebugNoDamage(true);
+    world_.resources.player_->GetVitality().SetDebugNoDamage(true);
     world_.combatFlow->SkipFadeIn();
 }
 

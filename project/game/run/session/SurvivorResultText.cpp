@@ -52,7 +52,8 @@ std::string SurvivorResultText::PerkNames() const
 void SurvivorResultText::Refresh(int selection, const SurvivorScore& score)
 {
     const auto& player = *world_.resources.player_;
-    const std::string killer = player.GetSurvivorLastHit().empty() ? std::string("不明") : player.GetSurvivorLastHit();
+    const std::string killer =
+        player.GetVitality().GetRecords().lastHit.empty() ? std::string("不明") : player.GetVitality().GetRecords().lastHit;
     std::ostringstream text;
     text << "機体　　　　　" << hero_.Hero().name << "\n"
          << "進んだ所　　　"
@@ -60,7 +61,7 @@ void SurvivorResultText::Refresh(int selection, const SurvivorScore& score)
                                           : "波 " + std::to_string(state_.stage + 1) + "/" + std::to_string(config_.waves.count))
          << (score.boss ? "　ボス撃破" : "") << "　　時間 " << survivorrun::Clock(state_.elapsed) << "\n"
          << (state_.cleared ? std::string() : "死因　　　　　" + killer + "\n") << "撃破　　　　　"
-         << world_.combatFlow->GetDefeatedEnemies() << "　　受けたダメージ " << player.GetSurvivorDamageTaken() << "　　修理 "
+         << world_.combatFlow->GetDefeatedEnemies() << "　　受けたダメージ " << player.GetVitality().GetRecords().damageTaken << "　　修理 "
          << shop_.GetStats().repairs << " 回\n"
          << "強化の段　　　主武器 " << hero_.Build().UpgradeTier(0) << "・Q " << hero_.Build().UpgradeTier(survivor::kUltimateTarget)
          << "\n"

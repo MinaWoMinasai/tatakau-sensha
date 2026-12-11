@@ -84,7 +84,7 @@ bool SurvivorAbilityDemo::Update()
     }
     const Scene& scene = kScenes[scene_];
     auto& player = *run_.world.resources.player_;
-    player.SetDemoInput(true, {0.0f, 0.0f}, player.GetWorldPosition() + myEngine::Vector3{9.0f, 4.0f, 0.0f}, false, false);
+    player.GetControls().SetDemoInput(true, {0.0f, 0.0f}, player.GetWorldPosition() + myEngine::Vector3{9.0f, 4.0f, 0.0f}, false, false);
     if (waiting_) {
         // 写真を書き終えてから、敵を並べ直して次の技を待つ。
         if (shots_.CanTake()) {

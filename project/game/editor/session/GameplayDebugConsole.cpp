@@ -42,10 +42,10 @@ void GameplayEditor::DrawGameplayDebugUi()
         }
 
         if (ImGui::BeginTabItem("ゲームプレイ")) {
-            ImGui::Text("主砲: %s", world_.resources.player_->GetMainGun().name.c_str());
-            bool noDamage = world_.resources.player_->IsDebugNoDamage();
+            ImGui::Text("主砲: %s", world_.resources.player_->GetWeapons().GetMainGun().name.c_str());
+            bool noDamage = world_.resources.player_->GetVitality().IsDebugNoDamage();
             if (ImGui::Checkbox("デバッグ無敵: プレイヤーHPを減らさない", &noDamage)) {
-                world_.resources.player_->SetDebugNoDamage(noDamage);
+                world_.resources.player_->GetVitality().SetDebugNoDamage(noDamage);
             }
             ImGui::EndTabItem();
         }

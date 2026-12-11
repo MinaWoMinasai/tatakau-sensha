@@ -86,9 +86,9 @@ void SurvivorSectorTest::Update(float dt)
     run_.options.ultimatePress = run_.hero.IsUltimateFull();
     CheckHealthRules();
     auto& player = *run_.world.resources.player_;
-    player.SetDemoInput(true, plan.move, plan.aim, true, false);
+    player.GetControls().SetDemoInput(true, plan.move, plan.aim, true, false);
     // 長砲身：5秒ごとに0.7秒、右クリックを押してため撃ちする。
-    player.SetDemoSpecialHold(player.HasRailChargeForm() && std::fmod(time_, 5.0f) < 0.7f);
+    player.GetControls().SetDemoSpecialHold(player.GetWeapons().GetMainGun().railCharge && std::fmod(time_, 5.0f) < 0.7f);
     CheckInventory(dt);
     scenes_.CaptureScenes();
     ApplyPlannedDamage();
@@ -170,17 +170,17 @@ void SurvivorSectorTest::CheckHealthRules()
     auto& player = *run_.world.resources.player_;
     run_.hero.ApplyHealthRules();
     const int maxHp = player.GetMaxHp();
-    player.HealRunPlayer(maxHp);
-    player.SetDebugNoDamage(false);
+    player.GetVitality().Heal(maxHp);
+    player.GetVitality().SetDebugNoDamage(false);
     nlohmann::json taken = nlohmann::json::array();
     for (const auto& [source, damage] : kHits) {
         const int before = player.GetHp();
-        player.TakeSurvivorHit(source, damage);
+        player.TakeDamage({.amount = damage, .source = source});
         taken.push_back(before - player.GetHp());
     }
-    player.SetDebugNoDamage(true);
-    const int wound = player.GetSurvivorWound();
-    player.HealRunPlayer(maxHp);
+    player.GetVitality().SetDebugNoDamage(true);
+    const int wound = player.GetVitality().GetWound();
+    player.GetVitality().Heal(maxHp);
     healthCheck_ = {{"maxHp", maxHp}, {"taken", taken}, {"wound", wound}, {"hpAfterHeal", player.GetHp()}};
 }
 
@@ -209,9 +209,9 @@ void SurvivorSectorTest::ApplyPlannedDamage()
 {
     auto& player = *run_.world.resources.player_;
     if (!player.IsDead() && run_.state.elapsed >= (std::min)(deathAt_, drainAt_)) {
-        player.SetDebugNoDamage(false);
+        player.GetVitality().SetDebugNoDamage(false);
         if (run_.state.elapsed >= drainAt_) {
-            player.TakeDamage(10, 0.0f);
+            player.TakeDamage({.amount = 10, .invincibleSeconds = 0.0f});
         }
     }
     if (player.IsDead() && run_.world.combatFlow->IsResultShown() && clearedTime_ < 0.0f) {

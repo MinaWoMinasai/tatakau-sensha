@@ -220,9 +220,9 @@ void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
             buildCombatFlashes_.push_back({event, 0});
         }
     }
-    for (const auto& event : world_.resources.player_->ConsumeSpecialCombatEvents()) {
+    for (const auto& event : world_.resources.player_->GetWeapons().ConsumeSpecialCombatEvents()) {
         myEngine::Vector3 end = event.origin;
-        if (event.kind == Player::SpecialEventKind::RailShot) {
+        if (event.kind == PlayerWeapons::SpecialEventKind::RailShot) {
             // レールの見た目の終点を0.4単位の壁サンプルで求める。命中・威力の計算とは別。
             for (float distance = .4f; distance < 22; distance += .4f) {
                 const auto next = event.origin + event.direction * distance;
@@ -238,8 +238,8 @@ void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
         }
     }
     for (const auto& hit : world_.resources.bulletManager_->ConsumeSpecialImpacts()) {
-        Player::SpecialCombatEvent event{};
-        event.kind = hit.bulletCut ? Player::SpecialEventKind::Parry : Player::SpecialEventKind::LinkHit;
+        PlayerWeapons::SpecialCombatEvent event{};
+        event.kind = hit.bulletCut ? PlayerWeapons::SpecialEventKind::Parry : PlayerWeapons::SpecialEventKind::LinkHit;
         event.origin = hit.position;
         event.direction = hit.direction;
         if (specialCombatFlashes_.size() < 64) {
@@ -265,7 +265,7 @@ void PlayerAttackEffects::QueueSpecialCombatPresentation()
         return;
     }
     tankspecialfx::Charge(*world_.resources.neonGridRenderer_, world_.resources.player_->GetRailChargeMuzzle(),
-                          world_.resources.player_->GetRailChargeRatio(), world_.combatFramePipeline->GetPlayTime());
+                          world_.resources.player_->GetWeapons().GetRailChargeSeconds(), world_.combatFramePipeline->GetPlayTime());
     for (const auto& mark : world_.resources.bulletManager_->GetMarkVisuals()) {
         for (int i = 0; i < mark.stacks; ++i) {
             const float angle = world_.combatFramePipeline->GetPlayTime() * 1.6f + static_cast<float>(i) * myEngine::kHalfPi;
@@ -291,14 +291,14 @@ void PlayerAttackEffects::QueueSpecialCombatPresentation()
     }
     for (const auto& flash : specialCombatFlashes_) {
         const auto& event = flash.event;
-        if (event.kind == Player::SpecialEventKind::RailShot) {
+        if (event.kind == PlayerWeapons::SpecialEventKind::RailShot) {
             const float alpha = 1 - flash.age / .24f;
             world_.resources.neonGridRenderer_->QueueLine(event.origin, flash.end, .12f, {.3f, 1.1f, 1.8f, alpha * .26f});
             tankspecialfx::Ring(*world_.resources.neonGridRenderer_, event.origin, .25f + flash.age * 4, .09f,
                                 {1.3f, 1.5f, 2.0f, alpha * .7f});
         } else {
             tankspecialfx::Contact(*world_.resources.neonGridRenderer_, event.origin, flash.age,
-                                   event.kind == Player::SpecialEventKind::LinkHit ? .6f : 1.0f, false);
+                                   event.kind == PlayerWeapons::SpecialEventKind::LinkHit ? .6f : 1.0f, false);
         }
     }
     for (const auto& flash : buildCombatFlashes_) {

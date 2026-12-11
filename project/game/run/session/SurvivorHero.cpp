@@ -42,8 +42,8 @@ void SurvivorHero::Take(const SurvivorOffer& offer)
     auto& player = *world_.resources.player_;
     if (offer.Is(SurvivorOffer::Filler::Heal)) {
         const int amount = static_cast<int>(std::round(static_cast<float>(player.GetMaxHp()) * config_.heroes.fillerHeal));
-        player.ReduceSurvivorWound(static_cast<float>(amount));
-        player.HealRunPlayer(amount);
+        player.GetVitality().ReduceWound(static_cast<float>(amount));
+        player.GetVitality().Heal(amount);
     }
     if (!build_.Take(offer)) {
         return;
@@ -78,14 +78,14 @@ void SurvivorHero::Rebuild(bool heal)
     }
     auto& player = *world_.resources.player_;
     const int missing = player.GetMaxHp() - player.GetHp();
-    player.SetSurvivorMaxHp(hero.maxHp, heal);
+    player.GetVitality().SetMaxHpOverride(hero.maxHp, heal);
     // 最大HPが変わっても、減っていた分はそのまま（増えた分だけ HP も増える。傷があればそこまで）。
     if (!heal) {
         const int target = (std::max)(1, player.GetMaxHp() - (std::max)(0, missing));
         if (player.GetHp() < target) {
-            player.HealRunPlayer(target - player.GetHp());
+            player.GetVitality().Heal(target - player.GetHp());
         } else if (player.GetHp() > target) {
-            player.SpendRunHealth(player.GetHp() - target);
+            player.GetVitality().Spend(player.GetHp() - target);
         }
     }
     // 主武器の値（熱・威力・爆発）を入れ直す。今の熱は控えて戻す。
@@ -123,7 +123,7 @@ void SurvivorHero::EquipPrimary(bool keepHeat)
         return;
     }
     auto& player = *world_.resources.player_;
-    const PlayerHeat::Snapshot heat = keepHeat ? player.GetHeat().Save() : PlayerHeat::Snapshot{};
+    const PlayerHeat::Snapshot heat = keepHeat ? player.GetWeapons().GetHeat().Save() : PlayerHeat::Snapshot{};
     ApplyForm(survivor::WeaponForm(config_.forms, *weapon));
     // 固有の能力（機関砲の加速・狙撃の印など）は、ApplyWeaponEffects が form_ の形態から渡す。
     form_ = weapon->form;
@@ -131,13 +131,13 @@ void SurvivorHero::EquipPrimary(bool keepHeat)
     weaponEquipped_ = true;
     ApplyWeaponEffects();
     // 機体の主武器は弾を数えない（熱だけで撃つ）。
-    player.SetSurvivorAmmo(-1, weapon->railAmmoCost);
-    player.RestoreHeat(heat);
+    player.GetWeapons().SetAmmo(-1, weapon->railAmmoCost);
+    player.GetWeapons().RestoreHeat(heat);
 }
 
 void SurvivorHero::ApplyForm(const survivor::FormDefinition& form)
 {
-    Player::SurvivorFormTuning tuning{};
+    PlayerWeapons::SurvivorFormTuning tuning{};
     tuning.heatScale = form.heatScale;
     tuning.railPower = form.railPower;
     tuning.railHeatBase = form.railHeatBase;
@@ -185,21 +185,21 @@ void SurvivorHero::ApplyWeaponEffects()
         world_.resources.bulletManager_->SetImpactBlast(0.0f, 0.0f, 0.0f, {});
     }
 
-    player.SetHeatConfig(config_.heat);
+    player.GetWeapons().SetHeatConfig(config_.heat);
     // 全周のシールドは使わない。
-    Player::ShieldConfig shield{};
+    PlayerVitality::ShieldConfig shield{};
     shield.enabled = false;
-    player.SetShieldConfig(shield);
+    player.GetVitality().SetShieldConfig(shield);
 
     // 機関砲の形態は、撃ち続けるほど連射が速くなる。
-    Player::SurvivorPartEffects effects{};
+    PlayerWeapons::SurvivorPartEffects effects{};
     effects.loaderRamp = form_ != survivor::FormId::Count && config_.forms[static_cast<size_t>(form_)].fireRamp;
-    player.SetSurvivorPartEffects(effects);
+    player.GetWeapons().SetPartEffects(effects);
 }
 
 void SurvivorHero::ApplyHealthRules()
 {
-    Player::SurvivorDamageRules rules;
+    PlayerVitality::DamageRules rules;
     rules.enabled = true;
     rules.maxHitRatio = config_.health.maxHitRatio;
     rules.maxPerSecondRatio = config_.health.maxPerSecondRatio;
@@ -207,7 +207,7 @@ void SurvivorHero::ApplyHealthRules()
     rules.woundRatio = config_.health.woundRatio;
     rules.contactKnockback = config_.health.contactKnockback;
     rules.hurtInvincible = config_.health.hurtInvincible;
-    world_.resources.player_->ConfigureSurvivorDamageRules(rules);
+    world_.resources.player_->GetVitality().ConfigureDamageRules(rules);
 }
 
 bool SurvivorHero::HeroBossTargetActive() const

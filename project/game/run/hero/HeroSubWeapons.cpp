@@ -43,7 +43,7 @@ void HeroAbilityCore::AppendSubWeaponRecords(std::ostream& out) const
 void HeroAbilityCore::QueueSubWeapons(const HeroPartDraw& draw) const
 {
     // 反応装甲（計画書 p8 の F4）：構えている間は自機のまわりに水色の六角、防いだ瞬間は白く広がる。
-    if (heroWorld_.resources.player_->IsSurvivorGuardReady()) {
+    if (heroWorld_.resources.player_->GetVitality().IsGuardReady()) {
         draw.Circle(draw.self, 1.35f, 0.07f, {0.6f, 1.8f, 2.4f, 0.75f}, orbitAngle_ * 0.5f, 6);
     }
     if (guardFlash_ > 0.0f) {

@@ -76,7 +76,7 @@ void SurvivorWaveShop::Reroll()
 bool SurvivorWaveShop::CanRepair() const
 {
     const auto& player = *world_.resources.player_;
-    const bool hurt = player.GetSurvivorWound() > 0 || player.GetHp() < player.GetMaxHp();
+    const bool hurt = player.GetVitality().GetWound() > 0 || player.GetHp() < player.GetMaxHp();
     return hurt && state_.points >= config_.health.repairCost;
 }
 
@@ -86,8 +86,8 @@ void SurvivorWaveShop::Repair()
         return;
     }
     state_.points -= config_.health.repairCost;
-    world_.resources.player_->ClearSurvivorWound();
-    world_.resources.player_->HealRunPlayer(config_.health.repairHeal);
+    world_.resources.player_->GetVitality().ClearWound();
+    world_.resources.player_->GetVitality().Heal(config_.health.repairHeal);
     ++stats_.repairs;
     stats_.repairSpent += config_.health.repairCost;
     world_.gameplayHud->ShowCallout("修理した", 0.8f);
@@ -99,7 +99,8 @@ SurvivorItemScreen::View SurvivorWaveShop::BuildView() const
     SurvivorItemScreen::View view = itemviews::BuildHero(config_, hero_, player, state_.points);
     view.title = "波 " + std::to_string(state_.stage + 1) + "/" + std::to_string(config_.waves.count) + " おわり　─　ショップ";
     view.help = "HP " + std::to_string(player.GetHp()) + "/" + std::to_string(player.GetMaxHp()) + "（傷 " +
-                std::to_string(player.GetSurvivorWound()) + "）　／　クリックで買う　／　HP は波の間に戻らない。修理で傷を全部と HP を治す";
+                std::to_string(player.GetVitality().GetWound()) +
+                "）　／　クリックで買う　／　HP は波の間に戻らない。修理で傷を全部と HP を治す";
     view.gridTitle = "並んでいる物";
     for (size_t i = 0; i < offers_.size(); ++i) {
         const int price = PriceOf(offers_[i]);

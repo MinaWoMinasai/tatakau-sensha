@@ -103,7 +103,7 @@ public:
             }
             std::sort(targets.begin(), targets.begin() + count, nearer);
             const myEngine::Vector3 target = targets[next_++ % count].second;
-            Player::SurvivorShot shot;
+            PlayerWeapons::SurvivorShot shot;
             shot.direction = myEngine::Vector3{target.x - origin.x, target.y - origin.y, 0.0f};
             shot.damageScale = ability.power * host.ShotPower();
             shot.speedScale = kShotSpeed;

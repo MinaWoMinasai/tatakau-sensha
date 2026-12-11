@@ -268,7 +268,7 @@ void CombatFramePipeline::RestoreStageTilt()
     if (developerStageTiltApplied_) {
         world_.resources.camera->SetTranslate(developerStageBaseCamera_);
         world_.resources.camera->SetRotate(developerStageBaseRotation_);
-        world_.resources.player_->SetFloorAimEnabled(false);
+        world_.resources.player_->GetControls().SetFloorAimEnabled(false);
         developerStageTiltApplied_ = false;
     }
 }
@@ -347,7 +347,7 @@ void CombatFramePipeline::ApplyStageTilt()
         rotation.x = angle;
         world_.resources.camera->SetTranslate(eye);
         world_.resources.camera->SetRotate(rotation);
-        world_.resources.player_->SetFloorAimEnabled(true); // 既存のビューポートに合わせて拡縮したXYのレイと平面による照準。
+        world_.resources.player_->GetControls().SetFloorAimEnabled(true); // 既存のビューポートに合わせて拡縮したXYのレイと平面による照準。
         developerStageTiltApplied_ = true;
     }
 }
@@ -394,7 +394,7 @@ void CombatFramePipeline::UpdateBattleActors(float baseDeltaTime)
             targets.push_back(actor->GetWorldPosition());
         }
     }
-    world_.resources.player_->SetRunHomingTargets(targets);
+    world_.resources.player_->GetWeapons().SetHomingTargets(targets);
     {
         myEngine::RuntimeProfiler::CpuScope scope("Player Update");
         world_.resources.player_->Update(world_.resources.camera.get(), *world_.resources.stage_, finalDeltaTime_);
@@ -432,7 +432,6 @@ void CombatFramePipeline::UpdateBattleCollisions()
         world_.resources.collisionManager_->CheckAllCollisions(
             world_.resources.player_.get(), world_.gameplayQueries->IsRunRivalActive() ? world_.resources.enemy_.get() : nullptr,
             world_.resources.bulletManager_.get(), world_.resources.enemyManager_.get());
-        world_.resources.player_->ConsumeDashImpactEvents();
     }
     if (world_.developerView->showCollisionDebug) {
         for (Collider* collider : world_.resources.collisionManager_->GetColliders()) {

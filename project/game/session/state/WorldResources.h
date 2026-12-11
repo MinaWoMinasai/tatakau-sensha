@@ -1,4 +1,5 @@
 #pragma once
+#include "ParticleManager.h"
 #include "game/session/GameplayTypes.h"
 
 namespace gameplay {

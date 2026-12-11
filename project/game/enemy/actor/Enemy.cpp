@@ -1,6 +1,7 @@
 #include "Enemy.h"
 #include "BulletManager.h"
 #include "Calculation.h"
+#include "Easing.h"
 #include "EnemyManager.h"
 #include "ExpEnemy.h"
 #include "FixedTimestep.h"

@@ -148,7 +148,7 @@ void GameplayEditor::DrawLevelEditorBalanceLab(bool embedded)
         ImGui::Checkbox("適用時に全回復", &balance.healToFull);
         if (world_.resources.player_) {
             ImGui::Text("現在HP: %d / %d", world_.resources.player_->GetHp(), world_.resources.player_->GetMaxHp());
-            const Player::PlayerStats& stats = world_.resources.player_->GetStats();
+            const TankPlayerStats& stats = world_.resources.player_->GetStats();
             ImGui::Text("現在値: リロード %.2f / 弾ダメ %.2f / 弾速 %.3f / 移動 %.3f / 回復 %.2f", stats.reloadSpeed, stats.bulletDamage,
                         stats.bulletSpeed, stats.moveSpeed, stats.staminaRecovery);
         }

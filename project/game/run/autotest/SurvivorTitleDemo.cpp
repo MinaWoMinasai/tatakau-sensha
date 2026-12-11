@@ -33,7 +33,7 @@ void SurvivorTitleDemo::Update(float dt)
         hero_.UseUltimate();
     }
     hero_.SetPrimaryHeld(true);
-    world_.resources.player_->SetDebugNoDamage(true);
+    world_.resources.player_->GetVitality().SetDebugNoDamage(true);
 }
 
 } // namespace gameplay

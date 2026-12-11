@@ -40,11 +40,11 @@ void HeroAbilityCore::ResetHeroState()
     ResetSubWeapons();
     // 反応装甲は、取ったらすぐに構える（構え直すまでの秒を先に満たしておく）。
     guardTimer_ = survivor::kGuardBaseCooldown;
-    guardSeen_ = heroWorld_.resources.player_->GetSurvivorGuardBlocks();
+    guardSeen_ = heroWorld_.resources.player_->GetVitality().GetRecords().guardBlocks;
     guardFlash_ = 0.0f;
     reviveGranted_ = false;
-    heroWorld_.resources.player_->SetSurvivorGuardReady(false);
-    heroWorld_.resources.player_->SetSurvivorRevives(0, 0.5f);
+    heroWorld_.resources.player_->GetVitality().SetGuardReady(false);
+    heroWorld_.resources.player_->GetVitality().SetRevives(0, 0.5f);
     heroWorld_.resources.player_->SetSurvivorMoveScale(HeroBaseMoveScale());
 }
 
@@ -164,7 +164,7 @@ uint32_t HeroAbilityCore::DealHeroDamage(Collider* target, bool rival, uint32_t 
         return 0;
     }
     // 会心（計画書 p8 の F4）：衛星・火炎放射・衝撃の輪・光線など、弾を使わない削りにも効く。
-    const float crit = heroWorld_.resources.player_->RollSurvivorCrit();
+    const float crit = heroWorld_.resources.player_->GetWeapons().RollCrit();
     if (crit > 1.0f) {
         amount = static_cast<uint32_t>(std::round(static_cast<float>(amount) * crit));
     }
@@ -179,33 +179,33 @@ void HeroAbilityCore::UpdateHeroPerks(float dt)
 {
     using survivor::PerkStat;
     auto& player = *heroWorld_.resources.player_;
-    Player::SurvivorPerkEffects effects;
+    PlayerWeapons::SurvivorPerkEffects effects;
     // 会心率は、機体の土台（計画書 p13 の A1）＋パーク「会心の照準」。
     effects.critChance = (std::min)(kMaxCritChance, Hero().critChance + PerkSum(PerkStat::Crit));
     effects.critScale = survivor::kCritScale;
     effects.areaScale = HeroAreaScale();
-    effects.damageTakenScale = Trait().DamageTakenScale(Hero().trait);
-    player.SetSurvivorPerkEffects(effects);
+    player.GetWeapons().SetPerkEffects(effects);
+    player.GetVitality().SetDamageTakenScale(Trait().DamageTakenScale(Hero().trait));
     // 反応装甲：防いだら光らせ、間隔のあいだ待ってから構え直す。
-    if (player.GetSurvivorGuardBlocks() != guardSeen_) {
-        guardSeen_ = player.GetSurvivorGuardBlocks();
+    if (player.GetVitality().GetRecords().guardBlocks != guardSeen_) {
+        guardSeen_ = player.GetVitality().GetRecords().guardBlocks;
         guardFlash_ = kGuardFlashSeconds;
         guardTimer_ = 0.0f;
     }
     guardFlash_ = (std::max)(0.0f, guardFlash_ - dt);
-    if (HasPerkStat(PerkStat::Guard) && !player.IsSurvivorGuardReady()) {
+    if (HasPerkStat(PerkStat::Guard) && !player.GetVitality().IsGuardReady()) {
         guardTimer_ += dt;
         if (guardTimer_ >= survivor::GuardCooldown(PerkSum(PerkStat::Guard))) {
             guardTimer_ = 0.0f;
-            player.SetSurvivorGuardReady(true);
+            player.GetVitality().SetGuardReady(true);
         }
     }
     // 予備の動力：取ったときに1回ぶん渡す。立ち直ったら、まわりを押し返して敵の弾も消す。
     if (HasPerkStat(PerkStat::Revive) && !reviveGranted_) {
         reviveGranted_ = true;
-        player.SetSurvivorRevives(1, PerkSum(PerkStat::Revive));
+        player.GetVitality().SetRevives(1, PerkSum(PerkStat::Revive));
     }
-    if (player.ConsumeSurvivorRevived()) {
+    if (player.GetVitality().ConsumeRevived()) {
         TriggerShockwave(player.GetWorldPosition(), kReviveShockRadius, HeroDamageUnit(kReviveShockDamage), kReviveShockStrength, true);
         ShowHeroRevived();
     }

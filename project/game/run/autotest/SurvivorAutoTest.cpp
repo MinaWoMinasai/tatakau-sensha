@@ -53,7 +53,7 @@ std::unique_ptr<SurvivorAutoTest> MakeSurvivorAutoTest(SurvivorRunParts& run)
         return nullptr;
     }
     std::filesystem::create_directories(kAutoTestDirectory);
-    run.world.resources.player_->SetDebugNoDamage(true);
+    run.world.resources.player_->GetVitality().SetDebugNoDamage(true);
     // MYENGINE_SURVIVOR_SEPARATION=0：敵どうしの押し離しを止める（fps の比べ方の確認用）。
     char separation[4]{};
     if (GetEnvironmentVariableA("MYENGINE_SURVIVOR_SEPARATION", separation, sizeof(separation)) > 0 && separation[0] == '0') {

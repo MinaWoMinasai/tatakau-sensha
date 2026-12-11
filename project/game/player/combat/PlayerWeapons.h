@@ -56,8 +56,6 @@ public:
         float critChance = 0.0f;
         float critScale = 2.0f;
         float areaScale = 1.0f;
-        /// @brief 受けるダメージの倍率（機体の固有の働き）。1回と1秒の上限で削った後に掛ける。
-        float damageTakenScale = 1.0f;
     };
 
     /// @brief 機体の技の弾（ロケット・弾幕）。威力と弾速は今の主砲1発に対する倍率。

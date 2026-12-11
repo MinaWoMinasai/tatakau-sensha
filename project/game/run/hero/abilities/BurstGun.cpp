@@ -133,7 +133,7 @@ public:
             const float unit = static_cast<float>(host.NextRandom() & 0xFFFFu) / 65535.0f * 2.0f - 1.0f;
             const float angle = unit * stats.spreadDeg * myEngine::kDegToRad;
             const float c = std::cos(angle), s = std::sin(angle);
-            Player::SurvivorShot shot;
+            PlayerWeapons::SurvivorShot shot;
             shot.direction = myEngine::Vector3{aim.x * c - aim.y * s, aim.x * s + aim.y * c, 0.0f};
             shot.damageScale = stats.damage * host.ShotPower();
             shot.speedScale = kShotSpeed;

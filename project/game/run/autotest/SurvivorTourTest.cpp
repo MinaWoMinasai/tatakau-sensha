@@ -79,11 +79,11 @@ void SurvivorTourTest::Update(float dt)
         legTime_ = 0.0f;
     }
     if (!settling_) {
-        player.SetDemoInput(true, {offset.x / distance, offset.y / distance}, aim, false, false);
+        player.GetControls().SetDemoInput(true, {offset.x / distance, offset.y / distance}, aim, false, false);
         return;
     }
     // 止まっている間は撃ち、主砲のまわりの熱の輪が画面に写るようにする。
-    player.SetDemoInput(true, {0.0f, 0.0f}, aim, true, false);
+    player.GetControls().SetDemoInput(true, {0.0f, 0.0f}, aim, true, false);
     if (legTime_ < kSettleSeconds) {
         return;
     }
@@ -94,7 +94,7 @@ void SurvivorTourTest::Update(float dt)
                     {"camera", {camera.x, camera.y}},
                     {"reached", distance < kReachDistance},
                     {"aimError", MeasureAimRoundTripError()},
-                    {"heat", player.GetHeat().GetHeat()}});
+                    {"heat", player.GetWeapons().GetHeat().GetHeat()}});
     shots_.Take(waypoint.name);
     captureQueued_ = true;
 }

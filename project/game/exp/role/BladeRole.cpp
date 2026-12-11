@@ -61,7 +61,7 @@ void BladeRole::TryHitPlayer(const Context& context)
     const int previousHp = player.GetHp();
     const uint32_t damage =
         context.authored.enabled ? static_cast<uint32_t>(std::ceil(context.authored.contactDamage * kDamageScale)) : kDefaultDamage;
-    player.TakeDamage(damage, kInvincibleSeconds);
+    player.TakeDamage({.amount = damage, .invincibleSeconds = kInvincibleSeconds});
     // 実際にHPが減ったときだけ、ノックバック用の速度と命中演出を設定する。
     if (player.GetHp() < previousHp) {
         player.SetVelocity(player.GetMove() * 0.25f + context.targetDirection * 0.50f);

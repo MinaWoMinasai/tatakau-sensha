@@ -1,334 +1,198 @@
-#include "FixedTimestep.h"
-#include "game/weapon/CombatTypes.h"
 #include "Player.h"
-#include "game/player/PlayerMovement.h"
-#include "game/player/actor/FloorAim.h"
-#include "StartupTrace.h"
+#include "Calculation.h"
+#include "CollisionConfig.h"
 #include "Stage.h"
-#include "game/exp/ExpEnemy.h"
+#include "StartupTrace.h"
 #include "game/enemy/actor/Enemy.h"
-#include "game/exp/EnemyManager.h"
-#include "Audio.h"
-#include "game/ui/NeonTextEffect.h"
-#include "ObjectPostEffect.h"
-#include <algorithm>
+#include "game/exp/ExpEnemy.h"
+#include "game/player/PlayerMovement.h"
 #include <cmath>
-#include <chrono>
-#include <cctype>
-#include <cstdio>
-#include <cstring>
-#include <filesystem>
-#include <fstream>
-#include <iostream>
-#include <numbers>
-#include <nlohmann/json.hpp>
-
-#ifdef USE_IMGUI
-#include "externals/imgui/imgui.h"
-#endif
 
 namespace {
-// 突進の体当たり。威力は「弾の威力 × 倍率 + 体の威力」。
-constexpr float kDashImpactBulletScale = 2.5f;
-constexpr float kDashImpactKnockback = 0.62f;
-constexpr float kDashImpactSlowdown = 0.72f;
+constexpr float kBodySize = 1.6f;
+constexpr float kMinMoveInput = 0.05f;
+constexpr float kMinDashInput = 0.01f;
+
+// 移動（加速と、ブレーキ）。
+constexpr float kAcceleration = 2.5f;
+constexpr float kDeceleration = 3.5f;
+
+// ダッシュ。体当たりの威力は「弾の威力 × 倍率 + 体の威力」。
+constexpr float kDashStaminaCost = 1.0f;
 constexpr float kRunDashSpeedScale = 1.85f;
-constexpr float kContactInvincibleSeconds = 0.45f;
+constexpr float kDashImpactBulletScale = 2.5f;
+constexpr float kDashImpactSlowdown = 0.72f;
+
+// 触れたときの押し戻し。速さは60FPS基準の1フレームあたり。
+constexpr float kKnockback = 0.15f;
+constexpr float kMaxKnockbackSpeed = 0.20f;
+constexpr float kMaxDashKnockbackSpeed = 0.32f;
+
+// EMP妨害。
+constexpr float kEmpJammerSeconds = 2.5f;
 constexpr float kJammedStaminaScale = 0.6f;
-constexpr float kAutoAimMinInput = 0.2f;
+
 // 起爆した次の更新で消えるよう、待ち時間に足す秒。
 constexpr float kExplosionLinger = 0.02f;
 
-/// @brief WASDから移動方向を読む。ゲームパッドを使っているときは、スティックの傾きで置き換える。
-myEngine::Vector3 ReadMoveInput(myEngine::Input* input)
+/// @brief 死因に出す、経験値の敵の名前。
+const char* NameOf(const ExpEnemy& enemy)
 {
-    myEngine::Vector3 direction{};
-    if (input->IsPress(input->GetKey()[DIK_A])) {
-        direction.x -= 1.0f;
+    switch (enemy.GetSurvivorRole()) {
+    case ExpEnemy::SurvivorRole::Healer:
+        return "回復する四角";
+    case ExpEnemy::SurvivorRole::Warper:
+        return "ワープする五角";
+    case ExpEnemy::SurvivorRole::MineLayer:
+        return "地雷をまく三角";
+    case ExpEnemy::SurvivorRole::Mine:
+        return "地雷";
+    default:
+        break;
     }
-    if (input->IsPress(input->GetKey()[DIK_D])) {
-        direction.x += 1.0f;
+    switch (enemy.GetType()) {
+    case ExpEnemyType::Triangle:
+        return "三角";
+    case ExpEnemyType::Square:
+        return enemy.IsLarge() ? "重い四角" : "四角";
+    case ExpEnemyType::Pentagon:
+        return enemy.IsLarge() ? "大五角" : "五角";
+    default:
+        return "敵戦車";
     }
-    if (input->IsPress(input->GetKey()[DIK_W])) {
-        direction.y += 1.0f;
-    }
-    if (input->IsPress(input->GetKey()[DIK_S])) {
-        direction.y -= 1.0f;
-    }
-    if (input->IsGamepadActive()) {
-        // アナログスティック: 方向と傾き（長さは移動の1ステップで制限する）。
-        const myEngine::Vector2 move = input->GetGamepadMove();
-        direction = {move.x, move.y, 0};
-    }
-    return direction;
 }
 
+/// @brief 死因に出す、当たった相手の名前。
+const char* NameOf(const Collider& other)
+{
+    if (other.GetCollisionAttribute() == kCollisionAttributeEnemyBullet) {
+        return "敵の弾";
+    }
+    if (const auto* enemy = ColliderCast<const ExpEnemy>(&other)) {
+        return NameOf(*enemy);
+    }
+    return ColliderCast<const Enemy>(&other) ? "ボス" : "敵";
+}
+
+bool IsHostile(const Collider& other)
+{
+    const uint32_t attribute = other.GetCollisionAttribute();
+    return attribute == kCollisionAttributeEnemy || attribute == kCollisionAttributeExpEnemy || attribute == kCollisionAttributeEnemyBullet;
+}
 } // namespace
 
-Player::~Player() {}
-
-void Player::RotateToMouse(myEngine::Camera* viewProjection)
-{
-    if (demoInputEnabled_) {
-        runAimWorld_ = demoAim_;
-        const myEngine::Vector3 offset = demoAim_ - worldTransform_.translate;
-        if (myEngine::Length(offset) > 0.001f) {
-            dir_ = myEngine::Normalize(offset);
-        }
-        angle_ = std::atan2(dir_.y, dir_.x);
-        worldTransform_.rotate.z = angle_;
-        object_->SetRotate(worldTransform_.rotate);
-        return;
-    }
-    if (input_ && input_->IsGamepadActive()) {
-        // ツインスティックの照準: 右スティックで砲身の向きを決め、離すと最後の向きを保つ。
-        // 置いたままのマウスで照準が引っ張られないよう、OSのカーソルは無視する。
-        // 自動で撃つとき（押さなくても撃ち続ける形）は、右スティックを離している間は動いている方を向く。
-        myEngine::Vector2 aim{};
-        if (input_->TryGetGamepadAim(aim)) {
-            dir_ = myEngine::Normalize(myEngine::Vector3{aim.x, aim.y, 0.0f});
-        } else if (autoFireEnabled_ && myEngine::Length(myEngine::Vector3{inputDir_.x, inputDir_.y, 0.0f}) > kAutoAimMinInput) {
-            dir_ = myEngine::Normalize(myEngine::Vector3{inputDir_.x, inputDir_.y, 0.0f});
-        }
-        runAimWorld_ = worldTransform_.translate + dir_ * 12.0f;
-        angle_ = std::atan2(dir_.y, dir_.x);
-        worldTransform_.rotate.z = angle_;
-        object_->SetRotate(worldTransform_.rotate);
-        return;
-    }
-    if (floorAimEnabled_) {
-        if (!viewProjection) {
-            return;
-        }
-        auto* window = myEngine::WinApp::GetInstance();
-        POINT mousePosition{};
-        if (!window || !GetCursorPos(&mousePosition) || !ScreenToClient(window->GetHwnd(), &mousePosition)) {
-            return;
-        }
-        constexpr myEngine::Vector2 kViewport{1280.0f, 720.0f};
-        myEngine::Vector2 logicalMouse{static_cast<float>(mousePosition.x), static_cast<float>(mousePosition.y)};
-        window->ClientToLogical(logicalMouse.x, logicalMouse.y);
-        myEngine::Vector2 pixel{};
-        myEngine::Vector3 target{};
-        if (!flooraim::TryClientToViewport(logicalMouse, kViewport, kViewport, pixel) ||
-            !flooraim::TryScreenToFloorFromViewProjection(pixel, kViewport, viewProjection->GetViewProjectionMatrix(), 0.0f, target)) {
-            return;
-        }
-        const myEngine::Vector3 offset = target - worldTransform_.translate;
-        const float length = myEngine::Length(offset);
-        if (!flooraim::Finite(offset) || !std::isfinite(length) || length <= 0.001f) {
-            return;
-        }
-        dir_ = myEngine::Normalize(offset);
-        runAimWorld_ = target;
-        angle_ = std::atan2(dir_.y, dir_.x);
-        worldTransform_.rotate.z = angle_;
-        object_->SetRotate(worldTransform_.rotate);
-        return;
-    }
-    // --- 1. マウス座標取得 ---
-    const myEngine::Vector2 logicalMouse = myEngine::Input::GetInstance()->GetMousePosition();
-    const float logicalMouseX = logicalMouse.x;
-    const float logicalMouseY = logicalMouse.y;
-
-    // --- 2. 逆変換用の行列を準備 ---
-    myEngine::Matrix4x4 matViewport =
-        myEngine::MakeViewportMatrix(0, 0, myEngine::WinApp::kClientWidth, myEngine::WinApp::kClientHeight, 0, 1);
-    myEngine::Matrix4x4 matVPV = viewProjection->GetViewMatrix() * viewProjection->GetProjectionMatrix() * matViewport;
-    myEngine::Matrix4x4 matInverseVPV = myEngine::Inverse(matVPV);
-
-    // --- 3. マウス座標をワールドに変換 ---
-    myEngine::Vector3 posNear = myEngine::Vector3(logicalMouseX, logicalMouseY, 0);
-    myEngine::Vector3 posFar = myEngine::Vector3(logicalMouseX, logicalMouseY, 1);
-
-    posNear = myEngine::TransformMatrix(posNear, matInverseVPV);
-    posFar = myEngine::TransformMatrix(posFar, matInverseVPV);
-
-    // --- 4. レイと Z=0 平面の交差 ---
-    myEngine::Vector3 mouseDirection = posFar - posNear;
-    myEngine::Vector3 rayDir = myEngine::Normalize(mouseDirection);
-    float t = -posNear.z / rayDir.z;
-    myEngine::Vector3 target = posNear + rayDir * t;
-    runAimWorld_ = target;
-
-    // --- 5. プレイヤーの位置と方向ベクトル ---
-    myEngine::Vector3 playerPos = worldTransform_.translate;
-    myEngine::Vector3 targetPos = target - playerPos;
-    dir_ = myEngine::Normalize(targetPos);
-
-    // --- 6. 回転角度を算出 ---
-    angle_ = atan2(dir_.y, dir_.x);
-    worldTransform_.rotate.z = angle_;
-    object_->SetRotate(worldTransform_.rotate);
-}
-
-void Player::Initialize(myEngine::Object3d* object, const myEngine::Vector3& position)
+void Player::Initialize(myEngine::Object3d* body, const myEngine::Vector3& position)
 {
     myEngine::StartupTrace::Scope scope("Player.Initialize");
-    survivorMoveScale_ = 1.0f;
-    survivorDamageRules_ = {};
-    survivorLastHit_.clear();
-    survivorHealed_ = 0;
-    survivorWound_ = 0.0f;
-    survivorRecentSources_.clear();
-    survivorRecentDamage_.clear();
-    survivorMaxHp_ = 0;
-
-    object_ = object;
-    baseVehicleColor_ = object_->GetColor();
-
+    controls_.Initialize();
     worldTransform_ = myEngine::InitWorldTransform();
-    worldTransform_.translate = position;
-    object_->SetTransform(worldTransform_);
-    object_->Update();
-    InitializeBarrels();
-    UpdateBarrelLayout();
+    look_.Initialize(body);
+    look_.RebuildBarrels(weapons_.GetMainGun().barrels);
+    SetWorldPosition(position);
+    PlaceBarrels();
 
-    // シングルトンインスタンス
-    input_ = myEngine::Input::GetInstance();
-
-    // 衝突属性を設定
     SetCollisionAttribute(kCollisionAttributePlayer);
-    // 衝突対象を自分の属性以外に設定
     SetCollisionMask(kCollisionAttributeEnemy | kCollisionAttributeExpEnemy | kCollisionAttributeEnemyBullet);
     SetDamage(static_cast<uint32_t>(stats_.bodyDamage));
-
-    hp_ = GetMaxHp();
 }
 
-void Player::Update(myEngine::Camera* viewProjection, Stage& stage, float deltaTime)
+void Player::Update(myEngine::Camera* camera, Stage& stage, float deltaTime)
 {
-    POINT mousePos;
-    GetCursorPos(&mousePos);
-    ScreenToClient(myEngine::WinApp::GetInstance()->GetHwnd(), &mousePos);
-    mousePosition_ = {static_cast<float>(mousePos.x), static_cast<float>(mousePos.y)};
-    myEngine::WinApp::GetInstance()->ClientToLogical(mousePosition_.x, mousePosition_.y);
-    if (runRoomAwaitInputRelease_ && !input_->IsPress(input_->GetMouseState().rgbButtons[0]) &&
-        !input_->IsPress(input_->GetMouseState().rgbButtons[1])) {
-        runRoomAwaitInputRelease_ = false;
-    }
-
-    dt_ = deltaTime;
+    lastDeltaTime_ = deltaTime;
+    controls_.UpdateRelease();
     empJammerTimer_ = (std::max)(0.0f, empJammerTimer_ - deltaTime);
-
-    invincibleTimer_ -= deltaTime;
-    survivorClock_ += deltaTime;
-    if (shieldConfig_.enabled && !isDead_) {
-        const float shieldMax = GetShieldMax();
-        if (shieldRegenWait_ > 0.0f) {
-            shieldRegenWait_ = (std::max)(0.0f, shieldRegenWait_ - deltaTime);
-        } else {
-            shield_ += shieldMax * shieldConfig_.regenPerSecond * deltaTime;
-        }
-        shield_ = (std::clamp)(shield_, 0.0f, shieldMax);
-    }
-    if (damageFeedbackTimer_ > 0.0f) {
-        damageFeedbackTimer_ = (std::max)(0.0f, damageFeedbackTimer_ - deltaTime);
-    }
-
-    if (dashTimer_ > 0.0f) {
-        dashTimer_ -= deltaTime;
-        if (dashTimer_ <= 0.0f) {
-            isDashing_ = false;
-        }
-    }
-
-    if (dashCooldown_ > 0.0f) {
-        dashCooldown_ -= deltaTime;
-    }
+    vitality_.Update(deltaTime);
 
     // ダッシュの前に現在の方向を読む。新たに押した移動キーで
     // 次のフレームではなく即座に加速の向きを変えるため。
-    inputDir_ = demoInputEnabled_ ? myEngine::Vector3{demoMove_.x, demoMove_.y, 0} : ReadMoveInput(input_);
-    RotateToMouse(viewProjection);
-    // 試作では Shift でもダッシュでき、右クリックをため撃ちに使う形態では右クリックでダッシュしない。
-    const bool rightClickDash =
-        rightClickDashEnabled_ && !HasRailChargeForm() && input_->IsTrigger(input_->GetMouseState().rgbButtons[1], input_->GetPreMouseState().rgbButtons[1]);
-    const bool shiftDash = shiftDashEnabled_ && input_->IsTrigger(input_->GetKey()[DIK_LSHIFT], input_->GetPreKey()[DIK_LSHIFT]);
-    if (!runRoomAwaitInputRelease_ && (demoInputEnabled_ ? demoDash_ : rightClickDash || shiftDash)) {
-        demoDash_ = false;
-        TryStartDash();
-    }
+    moveInput_ = controls_.ReadMove();
+    UpdateAim(camera);
+    UpdateDash(deltaTime);
+    UpdateMovement(stage, deltaTime);
 
-    // スタミナ回復
-    if (!isDashing_) {
-        stats_.stamina += stats_.staminaRecovery * deltaTime * (empJammerTimer_ > 0 ? kJammedStaminaScale : 1.0f);
-        if (stats_.stamina > stats_.maxStamina) {
-            stats_.stamina = stats_.maxStamina;
-        }
-    }
-
-    // ----------------------
-    // 横入力
-    // ----------------------
-    RotateToMouse(viewProjection);
-    inputDir_ = demoInputEnabled_ ? myEngine::Vector3{demoMove_.x, demoMove_.y, 0} : ReadMoveInput(input_);
-    PlayerMovementInput movementInput{};
-    movementInput.direction = inputDir_;
-    movementInput.velocity = velocity_;
-    movementInput.moveSpeed = stats_.moveSpeed * survivorMoveScale_;
-    movementInput.acceleration = accel_;
-    movementInput.deceleration = decel_;
-    movementInput.deltaTime = deltaTime;
-    movementInput.runEnabled = runModifiers_.enabled;
-    movementInput.dashing = isDashing_;
-    movementInput.railHeld = weapons_.IsRailHeld();
-    const PlayerMovementStep movementStep = CalculatePlayerMovement(movementInput);
-    inputDir_ = movementStep.direction;
-    velocity_ = movementStep.velocity;
-    const int subStepCount = movementStep.subStepCount;
-    const myEngine::Vector3 stepMove = movementStep.stepMove;
-    // 衝突解決の順番を保つ: 各サブステップでX、次にYを適用する。
-    for (int i = 0; i < subStepCount; ++i) {
-        myEngine::Vector3 pos = GetWorldPosition();
-        pos.x += stepMove.x;
-        SetWorldPosition(pos);
-        stage.ResolvePlayerCollision(*this, myEngine::kX);
-
-        pos = GetWorldPosition();
-        pos.y += stepMove.y;
-        SetWorldPosition(pos);
-        stage.ResolvePlayerCollision(*this, myEngine::kY);
-    }
-
-    if (!isDead_ && !isDashing_ && myEngine::Length(inputDir_) > 0.05f) {
-        movementParticleTimer_ -= deltaTime;
-        if (movementParticleTimer_ <= 0.0f) {
-            SpawnAfterimage();
-            movementParticleTimer_ = movementParticleInterval_;
-        }
-    } else {
-        movementParticleTimer_ = 0.0f;
-    }
-
-    // object_ の更新だけ（移動はしない）
-    object_->SetTransform(worldTransform_);
-    object_->Update();
-    UpdateBarrelLayout();
+    look_.UpdateTrail(!isDead_ && !IsDashing() && HasMovementInput(), GetWorldPosition(), velocity_, deltaTime);
+    look_.PlaceBody(worldTransform_);
+    weapons_.UpdateBarrelKicks(deltaTime);
+    PlaceBarrels();
 
     if (!isDead_) {
         UpdateWeapons(deltaTime);
         weapons_.SteerBullets(runModifiers_, empJammerTimer_ > 0.0f, deltaTime);
     }
+    look_.UpdateDefeat(deltaTime);
+}
 
-    if (hp_ <= 0) {
-        Die();
+void Player::UpdateAim(myEngine::Camera* camera)
+{
+    direction_ = controls_.ReadAim(camera, GetWorldPosition(), direction_, moveInput_);
+    worldTransform_.rotate.z = std::atan2(direction_.y, direction_.x);
+}
+
+void Player::UpdateDash(float deltaTime)
+{
+    dash_.Update(deltaTime);
+    if (controls_.ConsumeDash(weapons_.GetMainGun().railCharge) && dash_.CanStart() && stats_.stamina >= kDashStaminaCost) {
+        const myEngine::Vector3 toward = myEngine::NormalizeOr(moveInput_, direction_, kMinDashInput);
+        if (myEngine::Length(toward) >= kMinDashInput) {
+            // ランではダッシュを速くする。
+            const float speed = PlayerDash::kSpeed * (runModifiers_.enabled ? kRunDashSpeedScale : 1.0f);
+            velocity_ = {TankDashMomentum(velocity_.x, toward.x, speed), TankDashMomentum(velocity_.y, toward.y, speed), 0.0f};
+            dash_.Start();
+            stats_.stamina -= kDashStaminaCost;
+        }
     }
-    if (isExploding_) {
-        UpdateParticles(deltaTime);
+    if (!IsDashing()) {
+        const float recovery = stats_.staminaRecovery * deltaTime * (empJammerTimer_ > 0.0f ? kJammedStaminaScale : 1.0f);
+        stats_.stamina = (std::min)(stats_.maxStamina, stats_.stamina + recovery);
     }
 }
 
-myEngine::Vector3 Player::GetWorldPosition() const
+void Player::UpdateMovement(Stage& stage, float deltaTime)
 {
-    // ワールド座標を入れる
-    myEngine::Vector3 worldPos;
-    // ワールド行列の平行移動成分を取得(ワールド座標)
-    worldPos.x = worldTransform_.translate.x;
-    worldPos.y = worldTransform_.translate.y;
-    worldPos.z = worldTransform_.translate.z;
+    PlayerMovementInput input{};
+    input.direction = moveInput_;
+    input.velocity = velocity_;
+    input.moveSpeed = stats_.moveSpeed * moveScale_;
+    input.acceleration = kAcceleration;
+    input.deceleration = kDeceleration;
+    input.deltaTime = deltaTime;
+    input.runEnabled = runModifiers_.enabled;
+    input.dashing = IsDashing();
+    input.railHeld = weapons_.IsRailHeld();
+    const PlayerMovementStep step = CalculatePlayerMovement(input);
+    moveInput_ = step.direction;
+    velocity_ = step.velocity;
+    // 衝突解決の順番を保つ: 各サブステップでX、次にYを適用する。
+    for (int i = 0; i < step.subStepCount; ++i) {
+        SetWorldPosition(GetWorldPosition() + myEngine::Vector3{step.stepMove.x, 0.0f, 0.0f});
+        stage.ResolvePlayerCollision(*this, myEngine::kX);
+        SetWorldPosition(GetWorldPosition() + myEngine::Vector3{0.0f, step.stepMove.y, 0.0f});
+        stage.ResolvePlayerCollision(*this, myEngine::kY);
+    }
+}
 
-    return worldPos;
+void Player::UpdateWeapons(float deltaTime)
+{
+    // 部屋移動後の入力解除待ちでは、射撃だけでなく発射間隔の時計も進めない。
+    if (!controls_.IsWaitingForRelease()) {
+        velocity_ += weapons_.Update(MakeCarrier(), controls_.ReadTrigger(), deltaTime);
+    }
+}
+
+void Player::SetWorldPosition(const myEngine::Vector3& pos)
+{
+    worldTransform_.translate = pos;
+    look_.PlaceBody(worldTransform_);
+}
+
+myEngine::AABB Player::GetAABB() const
+{
+    return myEngine::MakeAABB(GetWorldPosition(), kBodySize, kBodySize);
+}
+
+bool Player::HasMovementInput() const
+{
+    return myEngine::Length(moveInput_) > kMinMoveInput;
 }
 
 void Player::OnCollision(Collider* other)
@@ -336,232 +200,141 @@ void Player::OnCollision(Collider* other)
     if (const auto* resource = ColliderCast<const ExpEnemy>(other); resource && resource->IsRunResource()) {
         return;
     }
-
-    if (invincibleTimer_ > 0.0f && !isDashing_) {
+    const bool bullet = other->GetCollisionAttribute() == kCollisionAttributeEnemyBullet;
+    if (bullet && vitality_.IsInvincible() && !IsDashing()) {
         // 無敵中に敵の弾を受けてもノックバックしない
-        if (other->GetCollisionAttribute() == kCollisionAttributeEnemyBullet) {
-            return;
-        }
+        return;
     }
-
-    myEngine::Vector3 hitDir = worldTransform_.translate - other->GetWorldPosition();
-
-    if (myEngine::Length(hitDir) < 0.0001f) {
+    const myEngine::Vector3 away = GetWorldPosition() - other->GetWorldPosition();
+    if (myEngine::Length(away) < 0.0001f) {
         // 押し戻す方向が定まらない場合は、後続の被ダメージ処理にも進まない。
         return;
     }
-
-    hitDir = myEngine::Normalize(hitDir);
-
-    const float kKnockBackPower = 0.15f;
-
-    // 機体の遊び方では、敵に触れたときの押し戻しを設定で弱める（計画書 p11 の B4。重なりは敵の側が離れて解く）。
-    const bool contact = other->GetCollisionAttribute() != kCollisionAttributeEnemyBullet;
-    const float knockScale = survivorDamageRules_.enabled && contact ? survivorDamageRules_.contactKnockback : 1.0f;
-    velocity_ += hitDir * kKnockBackPower * knockScale * (dt_ * myEngine::kFixedStepsPerSecond);
-    const float maxKnockSpeed = isDashing_ ? 0.32f : 0.20f;
-    if (myEngine::Length(velocity_) > maxKnockSpeed) {
-        velocity_ = myEngine::Normalize(velocity_) * maxKnockSpeed;
+    // 被弾の決まりがあれば、敵に触れたときの押し戻しを設定で弱める（重なりは敵の側が離れて解く）。
+    const PlayerVitality::DamageRules& rules = vitality_.GetDamageRules();
+    const float scale = rules.enabled && !bullet ? rules.contactKnockback : 1.0f;
+    velocity_ += myEngine::Normalize(away) * kKnockback * scale * (lastDeltaTime_ * myEngine::kFixedStepsPerSecond);
+    const float maxSpeed = IsDashing() ? kMaxDashKnockbackSpeed : kMaxKnockbackSpeed;
+    if (myEngine::Length(velocity_) > maxSpeed) {
+        velocity_ = myEngine::Normalize(velocity_) * maxSpeed;
     }
-
-    if (other->GetCollisionAttribute() == kCollisionAttributeEnemy || other->GetCollisionAttribute() == kCollisionAttributeExpEnemy ||
-        other->GetCollisionAttribute() == kCollisionAttributeEnemyBullet) {
-        // 死因の名前（機体の遊び方の結果画面）。
-        if (survivorDamageRules_.enabled) {
-            if (other->GetCollisionAttribute() == kCollisionAttributeEnemyBullet) {
-                survivorPendingHit_ = "敵の弾";
-            } else if (const auto* shape = ColliderCast<const ExpEnemy>(other)) {
-                switch (shape->GetSurvivorRole()) {
-                case ExpEnemy::SurvivorRole::Healer:
-                    survivorPendingHit_ = "回復する四角";
-                    break;
-                case ExpEnemy::SurvivorRole::Warper:
-                    survivorPendingHit_ = "ワープする五角";
-                    break;
-                case ExpEnemy::SurvivorRole::MineLayer:
-                    survivorPendingHit_ = "地雷をまく三角";
-                    break;
-                case ExpEnemy::SurvivorRole::Mine:
-                    survivorPendingHit_ = "地雷";
-                    break;
-                default:
-                    survivorPendingHit_ = shape->GetType() == ExpEnemyType::Triangle   ? "三角"
-                                          : shape->GetType() == ExpEnemyType::Square   ? (shape->IsLarge() ? "重い四角" : "四角")
-                                          : shape->GetType() == ExpEnemyType::Pentagon ? (shape->IsLarge() ? "大五角" : "五角")
-                                                                                       : "敵戦車";
-                    break;
-                }
-            } else if (ColliderCast<const Enemy>(other)) {
-                survivorPendingHit_ = "ボス";
-            } else {
-                survivorPendingHit_ = "敵";
-            }
-        }
-        TakeSurvivorHit(other->GetCollisionId(), other->GetDamage());
+    if (IsHostile(*other)) {
+        TakeDamage({.amount = other->GetDamage(), .source = other->GetCollisionId(), .name = NameOf(*other)});
     }
-}
-
-uint32_t Player::ReceiveHostileHazard(uint32_t amount, bool dodgeable)
-{
-    if (isDead_ || amount == 0) {
-        return 0;
-    }
-    if (invincibleTimer_ > 0.0f && !isDashing_) {
-        return 0;
-    }
-    const int before = hp_;
-    // 床の危険は、まとめて1つの相手として間隔を見る。
-    survivorPendingHit_ = "床の危険";
-    TakeSurvivorHit(~0ull, amount);
-    return static_cast<uint32_t>((std::max)(0, before - hp_));
 }
 
 bool Player::TryDashImpact(Collider* target)
 {
-    if (!target || isDead_ || !isDashing_) {
+    if (isDead_) {
         return false;
     }
-    auto* regular = ColliderCast<ExpEnemy>(target);
-    auto* boss = ColliderCast<Enemy>(target);
-    if ((!regular && !boss) || (regular && (regular->IsDead() || regular->IsRunResource())) ||
-        (boss && (!boss->IsRunEncounterEnabled() || boss->IsDead()))) {
-        return false;
+    const float damage = std::round(stats_.bulletDamage * kDashImpactBulletScale + stats_.bodyDamage);
+    const PlayerDash::Impact impact =
+        dash_.TryImpact(target, GetWorldPosition(), velocity_, static_cast<uint32_t>((std::max)(1.0f, damage)));
+    if (impact == PlayerDash::Impact::Hit) {
+        velocity_ = velocity_ * kDashImpactSlowdown;
     }
-    const uint64_t id = target->GetCollisionId();
-    if (std::find(dashImpactTargets_.begin(), dashImpactTargets_.end(), id) != dashImpactTargets_.end()) {
-        // このダッシュで処理済みなら、受付時間を過ぎてもtrueを返して通常の双方通知を抑える。
-        return true;
-    }
-    if (kDashDuration - dashTimer_ > kDashImpactWindow) {
-        return false;
-    }
-    dashImpactTargets_.push_back(id);
-    myEngine::Vector3 direction = target->GetWorldPosition() - GetWorldPosition();
-    if (myEngine::Length(direction) < 0.001f) {
-        direction = velocity_;
-    }
-    if (myEngine::Length(direction) < 0.001f) {
-        direction = {1, 0, 0};
-    }
-    direction = myEngine::Normalize(direction);
-    const uint32_t damage =
-        static_cast<uint32_t>((std::max)(1.0f, std::round(stats_.bulletDamage * kDashImpactBulletScale + stats_.bodyDamage)));
-    // 速度だけを与え、位置の更新と壁への補正は各敵の通常移動に任せる。
-    if (regular) {
-        regular->ApplyKnockback(direction, kDashImpactKnockback);
-        regular->TakeDirectionalDamage(damage, GetWorldPosition(), true);
-    }
-    if (boss) {
-        boss->ApplyKnockback(direction, kDashImpactKnockback);
-        boss->TakeDamage(damage);
-    }
-    pendingDashImpacts_.push_back({target->GetWorldPosition(), direction, boss != nullptr, false});
-    velocity_ = velocity_ * kDashImpactSlowdown;
-    return true;
+    return impact != PlayerDash::Impact::None;
 }
 
-std::vector<Player::DashImpactEvent> Player::ConsumeDashImpactEvents()
+void Player::TakeDamage(const PlayerVitality::Hit& hit)
 {
-    auto events = std::move(pendingDashImpacts_);
-    pendingDashImpacts_.clear();
-    return events;
-}
-
-myEngine::AABB Player::GetAABB()
-{
-    return myEngine::MakeAABB(GetWorldPosition(), kWidth, kHeight);
-}
-
-void Player::Damage(uint32_t amount)
-{
-    TakeDamage(amount, kContactInvincibleSeconds);
-}
-
-void Player::TakeDamage(uint32_t amount, float invincibleTime)
-{
-    if (isDead_ || amount == 0 || invincibleTimer_ > 0.0f) {
+    if (isDead_) {
         return;
     }
-    // 機体の遊び方の体力の決まり（H6）：上限で削り、無敵時間は付けない。無敵の自動確認でも、通った量は数える。
-    const bool rules = survivorDamageRules_.enabled;
-    if (rules) {
-        amount = LimitSurvivorDamage(amount);
-        if (amount == 0) {
-            return;
-        }
-        // 反応装甲（計画書 p8 の F4）：構えていれば、この当たりを丸ごと防ぐ。続けて当たらないよう、少しだけ無敵にする。
-        if (survivorGuardReady_) {
-            survivorGuardReady_ = false;
-            ++survivorGuardBlocks_;
-            invincibleTimer_ = 0.5f;
-            return;
-        }
-        invincibleTime = 0.0f;
-        amount = (std::max)(1u, static_cast<uint32_t>(std::round(static_cast<float>(amount) * weapons_.GetPerkEffects().damageTakenScale)));
-        survivorDamageTaken_ += amount;
-        ++survivorHits_;
-        survivorLastHit_ = survivorPendingHit_.empty() ? std::string("爆発など") : survivorPendingHit_;
-    }
-    if (debugNoDamage_) {
-        return;
-    }
-
-    uint32_t appliedDamage = amount;
-    ++damageTakenCount_;
-    if (shieldConfig_.enabled) {
-        // シールドがHPより先に受ける。端数が残っていれば1点として受け止める。
-        shieldRegenWait_ = shieldConfig_.regenDelay;
-        const float incoming = static_cast<float>(appliedDamage);
-        const float absorbed = (std::min)(incoming, shield_);
-        shield_ -= absorbed;
-        shieldAbsorbed_ += absorbed;
-        appliedDamage -= static_cast<uint32_t>((std::min)(incoming, std::ceil(absorbed)));
-    }
-    // 符号付きHPへ変換する前に残HPで制限し、極端な開発用ダメージでも整数変換を安全にする。
-    const int hpBefore = hp_;
-    hp_ -= static_cast<int>((std::min)(appliedDamage, static_cast<uint32_t>((std::max)(0, hp_))));
-    if (hp_ < 0) {
-        hp_ = 0;
-    }
-    survivorHpLost_ += static_cast<uint64_t>((std::max)(0, hpBefore - hp_));
-
-    // 傷（H7）：受けたダメージの一部は、治すまで HP の上限から引かれる（最大HP-1 まで）。
-    if (rules) {
-        survivorWound_ = (std::min)(static_cast<float>((std::max)(0, GetMaxHp() - 1)),
-                                    survivorWound_ + static_cast<float>(amount) * survivorDamageRules_.woundRatio);
-    }
-    TriggerDamageFeedback();
-    invincibleTimer_ = invincibleTime;
-    // 予備の動力（計画書 p8 の F4）：倒れる当たりなら、残りがあれば立ち直る。
-    if (hp_ <= 0 && survivorRevives_ > 0) {
-        --survivorRevives_;
-        ++survivorRevivesUsed_;
-        hp_ = (std::max)(1, static_cast<int>(std::round(static_cast<float>(GetMaxHp()) * survivorReviveHp_)));
-        invincibleTimer_ = 2.0f;
-        survivorRevived_ = true;
-    }
-    if (hp_ <= 0) {
+    vitality_.TakeDamage(hit);
+    if (vitality_.GetHp() <= 0) {
         Die();
     }
 }
 
-void Player::ConfigureSurvivorResources(const PlayerHeat::Config& heat, const ShieldConfig& shield)
+void Player::Die()
 {
-    weapons_.ConfigureHeat(heat);
-    shieldConfig_ = shield;
-    shieldRegenWait_ = 0.0f;
-    shieldAbsorbed_ = 0.0f;
-    shield_ = GetShieldMax();
+    // 生成済みの弾はここでは消去しない。弾の消去はBulletManager側で行う。
+    isDead_ = true;
+    look_.StartDefeat(GetWorldPosition());
 }
 
-void Player::EquipMainGun(const MainGunConfig& gun, const SurvivorFormTuning& tuning)
+float Player::GetEmpRatio() const
+{
+    return empJammerTimer_ / kEmpJammerSeconds;
+}
+
+void Player::ApplyEmpJammer()
+{
+    empJammerTimer_ = tankspecial::EmpDuration(empJammerTimer_, kEmpJammerSeconds);
+}
+
+void Player::ApplyBalanceConfig(const BalanceConfig& config)
+{
+    baseStats_.reloadSpeed = config.reloadSpeed;
+    baseStats_.bulletDamage = config.bulletDamage;
+    baseStats_.bulletSpeed = config.bulletSpeed;
+    baseStats_.moveSpeed = config.moveSpeed;
+    baseStats_.staminaRecovery = (std::max)(0.0f, config.staminaRecovery);
+    baseStats_.maxStamina = config.maxStamina;
+    baseStats_.bodyDamage = static_cast<float>((std::max)(1u, config.bodyDamage));
+    minReloadSpeed_ = config.minReloadSpeed;
+    RefreshStats();
+    vitality_.SetBaseMaxHp(config.maxHp, config.healToFull);
+}
+
+void Player::SetRunModifiers(const TankRunModifiers& modifiers)
+{
+    if (!runModifiers_.enabled) {
+        empJammerTimer_ = 0.0f;
+    }
+    runModifiers_ = modifiers;
+    weapons_.CancelRailCharge();
+    RefreshStats();
+}
+
+void Player::RefreshStats()
+{
+    const float previousStamina = stats_.stamina;
+    stats_ = ClampPlayerStats(baseStats_, minReloadSpeed_);
+    if (runModifiers_.enabled) {
+        stats_.stamina = (std::min)(previousStamina, stats_.maxStamina);
+    }
+    SetDamage(static_cast<uint32_t>((std::max)(1.0f, stats_.bodyDamage)));
+}
+
+void Player::ResetRunRoomState(const myEngine::Vector3& position)
+{
+    if (isDead_) {
+        return;
+    }
+    empJammerTimer_ = 0.0f;
+    weapons_.ResetForRoom();
+    vitality_.ResetForRoom();
+    controls_.WaitForRelease();
+    dash_.Reset();
+    velocity_ = {};
+    moveInput_ = {};
+    pendingMineDrops_.clear();
+    stats_.stamina = stats_.maxStamina;
+    SetWorldPosition(position);
+    PlaceBarrels();
+}
+
+void Player::EquipMainGun(const MainGunConfig& gun, const PlayerWeapons::SurvivorFormTuning& tuning)
 {
     if (isDead_ || gun.barrels.empty()) {
         return;
     }
     weapons_.Equip(gun, tuning);
-    InitializeBarrels();
-    UpdateBarrelLayout();
+    look_.RebuildBarrels(gun.barrels);
+    PlaceBarrels();
+}
+
+void Player::PlaceBarrels()
+{
+    look_.PlaceBarrels(worldTransform_, direction_, weapons_);
+}
+
+bool Player::FireSurvivorShot(const PlayerWeapons::SurvivorShot& shot)
+{
+    return !isDead_ && weapons_.FireShot(MakeCarrier(), shot);
 }
 
 void Player::TriggerBlastAt(const myEngine::Vector3& position, float radius, float damageScale, const myEngine::Vector4& color, float fuse)
@@ -571,193 +344,47 @@ void Player::TriggerBlastAt(const myEngine::Vector3& position, float radius, flo
     explosion.radius = radius;
     explosion.fuseTime = (std::max)(0.0f, fuse);
     explosion.lifeTime = explosion.fuseTime + kExplosionLinger;
-    // 会心（計画書 p8 の F4）。大きさは呼ぶ側で掛ける（迫撃砲の印と爆発を合わせるため）。
-    explosion.damage = static_cast<uint32_t>((std::max)(1.0f, std::round(stats_.bulletDamage * damageScale * RollSurvivorCrit())));
+    // 会心もここで引く。大きさは呼ぶ側で掛ける（迫撃砲の印と爆発を合わせるため）。
+    explosion.damage = static_cast<uint32_t>((std::max)(1.0f, std::round(stats_.bulletDamage * damageScale * weapons_.RollCrit())));
     explosion.color = color;
     pendingMineDrops_.push_back(explosion);
 }
 
-bool Player::FireSurvivorShot(const SurvivorShot& shot)
-{
-    return !isDead_ && weapons_.FireShot(MakeCarrier(), shot);
-}
-
-void Player::Die()
-{
-    if (isDead_) {
-        return;
-    }
-
-    isDead_ = true;
-    isExploding_ = true;
-
-    SpawnParticles();
-
-    // 生成済みの弾はここでは消去しない。弾の消去はBulletManager側で行う。
-}
-
-bool Player::IsFinished()
-{
-    if (isDead_ && !isExploding_) {
-        return true;
-    }
-    return false;
-}
-
 void Player::UpdateDefeatPresentation(float deltaTime)
 {
-    if (isExploding_) {
-        UpdateParticles((std::max)(0.0f, deltaTime));
-    }
+    look_.UpdateDefeat((std::max)(0.0f, deltaTime));
 }
 
-std::vector<Player::MineDropEvent> Player::ConsumeMineDropEvents()
+void Player::DrawBodyOnly()
 {
-    std::vector<MineDropEvent> events = std::move(pendingMineDrops_);
-    pendingMineDrops_.clear();
-    return events;
-}
-
-void Player::TriggerDamageFeedback()
-{
-    damageFeedbackTimer_ = damageFeedbackDuration_;
-}
-
-Player::Player() : Collider(kColliderKind) {}
-
-void Player::HealRunPlayer(int amount)
-{
-    // 傷がある間は、HP は「最大HP − 傷」までしか戻らない（H7）。
-    if (survivorWound_ >= 1.0f) {
-        amount = (std::min)(amount, GetMaxHp() - GetSurvivorWound() - hp_);
-        if (amount <= 0) {
-            return;
-        }
-    }
-    const int before = hp_;
-    if (!isDead_ && amount > 0) {
-        hp_ += (std::min)(amount, (std::max)(0, GetMaxHp() - hp_));
-    }
-    if (survivorDamageRules_.enabled) {
-        survivorHealed_ += static_cast<uint64_t>((std::max)(0, hp_ - before));
-    }
-}
-
-void Player::ConfigureSurvivorDamageRules(const SurvivorDamageRules& rules)
-{
-    survivorDamageRules_ = rules;
-    survivorWound_ = 0.0f;
-    survivorRecentSources_.clear();
-    survivorRecentDamage_.clear();
-    survivorInvincibleUntil_ = -1.0f;
-    survivorInvincibleBlocked_ = 0;
-}
-
-void Player::TakeSurvivorHit(uint64_t source, uint32_t amount)
-{
-    survivorDamageSource_ = source;
-    TakeDamage(amount, kContactInvincibleSeconds);
-    survivorDamageSource_ = 0;
-    survivorPendingHit_.clear();
-}
-
-uint32_t Player::LimitSurvivorDamage(uint32_t amount)
-{
-    const SurvivorDamageRules& rules = survivorDamageRules_;
-    const float maxHp = static_cast<float>((std::max)(1, GetMaxHp()));
-    // 同じ相手からは sameSourceSeconds に1回まで（id の分からない被弾は見ない）。
-    const uint64_t source = survivorDamageSource_;
-    std::erase_if(survivorRecentSources_, [&](const auto& entry) {
-        return survivorClock_ - entry.second >= rules.sameSourceSeconds;
-    });
-    if (source != 0 && std::any_of(survivorRecentSources_.begin(), survivorRecentSources_.end(), [&](const auto& entry) {
-            return entry.first == source;
-        })) {
-        ++survivorSameSourceBlocked_;
-        return 0;
-    }
-    // 共通の無敵時間（計画書 p11 の B4）：受けた後しばらくは、どの相手からも受けない。
-    if (survivorClock_ < survivorInvincibleUntil_) {
-        ++survivorInvincibleBlocked_;
-        return 0;
-    }
-    const uint32_t requested = amount;
-    // 1回の上限と、最近1秒の合計の上限。
-    amount = (std::min)(amount, static_cast<uint32_t>((std::max)(1.0f, std::round(maxHp * rules.maxHitRatio))));
-    std::erase_if(survivorRecentDamage_, [&](const auto& entry) {
-        return survivorClock_ - entry.first >= 1.0f;
-    });
-    uint32_t recent = 0;
-    for (const auto& entry : survivorRecentDamage_) {
-        recent += entry.second;
-    }
-    const auto perSecond = static_cast<uint32_t>((std::max)(1.0f, std::round(maxHp * rules.maxPerSecondRatio)));
-    amount = recent >= perSecond ? 0 : (std::min)(amount, perSecond - recent);
-    survivorDamageCapped_ += requested - amount;
-    if (amount == 0) {
-        return 0;
-    }
-    survivorRecentDamage_.push_back({survivorClock_, amount});
-    if (rules.hurtInvincible > 0.0f) {
-        survivorInvincibleUntil_ = survivorClock_ + rules.hurtInvincible;
-    }
-    if (source != 0) {
-        survivorRecentSources_.push_back({source, survivorClock_});
-    }
-    return amount;
-}
-
-void Player::SetSurvivorMaxHp(int hp, bool heal)
-{
-    survivorMaxHp_ = (std::max)(0, hp);
-    RecalculateStatsFromBase(heal);
-}
-
-bool Player::TryStartDash()
-{
-    constexpr float kStaminaCost = 1.0f;
-    if (dashCooldown_ > 0.0f || stats_.stamina < kStaminaCost) {
-        return false;
-    }
-
-    myEngine::Vector3 dashDir = inputDir_;
-    if (myEngine::Length(dashDir) < 0.01f) {
-        dashDir = dir_;
-    }
-    if (myEngine::Length(dashDir) < 0.01f) {
-        return false;
-    }
-
-    const myEngine::Vector3 direction = myEngine::Normalize(dashDir);
-    // ランではダッシュを速くする。
-    const float speed = kDashSpeed * (runModifiers_.enabled ? kRunDashSpeedScale : 1.0f);
-    velocity_ = {TankDashMomentum(velocity_.x, direction.x, speed), TankDashMomentum(velocity_.y, direction.y, speed), 0};
-    // 新しいダッシュでだけ体当たり履歴を解除する。接触が続いても同じ対象へ繰り返し適用しない。
-    dashImpactTargets_.clear();
-    ++dashStartedCount_;
-    isDashing_ = true;
-    dashTimer_ = kDashDuration;
-    dashCooldown_ = kDashCooldown;
-    stats_.stamina = (std::max)(0.0f, stats_.stamina - kStaminaCost);
-    return true;
-}
-
-void Player::UpdateWeapons(float deltaTime)
-{
-    // 部屋移動後の入力解除待ちでは、射撃だけでなく発射間隔の時計も進めない。
-    if (runRoomAwaitInputRelease_) {
+    if (isDead_) {
+        look_.DrawDefeat(worldTransform_);
         return;
     }
-    // 自動で撃つ（ランの機体）ときは、押さなくても向いている方へずっと撃つ。
-    PlayerWeapons::Trigger trigger{};
-    if (demoInputEnabled_) {
-        trigger = {demoShoot_, demoSpecialHold_};
-    } else {
-        trigger.fire = autoFireEnabled_ || input_->IsPress(input_->GetMouseState().rgbButtons[0]);
-        trigger.special = input_->IsPress(input_->GetMouseState().rgbButtons[1]);
+    look_.Draw(worldTransform_, vitality_.GetInvincibleSeconds(), vitality_.GetFeedbackRatio());
+}
+
+std::vector<Player::NeonBarrelLayout> Player::GetNeonBarrelLayouts() const
+{
+    const std::vector<GunBarrelConfig>& barrels = weapons_.GetMainGun().barrels;
+    std::vector<NeonBarrelLayout> layouts;
+    layouts.reserve(barrels.size());
+    for (size_t i = 0; i < barrels.size(); ++i) {
+        NeonBarrelLayout layout{};
+        layout.offset = barrels[i].offset;
+        layout.scale = barrels[i].scale;
+        layout.angleRad = myEngine::ToRadians(barrels[i].angleDeg);
+        layout.shape = barrels[i].shape;
+        layout.recoilOffset = weapons_.GetBarrelRecoil(i);
+        layout.muzzleFlashRatio = weapons_.GetMuzzleFlashRatio(i);
+        layouts.push_back(layout);
     }
-#if defined(USE_IMGUI) && !defined(NDEBUG)
-    trigger.fire = trigger.fire || debugAutoFireEnabled_;
-#endif
-    velocity_ += weapons_.Update(MakeCarrier(), trigger, deltaTime);
+    return layouts;
+}
+
+Player::NeonBodyLayout Player::GetNeonBodyLayout() const
+{
+    NeonBodyLayout layout{};
+    layout.shape = weapons_.GetMainGun().bodyShape;
+    return layout;
 }

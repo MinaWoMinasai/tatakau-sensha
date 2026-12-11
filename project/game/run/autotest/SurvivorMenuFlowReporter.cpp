@@ -42,7 +42,7 @@ void SurvivorMenuFlowReporter::RunCommands()
 {
     dying_ = dying_ || menuflow::TakeCommand("die");
     if (dying_) {
-        run_.world.resources.player_->Damage(kFatalDamage);
+        run_.world.resources.player_->TakeDamage({.amount = kFatalDamage});
     }
     if (menuflow::TakeCommand("clear")) {
         run_.rival.MarkDefeated();

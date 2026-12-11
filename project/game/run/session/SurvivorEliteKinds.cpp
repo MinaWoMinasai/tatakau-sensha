@@ -171,7 +171,7 @@ private:
         const myEngine::Vector3 position = mine.GetWorldPosition();
         auto& player = *scene.world.resources.player_;
         if (Distance2D(position, player.GetWorldPosition()) <= scene.numbers.mineBlastRadius) {
-            player.TakeDamage(static_cast<uint32_t>((std::max)(0, scene.numbers.mineDamage)));
+            player.TakeDamage({.amount = static_cast<uint32_t>((std::max)(0, scene.numbers.mineDamage))});
             ++scene.stats.mineHits;
         }
         scene.rings.push_back({position, 0.0f, scene.numbers.mineBlastRadius, kMineColor});

@@ -34,7 +34,7 @@ void SurvivorHitRewards::ConnectHits()
         lifestealRemainder_ += static_cast<float>(amount) * run_.hero.Build().PerkSum(survivor::PerkStat::Lifesteal);
         if (const int heal = static_cast<int>(lifestealRemainder_); heal > 0) {
             lifestealRemainder_ -= static_cast<float>(heal);
-            run_.world.resources.player_->HealRunPlayer(heal);
+            run_.world.resources.player_->GetVitality().Heal(heal);
         }
     });
     Enemy::SetDamageCallback([this](const myEngine::Vector3& position, uint32_t amount) {

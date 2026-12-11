@@ -38,8 +38,8 @@ void SurvivorTutorial::Start()
     kit_.Initialize(900);
     scene_.time = 0.0f;
     skip_ = 0.0f;
-    noDamageBefore_ = world_.resources.player_->IsDebugNoDamage();
-    world_.resources.player_->SetDebugNoDamage(true);
+    noDamageBefore_ = world_.resources.player_->GetVitality().IsDebugNoDamage();
+    world_.resources.player_->GetVitality().SetDebugNoDamage(true);
     step_ = MakeFirstTutorialStep();
     step_->Enter(scene_);
 }
@@ -49,7 +49,7 @@ void SurvivorTutorial::End()
     step_.reset();
     // そのまま本番へ（レベルと選んだ強化は残る）。
     host_.StartMainRun();
-    world_.resources.player_->SetDebugNoDamage(noDamageBefore_);
+    world_.resources.player_->GetVitality().SetDebugNoDamage(noDamageBefore_);
     usersettings::Get().tutorialDone = true;
     usersettings::Save();
     goalTimer_ = kGoalSeconds;

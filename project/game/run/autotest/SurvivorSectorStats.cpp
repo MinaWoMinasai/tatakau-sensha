@@ -51,7 +51,7 @@ void SurvivorSectorStats::Update(float dt, float time, float goalDistance)
     lastPosition_ = run_.world.resources.player_->GetWorldPosition();
     CountHomingTurns();
     KeepBulletStats();
-    maxHeat_ = (std::max)(maxHeat_, run_.world.resources.player_->GetHeat().GetHeat());
+    maxHeat_ = (std::max)(maxHeat_, run_.world.resources.player_->GetWeapons().GetHeat().GetHeat());
     maxChasers_ = (std::max)(maxChasers_, run_.spawner.CountChasers());
     Sample(time);
 }
@@ -145,14 +145,14 @@ void SurvivorSectorStats::Sample(float time)
                         {"collected", run_.state.expCollected},
                         {"dropped", run_.state.expDropped},
                         {"shards", run_.pickups.GetCount()},
-                        {"shots", player.GetPrimaryAttackCount() - sampleShots_},
-                        {"heat", player.GetHeat().GetHeat()},
+                        {"shots", player.GetWeapons().GetPrimaryAttackCount() - sampleShots_},
+                        {"heat", player.GetWeapons().GetHeat().GetHeat()},
                         {"burst", burstTriggers_},
                         {"repeat", burstRepeats_},
-                        {"overheats", player.GetHeat().GetOverheatCount()},
+                        {"overheats", player.GetWeapons().GetHeat().GetOverheatCount()},
                         {"threat", run_.spawner.GetThreatStage()},
                         {"rivalHp", run_.rival.IsActive() ? run_.world.resources.enemy_->GetHp() : -1}});
-    sampleShots_ = player.GetPrimaryAttackCount();
+    sampleShots_ = player.GetWeapons().GetPrimaryAttackCount();
 }
 
 void SurvivorSectorStats::AddTo(nlohmann::json& root) const

@@ -32,11 +32,11 @@ void SurvivorPractice::SetOn(bool on, uint64_t damageDealt)
     // 今いる敵は報酬なしで消し、試す場の間は自機に当たらないようにする（出るときに戻す）。
     ClearEnemies();
     if (on) {
-        noDamageBefore_ = world_.resources.player_->IsDebugNoDamage();
-        world_.resources.player_->SetDebugNoDamage(true);
+        noDamageBefore_ = world_.resources.player_->GetVitality().IsDebugNoDamage();
+        world_.resources.player_->GetVitality().SetDebugNoDamage(true);
         PlaceTargets();
     } else {
-        world_.resources.player_->SetDebugNoDamage(noDamageBefore_);
+        world_.resources.player_->GetVitality().SetDebugNoDamage(noDamageBefore_);
     }
     ResetMeter(damageDealt);
 }

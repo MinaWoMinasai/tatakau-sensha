@@ -62,7 +62,7 @@ void SurvivorRunRecorder::SampleFps()
 
 void SurvivorRunRecorder::CountHeat(float dt)
 {
-    const PlayerHeat& heat = world_.resources.player_->GetHeat();
+    const PlayerHeat& heat = world_.resources.player_->GetWeapons().GetHeat();
     if (heat.GetHeat() >= heat.GetMaxHeat() * kHighHeatRatio) {
         heatHighSeconds_ += dt;
     }
@@ -86,7 +86,7 @@ void SurvivorRunRecorder::CountShake(float dt)
 
 void SurvivorRunRecorder::RestartHits()
 {
-    hitsBase_ = world_.resources.player_->GetSurvivorHits();
+    hitsBase_ = world_.resources.player_->GetVitality().GetRecords().hits;
 }
 
 nlohmann::json SurvivorRunRecorder::BuildRecord() const
@@ -169,8 +169,8 @@ void SurvivorRunRecorder::AppendPlayLog(const std::string& outcome)
                         {"seconds", RoundTo(state_.elapsed, 10.0)},
                         {"level", state_.level},
                         {"kills", world_.combatFlow->GetDefeatedEnemies()},
-                        {"hits", player.GetSurvivorHits() - hitsBase_},
-                        {"killer", outcome == "dead" ? player.GetSurvivorLastHit() : std::string()}};
+                        {"hits", player.GetVitality().GetRecords().hits - hitsBase_},
+                        {"killer", outcome == "dead" ? player.GetVitality().GetRecords().lastHit : std::string()}};
     line.update(BuildRecord());
     std::error_code error;
     if (file.has_parent_path()) {
@@ -212,9 +212,9 @@ nlohmann::json SurvivorRunRecorder::HeroRecord(const SurvivorScore& score) const
             {"runSeconds", state_.runSeconds},
             {"damageDealt", state_.damageDealt},
             {"dps", state_.runSeconds > 0.0f ? static_cast<float>(state_.damageDealt) / state_.runSeconds : 0.0f},
-            {"damageTaken", player.GetSurvivorDamageTaken()},
-            {"healed", player.GetSurvivorHealed()},
-            {"deathCause", player.IsDead() ? player.GetSurvivorLastHit() : std::string()},
+            {"damageTaken", player.GetVitality().GetRecords().damageTaken},
+            {"healed", player.GetVitality().GetRecords().healed},
+            {"deathCause", player.IsDead() ? player.GetVitality().GetRecords().lastHit : std::string()},
             {"ultimates", hero_.GetUltimateUses()},
             {"pointsEarned", state_.pointsEarned},
             {"score", score.total},
@@ -222,7 +222,7 @@ nlohmann::json SurvivorRunRecorder::HeroRecord(const SurvivorScore& score) const
             {"damageBy",
              {{"shockwave", hero_.GetShockwaveDamage()},
               {"ultimateShots", hero_.UltimateBehavior().GetShots()},
-              {"primaryShots", player.GetPrimaryAttackCount()}}},
+              {"primaryShots", player.GetWeapons().GetPrimaryAttackCount()}}},
             {"bossAt", score.boss ? rival_.GetDefeatedAt() : -1.0f},
             {"kills", world_.combatFlow->GetDefeatedEnemies()},
             {"repairSpent", shop.repairSpent},
@@ -261,9 +261,9 @@ void SurvivorRunRecorder::WriteRunLog(const SurvivorScore& score) const
                               {"money", state_.points},
                               {"levelTimes", levelTimes},
                               {"heat",
-                               {{"overheats", player.GetHeat().GetOverheatCount()},
+                               {{"overheats", player.GetWeapons().GetHeat().GetOverheatCount()},
                                 {"secondsAbove70", heatHighSeconds_},
-                                {"railShots", player.GetSpecialCombatStats().railShots}}},
+                                {"railShots", player.GetWeapons().GetSpecialCombatStats().railShots}}},
                               {"fps",
                                {{"min", hasFps ? *std::min_element(fpsSamples_.begin(), fpsSamples_.end()) : 0.0f},
                                 {"avg", hasFps ? fpsSum / static_cast<float>(fpsSamples_.size()) : 0.0f},

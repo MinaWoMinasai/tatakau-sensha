@@ -88,14 +88,14 @@ struct BodyPolygon {
     float turn = 0.0f;
 };
 
-BodyPolygon PolygonOf(Player::BodyShape shape, int circleSegments)
+BodyPolygon PolygonOf(TankBodyShape shape, int circleSegments)
 {
     switch (shape) {
-    case Player::BodyShape::Box:
+    case TankBodyShape::Box:
         return {4, 0.125f};
-    case Player::BodyShape::Pentagon:
+    case TankBodyShape::Pentagon:
         return {5, -0.25f};
-    case Player::BodyShape::Circle:
+    case TankBodyShape::Circle:
     default:
         return {circleSegments, 0.0f};
     }
@@ -259,7 +259,7 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
                 hpColor = hpRatio > 0.5f ? myEngine::LerpColor(yellow, green, (hpRatio - 0.5f) * 2.0f)
                                          : myEngine::LerpColor(red, yellow, (std::max)(0.0f, hpRatio - 0.15f) / 0.35f);
             }
-            const float woundRatio = static_cast<float>(world_.resources.player_->GetSurvivorWound()) /
+            const float woundRatio = static_cast<float>(world_.resources.player_->GetVitality().GetWound()) /
                                      static_cast<float>((std::max)(1, world_.resources.player_->GetMaxHp()));
             const int woundSegments = woundRatio > 0.0f ? static_cast<int>(std::ceil(woundRatio * 12.0f - 0.001f)) : 0;
             // 無限の場の HUD（計画書 p9 の H4）は、弧の代わりに自機の下のバーで出す。
@@ -267,9 +267,9 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
                 queueSegmentedArc(radius * 1.55f, 0.0f, 2.05f, 12, hpRatio, hpColor, radius * 0.30f, 12 - woundSegments);
             }
             // シールドはHPの弧のすぐ外側に、細い水色の弧として重ねる（試作のモードだけ）。
-            const float shieldMax = world_.resources.player_->GetShieldMax();
+            const float shieldMax = world_.resources.player_->GetVitality().GetShieldMax();
             if (shieldMax > 0.0f) {
-                queueSegmentedArc(radius * 1.82f, 0.0f, 2.05f, 12, world_.resources.player_->GetShield() / shieldMax,
+                queueSegmentedArc(radius * 1.82f, 0.0f, 2.05f, 12, world_.resources.player_->GetVitality().GetShield() / shieldMax,
                                   {0.55f, 1.35f, 1.95f, 1.0f}, radius * 0.13f);
             }
             // スタミナはシールドと同じ場所に、細い黄緑の弧として出す。
@@ -284,7 +284,7 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
                 queueSegmentedArc(radius * 1.82f, myEngine::kPi, 2.05f, 16, ultimate, lit, radius * (ultimate >= 1.0f ? 0.18f : 0.13f));
             }
             // 熱は主砲のまわりの輪。真上から時計回りに、熱の割合だけ光る。オーバーヒートの間は赤く点滅する。
-            const PlayerHeat& heat = world_.resources.player_->GetHeat();
+            const PlayerHeat& heat = world_.resources.player_->GetWeapons().GetHeat();
             if (heat.IsEnabled() && (heat.IsOverheated() || heat.GetRatio() > 0.01f)) {
                 constexpr int kHeatSegments = 32;
                 const float ratio = (std::clamp)(heat.GetRatio(), 0.0f, 1.0f);
@@ -310,7 +310,7 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
                 }
             }
             if (world_.visuals->showPlayerStaminaBar && world_.runLook->playerStaminaArcs) {
-                const Player::PlayerStats& stats = world_.resources.player_->GetStats();
+                const TankPlayerStats& stats = world_.resources.player_->GetStats();
                 const float staminaRatio = stats.maxStamina > 0.0f ? stats.stamina / stats.maxStamina : 0.0f;
                 queueSegmentedArc(radius * 1.52f, myEngine::kPi, 1.15f, 6, staminaRatio, {1.75f, 1.45f, 0.35f, 1.0f}, radius * 0.20f);
             }

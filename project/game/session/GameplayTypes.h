@@ -1,4 +1,5 @@
 #pragma once
+#include "NeonParticlePresentation.h"
 #include "game/weapon/CombatTypes.h"
 #include "DeveloperTools.h"
 #define NOMINMAX
@@ -120,7 +121,7 @@ struct HpBarMaterialBuffer {
 
 /// @brief 特殊戦闘イベント・表示終点と、フラッシュ開始からの経過秒を保持する。
 struct SpecialCombatFlash {
-    Player::SpecialCombatEvent event;
+    PlayerWeapons::SpecialCombatEvent event;
     float age = 0;
     myEngine::Vector3 end{};
 };

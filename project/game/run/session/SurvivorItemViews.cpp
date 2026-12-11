@@ -143,11 +143,11 @@ View BuildHero(const survivor::SpawnConfig& config, const SurvivorHero& hero, co
         card.item.body = card.stats;
     }
     // 左下の2つ：HP と傷、Q のゲージ。
-    const bool wounded = player.GetSurvivorWound() > 0;
+    const bool wounded = player.GetVitality().GetWound() > 0;
     view.shield.icon = Icon("chip_armor");
     view.shield.color = wounded ? myEngine::Vector4{1.0f, 0.75f, 0.6f, 1.0f} : myEngine::Vector4{0.6f, 1.0f, 0.7f, 1.0f};
     view.shield.title = "HP " + std::to_string(player.GetHp()) + "/" + std::to_string(player.GetMaxHp()) + "　傷 " +
-                        std::to_string(player.GetSurvivorWound());
+                        std::to_string(player.GetVitality().GetWound());
     view.shield.body = "傷は治すまで HP がそこまでしか戻らない。波の間に HP は戻らず、修理で傷を全部と HP を治す。";
     const float charge = (std::min)(1.0f, hero.GetUltimateCharge() / hero.Hero().ultimateCharge);
     view.support.icon = Icon("chip_morale");
