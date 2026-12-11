@@ -78,7 +78,7 @@ struct RunNeonLook {
     float tankNearGlow = 0.6f;
     float tankScale = 1.0f;
     myEngine::Vector4 tankColor{0.25f, 1.0f, 0.55f, 1.0f};
-    /// @brief 自機の車体の形の名前（空なら標準の形。計画書 p16）。
+    /// @brief 自機の車体の形の名前（空なら標準の形）。
     std::string tankShape;
     /// @brief 車体の向き（ラジアン）、左右の履帯が進んだ長さ、今の速さ。
     float tankHullAngle = -1.5707963f;
