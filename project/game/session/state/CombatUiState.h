@@ -94,12 +94,6 @@ struct CombatUiState {
 
     bool showPlayerStaminaBar_ = true;
 
-    myEngine::Vector3 direction = {0.0f, -1.0f, 0.0f};
-
-    float insensity = 1.0f;
-
-    float shininess = 10.0f;
-
     float timeScale_ = 1.0f;
 
     // 1.0 が通常、0.2 なら 5倍スロー

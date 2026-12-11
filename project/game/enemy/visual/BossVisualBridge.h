@@ -1,6 +1,5 @@
 #pragma once
 #include "game/enemy/actor/RivalBossCombat.h"
-#include "game/enemy/actor/PrototypeBossCombat.h"
 #include "game/enemy/visual/NeonBossVisualState.h"
 #include <array>
 #include <algorithm>
@@ -13,9 +12,8 @@ struct BossVisualBridgeInput {
     unsigned shotsFired = 0;
     std::array<float, 3> position{};
     int hp = 1, maxHp = 1;
-    bool rivalEnabled = false, rivalPhaseTwo = false, prototypeEnabled = false;
+    bool rivalEnabled = false, rivalPhaseTwo = false;
     RivalBossCombat::Phase rivalPhase = RivalBossCombat::Phase::Reposition;
-    PrototypeBossCombat::Phase prototypePhase = PrototypeBossCombat::Phase::Recovery;
 };
 
 /// @brief 観測値から決めた、見た目側で行う動作。
@@ -62,19 +60,6 @@ public:
                 result.action = NeonBossAction::Reload;
                 break;
             }
-        } else if (input.prototypeEnabled) {
-            using P = PrototypeBossCombat::Phase;
-            switch (input.prototypePhase) {
-            case P::Recovery:
-                result.action = NeonBossAction::Idle;
-                break;
-            case P::Telegraph:
-                result.action = NeonBossAction::Telegraph;
-                break;
-            case P::Attack:
-                result.action = NeonBossAction::Attack;
-                break;
-            }
         } else {
             const float x = input.position[0] - previousPosition_[0];
             const float y = input.position[1] - previousPosition_[1];
@@ -83,7 +68,7 @@ public:
                 result.action = NeonBossAction::Reposition;
             }
         }
-        // AimedSpreadは1回の戦闘tickで発射してRecoveryに戻る。この保持は
+        // 発射は1回の戦闘tickで終わるので、攻撃の姿勢を少しの間保つ。この保持は
         // 見た目にだけ影響し、予兆表示やDashを置き換えることはない。
         if (input.shotsFired != previousShots_) {
             attackPresentationTimer_ = 0.70f;

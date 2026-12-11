@@ -352,23 +352,6 @@ ExpEnemy* EnemyManager::FindNearestEnemy(const myEngine::Vector3& position, floa
     return nearest;
 }
 
-ExpEnemy* EnemyManager::FindNearestRunResource(const myEngine::Vector3& position, float maxDistance) const
-{
-    ExpEnemy* nearest = nullptr;
-    float bestDistance = maxDistance;
-    for (const auto& enemy : enemies_) {
-        if (!enemy || enemy->IsDead() || !enemy->IsRunResource()) {
-            continue;
-        }
-        const float distance = myEngine::Length(enemy->GetWorldPosition() - position);
-        if (distance < bestDistance) {
-            bestDistance = distance;
-            nearest = enemy.get();
-        }
-    }
-    return nearest;
-}
-
 void EnemyManager::UpdateLevelSpawnAreas(Stage& stage, float deltaTime)
 {
     for (SpawnArea& area : spawnAreas_) {

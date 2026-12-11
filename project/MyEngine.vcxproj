@@ -265,7 +265,6 @@
     <ClInclude Include="game\exp\ExpEnemyCombatCycle.h" />
     <ClInclude Include="game\exp\ExpEnemyNavigation.h" />
     <ClInclude Include="game\player\TankRunModifiers.h" />
-    <ClInclude Include="game\enemy\actor\PrototypeBossCombat.h" />
     <ClInclude Include="game\scene\TitleScene.h" />
     <ClInclude Include="game\level\LevelLoader.h" />
   </ItemGroup>

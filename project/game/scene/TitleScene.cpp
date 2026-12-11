@@ -150,7 +150,7 @@ void TitleScene::StartAssetPreloads()
         textures->PreloadTexture(path);
     }
     auto* models = myEngine::ModelManager::GetInstance();
-    for (const auto* path : {"ground.obj", "enemy3D.obj", "plane.obj", "player3D.obj", "bloomBlock.obj", "jewelry.obj", "cube.obj",
+    for (const auto* path : {"enemy3D.obj", "plane.obj", "player3D.obj", "jewelry.obj", "cube.obj",
                              "cubeDamage.obj", "playerHPBarGreenLong.obj", "playerHPBarLong.obj", "expTriangle.obj", "expBlock.obj"}) {
         models->PreloadObjModel(path);
     }

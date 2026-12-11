@@ -4,7 +4,6 @@
 #include "game/weapon/CombatTypes.h"
 #include "RuntimeProfiler.h"
 #include "StartupTrace.h"
-#include "GameStartMode.h"
 #include "game/ui/TankCombatNeonGeometry.h"
 #include "game/effects/TankSpecialNeonGeometry.h"
 #include "CollisionConfig.h"
@@ -227,30 +226,10 @@ myEngine::InitializationTask SessionBootstrap::Build()
         world_.resources.enemyObject_ = std::make_unique<myEngine::Object3d>();
         world_.resources.enemyObject_->Initialize();
 
-        world_.resources.object3d3 = std::make_unique<myEngine::Object3d>();
-        world_.resources.object3d3->Initialize();
-
         world_.resources.playerObject_ = std::make_unique<myEngine::Object3d>();
         world_.resources.playerObject_->Initialize();
 
-        world_.resources.ballObj_ = std::make_unique<myEngine::Object3d>();
-        world_.resources.ballObj_->Initialize();
-        world_.resources.ballObj_->SetTranslate(myEngine::Vector3(20.0f, 0.0f, 0.0f));
-        world_.resources.ballObj_->Update();
-
-        world_.resources.ball_ = std::make_unique<myEngine::Object3d>();
-        world_.resources.ball_->Initialize();
-        // ライティングを有効か
-        world_.resources.ball_->SetLighting(true);
-        world_.resources.ball_->SetTranslate(myEngine::Vector3(-20.0f, 0.0f, 0.0f));
-        world_.resources.ball_->Update();
-
         co_await std::suspend_always{};
-        world_.resources.groundObj_ = std::make_unique<myEngine::Object3d>();
-        world_.resources.groundObj_->Initialize();
-        world_.resources.groundObj_->SetModel("ground.obj");
-        world_.resources.groundObj_->SetTranslate(myEngine::Vector3(0.0f, -30.0f, 0.0f));
-
         myEngine::TextureManager::GetInstance()->LoadTexture("resources/skybox.dds");
         world_.resources.skybox_ = std::make_unique<myEngine::Skybox>();
         world_.resources.skybox_->Initialize("resources/skybox.dds");
@@ -261,15 +240,8 @@ myEngine::InitializationTask SessionBootstrap::Build()
         world_.resources.enemyObject_->SetLighting(true);
         world_.resources.enemyObject_->SetEnvironmentMap(skyboxTextureIndex);
         world_.resources.enemyObject_->SetEnvironmentCoefficient(0.75f);
-        world_.resources.object3d3->SetModel("plane.obj");
         world_.resources.playerObject_->SetModel("player3D.obj");
         world_.resources.playerObject_->SetColor(myEngine::Vector4(0.48f, 0.86f, 0.22f, 1.0f));
-
-        world_.resources.ballObj_->SetModel("bloomBlock.obj");
-        world_.resources.ballObj_->SetColor(myEngine::Vector4(0.06f, 0.45f, 0.08f, 1.0f));
-        world_.resources.ballObj_->SetLighting(true);
-
-        world_.resources.ball_->SetModel("jewelry.obj");
 
         co_await std::suspend_always{};
         world_.resources.stage_ = std::make_unique<Stage>();

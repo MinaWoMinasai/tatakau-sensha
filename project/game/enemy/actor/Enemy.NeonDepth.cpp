@@ -228,14 +228,10 @@ void Enemy::EnableNeonDepthEncounter(bool enabled, const neondepth::Tuning& tuni
     neonDepthPlanRejected_ = false;
     neonDepthEvents_ = {};
     rivalEnabled_ = false;
-    prototypeCombatEnabled_ = false;
     rivalCombat_.Reset();
-    prototypeCombat_.Reset();
     rivalDashDistance_ = 0;
     velocity_ = {};
     impactVelocity_ = {};
-    prototypeResourceFocus_ = false;
-    prototypeResourceTargetActive_ = false;
     levelingModeActive_ = false;
     neonDepthRepositionKey_ = (std::numeric_limits<uint64_t>::max)();
 }
