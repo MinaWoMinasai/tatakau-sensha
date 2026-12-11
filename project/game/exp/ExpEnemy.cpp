@@ -1213,7 +1213,7 @@ void ExpEnemy::OnCollision(Collider* other)
         return;
     }
     if (isRunResource_) {
-        const auto* bullet = dynamic_cast<const Bullet*>(other);
+        const auto* bullet = ColliderCast<const Bullet>(other);
         if (bullet && !bullet->CanClaimRunResource()) {
             return;
         }
@@ -1258,7 +1258,7 @@ void ExpEnemy::OnCollision(Collider* other)
     if (!killedByEnemy) {
         myEngine::Vector3 source = other->GetWorldPosition();
         bool melee = otherAttribute == kCollisionAttributePlayer;
-        if (auto* bullet = dynamic_cast<Bullet*>(other)) {
+        if (auto* bullet = ColliderCast<Bullet>(other)) {
             // 弾の中心位置ではなく現在の入射側を盾判定に使う。特殊弾は移動前後の変位を優先し、
             // それ以外や変位がほぼ0のときは速度を使う。
             const myEngine::Vector3 sweptMovement = bullet->GetWorldPosition() - bullet->GetPreviousWorldPosition();
@@ -1272,14 +1272,14 @@ void ExpEnemy::OnCollision(Collider* other)
         }
         damage = ResolveShieldDamage(damage, source, melee);
         // 会心の弾（計画書 p9 の H2）：ダメージの数字を会心の見た目にする。
-        if (const auto* bullet = dynamic_cast<const Bullet*>(other); bullet && bullet->IsCritical()) {
+        if (const auto* bullet = ColliderCast<const Bullet>(other); bullet && bullet->IsCritical()) {
             nextHitCritical_ = true;
         }
     }
     ApplyDamage(damage, !killedByEnemy, true);
     // 燃やす弾（拡散連射の覚醒）：当たった敵に火を付ける。燃えている間に当たると、時間を戻し、強い方の威力にする。
     if (!killedByEnemy && !isDead_) {
-        if (const auto* bullet = dynamic_cast<const Bullet*>(other); bullet && bullet->GetBurnDamagePerSecond() > 0.0f) {
+        if (const auto* bullet = ColliderCast<const Bullet>(other); bullet && bullet->GetBurnDamagePerSecond() > 0.0f) {
             if (burnTimer_ <= 0.0f) {
                 burnTick_ = 0.5f;
             }

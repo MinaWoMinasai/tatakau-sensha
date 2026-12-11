@@ -130,10 +130,10 @@ bool CombatFramePipeline::UpdateBloomComparison()
 void CombatFramePipeline::UpdateBloomCaption()
 {
     // F12 のブルームの切り替え（Application が受ける）を、ゲーム中は画面の下に短く出す。
-    if (!world_.demo.titleDemo_ && PresentationToggles::bloomSerial != world_.presentation.bloomToggleSeen_) {
-        world_.presentation.bloomToggleSeen_ = PresentationToggles::bloomSerial;
+    if (!world_.demo.titleDemo_ && PresentationToggles::GetBloomSerial() != world_.presentation.bloomToggleSeen_) {
+        world_.presentation.bloomToggleSeen_ = PresentationToggles::GetBloomSerial();
         if (world_.combat.bloomViewText_) {
-            world_.combat.bloomViewText_->SetText(PresentationToggles::bloomOff ? "ブルーム：オフ（すべて）   [F12]で戻す"
+            world_.combat.bloomViewText_->SetText(PresentationToggles::IsBloomOff() ? "ブルーム：オフ（すべて）   [F12]で戻す"
                                                                                 : "ブルーム：オン   [F12]で切る");
             world_.presentation.bloomViewLabelTimer_ = 2.5f;
         }

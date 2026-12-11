@@ -329,7 +329,7 @@ bool Stage::LoadRunMap(const std::string& csvPath)
             if (!cell.eof()) {
                 return false;
             }
-            nextMap->mapChipData_.data[y][x] = static_cast<MapChipType>(value);
+            nextMap->SetMapChipType(x, y, static_cast<MapChipType>(value));
         }
         // 45セルの後に残る列や末尾カンマを拒否し、列の対応がずれたマップを採用しない。
         if (!row.eof()) {

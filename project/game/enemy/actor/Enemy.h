@@ -125,8 +125,6 @@ public:
 
     // 発射間隔
     static inline const int32_t kFireInterval = 60;
-    static inline std::function<void(const myEngine::Vector3&, uint32_t)> damageCallback_{};
-
     /// @brief 成立済みの接触を受け、通常敵へのダメージ、自機による押し返し、弾によるHP減算を行う。
     /// @note otherは有効な相手が必要。遭遇戦が無効または死亡済みなら何もしない。致死ダメージは直ちに死亡を確定する。
     void OnCollision(Collider* other) override;
@@ -510,6 +508,9 @@ private:
     float bulletCooldown_ = 0.5f;
 
     AIState aiState_ = AIState::Wander;
+
+    // HPが減ったときの通知先（SetDamageCallback で入れる）。
+    static inline std::function<void(const myEngine::Vector3&, uint32_t)> damageCallback_{};
 
     float attackPower = 0.0f;
     float evadePower = 0.0f;

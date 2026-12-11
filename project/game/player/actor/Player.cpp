@@ -325,7 +325,7 @@ myEngine::Vector3 Player::GetWorldPosition() const
 
 void Player::OnCollision(Collider* other)
 {
-    if (const auto* resource = dynamic_cast<const ExpEnemy*>(other); resource && resource->IsRunResource()) {
+    if (const auto* resource = ColliderCast<const ExpEnemy>(other); resource && resource->IsRunResource()) {
         return;
     }
 
@@ -362,7 +362,7 @@ void Player::OnCollision(Collider* other)
         if (survivorDamageRules_.enabled) {
             if (other->GetCollisionAttribute() == kCollisionAttributeEnemyBullet) {
                 survivorPendingHit_ = "敵の弾";
-            } else if (const auto* shape = dynamic_cast<const ExpEnemy*>(other)) {
+            } else if (const auto* shape = ColliderCast<const ExpEnemy>(other)) {
                 switch (shape->GetSurvivorRole()) {
                 case ExpEnemy::SurvivorRole::Healer:
                     survivorPendingHit_ = "回復する四角";
@@ -384,7 +384,7 @@ void Player::OnCollision(Collider* other)
                                                                                         : "敵戦車";
                     break;
                 }
-            } else if (dynamic_cast<const Enemy*>(other)) {
+            } else if (ColliderCast<const Enemy>(other)) {
                 survivorPendingHit_ = "ボス";
             } else {
                 survivorPendingHit_ = "敵";
@@ -414,8 +414,8 @@ bool Player::TryDashImpact(Collider* target)
     if (!target || isDead_ || !isDashing_) {
         return false;
     }
-    auto* regular = dynamic_cast<ExpEnemy*>(target);
-    auto* boss = dynamic_cast<Enemy*>(target);
+    auto* regular = ColliderCast<ExpEnemy>(target);
+    auto* boss = ColliderCast<Enemy>(target);
     if ((!regular && !boss) || (regular && (regular->IsDead() || regular->IsRunResource())) ||
         (boss && (!boss->IsRunEncounterEnabled() || boss->IsDead()))) {
         return false;

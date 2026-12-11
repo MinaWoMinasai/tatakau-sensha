@@ -83,7 +83,8 @@ public:
     /// @brief 現在の状態を1回分進める。初期化後、描画に必要な状態を更新するために呼ぶ。
     virtual void Update() = 0;
     /// @brief 現在の状態を描画する。描画先と対応するパイプラインの準備後に呼ぶ。
-    virtual void Draw() = 0;
+    /// @note ポストエフェクトをかけない描画だけ。持たないシーンは何も書かなくてよい。
+    virtual void Draw() {}
 
     /// @brief 影を描画する。
     virtual void DrawShadow() {}
@@ -95,7 +96,7 @@ public:
     virtual void DrawAfterPostEffect3D() {}
 
     /// @brief スプライトを描画する。
-    virtual void DrawSprite() = 0;
+    virtual void DrawSprite() {}
 
     /// @brief 最終差分時間を返す。
     virtual float GetFinalDeltaTime() const
@@ -156,7 +157,10 @@ public:
     virtual void RecordDeveloperFrame(myEngine::DirectXCommon&) {}
 
     // シーン終了判定（SceneManagerがチェックする）
-    virtual bool IsFinished() const = 0;
+    virtual bool IsFinished() const
+    {
+        return false;
+    }
 
     /// @brief 次のシーン名前を返す。
     virtual std::string GetNextSceneName() const

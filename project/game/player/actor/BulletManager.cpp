@@ -279,13 +279,13 @@ bool BulletManager::HasClearLink(const myEngine::Vector3& from, const myEngine::
 
 bool BulletManager::DamageBuildTarget(Collider* target, uint32_t damage, const myEngine::Vector3& source)
 {
-    if (auto* enemy = dynamic_cast<ExpEnemy*>(target)) {
+    if (auto* enemy = ColliderCast<ExpEnemy>(target)) {
         if (enemy->IsDead() || enemy->IsRunResource()) {
             return false;
         }
         return enemy->TakeDirectionalDamage(damage, source);
     }
-    if (auto* boss = dynamic_cast<Enemy*>(target)) {
+    if (auto* boss = ColliderCast<Enemy>(target)) {
         const int hp = boss->GetHp();
         boss->TakeDamage(damage);
         return hp > 0 && boss->GetHp() <= 0;
@@ -325,7 +325,7 @@ void BulletManager::NotifyPlayerHit(Bullet& bullet, Collider& target, bool kille
     if (bullet.GetOwner() != kPlayer) {
         return;
     }
-    if (auto* ordinary = dynamic_cast<ExpEnemy*>(&target); ordinary && ordinary->IsRunResource()) {
+    if (auto* ordinary = ColliderCast<ExpEnemy>(&target); ordinary && ordinary->IsRunResource()) {
         return;
     }
     // 破裂・分裂の子弾は、連鎖崩壊の再発動だけを行う（残り回数が無ければ QueueKillBurst が何もしない）。
@@ -400,7 +400,7 @@ void BulletManager::NotifyPlayerHit(Bullet& bullet, Collider& target, bool kille
     }
     // 起爆は命中の蓄積が条件を満たしたときだけ（試作の狙撃は、倒したときにも起爆する）。中心・周囲・ボスの倍率を分け、撃破時の破裂も予約する。
     if (ability.mark && (killed ? markOnKill_
-                                : marks_.Hit(target.GetCollisionId(), dynamic_cast<Enemy*>(&target) != nullptr, markNeeded_, markNeededBoss_))) {
+                                : marks_.Hit(target.GetCollisionId(), ColliderCast<Enemy>(&target) != nullptr, markNeeded_, markNeededBoss_))) {
         const auto center = target.GetWorldPosition();
         ++shooterStats_.detonations;
         BuildEventAt(BuildEventKind::Detonation, center, center, 2.8f);
@@ -413,7 +413,7 @@ void BulletManager::NotifyPlayerHit(Bullet& bullet, Collider& target, bool kille
                 !HasClearLink(center, candidate->GetWorldPosition())) {
                 continue;
             }
-            const bool boss = dynamic_cast<Enemy*>(candidate) != nullptr;
+            const bool boss = ColliderCast<Enemy>(candidate) != nullptr;
             const float scale = 1.75f * (candidate == &target ? 1.0f : .50f) * (boss ? .65f : 1.0f);
             if (DamageBuildTarget(candidate, tankshooter::Damage(bullet.GetDamage(), scale, ability.markPower), center)) {
                 QueueKillBurst(bullet, candidate->GetWorldPosition());

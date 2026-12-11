@@ -51,16 +51,7 @@ public:
     void Initialize() override;
     void Update() override;
 
-    void Draw() override {}
-
     void DrawPostEffect3D() override;
-
-    void DrawSprite() override {}
-
-    bool IsFinished() const override
-    {
-        return false;
-    }
 
     flecs::world& GetWorld()
     {

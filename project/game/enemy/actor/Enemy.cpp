@@ -719,7 +719,7 @@ void Enemy::OnCollision(Collider* other)
         if (!enemyProgressConfig_.expEnemyHostile) {
             return;
         }
-        ExpEnemy* expEnemy = dynamic_cast<ExpEnemy*>(other);
+        ExpEnemy* expEnemy = ColliderCast<ExpEnemy>(other);
         if (!expEnemy || expEnemy->IsDead() || expEnemy->IsRunResource()) {
             return;
         }

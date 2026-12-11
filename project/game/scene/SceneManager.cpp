@@ -244,13 +244,13 @@ IScene::BloomViewSettings SceneManager::GetBloomViewSettings()
     static const bool startOff = [] {
         char value[4]{};
         if (GetEnvironmentVariableA("MYENGINE_BLOOM_OFF", value, sizeof(value)) > 0 && value[0] == '1') {
-            PresentationToggles::bloomOff = true;
+            PresentationToggles::TurnBloomOff();
         }
         return true;
     }();
     (void)startOff;
     // F12 でブルームを切っている間は、どのシーンでも「オフ」にする（画面全体と物ごとのブルームの両方に効く）。
-    if (PresentationToggles::bloomOff) {
+    if (PresentationToggles::IsBloomOff()) {
         IScene::BloomViewSettings off;
         off.view = 1;
         return off;

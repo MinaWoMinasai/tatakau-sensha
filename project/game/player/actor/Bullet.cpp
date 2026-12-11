@@ -120,7 +120,7 @@ void Bullet::OnCollision(Collider* other)
     if (isDead_) {
         return;
     }
-    Bullet* otherBullet = dynamic_cast<Bullet*>(other);
+    Bullet* otherBullet = ColliderCast<Bullet>(other);
     if (otherBullet) {
         // CollisionManagerがペアの入口で生存を確認する。相手が先の通知で死亡しても、
         // こちらの耐久度へ相手の貫通力を適用するため、相手の死亡状態では打ち切らない。

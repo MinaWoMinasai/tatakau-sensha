@@ -412,7 +412,7 @@ bool TitleScene::OpenHeroSelect()
     // いつもの機体（start）を先頭に置き、前に遊んだ機体に合わせておく。
     std::stable_partition(heroes.begin(), heroes.end(), [&config](const survivor::HeroDefinition& hero) { return hero.key == config.heroes.start; });
     const auto& tank = config.glow.tank;
-    const std::string& last = GameStartSession::heroKey.empty() ? save.selected : GameStartSession::heroKey;
+    const std::string& last = GameStartSession::GetHeroKey().empty() ? save.selected : GameStartSession::GetHeroKey();
     heroSelect_.Open(std::move(heroes), last, {tank.color[0], tank.color[1], tank.color[2], 1.0f});
     return true;
 }
@@ -448,7 +448,7 @@ void TitleScene::UpdateMenu(float dt)
         const auto result = heroSelect_.Update(dt, in);
         menuflow::SetScreen("hero", heroSelect_.GetKey());
         if (result == gameplay::HeroSelectScreen::Result::Picked) {
-            GameStartSession::heroKey = heroSelect_.GetKey();
+            GameStartSession::SetHeroKey(heroSelect_.GetKey());
             StartTransitionIfAvailable("TANK_SURVIVOR", 0.65f);
         } else if (result == gameplay::HeroSelectScreen::Result::Back) {
             OpenTutorialChoice();
@@ -475,7 +475,7 @@ void TitleScene::UpdateMenu(float dt)
         break;
     case MenuAction::TutorialYes:
         GameStartSession::RequestTutorial();
-        GameStartSession::heroKey.clear();
+        GameStartSession::SetHeroKey({});
         StartTransitionIfAvailable("TANK_SURVIVOR", 0.65f);
         break;
     case MenuAction::TutorialNo:

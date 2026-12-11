@@ -61,7 +61,7 @@ void MapChip::LoadMapChipCsv(const std::string& filePath)
     }
 }
 
-MapChipType MapChip::GetMapChipTypeByIndex(uint32_t xIndex, uint32_t yIndex)
+MapChipType MapChip::GetMapChipTypeByIndex(uint32_t xIndex, uint32_t yIndex) const
 {
     if (xIndex < 0 || kNumBlockHorizontal - 1 < xIndex) {
         return MapChipType::kBlank;
@@ -73,7 +73,15 @@ MapChipType MapChip::GetMapChipTypeByIndex(uint32_t xIndex, uint32_t yIndex)
     return mapChipData_.data[yIndex][xIndex];
 }
 
-myEngine::Vector3 MapChip::GetMapChipPositionByIndex(uint32_t xIndex, uint32_t yIndex)
+void MapChip::SetMapChipType(uint32_t xIndex, uint32_t yIndex, MapChipType type)
+{
+    if (xIndex >= kNumBlockHorizontal || yIndex >= kNumBlockVirtical) {
+        return;
+    }
+    mapChipData_.data[yIndex][xIndex] = type;
+}
+
+myEngine::Vector3 MapChip::GetMapChipPositionByIndex(uint32_t xIndex, uint32_t yIndex) const
 {
     return myEngine::Vector3(kBlockWidth * xIndex, kBlockHeight * (kNumBlockVirtical - 1 - yIndex), 0);
 }

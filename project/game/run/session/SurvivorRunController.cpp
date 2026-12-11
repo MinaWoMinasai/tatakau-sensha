@@ -382,8 +382,8 @@ void SurvivorRunController::SelectStartHero()
         config_.heroes.start = heroSave_.selected;
     }
     // タイトルの機体を選ぶ画面で選んだ機体（計画書 p16 の A3）。はじめての説明は、説明の文が合う start の機体で行う。
-    if (!heroStartFromEnv_ && !world_.demo.titleDemo_ && config_.heroes.single && !GameStartSession::tutorialRequested && !GameStartSession::heroKey.empty()) {
-        config_.heroes.start = GameStartSession::heroKey;
+    if (!heroStartFromEnv_ && !world_.demo.titleDemo_ && config_.heroes.single && !GameStartSession::IsTutorialRequested() && !GameStartSession::GetHeroKey().empty()) {
+        config_.heroes.start = GameStartSession::GetHeroKey();
     }
     StartHero();
 }
