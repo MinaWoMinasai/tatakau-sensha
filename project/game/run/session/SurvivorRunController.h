@@ -36,6 +36,8 @@ namespace gameplay {
 /// @note 1区画の流れ（時間で増える湧き方と、3:00 で開く出口）、経験値の欠片・レベル、毎レベルの部品の3択を持つ。
 /// 実装は役割ごとに分けてある：中心（SurvivorRunController.cpp）、湧き方・脅威・宿敵（SurvivorRunSpawns.cpp）、
 /// 部品と選択（SurvivorRunLoadout.cpp）、結果画面と記録（SurvivorRunResult.cpp）、自動確認（SurvivorRunAutoTest.cpp）。
+/// 変数ごと分けたクラス：宿敵と自機の撃破の演出（SurvivorCinematic）、はじめての説明（SurvivorTutorial）、試す場（SurvivorPractice）、
+/// 線と戦車の見た目（SurvivorNeonLook）。新しい役割は、ここに足さずにクラスを分ける（計画書 p17 の9章）。
 class SurvivorRunController : private HeroAbilityCore, private SurvivorTutorialHost {
 public:
     explicit SurvivorRunController(GameWorld& world) : HeroAbilityCore(world), world_(world) {}
