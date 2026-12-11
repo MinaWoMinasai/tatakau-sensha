@@ -10,6 +10,7 @@
 #include "Calculation.h"
 #include "DirectXCommon.h"
 #include "SrvManager.h"
+#include "BuiltInTextures.h"
 #include "TextureManager.h"
 #include <assimp/Importer.hpp>
 #include <assimp/material.h>
@@ -309,9 +310,9 @@ void SkinnedModel::PreloadAsset(const std::string& filePath)
             prepared->textures.push_back(BackgroundLoader::Get().Submit([model, index, filePath] {
                 StartupTrace::Scope textureScope("FileThread.SkinnedTexture." + filePath);
                 const auto& texture = model->embeddedTextures[index];
-                return TextureManager::DecodeTextureMemory(texture.encodedData.data(), texture.encodedData.size(),
-                                                           texture.linearData ? TextureManager::TextureColorSpace::LinearData
-                                                                              : TextureManager::TextureColorSpace::SRGB);
+                return textureImage::DecodeMemory(texture.encodedData.data(), texture.encodedData.size(),
+                                                  texture.linearData ? TextureManager::TextureColorSpace::LinearData
+                                                                     : TextureManager::TextureColorSpace::SRGB);
             }));
         }
         return prepared;
@@ -355,10 +356,6 @@ void SkinnedModel::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, c
     if (prepared) {
         StartupTrace::Count("SkinnedModels.BackgroundUsed");
     }
-    TextureManager::GetInstance()->CreateFlatNormalTexture();
-    TextureManager::GetInstance()->CreateBrdfLutTexture();
-    TextureManager::GetInstance()->CreatePbrIrradianceTexture();
-    TextureManager::GetInstance()->CreatePbrPrefilteredEnvironmentTexture();
 
     if (asset_.modelData.materials.empty()) {
         asset_.modelData.materials.push_back(asset_.modelData.material);
@@ -428,17 +425,17 @@ void SkinnedModel::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, c
             material.hasBaseColorFactor = true;
         }
         if (failedEmbeddedTextureKeys.contains(material.normalTextureFilePath)) {
-            material.normalTextureFilePath = TextureManager::GetFlatNormalTexturePath();
+            material.normalTextureFilePath = builtInTexture::FlatNormalPath();
             material.hasNormalTexture = false;
         }
         if (failedEmbeddedTextureKeys.contains(material.metallicRoughnessTextureFilePath)) {
-            material.metallicRoughnessTextureFilePath = TextureManager::GetFlatNormalTexturePath();
+            material.metallicRoughnessTextureFilePath = builtInTexture::FlatNormalPath();
             material.hasMetallicRoughnessTexture = false;
             material.hasMetallicTexture = false;
             material.hasRoughnessTexture = false;
         }
         if (failedEmbeddedTextureKeys.contains(material.occlusionTextureFilePath)) {
-            material.occlusionTextureFilePath = TextureManager::GetFlatNormalTexturePath();
+            material.occlusionTextureFilePath = builtInTexture::FlatNormalPath();
             material.hasOcclusionTexture = false;
         }
 

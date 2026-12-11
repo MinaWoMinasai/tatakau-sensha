@@ -1,4 +1,6 @@
 #include "ModelInternal.h"
+#include "BuiltInTextures.h"
+#include "PackedMaterialTexture.h"
 #include "ResourcePaths.h"
 #include "StringUtils.h"
 #include "Utf8Path.h"
@@ -271,10 +273,10 @@ void PrepareMaterialForGpu(MaterialData& material)
     }
 
     if (!material.metallicTextureFilePath.empty() || !material.roughnessTextureFilePath.empty()) {
-        const std::string packedMaterialPath = TextureManager::GetInstance()->CreatePackedPbrMaterialTexture(
-            material.metallicTextureFilePath, material.metallicMapChannel, material.roughnessTextureFilePath, material.roughnessMapChannel,
-            material.occlusionTextureFilePath, material.occlusionMapChannel, material.metallicFactor, material.roughnessFactor,
-            material.ambientOcclusionFactor);
+        const std::string packedMaterialPath = CreatePackedMaterialTexture(
+            *TextureManager::GetInstance(), {material.metallicTextureFilePath, material.metallicMapChannel, material.metallicFactor},
+            {material.roughnessTextureFilePath, material.roughnessMapChannel, material.roughnessFactor},
+            {material.occlusionTextureFilePath, material.occlusionMapChannel, material.ambientOcclusionFactor});
         if (!packedMaterialPath.empty()) {
             material.metallicRoughnessTextureFilePath = packedMaterialPath;
             material.hasMetallicRoughnessTexture = material.hasMetallicTexture || material.hasRoughnessTexture;
@@ -288,15 +290,15 @@ void PrepareMaterialForGpu(MaterialData& material)
     }
 
     if (!material.hasNormalTexture || material.normalTextureFilePath.empty()) {
-        material.normalTextureFilePath = TextureManager::GetFlatNormalTexturePath();
+        material.normalTextureFilePath = builtInTexture::FlatNormalPath();
         material.hasNormalTexture = false;
     }
     if (!material.hasMetallicRoughnessTexture || material.metallicRoughnessTextureFilePath.empty()) {
-        material.metallicRoughnessTextureFilePath = TextureManager::GetFlatNormalTexturePath();
+        material.metallicRoughnessTextureFilePath = builtInTexture::FlatNormalPath();
         material.hasMetallicRoughnessTexture = false;
     }
     if (!material.hasOcclusionTexture || material.occlusionTextureFilePath.empty()) {
-        material.occlusionTextureFilePath = TextureManager::GetFlatNormalTexturePath();
+        material.occlusionTextureFilePath = builtInTexture::FlatNormalPath();
         material.hasOcclusionTexture = false;
     }
 }

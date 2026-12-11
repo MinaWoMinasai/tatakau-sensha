@@ -1,4 +1,5 @@
 #include "Model.h"
+#include "BuiltInTextures.h"
 #include "ModelInternal.h"
 #include "ResourcePaths.h"
 #include "StringUtils.h"
@@ -240,13 +241,13 @@ void FinalizeParsedMaterial(ParsedMaterialData& parsedMaterial)
         materialData.textureFilePath = ResourcePaths::DefaultWhiteTexture();
     }
     if (!materialData.hasNormalTexture) {
-        materialData.normalTextureFilePath = TextureManager::GetFlatNormalTexturePath();
+        materialData.normalTextureFilePath = builtInTexture::FlatNormalPath();
     }
     if (!materialData.hasMetallicRoughnessTexture) {
-        materialData.metallicRoughnessTextureFilePath = TextureManager::GetFlatNormalTexturePath();
+        materialData.metallicRoughnessTextureFilePath = builtInTexture::FlatNormalPath();
     }
     if (!materialData.hasOcclusionTexture) {
-        materialData.occlusionTextureFilePath = TextureManager::GetFlatNormalTexturePath();
+        materialData.occlusionTextureFilePath = builtInTexture::FlatNormalPath();
     }
     materialData.semantic = InferMaterialSemantic(materialData);
     materialData.semanticInferred = true;

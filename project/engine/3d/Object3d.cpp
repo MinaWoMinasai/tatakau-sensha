@@ -1,4 +1,5 @@
 #include "Object3d.h"
+#include "BuiltInTextures.h"
 #include "Object3dRootSlots.h"
 #include "SkinCluster.h"
 
@@ -126,8 +127,7 @@ void Object3d::Initialize()
     materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
     *materialData_ = MakeDefaultMaterial();
     TextureManager* textureManager = TextureManager::GetInstance();
-    causticsTextureIndex_ =
-        textureManager->GetSrvIndex(TextureManager::GetBlackCausticsTexturePath(), TextureManager::TextureColorSpace::LinearData);
+    causticsTextureIndex_ = textureManager->GetSrvIndex(builtInTexture::BlackCausticsPath(), TextureManager::TextureColorSpace::LinearData);
 
     oceanWakeResource_ = texture_.CreateBufferResource(object3dCommon_->GetDxCommon()->GetDevice(), sizeof(OceanWakeData));
     oceanWakeResource_->Map(0, nullptr, reinterpret_cast<void**>(&oceanWakeData_));

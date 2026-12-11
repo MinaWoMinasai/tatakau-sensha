@@ -163,6 +163,10 @@
       <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
     </ClCompile>
     <ClCompile Include="engine\2d\TextureManager.cpp" />
+    <ClCompile Include="engine\2d\BuiltInTextures.cpp" />
+    <ClCompile Include="engine\2d\EnvironmentLightImage.cpp" />
+    <ClCompile Include="engine\2d\PackedMaterialTexture.cpp" />
+    <ClCompile Include="engine\2d\TextureImage.cpp" />
     <ClCompile Include="engine\3d\Object3dCommon.cpp" />
     <ClCompile Include="engine\3d\Object3d.cpp" />
     <ClCompile Include="engine\3d\Animation.cpp" />
@@ -320,6 +324,10 @@
     <ClInclude Include="engine\common\StartupTrace.h" />
     <ClInclude Include="engine\graphics\ShaderDiskCache.h" />
     <ClInclude Include="engine\2d\GeneratedTextureCache.h" />
+    <ClInclude Include="engine\2d\BuiltInTextures.h" />
+    <ClInclude Include="engine\2d\EnvironmentLightImage.h" />
+    <ClInclude Include="engine\2d\PackedMaterialTexture.h" />
+    <ClInclude Include="engine\2d\TextureImage.h" />
     <ClInclude Include="engine\common\FramePacer.h" />
     <ClInclude Include="engine\common\FixedTimestep.h" />
     <ClInclude Include="engine\trail\TrailStressFixture.h" />

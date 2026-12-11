@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "BuiltInTextures.h"
 #include "Object3dRootSlots.h"
 #include "game/scene/PresentationToggles.h"
 #include "FixedTimestep.h"
@@ -622,14 +623,13 @@ int Application::MainLoop()
                 list->SetGraphicsRootConstantBufferView(slot, startupConstants_->GetGPUVirtualAddress());
             }
             auto* textures = myEngine::TextureManager::GetInstance();
-            const auto black = textures->GetSrvHandleGPU(myEngine::TextureManager::GetBlackCausticsTexturePath(),
+            const auto black = textures->GetSrvHandleGPU(myEngine::builtInTexture::BlackCausticsPath(),
                                                          myEngine::TextureManager::TextureColorSpace::LinearData);
             list->SetGraphicsRootDescriptorTable(myEngine::kRootShadowMap, black);
             list->SetGraphicsRootDescriptorTable(myEngine::kRootCaustics, black);
-            list->SetGraphicsRootDescriptorTable(
-                myEngine::kRootEnvironmentMap,
-                textures->GetSrvHandleGPU(myEngine::TextureManager::GetPbrPrefilteredEnvironmentTexturePath(),
-                                          myEngine::TextureManager::TextureColorSpace::LinearData));
+            list->SetGraphicsRootDescriptorTable(myEngine::kRootEnvironmentMap,
+                                                 textures->GetSrvHandleGPU(myEngine::builtInTexture::PrefilteredEnvironmentPath(),
+                                                                           myEngine::TextureManager::TextureColorSpace::LinearData));
             sceneManager_.DrawSprite();
             hooks_.OnStartupFrameRecorded(*dxCommon_, lastPresentedScene.empty());
             dxCommon_->PostDraw();

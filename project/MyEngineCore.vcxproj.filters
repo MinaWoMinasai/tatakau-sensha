@@ -96,6 +96,18 @@
     <ClCompile Include="engine\2d\TextureManager.cpp">
       <Filter>engine\2d</Filter>
     </ClCompile>
+    <ClCompile Include="engine\2d\BuiltInTextures.cpp">
+      <Filter>engine\2d</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\2d\EnvironmentLightImage.cpp">
+      <Filter>engine\2d</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\2d\PackedMaterialTexture.cpp">
+      <Filter>engine\2d</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\2d\TextureImage.cpp">
+      <Filter>engine\2d</Filter>
+    </ClCompile>
     <ClCompile Include="engine\3d\Animation.cpp">
       <Filter>engine\3d</Filter>
     </ClCompile>
@@ -372,6 +384,18 @@
       <Filter>engine\2d</Filter>
     </ClInclude>
     <ClInclude Include="engine\2d\TextureManager.h">
+      <Filter>engine\2d</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\2d\BuiltInTextures.h">
+      <Filter>engine\2d</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\2d\EnvironmentLightImage.h">
+      <Filter>engine\2d</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\2d\PackedMaterialTexture.h">
+      <Filter>engine\2d</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\2d\TextureImage.h">
       <Filter>engine\2d</Filter>
     </ClInclude>
     <ClInclude Include="engine\3d\Animation.h">

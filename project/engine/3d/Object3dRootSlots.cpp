@@ -1,4 +1,5 @@
 #include "Object3dRootSlots.h"
+#include "BuiltInTextures.h"
 #include "TextureManager.h"
 
 namespace myEngine {
@@ -19,14 +20,14 @@ void BindSurfaceTextures(ID3D12GraphicsCommandList* commandList, const std::stri
     bind(kRootNormalMap, normal);
     bind(kRootMetallicRoughness, metallicRoughness);
     bind(kRootOcclusion, occlusion);
-    bind(kRootBrdfLut, TextureManager::GetBrdfLutTexturePath());
-    bind(kRootIrradiance, TextureManager::GetPbrIrradianceTexturePath());
-    bind(kRootPrefilteredEnvironment, TextureManager::GetPbrPrefilteredEnvironmentTexturePath());
+    bind(kRootBrdfLut, builtInTexture::BrdfLutPath());
+    bind(kRootIrradiance, builtInTexture::IrradiancePath());
+    bind(kRootPrefilteredEnvironment, builtInTexture::PrefilteredEnvironmentPath());
 }
 
 void BindFlatSurfaceTextures(ID3D12GraphicsCommandList* commandList)
 {
-    const std::string& flat = TextureManager::GetFlatNormalTexturePath();
+    const std::string& flat = builtInTexture::FlatNormalPath();
     BindSurfaceTextures(commandList, flat, flat, flat);
 }
 

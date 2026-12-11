@@ -62,10 +62,6 @@ void Model::InitializeFromModelData(DirectXCommon* dxCommon, const ModelData& mo
 {
     dxCommon_ = dxCommon;
     modelData_ = modelData;
-    TextureManager::GetInstance()->CreateFlatNormalTexture();
-    TextureManager::GetInstance()->CreateBrdfLutTexture();
-    TextureManager::GetInstance()->CreatePbrIrradianceTexture();
-    TextureManager::GetInstance()->CreatePbrPrefilteredEnvironmentTexture();
 
     if (modelData_.materials.empty()) {
         modelData_.materials.push_back(modelData_.material);

@@ -1,4 +1,5 @@
 #include "Model.h"
+#include "BuiltInTextures.h"
 #include "ModelInternal.h"
 #include "ResourcePaths.h"
 #include <algorithm>
@@ -20,9 +21,9 @@ MaterialData MakeDefaultPrimitiveMaterial()
     material.materialName = "default";
     material.semantic = MaterialSemantic::GenericPbr;
     material.textureFilePath = ResourcePaths::DefaultWhiteTexture();
-    material.normalTextureFilePath = TextureManager::GetFlatNormalTexturePath();
-    material.metallicRoughnessTextureFilePath = TextureManager::GetFlatNormalTexturePath();
-    material.occlusionTextureFilePath = TextureManager::GetFlatNormalTexturePath();
+    material.normalTextureFilePath = builtInTexture::FlatNormalPath();
+    material.metallicRoughnessTextureFilePath = builtInTexture::FlatNormalPath();
+    material.occlusionTextureFilePath = builtInTexture::FlatNormalPath();
     return material;
 }
 
