@@ -381,13 +381,13 @@ void ActorNeonRenderer::DrawBossTank(const myEngine::Vector3& cameraForward, con
     float fade = 1.0f;
     if (!world_.gameplayQueries->IsRunRivalActive() || boss.IsDead()) {
         // 倒れた後は、撃破の演出の間だけ、白く光らせてから薄くして消す。
-        const float progress = world_.survivorRunController->RivalDefeatProgress();
+        const float progress = world_.survivorRunController->Cinematic().RivalDefeatProgress();
         if (progress < 0.0f) {
             return;
         }
         feedback = 1.0f;
         fade = 1.0f - progress;
-    } else if (const float intro = world_.survivorRunController->RivalIntroProgress(); intro >= 0.0f) {
+    } else if (const float intro = world_.survivorRunController->Cinematic().RivalIntroProgress(); intro >= 0.0f) {
         // 登場：白く光った姿で現れ（最初の3割で濃くなる）、赤へ戻っていく。
         feedback = (std::max)(feedback, 1.0f - intro);
         fade = (std::min)(1.0f, intro / 0.3f);

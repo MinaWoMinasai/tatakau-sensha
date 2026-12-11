@@ -622,13 +622,16 @@ void SurvivorRunController::CaptureHintsAndCinematics()
     }
     // 演出：宿敵の登場（1.6秒）・撃破（0.9秒）・自機が倒れた演出（1.0秒）の画面を保存する。
     if (CanCapture()) {
-        if (cineMode_ == CineMode::RivalIntro && !test_.introCaptured && cineTime_ >= 1.6f) {
+        using Mode = SurvivorCinematic::Mode;
+        const Mode mode = cinematic_.GetMode();
+        const float time = cinematic_.GetTime();
+        if (mode == Mode::RivalIntro && !test_.introCaptured && time >= 1.6f) {
             RequestCapture("rival_intro");
             test_.introCaptured = true;
-        } else if (cineMode_ == CineMode::RivalDefeat && !test_.defeatCaptured && cineTime_ >= 0.9f) {
+        } else if (mode == Mode::RivalDefeat && !test_.defeatCaptured && time >= 0.9f) {
             RequestCapture("rival_defeat");
             test_.defeatCaptured = true;
-        } else if (cineMode_ == CineMode::PlayerDown && !test_.downCaptured && cineTime_ >= 1.0f) {
+        } else if (mode == Mode::PlayerDown && !test_.downCaptured && time >= 1.0f) {
             RequestCapture("player_down");
             test_.downCaptured = true;
         }

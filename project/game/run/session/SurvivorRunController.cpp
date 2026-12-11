@@ -241,21 +241,7 @@ myEngine::InitializationTask SurvivorRunController::CreateUi()
     co_await std::suspend_always{};
     hints_.Initialize();
     co_await std::suspend_always{};
-    // 演出の上下の黒い帯と題字。
-    cineBarTop_ = bar({0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.92f});
-    cineBarBottom_ = bar({0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.92f});
-    style.fontSize = 40;
-    style.color = {1.0f, 0.55f, 0.45f, 1.0f};
-    // 題字は文字ごとに1つ作り、遊んでいる間は文字を変えない。
-    auto title = [&](const char* text) {
-        auto label = std::make_unique<myEngine::TextLabel>();
-        label->Initialize(myEngine::SpriteCommon::GetInstance(), text, style);
-        label->SetAnchorPoint({0.5f, 0.5f});
-        label->SetPosition({static_cast<float>(myEngine::WinApp::kClientWidth) * 0.5f, static_cast<float>(myEngine::WinApp::kClientHeight) - 43.0f});
-        return label;
-    };
-    cineTitleIntro_ = title("宿敵　出現");
-    cineTitleDefeat_ = title("宿敵　撃破");
+    cinematic_.CreateUi();
     co_await std::suspend_always{};
     // 群れの予告の「！」。
     style.fontSize = 64;
@@ -454,6 +440,21 @@ void SurvivorRunController::Update(float dt)
         UpdateSectorAutoTest(dt);
     } else if (test_.mode == AutoTest::Perf) {
         UpdatePerfAutoTest(dt);
+    }
+}
+
+void SurvivorRunController::UpdateCinematic(float dt)
+{
+    const SurvivorCinematic::Frame frame{IsResultVisible(), IsRivalActive(), config_.hud.cinematicTilt};
+    switch (cinematic_.Update(dt, frame, random_)) {
+    case SurvivorCinematic::Event::FightStarted:
+        QueueHint(Hint::Rival);
+        break;
+    case SurvivorCinematic::Event::DefeatFinished:
+        FinishRivalDefeat();
+        break;
+    case SurvivorCinematic::Event::None:
+        break;
     }
 }
 
@@ -1144,7 +1145,7 @@ void SurvivorRunController::DrawUi()
     }
     if (world_.combat.combatFlow_.GetState() != GameFlowState::Playing || !hudText_) {
         // 自機が倒れた演出の間も、上下の黒い帯は描く。
-        DrawCinematic();
+        cinematic_.Draw();
         return;
     }
     myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
@@ -1158,12 +1159,12 @@ void SurvivorRunController::DrawUi()
         if ((tutorialStep_ >= 0 && heroLevelUpOpen_ && !levelUpScreen_.IsClosing()) || (inventoryOpen_ && !heroLevelUpOpen_)) {
             menuKit_.Draw();
         }
-        DrawCinematic();
+        cinematic_.Draw();
         return;
     }
     if (inventoryOpen_ || baseScreenOpen_ || restRoomOpen_ || heroLevelUpOpen_) {
         itemScreen_.Draw();
-        DrawCinematic();
+        cinematic_.Draw();
         return;
     }
     // ダメージの数字は、HUD の文字より下に描く。
@@ -1206,7 +1207,7 @@ void SurvivorRunController::DrawUi()
     }
     // 案内（3択を開いている間も、暗幕の上に出す）。
     hints_.Draw();
-    DrawCinematic();
+    cinematic_.Draw();
 }
 
 void SurvivorRunController::QueueHint(Hint hint)

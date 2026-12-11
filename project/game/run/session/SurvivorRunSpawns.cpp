@@ -694,8 +694,7 @@ void SurvivorRunController::SpawnRival()
         world_.resources.neonBossVisual_->SetUpright(true, 1.5f);
     }
     // 登場の演出：ゲームを止め、カメラを宿敵へ寄せる（UpdateCinematic）。
-    cineMode_ = CineMode::RivalIntro;
-    cineTime_ = 0.0f;
+    cinematic_.StartRivalIntro();
 }
 
 void SurvivorRunController::OnRivalDefeated()
@@ -711,10 +710,7 @@ void SurvivorRunController::OnRivalDefeated()
     world_.run.rivalActive_ = false;
     rivalDefeated_ = true;
     rivalDefeatedAt_ = elapsed_;
-    cineMode_ = CineMode::RivalDefeat;
-    cineTime_ = 0.0f;
-    cineBursts_ = 0;
-    cineAnchor_ = position;
+    cinematic_.StartRivalDefeat(position);
     world_.combatEffects->TriggerDeathPostPulse(position, 1.55f);
     world_.presentation.cameraShakeDuration_ = 0.5f;
     world_.presentation.cameraShakeTimer_ = world_.presentation.cameraShakeDuration_;
@@ -724,7 +720,7 @@ void SurvivorRunController::OnRivalDefeated()
 
 void SurvivorRunController::FinishRivalDefeat()
 {
-    const myEngine::Vector3 position = cineAnchor_;
+    const myEngine::Vector3 position = cinematic_.GetAnchor();
     pickups_.Drop(position, static_cast<uint32_t>((std::max)(0, config_.rival.exp)), random_);
     expDropped_ += (std::max)(0, config_.rival.exp);
     // 倒れる自動確認は、宿敵を倒したところで結果を書いて終える（計画書 p12 の E2）。

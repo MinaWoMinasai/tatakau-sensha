@@ -500,6 +500,7 @@
     <ClCompile Include="game\editor\session\GameplayEditor.cpp" />
     <ClCompile Include="game\demo\TitleDemoController.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunController.cpp" />
+    <ClCompile Include="game\run\session\SurvivorCinematic.cpp" />
     <ClCompile Include="game\editor\session\GameplayDebugConsole.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunSectorTest.cpp" />
     <ClCompile Include="game\ui\session\SurvivorHintBanner.cpp" />
@@ -532,7 +533,6 @@
     <ClCompile Include="game\run\hero\subweapons\Orbit.cpp" />
     <ClCompile Include="game\run\session\RunCapture.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunAutoTest.cpp" />
-    <ClCompile Include="game\run\session\SurvivorRunCinematic.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunLoadout.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunResult.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunSpawns.cpp" />
@@ -593,6 +593,7 @@
     <ClInclude Include="game\editor\session\GameplayEditor.h" />
     <ClInclude Include="game\demo\TitleDemoController.h" />
     <ClInclude Include="game\run\session\SurvivorRunController.h" />
+    <ClInclude Include="game\run\session\SurvivorCinematic.h" />
     <ClInclude Include="game\player\combat\MainGunConfig.h" />
     <ClInclude Include="game\run\session\SurvivorAutoTestState.h" />
     <ClInclude Include="game\ui\session\SurvivorHintBanner.h" />

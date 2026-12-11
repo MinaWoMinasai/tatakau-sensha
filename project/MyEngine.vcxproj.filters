@@ -381,6 +381,9 @@
     <ClCompile Include="game\run\session\SurvivorAudio.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorCinematic.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
     <ClCompile Include="game\run\session\SurvivorPickups.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
@@ -394,9 +397,6 @@
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorRunBase.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunCinematic.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorRunController.cpp">
@@ -888,6 +888,9 @@
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\SurvivorAutoTestState.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorCinematic.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\SurvivorPickups.h">

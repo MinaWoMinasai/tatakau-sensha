@@ -8,6 +8,7 @@
 #include "game/run/session/EnemySeparation.h"
 #include "game/run/session/SurvivorAudio.h"
 #include "game/run/session/SurvivorAutoTestState.h"
+#include "game/run/session/SurvivorCinematic.h"
 #include "game/run/session/SurvivorPickups.h"
 #include "game/run/session/TankPose.h"
 #include "game/ui/session/SurvivorDamageNumbers.h"
@@ -70,7 +71,7 @@ public:
     /// @note CombatFramePipeline が、演出の減速を掛けた後の時間にさらに掛ける。
     float GetTimeScale() const
     {
-        if (cineMode_ == CineMode::RivalDefeat) {
+        if (cinematic_.GetMode() == SurvivorCinematic::Mode::RivalDefeat) {
             return 0.3f;
         }
         // レベルアップの瞬間（計画書 p9 の L2）。
@@ -85,25 +86,14 @@ public:
     bool IsPaused() const
     {
         return pauseOpen_ || inventoryOpen_ || baseScreenOpen_ || restRoomOpen_ || heroLevelUpOpen_ || ((tuningOpen_ || heroTableOpen_) && tuningPause_) ||
-               cineMode_ == CineMode::RivalIntro;
+               cinematic_.GetMode() == SurvivorCinematic::Mode::RivalIntro;
     }
 
-    /// @brief 演出のカメラ。active なら、CombatFramePipeline が追従カメラの代わりに使う。
-    struct CameraDirective {
-        bool active = false;
-        myEngine::Vector3 focus{};    // 見る床の点
-        float distanceScale = 1.0f;   // 通常の距離に対する倍率（小さいほど寄る）
-        float tiltDegrees = 0.0f;     // 手前へ傾ける角度（0 で真上から）
-    };
-    /// @brief 今の演出のカメラ（なめらかにした値）を返す。
-    CameraDirective GetCameraDirective() const;
-    /// @brief 宿敵の撃破の演出の進み（0〜1）。演出の外なら負（計画書 p12 の E1。赤い戦車を光らせて消すのに使う）。
-    float RivalDefeatProgress() const;
-    /// @brief 宿敵の登場の演出の進み（0〜1）。演出の外なら負（赤い戦車を白から赤へ戻して現すのに使う）。
-    float RivalIntroProgress() const;
-    /// @brief 演出のカメラがあれば、追従カメラの後にカメラの位置と傾きを上書きする。CombatFramePipeline が毎フレーム呼ぶ。
-    /// @note 傾けている間は、自機の照準を床の平面とのレイで求める。演出が終わると元の向きに戻す。
-    void ApplyCinematicCamera();
+    /// @brief 宿敵と自機の撃破の演出。描画が進み具合を、CombatFramePipeline がカメラを使う。
+    SurvivorCinematic& Cinematic()
+    {
+        return cinematic_;
+    }
 
     /// @brief 宿敵が倒れたときに CombatFlow から1回呼ばれる。結果画面へは移らず、欠片と宝箱を落として出口を開く。
     void OnRivalDefeated();
@@ -190,10 +180,8 @@ private:
     bool IsRivalActive() const;
     /// @brief 撃破の演出を終えた宿敵を片付け、欠片と宝箱を落として出口を開く。
     void FinishRivalDefeat();
-    /// @brief 演出の段階（登場・戦闘・撃破・自機の撃破）を進め、カメラの値をなめらかに目標へ寄せる。dt は基準時間。
+    /// @brief 演出を進め、見せ終えたら宿敵との戦いを始める・撃破を片付ける。dt は基準時間。
     void UpdateCinematic(float dt);
-    /// @brief 演出の上下の黒い帯と題字を描く。
-    void DrawCinematic();
     /// @brief 区画の時間と敵の数の表示を更新する。
     void RefreshHud();
     /// @brief 拾った経験値を足し、必要な分が貯まるたびにレベルを上げる。
@@ -341,30 +329,8 @@ private:
     SurvivorHintBanner hints_;
     /// @brief 案内を出す順番に並べる。1台だけの版では何もしない（はじめての説明で伝える。計画書 p11 の R3）。
     void QueueHint(Hint hint);
-    // 宿敵の登場・戦闘・撃破と、自機の撃破の演出。RivalIntro はゲームを止め、RivalDefeat はスローにする。
-    enum class CineMode {
-        None,
-        RivalIntro,
-        RivalFight,
-        RivalDefeat,
-        PlayerDown
-    };
-    CineMode cineMode_ = CineMode::None;
-    float cineTime_ = 0.0f;
-    myEngine::Vector3 cineAnchor_{};  // 撃破の演出で見る点（倒れた位置）
-    int cineBursts_ = 0;
-    // なめらかにしたカメラの値。
-    myEngine::Vector3 cineFocus_{};
-    float cineDistance_ = 1.0f;
-    float cineTilt_ = 0.0f;
-    float cineLetterbox_ = 0.0f;
-    bool cineFocusReady_ = false;
-    bool cameraTilted_ = false;
-    myEngine::Vector3 cameraBaseRotation_{};
-    std::unique_ptr<myEngine::Sprite> cineBarTop_;
-    std::unique_ptr<myEngine::Sprite> cineBarBottom_;
-    std::unique_ptr<myEngine::TextLabel> cineTitleIntro_;
-    std::unique_ptr<myEngine::TextLabel> cineTitleDefeat_;
+    // 宿敵の登場・戦闘・撃破と、自機の撃破の演出。登場の間はゲームを止め、撃破の間はスローにする。
+    SurvivorCinematic cinematic_{world_};
     // 脅威の段階と宿敵。
     int threatStage_ = 1;
     float nextRing_ = 0.0f;
