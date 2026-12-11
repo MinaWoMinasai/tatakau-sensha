@@ -1,5 +1,6 @@
 #pragma once
 #include "game/run/SurvivorSpawnConfig.h"
+#include <cmath>
 #include <cstdint>
 #include <vector>
 
@@ -59,5 +60,25 @@ inline int StageCount(const survivor::SpawnConfig& config)
 inline bool IsBossStage(const survivor::SpawnConfig& config, const SurvivorRunState& state)
 {
     return state.stage == StageCount(config) - 1;
+}
+
+/// @brief 出撃のスコア：進んだ波・稼いだポイント・ボスと、その合計。
+struct SurvivorScore {
+    int waves = 0;
+    int points = 0;
+    bool boss = false;
+    int total = 0;
+};
+
+/// @brief 今までの進み具合からスコアを出す。進んだ波は、終えた波の数（ボスの波を倒せば、それも1つ）。
+inline SurvivorScore ComputeScore(const survivor::SpawnConfig& config, const SurvivorRunState& state, bool rivalDefeated)
+{
+    SurvivorScore score;
+    score.waves = static_cast<int>(state.waveRecords.size());
+    score.points = state.pointsEarned;
+    score.boss = IsBossStage(config, state) && rivalDefeated;
+    score.total = static_cast<int>(std::lround(static_cast<float>(score.waves) * config.waves.scorePerWave +
+                                               static_cast<float>(score.points) * config.waves.scorePerPoint + (score.boss ? config.waves.scoreBoss : 0.0f)));
+    return score;
 }
 } // namespace gameplay

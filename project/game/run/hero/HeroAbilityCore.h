@@ -25,7 +25,7 @@ namespace gameplay {
 struct GameWorld;
 
 /// @brief 機体（ヒーロー）の技を動かす土台（計画書 p5 の H1）。技を使う・進める・敵に当てる・見た目を積む・バリアとスタミナを持つ。
-/// @note 育つ戦車の試作（SurvivorRunController）がこれを受け継いで使う。ランでも同じ処理を使えるよう、モードごとに違う所
+/// @note 無限の場の機体（SurvivorHero）がこれを受け継いで使う。ランでも同じ処理を使えるよう、モードごとに違う所
 /// （機体で遊んでいるか・ボスを狙ってよいか・時計・バリアの設定・ショップの強化の段とパーク）は仮想関数で受ける。
 /// 機体を選ぶ・入力を読む・記録を書き出すのは、受け継いだ側が行う。実装は HeroAbilityCore.cpp（技）。
 class HeroAbilityCore : protected HeroHost {
@@ -65,11 +65,6 @@ protected:
         (void)stat;
         return 0.0f;
     }
-    /// @brief 割合で増える値の倍率（1 + 合計）。
-    float PerkScale(survivor::PerkStat stat) const
-    {
-        return 1.0f + PerkSum(stat);
-    }
     /// @brief 機体専用スキルの段（0〜3。計画書 p8 の F2）。スキルの無いモードでは0。
     virtual int HeroSkillTier(survivor::HeroSkill skill) const
     {
@@ -91,11 +86,6 @@ protected:
     {
         return HeroPowerScale() * SubWeaponPower();
     }
-    /// @brief 大きな弾頭（計画書 p8 の F4）の、弾・爆発・炎・衝撃の輪の大きさの倍率。
-    float HeroAreaScale() const
-    {
-        return PerkScale(survivor::PerkStat::Area);
-    }
     /// @brief 予備の動力で立ち直った知らせを出す。既定は文字のお知らせ（無限の場では自機の上の数字。計画書 p9 の H3）。
     virtual void ShowHeroRevived();
     /// @brief 自機の移動の速さの土台の倍率（技・パークの倍率はこれに掛ける）。試作では1、ランでは調整ファイルの heroMoveScale。
@@ -104,6 +94,17 @@ protected:
         return 1.0f;
     }
 
+public:
+    /// @brief 割合で増える値の倍率（1 + 合計）。
+    float PerkScale(survivor::PerkStat stat) const
+    {
+        return 1.0f + PerkSum(stat);
+    }
+    /// @brief 大きな弾頭（計画書 p8 の F4）の、弾・爆発・炎・衝撃の輪の大きさの倍率。
+    float HeroAreaScale() const
+    {
+        return PerkScale(survivor::PerkStat::Area);
+    }
     /// @brief 出撃する機体の定義（HeroActive のときだけ呼ぶ）。試作ではショップの技の強化とパークを効かせた後の値。
     const survivor::HeroDefinition& Hero() const
     {
@@ -194,24 +195,14 @@ protected:
     /// @brief 技と固有の働きの記録（自動確認）を `,"名前":値` の形で書き足す。
     void AppendAbilityRecords(std::ostream& out) const;
 
-public:
     /// @brief 機体の遊び方で、自機が敵を倒した。
     void OnHeroKill();
-
-protected:
     /// @brief Q（アルティメット）が効いている間か。間は Q のゲージを溜めない。
     bool UltimateActive() const
     {
         return UltimateBehavior().SecondsLeft() > 0.0f;
     }
 
-    /// @brief 主砲1発の威力に倍率を掛けた、機体の技の威力（毎秒の威力にも使う）。
-    float HeroDamageUnit(float scale) const;
-    /// @brief 機体の技で、敵（ExpEnemy かボス）に直接ダメージを与える。与えた量を返す（倒れていれば0）。
-    uint32_t DealHeroDamage(Collider* target, bool rival, uint32_t amount, const myEngine::Vector3& from);
-    /// @brief origin のまわり半径 radius の敵を strength の強さで押し返し、damage を与える。clearBullets なら敵の弾も消す。押し返した数を返す。
-    /// 予備の動力で立ち直ったときに使う。
-    int TriggerShockwave(const myEngine::Vector3& origin, float radius, float damage, float strength, bool clearBullets);
     /// @brief 衝撃波で与えた量（記録）。
     uint64_t GetShockwaveDamage() const
     {
@@ -224,14 +215,6 @@ protected:
     }
 
     // 副武器（計画書 p7 の E4。p15 の S1 で1種1ファイルに分けた：subweapons/）。HeroSubWeapons.cpp。段が0の副武器は動かない（ランでは全部0のまま）。
-    /// @brief 持っている副武器を動かす。UpdateHeroAbilities から呼ぶ。dt は区画の時間。
-    void UpdateSubWeapons(float dt);
-    /// @brief 共通パーク（計画書 p8 の F4）：会心・大きさを自機へ渡し、反応装甲を構え直し、予備の動力を持たせる。
-    void UpdateHeroPerks(float dt);
-    /// @brief 副武器と反応装甲の見た目を積む。QueueHeroVisuals から呼ぶ。
-    void QueueSubWeapons(const HeroPartDraw& draw) const;
-    /// @brief 副武器を区画の始めの状態にする。ResetHeroState から呼ぶ。
-    void ResetSubWeapons();
     /// @brief 副武器の記録（自動確認）を `,"名前":値` の形で書き足す。
     void AppendSubWeaponRecords(std::ostream& out) const;
     int SubWeaponTier(survivor::SubWeapon weapon) const
@@ -258,6 +241,23 @@ protected:
     {
         return static_cast<int>(std::count_if(subWeaponTiers_.begin(), subWeaponTiers_.end(), [](int tier) { return tier > 0; }));
     }
+
+protected:
+    /// @brief 主砲1発の威力に倍率を掛けた、機体の技の威力（毎秒の威力にも使う）。
+    float HeroDamageUnit(float scale) const;
+    /// @brief 機体の技で、敵（ExpEnemy かボス）に直接ダメージを与える。与えた量を返す（倒れていれば0）。
+    uint32_t DealHeroDamage(Collider* target, bool rival, uint32_t amount, const myEngine::Vector3& from);
+    /// @brief origin のまわり半径 radius の敵を strength の強さで押し返し、damage を与える。clearBullets なら敵の弾も消す。押し返した数を返す。
+    /// 予備の動力で立ち直ったときに使う。
+    int TriggerShockwave(const myEngine::Vector3& origin, float radius, float damage, float strength, bool clearBullets);
+    /// @brief 持っている副武器を動かす。UpdateHeroAbilities から呼ぶ。dt は区画の時間。
+    void UpdateSubWeapons(float dt);
+    /// @brief 共通パーク（計画書 p8 の F4）：会心・大きさを自機へ渡し、反応装甲を構え直し、予備の動力を持たせる。
+    void UpdateHeroPerks(float dt);
+    /// @brief 副武器と反応装甲の見た目を積む。QueueHeroVisuals から呼ぶ。
+    void QueueSubWeapons(const HeroPartDraw& draw) const;
+    /// @brief 副武器を区画の始めの状態にする。ResetHeroState から呼ぶ。
+    void ResetSubWeapons();
 
     // 技と副武器に渡す、機体の側の働き（HeroHost）。
     GameWorld& HostWorld() const override { return heroWorld_; }

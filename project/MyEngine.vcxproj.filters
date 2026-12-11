@@ -390,64 +390,7 @@
     <ClCompile Include="game\run\session\SurvivorPractice.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunAbilityDemo.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunAudio.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunAutoTest.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunBase.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
     <ClCompile Include="game\run\session\SurvivorRunController.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunHero.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunLevelUpScreen.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunLoadout.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunLoot.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunMenus.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunMortalTest.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunPractice.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunRest.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunResult.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunScreens.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunSectorTest.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunShop.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunTutorial.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunUnlock.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunWaves.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorTutorial.cpp">
@@ -478,6 +421,75 @@
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorSpawner.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorHero.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorHeroBuild.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorHeroRoster.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorHeroSelect.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorHitRewards.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorInventory.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorItemPages.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorItemViews.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorLevelUp.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorPauseMenu.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorPracticeBuild.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorResultScreen.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorResultText.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorRunHud.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorRunRecorder.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorSoundCues.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorStageFlow.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorTestOptions.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorTuning.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorTutorialActions.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorUpgradeCards.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorUpgradeScreen.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorWaveShop.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\SurvivorSpawnConfig.cpp">
@@ -893,9 +905,6 @@
     <ClInclude Include="game\run\session\SurvivorAudio.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
-    <ClInclude Include="game\run\session\SurvivorAutoTestState.h">
-      <Filter>game\run\session</Filter>
-    </ClInclude>
     <ClInclude Include="game\run\session\SurvivorCinematic.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
@@ -945,6 +954,81 @@
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\SurvivorSpawner.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorHero.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorHeroBuild.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorHeroRoster.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorHeroSelect.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorHitRewards.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorInventory.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorItemPages.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorItemViews.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorLevelUp.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorOffer.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorPauseMenu.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorPracticeBuild.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorResultScreen.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorResultText.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorRunHud.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorRunParts.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorRunRecorder.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorSoundCues.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorStageFlow.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorTestOptions.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorTuning.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorTutorialActions.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorUpgradeCards.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorUpgradeScreen.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorWaveShop.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\SurvivorAbilityInfo.h">

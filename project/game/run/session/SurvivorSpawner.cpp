@@ -275,7 +275,8 @@ void SurvivorSpawner::SpawnShapes(float dt, int aliveShapes)
         const bool spawned = SpawnShape(kShapePrefabs[kind], *position, false);
         // 寄ってくる図形（設定の shapes.chase）：形ごとの速さで自機へ寄る。
         if (spawned && config_.shapeChase[kind].second > 0.0f) {
-            LastSpawned()->SetPlayerChase(config_.shapeChase[kind].first * EnemySpeedScale(), config_.shapeChase[kind].second * EnemySpeedScale());
+            LastSpawned()->SetPlayerChase(config_.shapeChase[kind].first * EnemySpeedScale(),
+                                          config_.shapeChase[kind].second * EnemySpeedScale());
         }
         if (spawned && growth) {
             --growthPending_;

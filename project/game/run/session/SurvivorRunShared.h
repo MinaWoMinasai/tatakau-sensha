@@ -12,7 +12,7 @@
 #include <string>
 
 namespace gameplay::survivorrun {
-// SurvivorRunController の実装を分けたファイル（SurvivorRun*.cpp）で共有する定数。
+// 出撃の進行（game/run/session/ と自動確認）で共有する定数。
 
 /// @brief 自動確認と遊んだ記録の出力先。
 inline constexpr const char* kAutoTestDirectory = "generated/tank_survivor";

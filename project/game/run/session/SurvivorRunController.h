@@ -1,124 +1,101 @@
 #pragma once
 #include "InitializationTask.h"
-#include "game/session/GameWorld.h"
-#include "game/run/SurvivorLoot.h"
-#include "game/run/SurvivorHeroSave.h"
 #include "game/run/SurvivorSpawnConfig.h"
-#include "game/run/hero/HeroAbilityCore.h"
+#include "game/run/autotest/SurvivorAutoTest.h"
+#include "game/run/autotest/SurvivorMenuFlowReporter.h"
+#include "game/run/autotest/SurvivorSpeedTest.h"
+#include "game/run/autotest/SurvivorTitleDemo.h"
 #include "game/run/session/EnemySeparation.h"
 #include "game/run/session/SurvivorAudio.h"
-#include "game/run/session/SurvivorAutoTestState.h"
 #include "game/run/session/SurvivorCinematic.h"
 #include "game/run/session/SurvivorHealPickups.h"
+#include "game/run/session/SurvivorHero.h"
+#include "game/run/session/SurvivorHeroRoster.h"
+#include "game/run/session/SurvivorHeroSelect.h"
+#include "game/run/session/SurvivorHitRewards.h"
+#include "game/run/session/SurvivorInventory.h"
+#include "game/run/session/SurvivorItemPages.h"
+#include "game/run/session/SurvivorLevelUp.h"
 #include "game/run/session/SurvivorNeonLook.h"
+#include "game/run/session/SurvivorPauseMenu.h"
 #include "game/run/session/SurvivorPickups.h"
 #include "game/run/session/SurvivorPractice.h"
+#include "game/run/session/SurvivorResultScreen.h"
+#include "game/run/session/SurvivorResultText.h"
 #include "game/run/session/SurvivorRival.h"
+#include "game/run/session/SurvivorRunHud.h"
+#include "game/run/session/SurvivorRunParts.h"
+#include "game/run/session/SurvivorRunRecorder.h"
 #include "game/run/session/SurvivorRunState.h"
+#include "game/run/session/SurvivorSoundCues.h"
 #include "game/run/session/SurvivorSpawnWarnings.h"
 #include "game/run/session/SurvivorSpawner.h"
+#include "game/run/session/SurvivorStageFlow.h"
+#include "game/run/session/SurvivorTestOptions.h"
+#include "game/run/session/SurvivorTuning.h"
 #include "game/run/session/SurvivorTutorial.h"
-#include "game/ui/session/SurvivorDamageNumbers.h"
+#include "game/run/session/SurvivorTutorialActions.h"
+#include "game/run/session/SurvivorUpgradeCards.h"
+#include "game/run/session/SurvivorUpgradeScreen.h"
+#include "game/run/session/SurvivorWaveShop.h"
+#include "game/session/GameWorld.h"
 #include "game/ui/session/NeonMenuKit.h"
-#include "game/ui/session/SettingsScreen.h"
-#include "game/ui/session/SurvivorCompactHud.h"
 #include "game/ui/session/SurvivorHintBanner.h"
-#include "game/ui/session/SurvivorPlayerNumbers.h"
-#include "game/ui/session/SurvivorLevelUpScreen.h"
-#include "game/ui/session/SurvivorItemScreen.h"
-#include <chrono>
-#include <map>
+#include <memory>
 #include <optional>
 #include <random>
-#include <nlohmann/json_fwd.hpp>
-
-namespace survivor {
-struct TuningPanelResult;
-}
 
 namespace gameplay {
-/// @brief 育つ戦車の試作（TANK_SURVIVOR）の進行を担当し、同じプレイの共有状態を借用する。
-/// @note 1区画の流れ（時間で増える湧き方と、3:00 で開く出口）、経験値の欠片・レベル、毎レベルの部品の3択を持つ。
-/// 実装は役割ごとに分けてある：中心（SurvivorRunController.cpp）、湧き方・脅威・宿敵（SurvivorRunSpawns.cpp）、
-/// 部品と選択（SurvivorRunLoadout.cpp）、結果画面と記録（SurvivorRunResult.cpp）、自動確認（SurvivorRunAutoTest.cpp）。
-/// 変数ごと分けたクラス：宿敵と自機の撃破の演出（SurvivorCinematic）、はじめての説明（SurvivorTutorial）、試す場（SurvivorPractice）、
-/// 線と戦車の見た目（SurvivorNeonLook）。新しい役割は、ここに足さずにクラスを分ける。
-class SurvivorRunController : private HeroAbilityCore, private SurvivorTutorialHost {
+/// @brief 無限の場（TANK_SURVIVOR）の進行：部品を組み立ててつなぎ、毎フレーム決まった順に動かす。
+/// @note ここは順番とつなぎだけ。湧き方・機体・強化・画面・記録などの中身と変数は、それぞれのクラスが持つ。
+/// 新しい役割は、ここに足さずにクラスを作ってつなぐ。
+class SurvivorRunController {
 public:
-    explicit SurvivorRunController(GameWorld& world) : HeroAbilityCore(world), world_(world) {}
+    explicit SurvivorRunController(GameWorld& world);
 
-    /// @brief 試作の見た目と自機の設定を整え、試作用の部屋と湧き方の設定を読み込み、敵のいないアリーナから始める。
+    /// @brief 部屋・設定・画面を用意し、出撃を始める。
     /// @note タイトルを止めずに後ろで組み立てられるように、途中で区切って進める。
     myEngine::InitializationTask BuildInitialization();
-    /// @brief 宿敵を履帯戦車で描くか（計画書 p12 の E1）。BuildInitialization で設定を読んだ後に使える。
-    bool BossTankLook() const
-    {
-        return SurvivorNeonLook::BossTank(config_);
-    }
-    /// @brief 区画の時間を進め、敵を湧かせ、出口を開き、出口に入ったら区画をクリアにする。
+    /// @brief 出撃を進める。
     /// @param dt 基準時間（秒）。演出の減速を含まない。
     void Update(float dt);
     /// @brief 自機が敵を倒したときに呼ばれる。
     void OnEnemyDefeated(const myEngine::Vector3& position);
-    /// @brief ネオンの格子のパスに、経験値の欠片と出口の輪を積む。
-    void QueueWorldVisuals();
-    /// @brief 機体の斬撃などを、敵の線の上・自機の下に描く。
-    void DrawHeroFrontVisuals(const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth)
-    {
-        if (!state_.cleared) {
-            DrawHeroFront(*world_.resources.neonGridRenderer_, cameraForward, viewProjection, noDepth);
-        }
-    }
-    /// @brief 経験値のゲージ・区画の時間・敵の数・出口の案内を描く。
-    void DrawUi();
-
-    /// @brief 今のレベル（1から）を返す。
-    int GetLevel() const
-    {
-        return state_.level;
-    }
-
-    /// @brief 戦闘の時間に掛ける倍率を返す。3択を止めずに開いている間（choices.pause が false）はスロー（既定0.25）、それ以外は1。
-    /// @note CombatFramePipeline が、演出の減速を掛けた後の時間にさらに掛ける。
-    float GetTimeScale() const
-    {
-        if (cinematic_.GetMode() == SurvivorCinematic::Mode::RivalDefeat) {
-            return 0.3f;
-        }
-        // レベルアップの瞬間（計画書 p9 の L2）。
-        if (levelUpDelay_ > 0.0f) {
-            return 0.2f;
-        }
-        return 1.0f;
-    }
-
-    /// @brief ゲームを止めているか。選ぶ画面の間・調整パネルを「止める」にして開いている間・宿敵の登場の間は真。
-    /// @note 止めている間も、スロー演出ではないので画面の色は残す（GameplayQueries・CombatFramePipeline）。
-    bool IsPaused() const
-    {
-        return pauseOpen_ || inventoryOpen_ || baseScreenOpen_ || restRoomOpen_ || heroLevelUpOpen_ || ((tuningOpen_ || heroTableOpen_) && tuningPause_) ||
-               cinematic_.GetMode() == SurvivorCinematic::Mode::RivalIntro;
-    }
-
-    /// @brief 宿敵と自機の撃破の演出。描画が進み具合を、CombatFramePipeline がカメラを使う。
-    SurvivorCinematic& Cinematic()
-    {
-        return cinematic_;
-    }
-
-    /// @brief 宿敵が倒れたときに CombatFlow から1回呼ばれる。結果画面へは移らず、欠片と宝箱を落として出口を開く。
+    /// @brief 宿敵が倒れたときに CombatFlow から1回呼ばれる。結果画面へは移らず、撃破の演出を始める。
     void OnRivalDefeated()
     {
         rival_.Defeat();
     }
 
-    /// @brief 結果の画面を、管の線の新しい形で出すか（計画書 p11 の R4）。入力もこの画面が受ける。
-    bool UsesResultScreen() const;
+    /// @brief ネオンの格子のパスに、欠片・スパナ・副武器・知らせの線などを積む。
+    void QueueWorldVisuals();
+    /// @brief 機体の斬撃などを、敵の線の上・自機の下に描く。
+    void DrawHeroFrontVisuals(const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth);
+    /// @brief HUD か、開いている画面を描く。
+    void DrawUi();
 
+    /// @brief 結果の画面を、管の線の形で出すか。入力もこの画面が受ける。
+    bool UsesResultScreen() const;
     /// @brief 結果画面の文字を作り直す。CombatFlow::UpdateResultText から呼ぶ。
     /// @param selection 0 なら「もう1回」、1 なら「タイトルへ」を選んでいる。
     void RefreshResult(int selection);
 
+    /// @brief 宿敵を履帯戦車で描くか。BuildInitialization で設定を読んだ後に使える。
+    bool BossTankLook() const
+    {
+        return SurvivorNeonLook::BossTank(config_);
+    }
+    /// @brief 戦闘の時間に掛ける倍率（撃破の演出とレベルアップの瞬間はスロー）。
+    /// @note CombatFramePipeline が、演出の減速を掛けた後の時間にさらに掛ける。
+    float GetTimeScale() const;
+    /// @brief ゲームを止めているか。画面を開いている間・調整パネルで止めている間・宿敵の登場の間は真。
+    /// @note 止めている間も、スロー演出ではないので画面の色は残す（GameplayQueries・CombatFramePipeline）。
+    bool IsPaused() const;
+    /// @brief 宿敵と自機の撃破の演出。描画が進み具合を、CombatFramePipeline がカメラを使う。
+    SurvivorCinematic& Cinematic()
+    {
+        return cinematic_;
+    }
     /// @brief 宿敵が戦っているか。
     bool IsRivalActive() const
     {
@@ -126,631 +103,124 @@ public:
     }
 
 private:
+    using Hint = SurvivorHintBanner::Hint;
+
     // BuildInitialization の段（並びの順に呼ぶ）。
     /// @brief 湧き方の設定と敵戦車の性能を読む。読めなければ既定値で続ける。
     void ReadSettings();
-    /// @brief 試作用の部屋に差し替え、自機とカメラを中央に置く。
+    /// @brief 無限の場の部屋に差し替え、自機とカメラを中央に置く。
     myEngine::InitializationTask PrepareArena();
-    /// @brief 敵を倒したときに、欠片とスパナを落とすようにする。
-    void ConnectEnemyDrops();
     myEngine::InitializationTask CreateUi();
-    /// @brief 敵に当てたときに、数字を出し、Q のゲージをためるようにする。
-    myEngine::InitializationTask ConnectDamageNumbers();
-    /// @brief 自動確認の環境変数（MYENGINE_SURVIVOR_*）と、乱数の種を読む。
-    void ReadTestEnvironment();
+    /// @brief 環境変数を読み、選ばれた自動確認を作る。乱数の種もここで決める。
+    void PrepareAutoTest();
     /// @brief 出撃する機体を決めて、主武器を構える。
     void SelectStartHero();
+    /// @brief 設定の heroes の index 番目の機体で、出撃の準備をし直す（強化・パークは0からになる）。
+    void StartHero(size_t index);
+    /// @brief 初めての人か、設定で「説明をもう一度」を選んだときに、はじめての説明を始める。
+    void StartTutorialIfNeeded();
 
     // Update の段（並びの順に呼ぶ）。
-    /// @brief 止める画面・強化・持ち物などの画面と、開いていないときの機体の入力を進める。
+    /// @brief 開発用の窓（調整・試す場）を描く。
+    void UpdatePanels();
+    /// @brief 演出を進め、見せ終えたら宿敵の撃破を片付ける。dt は基準時間。
+    void UpdateCinematic(float dt);
+    /// @brief 開いている画面と、開いていないときの機体の入力を進める。
     void UpdateScreens(float dt);
+    /// @brief 戦っている間の、開いている画面・持ち物を開くキー・機体の入力を進める。
+    void UpdatePlayScreens(float dt);
+    /// @brief 撃つボタンと Q を読む。
+    void UpdateHeroInput();
     /// @brief 戦っている間の区画を進める。gameDt は、止めたり遅くしたりした後の時間。
     void UpdatePlay(float dt, float gameDt);
+    void UpdateSpawns(float gameDt);
+    /// @brief 欠片と回復を動かす。guiding（説明と試す場）の間は、欠片を寄せない。
+    void UpdatePickups(float gameDt, bool guiding);
     /// @brief 数字・文字を減らした HUD・説明など、戦場の上に重ねる物を進める。
     void UpdateOverlays(float dt);
     /// @brief 結果の画面。もう1回を選んで作り直すなら真（この更新の残りをしない）。
     bool UpdateResult(float dt);
+    void UpdateAudio(float dt);
+    void UpdateAutoTest(float dt);
 
-    /// @brief 撃破の演出を終えた宿敵を片付け、欠片と宝箱を落として出口を開く。
-    void FinishRivalDefeat();
-    /// @brief 演出を進め、見せ終えたら宿敵との戦いを始める・撃破を片付ける。dt は基準時間。
-    void UpdateCinematic(float dt);
-    /// @brief 区画の時間と敵の数の表示を更新する。
-    void RefreshHud();
-    /// @brief 拾った経験値を足し、必要な分が貯まるたびにレベルを上げる。
-    void AddExperience(int amount);
-    /// @brief 主武器の形態の固有の能力・熱・シールドの設定を自機と弾に渡し直す。
-    void ApplyParts();
-    /// @brief 欠片の引き寄せと拾う範囲を、設定から渡し直す。
+    /// @brief 線と爆発の見た目を、設定と今の敵の数から決める。dt は混み具合をならす時間。
+    void UpdateNeonLook(float dt);
+    /// @brief 自機と宿敵の戦車の絵を、動きに合わせて進める。
+    void UpdateTankLook(float dt);
+    /// @brief 欠片の引き寄せを、設定から渡し直す。
     void ConfigurePickups();
-    /// @brief F2 で調整パネルを開閉して描き、変えた値を自機と欠片に反映する。保存と再読込もここで行う。
-    void UpdateTuningPanel();
-    /// @brief 調整パネル・機体の表で押されたこと（再読込・変更・保存）を、今のランに反映する。
-    void ApplyTuningResult(const survivor::TuningPanelResult& result);
-    /// @brief 試す場（F4）の窓の、機体・技の強化・副武器・パークを選ぶ所を描く。機体を替えたら真。
-    bool DrawPracticeBuild();
-    /// @brief 結果画面が出ているか（クリアか、倒れた演出の後）。
-    bool IsResultVisible() const;
-    /// @brief 実時間で5秒ごとに fps を記録する（遊んだ記録に入れる）。
-    void SampleFps();
-    /// @brief 結果画面に入ったときに1回、遊んだ記録を generated/tank_survivor/runs/ に書く（開発用の構成だけ）。
-    void WriteRunLog();
-
-    /// @brief MYENGINE_SURVIVOR_AUTOTEST=1：区画を最後まで遊び、時間ごとの敵の数と fps を記録して終了する。
-    void UpdateSectorAutoTest(float dt);
-    // 区画の自動確認の段（SurvivorRunSectorTest.cpp）。
-    /// @brief ボットの次の動き：進む向き・狙う点・目標までの距離。
-    struct BotPlan {
-        myEngine::Vector2 move{};
-        myEngine::Vector3 aim{};
-        float goalDistance = 0.0f;
-    };
-    BotPlan PlanBotMove();
-    /// @brief 画面のマス・ボタンを、マウスと同じ道筋で押す。
-    void ClickScreen(const SurvivorItemScreen::Hit& hit);
-    void RunForSpeedTest();
-    void AnswerLevelUp();
-    void OperateBaseScreen();
-    void OperateRestRoom();
-    /// @brief 初めての場面の画面を保存する。この更新でほかのことをしないなら真。
-    bool CaptureFirstScenes();
-    void CaptureTuningPanel();
-    void CaptureElites();
-    void CaptureHintsAndCinematics();
-    void CaptureThreats();
-    void CheckHealthRules();
-    void CheckInventoryScreen(float dt);
-    void CheckShield();
-    void CountHomingTurns();
-    void KeepBulletStats();
-    void MeasureSpeeds(float dt, float goalDistance);
-    /// @brief 環境変数で決めた時刻に、無敵を外す・削る。
-    void ApplyPlannedDamage();
-    void SampleSector();
-    void WriteSectorResult();
-    /// @brief 今の組み立て（主武器の段・副武器・パーク・専用スキル・主武器の札が出た回数）。記録に書く。
-    nlohmann::json BuildRecord() const;
-    /// @brief 画面のゆれ（計画書 p11 の B3）：ゆれが始まった・強まった回数、そのときの強さ（設定の「画面のゆれ」を掛けた後）、ゆれていた秒。
-    nlohmann::json ShakeRecord() const;
-    void CountShake(float dt);
-    struct ShakeCount {
-        float previousTimer = 0.0f;
-        uint32_t count = 0;
-        uint32_t strong = 0;
-        double powerSum = 0.0;
-        float powerMax = 0.0f;
-        float activeSeconds = 0.0f;
-        float seconds = 0.0f;
-    };
-    ShakeCount shakeCount_;
-    float mainMaxedAt_ = -1.0f;
-    /// @brief 自動で動く自機（倒れる自動確認と、タイトルの後ろの見本）の移動と照準を、敵を避けて撃つように入れる。
-    void DriveMortalPlayer(float dt);
-    /// @brief MYENGINE_SURVIVOR_MORTAL=1 なら、ダメージを受ける自動確認にする。
-    void StartMortalTest(uint32_t seed);
-    void UpdateMortalAutoTest(float dt);
-    void ThinkMortal(const myEngine::Vector3& self);
-    void FinishMortalTest(const char* outcome, double wall);
-    /// @brief 人が遊んだ1回を save/playlog.jsonl に1行足す（outcome は dead・clear・quit）。
+    /// @brief 弾の軌跡のにじみと尾・針の弾の見た目を、設定から渡し直す。
+    void ConfigureTrails();
+    /// @brief 調整パネルで変えた設定を、機体・欠片・HUD に渡し直す。
+    void ApplyChangedConfig();
+    /// @brief 案内を出す順番に並べる。1台だけの版では何もしない（はじめての説明で伝える）。
+    void QueueHint(Hint hint);
+    /// @brief 今、止める画面を開けるか（戦っている間で、ほかの画面を開いていない）。
+    bool CanOpenPause() const;
+    /// @brief 遊んでいる途中か（結果・撃破の演出・波の間でない）。
+    bool IsPlaying() const;
+    bool IsTitleDemo() const;
+    /// @brief 遊んだ記録を1行残す（はじめての説明の間は残さない）。
     void AppendPlayLog(const char* outcome);
-    bool playLogWritten_ = false;
-    uint32_t playLogHitsBase_ = 0;
-    /// @brief MYENGINE_SURVIVOR_AUTOTEST=tour：部屋の四隅を回って画面を保存し、結果を書いて終了する。
-    void UpdateTourAutoTest(float dt);
-    /// @brief MYENGINE_SURVIVOR_AUTOTEST=perf：敵を約200体に保ち、散らばった場面と群がった場面の fps を perf.json に書いて終了する。
-    void UpdatePerfAutoTest(float dt);
-    /// @brief 自機の近くの点を画面へ写し、照準と同じ方法でゲームの平面へ戻したときのずれ（ワールド単位）を返す。
-    float MeasureAimRoundTripError() const;
-    /// @brief 画面の保存を要求する（描画で写し、次の更新で書き出す）。
-    void RequestCapture(const std::string& name);
-    /// @brief 前に頼んだ画面の保存が終わっていて、次を頼めるか。
-    bool CanCapture() const;
+    /// @brief 次の場面へ移る（0 もう1回、1 タイトル）。
+    void LeaveRun(int selection);
 
     GameWorld& world_;
     survivor::SpawnConfig config_;
     SurvivorRunState state_;
     std::mt19937 random_{1};
-    // 敵どうしの押し離し（計画書 p8 の G3）。
-    EnemySeparation separation_;
-    // ネオン管の線・針の弾・履帯戦車の見た目。
-    SurvivorNeonLook neonLook_{world_};
-    /// @brief 線と爆発の見た目を、設定と今の敵の数から決める。dt は混み具合をならす時間。
-    void UpdateNeonLook(float dt);
-    /// @brief 自機と宿敵の戦車の絵を、動きに合わせて進める。
-    void UpdateTankLook(float dt);
-    // 画面の下に短く出す最小の案内（U3）。
-    using Hint = SurvivorHintBanner::Hint;
-    SurvivorHintBanner hints_;
-    /// @brief 案内を出す順番に並べる。1台だけの版では何もしない（はじめての説明で伝える。計画書 p11 の R3）。
-    void QueueHint(Hint hint);
-    // 宿敵の登場・戦闘・撃破と、自機の撃破の演出。登場の間はゲームを止め、撃破の間はスローにする。
-    SurvivorCinematic cinematic_{world_};
-    SurvivorRival rival_{world_, config_, state_, cinematic_};
-    // 敵の湧き方と、湧く前の知らせ。
-    SurvivorSpawner spawner_{world_,
-                             config_,
-                             state_,
-                             rival_,
-                             random_,
-                             {[this](Hint hint) {
-                                  QueueHint(hint);
-                              },
-                              [this](int rewards) {
-                                  GiveMidBossReward(rewards);
-                              }}};
-    SurvivorSpawnWarnings spawnWarnings_{world_, config_, state_, spawner_};
-    /// @brief 中ボスを倒したごほうびに、強化を rewards 回選べるようにする。
-    void GiveMidBossReward(int rewards);
+    SurvivorTestOptions options_;
+
+    // 戦場：宿敵・機体・湧き方・床の物・見た目。
+    SurvivorCinematic cinematic_;
+    SurvivorRival rival_;
+    SurvivorHero hero_;
+    SurvivorHeroRoster roster_;
+    SurvivorSpawner spawner_;
+    SurvivorSpawnWarnings warnings_;
     SurvivorPickups pickups_;
-    SurvivorHealPickups healPickups_{world_, config_, random_};
-    // 敵に当てたときのダメージの数字。
-    SurvivorDamageNumbers damageNumbers_;
-    // 文字を減らした HUD（計画書 p9 の H4）。
-    SurvivorCompactHud compactHud_;
-    bool CompactHud() const
-    {
-        return config_.hud.compact;
-    }
-    void UpdateCompactHud(float dt);
-    // 自機の上の数字（計画書 p9 の H3）。
-    SurvivorPlayerNumbers playerNumbers_;
-    // 止める画面（計画書 p11 の R1）。SurvivorRunMenus.cpp。
-    NeonMenuKit menuKit_;
-    NeonMenu pauseMenu_;
-    SettingsScreen settings_;
-    bool pauseOpen_ = false;
-    float pauseAge_ = 0.0f;
-    uint32_t focusLostSeen_ = 0;
-    myEngine::Vector2 menuMouse_{};
-    /// @brief 今、止める画面を開けるか（戦っている間で、ほかの画面を開いていない）。
-    bool CanOpenPause() const;
-    void OpenPause();
-    void UpdatePause(float dt);
-    /// @brief 止める画面の項目を進める。閉じたら true。
-    bool UpdatePauseMenu(float dt, const MenuInput& in);
-    /// @brief Esc・Start か、窓から離れたときに止める。開いたら true。
-    bool TryOpenPause();
-    /// @brief 止める画面・結果の画面の、持ち物の枠を積む（右上から右寄せ。top は1段目の中心）。
-    void QueueGear(float top, bool oneRow);
-    /// @brief 次の場面へ移る（0 もう1回、1 タイトル）。
-    void LeaveRun(int selection);
-    // 結果の画面（計画書 p11 の R4）。SurvivorRunMenus.cpp。
-    NeonMenu resultList_;
-    bool resultOpen_ = false;
-    float resultAge_ = 0.0f;
-    /// @brief この回より前の、一番長く生きた秒。
-    float resultBest_ = 0.0f;
-    void UpdateResultScreen(float dt);
-    void QueueResultScreen();
-    /// @brief 確認用：自機を倒す。
-    bool menuFlowDie_ = false;
-    // はじめての説明（計画書 p11 の R3）。段と絵は SurvivorTutorial、頼まれたことをするのは SurvivorRunTutorial.cpp。
-    SurvivorTutorial tutorial_{world_, *this};
-    /// @brief 初めての人か、設定で「説明をもう一度」を選んだときに始める。
-    void StartTutorialIfNeeded();
-    void SpawnTutorialEnemy(size_t shape, const myEngine::Vector3& at, float chaseScale, int hp) override;
-    int CountTutorialEnemies() const override
-    {
-        return spawner_.CountAlive().total;
-    }
-    void PlayTutorialSound(const char* name) override
-    {
-        audio_.Play(name);
-    }
-    SurvivorPickups& TutorialPickups() override
-    {
-        return pickups_;
-    }
-    void DropTutorialShards(const std::vector<myEngine::Vector3>& places) override;
-    void SetTutorialExp(int collected) override;
-    void StartTutorialLevelUp() override;
-    bool IsTutorialLevelUpDone() const override;
-    void SetTutorialUltimate(bool full) override;
-    bool IsTutorialUltimateActive() const override
-    {
-        return UltimateActive();
-    }
-    void StartMainRun() override;
-    /// @brief タイトルの後ろで、戦車が自動で戦う動き。
-    void UpdateTitleDemoBot(float dt);
-    /// @brief 画面の出入りの確認（MenuFlow）に、今の画面を知らせる。
-    void ReportMenuFlow();
-    uint64_t lastHpLost_ = 0;
-    bool HurtNumbers() const
-    {
-        return config_.hud.hurtNumbers;
-    }
-    // 強化の画面（計画書 p9 の L1）。SurvivorRunLevelUpScreen.cpp。
-    SurvivorLevelUpScreen levelUpScreen_;
-    myEngine::Vector2 levelUpMouse_{};
-    bool LevelUpScreenOn() const
-    {
-        return config_.hud.levelUpScreen;
-    }
-    /// @brief 開いている強化の画面か、Tab の持ち物の画面が新しい画面か。
-    bool LevelUpScreenShown() const
-    {
-        return LevelUpScreenOn() && (heroLevelUpOpen_ || inventoryOpen_);
-    }
-    std::vector<SurvivorLevelUpScreen::Group> OwnedGroups() const;
-    void OpenLevelUpView();
-    void OpenInventoryView();
-    /// @brief 入力を渡して画面を進め、決まったら選ぶ。dt は止まっていない時間。
-    void UpdateLevelUpScreen(float dt);
-    // レベルアップの瞬間の演出（計画書 p9 の L2）。画面が開くまでの残りの秒（0以下なら待っていない）と、広がる輪。
-    float levelUpDelay_ = 0.0f;
-    float levelUpBurstAge_ = -1.0f;
-    myEngine::Vector3 levelUpBurstAt_{};
-    int levelUpBursts_ = 0;
-    int levelUpPushed_ = 0;
-    /// @brief 見た目を測る写真を順に撮る。撮っている間は true（ボットは動かさない）。
-    bool UpdateLookDemo();
-    /// @brief 自動確認：技を一瞬ずつ撮る（SurvivorRunAbilityDemo.cpp）。撮っている間は真。
-    bool UpdateAbilityDemo();
-    bool LevelUpEffectOn() const
-    {
-        return LevelUpScreenOn() && config_.hud.levelUpEffect;
-    }
-    /// @brief 強化の画面を開く。演出を使うなら、輪を広げて少しゆっくりにしてから開く。
-    void RequestHeroLevelUp();
-    /// @brief 演出の時間を進め、待ち終わったら画面を開く。dt は止めたり遅くしたりしない時間。
-    void UpdateLevelUpMoment(float dt);
-    void QueueLevelUpBurst(myEngine::NeonGridRenderer& renderer) const;
-    void UpdatePlayerNumbers(float dt);
-    /// @brief 回復の数字を出す。数字を使わない設定では、今まで通り文字 text を出す。
-    void ShowHeal(int amount, const std::string& text);
-    void ShowHeroRevived() override;
-    /// @brief 設定からダメージの数字の見た目を渡す（始めと、調整パネルで変えたとき）。
-    void ApplyDamageNumberConfig();
-    std::unique_ptr<myEngine::TextLabel> qText_;
-    // 主武器の形態：固有の能力を借りる形（基本砲は Count）と、記録に書く名前。
-    survivor::FormId formId_ = survivor::FormId::Count;
-    std::string formKey_ = "basic";
-    /// @brief 形態の数値を自機に入れる（砲塔・倍率・ため撃ち・弾の色）。
-    void ApplyFormToPlayer(const survivor::FormDefinition& form);
+    SurvivorHealPickups heals_;
+    EnemySeparation separation_;
+    SurvivorNeonLook look_;
 
-    // 機体（計画書 p4 の K0）。SurvivorRunHero.cpp。武器の枠を主武器1つにし、Q を機体の必殺技にする。
-    // 土台（HeroAbilityCore）へ渡す、試作での答え。機体を選び終えるまでは偽。
-    bool HeroActive() const override
-    {
-        return hero_ >= 0;
-    }
-    bool HeroBossTargetActive() const override
-    {
-        return IsRivalActive();
-    }
-    float HeroClock() const override
-    {
-        return state_.elapsed;
-    }
-    float HeroBaseMoveScale() const override
-    {
-        // 歩きの最高速度（毎秒）が決まっていれば、自機の土台の速さで割って倍率にする。
-        // 機体の歩き（計画書 p13 の A1）が 0 なら、全機体共通の値。
-        const float base = world_.resources.player_->GetStats().moveSpeed * myEngine::kFixedStepsPerSecond;
-        const float walk = Hero().walkSpeed > 0.0f ? Hero().walkSpeed : config_.heroes.walkSpeed;
-        if (walk > 0.0f && base > 0.001f) {
-            return walk / base;
-        }
-        return config_.heroes.moveScale;
-    }
-    /// @brief 押さなくても向いている方へ主砲を撃ち続けるか（計画書 p7。最初は config_.heroes.autoFire、F で切り替え）。
-    bool heroAutoFire_ = false;
-    // 技を使う・進める・当てる・見た目・バリアは土台の HeroAbilityCore（game/run/hero）。ここは試作に固有の所だけ持つ。
-    /// @brief 設定の start の機体を選び、主武器を1つ目の枠に入れて構える（弾は数えない）。見つからなければ機体を使わない。
-    void StartHero();
-    /// @brief 左クリック（押している間）と Q（押した瞬間）を読む。
-    void UpdateHeroInput();
-    /// @brief 操作の案内の一行（機体の技の名前から作る）。
-    std::string HeroControlsText() const;
-    int hero_ = -1;
-    /// @brief 主武器を自機に入れ直す（形・部品・弾）。keepHeat なら今の熱を控えて戻し、偽なら熱を 0 にする。
-    void EquipPrimary(bool keepHeat);
-    /// @brief 主武器の値を作り直す（機体の熱の倍率・ショップの威力と爆発を効かせる）。
-    void SyncPrimaryWeapon();
-    /// @brief 主武器の値。機体を選ぶ前は nullptr。
-    const survivor::WeaponDefinition* ActiveWeapon() const
-    {
-        return primaryWeapon_ >= 0 ? &primaryDef_ : nullptr;
-    }
-    // 主武器（config_.weapons の番号、-1 はまだ無し）と、機体の値を効かせた主武器の値（SyncPrimaryWeapon で作る）・入れたか。
-    int primaryWeapon_ = -1;
-    survivor::WeaponDefinition primaryDef_{};
-    bool weaponEquipped_ = false;
-
-    // 落とす物と出撃中の袋（計画書 p3 の W3）。SurvivorRunLoot.cpp。
-    /// @brief 床の物を動かして触れた物を拾い、袋の文字を更新する。dt は区画の時間。
-    void UpdateBagText(float dt);
-    /// @brief 袋の中身の一行（お金・素材・チップ・武器）。
-    std::string DescribeBag() const;
-    std::unique_ptr<myEngine::TextLabel> lootText_;
-    std::string lootTextShown_;
-    // 袋の一行を次に書き換えてよいまでの秒（機体の遊び方。お金が細かく増えるたびに文字の画像を作らない）。
-    float lootTextWait_ = 0.0f;
-
-    // E の持ち物の画面（W4）。開いている間は区画を止める（IsPaused）。戦闘中は見るだけ。
-    /// @brief 持ち物の画面を開く（文字はここで1回だけ作る）。
-    void OpenInventory();
-    void CloseInventory();
-    // アイコン中心の画面（X4）。SurvivorRunScreens.cpp。持ち物・拠点・休憩部屋で共通に使う。
-    /// @brief マスの中身の種類（SurvivorItemScreen::Item::kind）。
-    enum class ScreenItem {
-        None,
-        ShopOffer
-    };
-    /// @brief 読み込んでおくアイコンの画像の場所。
-    std::vector<std::string> ScreenIconPaths() const;
-    /// @brief 上の列（お金・素材・弾）とシールド・補助を埋めた画面の土台。
-    SurvivorItemScreen::View BuildScreenBase(const std::string& pointTitle, const std::string& pointText, int points) const;
-    void RefreshInventoryScreen();
-    /// @brief 画面で起きた事象（ドラッグ・クリック・右クリック・ボタン）を実行する。
-    void HandleScreenEvent(const SurvivorItemScreen::Event& event);
-    /// @brief 開いている画面のマウスとキーを見る（自動確認では何もしない）。
-    void UpdateScreenInput();
-    /// @brief マウスの状態を画面へ渡し、起きた事象を実行する（自動確認はこれを直接呼ぶ）。
-    void DriveScreenPointer(const myEngine::Vector2& mouse, bool leftDown, bool rightTrigger, int wheel);
-    SurvivorItemScreen itemScreen_;
-    bool inventoryOpen_ = false;
-    int inventoryOpens_ = 0;
-
-    // 拠点（W5・G5）。SurvivorRunBase.cpp。持ち帰った物は save/ に1つの自動セーブとして残る。
-    /// @brief 出撃前の拠点の画面を開く。閉じる（出撃する）までは区画を止める。
-    void OpenBaseScreen();
-    /// @brief 出撃する：枠を入れ直し、出撃の回数を足してセーブする。
-    void StartSortie();
-    bool baseScreenOpen_ = false;
-
-    // 機体の遊び方の拠点（計画書 p4 の K6）：機体を選ぶ・解放する。出撃の外に残るのは解放と記録だけ。SurvivorRunUnlock.cpp。
-    std::string HeroSavePath() const;
-    /// @brief 機体のセーブを読む（無ければ・自動確認では新しく）。
-    void LoadHeroSaveFile();
-    void SaveHeroSaveFile();
-    /// @brief 拠点の札に並べる機体の番号（使える機体が先、まだの機体は後）。
-    std::vector<int> HeroCardOrder() const;
-    /// @brief 札の番号の機体を選ぶ。使える機体なら、その機体で出撃の準備をし直す。
-    void SelectHeroCard(int card);
-    /// @brief 選んでいる札の機体を解放する。候補で、解放ポイントが足りれば解放する。解放したら真。
-    bool UnlockHeroCard();
-    /// @brief 機体を選ぶ画面を作る（SurvivorRunScreens.cpp）。
-    void RefreshHeroSelect();
-    /// @brief 結果画面の最初に、スコアと初クリアのボーナスを解放ポイントに足して保存する（1回だけ）。
-    void AwardHeroPoints();
-    /// @brief 「次の機体まであと○○」の一行。
-    std::string NextHeroText() const;
-    survivor::HeroSave heroSave_{};
-    std::string heroSaveError_;
-    int heroCard_ = 0;
-    bool heroStartFromEnv_ = false;
-    bool heroAwarded_ = false;
-    int heroAwardGained_ = 0;
-    int heroAwardBonus_ = 0;
-
-    // 休憩部屋（W6・G6）。SurvivorRunRest.cpp。区画をクリアすると開き、袋の整理・売る・捨てる、袋の武器への付け替え、
-    // チップの付け外しをして、「帰る」で結果画面へ（拠点へ持ち帰る）。「次へ進む」は3ステージの流れ（W8）で入る。開いている間は止まる。
-    void OpenRestRoom();
-    /// @brief 行と画面を作り直す（選んでいる行が見えるように一覧を動かす）。
-    void RefreshRestRoom();
-    /// @brief 休憩部屋を閉じて結果画面へ（結果画面で拠点へ持ち帰ってセーブする）。
-    void LeaveRestRoom();
-    // 3ステージの流れ（W8）。state_.stage は今のステージ（0 ステージ1・1 ステージ2・2 ボスステージ）。
-    /// @brief stage 番目のステージの設定（出口の秒・宿敵を出すか）を入れる。
-    void ApplyStageSettings(int stage);
-    /// @brief 休憩部屋の「次へ進む」：次のステージを、区画の時計・湧き方・出口・床の物を入れ直して始める。HPは戻す。
-    void StartNextStage();
-    // 機体の遊び方の波（計画書 p4 の K3）。SurvivorRunWaves.cpp。
-    /// @brief 波の時間が終わった・ボスを倒した：落ちている欠片を拾ったことにし、敵と弾を片付け、波の間の画面（ボスの波なら結果画面）へ。
-    void FinishWave();
-    /// @brief 倒した敵の種類ごとのレベルポイント（H2）。
-    int WavePoints(const ExpEnemy& enemy) const;
-    /// @brief 波の間の修理（H8）：傷を全部と HP を治す。レベルポイントが足りなければ何もしない。治したら真。
-    bool RepairHero();
-    /// @brief 機体の遊び方の体力の決まり（H6・H7）を自機に入れる。
-    void ApplyHeroHealthRules();
-    int repairs_ = 0;
-    int repairSpent_ = 0;
-
-    // 波の間のショップ（計画書 p4 の K4）。SurvivorRunShop.cpp。
-    /// @brief 並んでいる物1つ。upgrade なら index は強化の対象（0 主武器、1 Q）、sub なら survivor::SubWeapon
-    /// （副武器。レベルアップの3択だけ。計画書 p7 の E4）、どちらでもなければパークの番号（設定の shop.perks の順）。
-    /// @brief 選ぶ物が無くなったときの埋め草（計画書 p8 の F1）。
-    enum class Filler { None, Heal, MaxHp, Power };
-    struct ShopOffer {
-        bool upgrade = false;
-        int index = 0;
-        bool sub = false;
-        Filler filler = Filler::None;
-        /// @brief 機体専用スキル（index は HeroSkill。計画書 p8 の F2）。
-        bool skill = false;
-        bool Same(const ShopOffer& other) const
-        {
-            return upgrade == other.upgrade && sub == other.sub && index == other.index && filler == other.filler && skill == other.skill;
-        }
-    };
-    /// @brief 強化の画面（計画書 p9 の L1）の札。
-    SurvivorLevelUpScreen::Card OfferCard(const ShopOffer& offer) const;
-    /// @brief 設定の機体に、技の強化の段とパークを効かせて Hero() を作り直し、主武器・最大HPに入れ直す。heal なら HP を満タンにする。
-    void RebuildHero(bool heal);
-    /// @brief 持っている副武器・パークの数（枠と比べる。計画書 p8 の F1）。
-    int OwnedSubWeapons() const;
-    int OwnedPerks() const;
-    /// @brief 並べられる物：3段まで上がっていない技の強化と、まだ持っていないパーク（共通と、この機体の物）。
-    /// withSubWeapons なら、3段まで上がっていない副武器も入れる（レベルアップの3択で、設定の heroes.subWeapons のとき）。
-    std::vector<ShopOffer> ShopOfferPool(bool withSubWeapons = false) const;
-    /// @brief 覚醒（3段目）の手前か（3択で優先して並べ、金色にする）。
-    bool OfferAwakens(const ShopOffer& offer) const;
-    /// @brief offer を手に入れる（技の強化の段を1つ上げるか、パークを持つ）。機体の値を入れ直す。
-    void ApplyOffer(const ShopOffer& offer);
-    /// @brief 並ぶ物を引き直す（買えない物は並べない）。
-    void RollShop();
-
-    // 戦闘中のレベルアップ（計画書 p7 の E3。設定の heroes.levelUps）。欠片でレベルが上がると、止めて技の強化とパークの3択を無料で選ぶ。
-    /// @brief 3択を引いて開く（並べられる物が無ければ開かない）。
-    void OpenHeroLevelUp();
-
-    // 速さの確認（MYENGINE_SURVIVOR_SPEED_TEST=1。計画書 p7）：ふつうの湧き方・時間割・ボスを止め、四角・三角・五角を横に並べて
-    // 同時に右へ走らせる（寄ってくる動きと同じ加速・最高速度・慣性で、向きだけ右）。一番前が右の端に着いたら左からやり直す。
-    // 1秒ごとに、それぞれと自機が1秒で動いた距離を画面に出し、generated/tank_survivor/speed_test.json にも書く。
-    void UpdateSpeedTest(float dt);
-    /// @brief index 番目を選ぶ。まだ選べるレベルが残っていれば引き直し、無ければ閉じる。
-    void ChooseHeroLevelUp(size_t index);
-    /// @brief 3択の画面を作る。
-    void RefreshHeroLevelUp();
-    bool heroLevelUpOpen_ = false;
-    int heroPendingLevelUps_ = 0;
-    std::vector<ShopOffer> heroLevelUpOffers_;
-    // 選んだ物の記録（レベル:名前）。
-    std::vector<std::string> heroLevelUpLog_;
-    // 主武器の札の出方（計画書 p11 の B2b）：札が出なかった続きの回数（-1 は、まだ1回も開いていない）、主武器の札が出た回数、開いた回数。
-    int mainOfferMissed_ = -1;
-    int mainOffers_ = 0;
-    int levelUpsOpened_ = 0;
-    /// @brief 並んでいる offer 番目を買う。お金が足りなければ何もしない。買えたら真。
-    bool BuyOffer(size_t offer);
-    /// @brief 引き直す（値段は引くたびに上がる）。お金が足りなければ何もしない。引けたら真。
-    bool RerollShop();
-    int RerollPrice() const;
-    int OfferPrice(const ShopOffer& offer) const;
-    std::string OfferName(const ShopOffer& offer) const;
-    std::string OfferText(const ShopOffer& offer) const;
-    /// @brief 強化の対象の名前（主武器・右クリック…）と、技の部品。
-    const survivor::AbilityDefinition& UpgradeAbility(int target) const;
-    /// @brief 強化の段（0〜3）。
-    int UpgradeTier(int target) const override
-    {
-        return upgradeTiers_[static_cast<size_t>(target)];
-    }
-    /// @brief パークの一覧（設定の shop.perks）と、その i 番目。F2 で一覧が減った直後などで範囲の外なら、効き目の無い空のパーク。
-    const std::vector<survivor::PerkDefinition>& Perks() const
-    {
-        return config_.shop.perks;
-    }
-    const survivor::PerkDefinition& PerkAt(size_t index) const;
-    /// @brief i 番目のパークの、買った段（0 は持っていない）。
-    int PerkTier(size_t index) const;
-    void SetPerkTier(size_t index, int tier);
-    /// @brief 自動確認で使う、p8 の F4 で足したパークの始まり（会心の照準）の番号。
-    size_t FirstNewPerk() const;
-    /// @brief パークの効き目は、すべてこの2つで決まる：買った段に、機体の固有パッシブの段（計画書 p13 の A1）を足して合計する。
-    bool HasPerkStat(survivor::PerkStat stat) const override;
-    float PerkSum(survivor::PerkStat stat) const override;
-    /// @brief パークの段の上限（設定の perkMaxTier。予備の動力のような1回きりの物は、パークの maxTier まで。計画書 p8 の F4）。
-    int PerkMaxTierOf(size_t index) const;
-    int HeroSkillTier(survivor::HeroSkill skill) const override
-    {
-        return heroSkillTiers_[static_cast<size_t>(skill)];
-    }
-    /// @brief 埋め草の「威力」で上がった倍率（計画書 p8 の F1）。
-    float HeroPowerScale() const override
-    {
-        return 1.0f + fillerPower_;
-    }
-    float SubWeaponPower() const override
-    {
-        return config_.heroes.subWeaponPower;
-    }
-    /// @brief 副武器の数値。調整パネル（F2）で変えた値がその場で効くよう、写さずに設定をそのまま渡す。
-    const survivor::SubWeaponConfig& SubNumbers() const override
-    {
-        return config_.subWeapons;
-    }
-    /// @brief 波の間のショップの画面を作る。
-    void RefreshShop();
-    /// @brief 機体の今の組み立て（左の3枚に技の段とパーク、左下に HP と Q）を入れた画面の土台。ショップと Tab の画面で使う。
-    SurvivorItemScreen::View HeroBuildView() const;
-    /// @brief 結果画面のスコアの内訳（進んだ波・稼いだポイント・ボス）と合計。
-    struct HeroScore {
-        int waves = 0;
-        int points = 0;
-        bool boss = false;
-        int total = 0;
-    };
-    HeroScore ComputeHeroScore() const;
-    std::array<int, survivor::kUpgradeTargets> upgradeTiers_{};
-    /// @brief 買ったパークの段（計画書 p8 の F1）。F2 で一覧の順や数が変わっても付いていくよう、パークの名前（key）で覚える。
-    std::map<std::string, int> perkTiers_;
-    /// @brief 埋め草で増えた最大HPと威力（計画書 p8 の F1）。
-    int fillerMaxHp_ = 0;
-    float fillerPower_ = 0.0f;
-    /// @brief 機体専用スキルの段（計画書 p8 の F2）。
-    std::array<int, survivor::kHeroSkillCount> heroSkillTiers_{};
-    int fillersTaken_ = 0;
-    /// @brief 埋め草の名前・説明。
-    std::string FillerName(Filler filler) const;
-    std::string FillerText(Filler filler) const;
-    std::vector<ShopOffer> shopOffers_;
-    int shopRerolls_ = 0;
-    // ショップの記録：買った物（波:名前:値段）・引き直した回数・使ったポイント。
-    std::vector<std::string> shopLog_;
-    int shopRerollsTotal_ = 0;
-    int shopSpent_ = 0;
-    // パークの端数（吸い取る装甲の回復）と、主武器の威力の倍率（強化）・弾の爆発（強化の3段目）。
-    float lifestealRemainder_ = 0.0f;
-    float heroPrimaryDamage_ = 1.0f;
-    float heroPrimaryBlast_ = 0.0f;
-
-    // BGM と効果音。SurvivorRunAudio.cpp。毎フレームの回数の増え方から鳴らし、場面で曲を替える。
-    struct AudioCounters {
-        uint32_t shots = 0;
-        size_t hits = 0;
-        int kills = 0;
-        uint64_t blasts = 0;
-        int hp = 0;
-        int mines = 0;
-        int warps = 0;
-        int heals = 0;
-        bool cleared = false;
-        bool bossSpawned = false;
-        bool bossDefeated = false;
-        int ultimateUses = 0;
-        int ultimateFills = 0;
-        int ultimateShots = 0;
-        int primaryShots = 0;
-    };
-    AudioCounters ReadAudioCounters() const;
-    /// @brief 回数の増え方から効果音を鳴らし、場面の曲を流す。dt は実時間（止めている間も曲を合わせる）。
-    void UpdateAudio(float dt);
+    // 画面と音。
+    SurvivorHintBanner hints_;
     SurvivorAudio audio_;
-    AudioCounters audioCounters_{};
-    bool audioCountersReady_ = false;
-    /// @brief 設定ファイルへ書く形：ステージが動かす値（出口の秒・宿敵を出すか）を、読んだときの値へ戻したもの。
-    survivor::SpawnConfig ConfigForSaving() const
-    {
-        survivor::SpawnConfig saving = config_;
-        saving.exitOpenSeconds = fileExitOpenSeconds_;
-        saving.rival.enabled = fileRivalEnabled_;
-        // 始めの機体は、前に選んだ機体や環境変数で替わっているので、ファイルの値のまま書く（調整パネルの保存で変わらないように）。
-        saving.heroes.start = fileHeroStart_;
-        return saving;
-    }
-    float fileExitOpenSeconds_ = 180.0f;
-    bool fileRivalEnabled_ = true;
-    std::string fileHeroStart_;
+    NeonMenuKit menuKit_;
+    SurvivorItemPages pages_;
+    SurvivorUpgradeScreen upgradeScreen_;
+    SurvivorUpgradeCards cards_;
+    SurvivorLevelUp levelUp_;
+    SurvivorInventory inventory_;
+    SurvivorWaveShop shop_;
+    SurvivorHeroSelect heroSelect_;
+    SurvivorRunRecorder recorder_;
+    SurvivorTutorialActions tutorialActions_;
+    SurvivorTutorial tutorial_;
+    SurvivorRunHud hud_;
+    SurvivorPauseMenu pause_;
+    SurvivorResultScreen result_;
+    SurvivorResultText resultText_;
+    SurvivorSoundCues sounds_;
 
-    bool restRoomOpen_ = false;
-    float hudRefresh_ = 0.0f;
-    std::unique_ptr<myEngine::TextLabel> hudText_;
+    // 出撃の流れと、当てた・倒したときに起きること。
+    SurvivorStageFlow stages_;
+    SurvivorHitRewards rewards_;
 
-    // 調整パネル（F2）。
-    bool tuningOpen_ = false;
-    /// @brief 機体の表（F3。計画書 p13 の A2）を開いているか。止めるかは tuningPause_ と同じ。
-    bool heroTableOpen_ = false;
-    SurvivorPractice practice_{world_, [this](const char* prefab, const myEngine::Vector3& at, bool chase) { return spawner_.SpawnShape(prefab, at, chase); }};
-    bool tuningPause_ = true;
-    std::string tuningStatus_;
+    // 開発用：調整の窓・試す場・自動確認。
+    SurvivorTuning tuning_;
+    SurvivorPractice practice_;
+    SurvivorRunParts parts_;
+    SurvivorMenuFlowReporter menuFlow_;
+    std::unique_ptr<SurvivorAutoTest> autoTest_;
+    std::unique_ptr<SurvivorSpeedTest> speedTest_;
+    /// @brief タイトルの後ろの見本のときだけある。
+    std::unique_ptr<SurvivorTitleDemo> titleDemo_;
 
-    // 結果画面。
-    std::unique_ptr<myEngine::Sprite> resultPanel_;
-    std::unique_ptr<myEngine::TextLabel> resultText_;
-    std::unique_ptr<myEngine::TextLabel> resultMenu_;
-    bool runLogWritten_ = false;
-
-    float heatHighSeconds_ = 0.0f;
-    std::chrono::steady_clock::time_point fpsClock_{};
-    uint64_t fpsFrames_ = 0;
-    std::vector<float> fpsSamples_;
-
-    // 自動確認だけが使う状態。
-    using AutoTest = SurvivorAutoTestState::Mode;
-    SurvivorAutoTestState test_;
+    /// @brief 画面の文字と板を作り終えたか（組み立ての途中で描かない）。
+    bool uiReady_ = false;
+    /// @brief 出撃する機体を環境変数で決めたか。
+    bool heroFromEnvironment_ = false;
+    bool resultSeen_ = false;
 };
 } // namespace gameplay
