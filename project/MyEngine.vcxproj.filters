@@ -258,11 +258,11 @@
     <ClCompile Include="game\player\actor\Stage.cpp">
       <Filter>game\player\actor</Filter>
     </ClCompile>
+    <ClCompile Include="game\player\actor\PlayerStatus.cpp">
+      <Filter>game\player\actor</Filter>
+    </ClCompile>
     <ClCompile Include="game\player\combat\PlayerWeapons.cpp">
       <Filter>game\player\combat</Filter>
-    </ClCompile>
-    <ClCompile Include="game\player\progression\PlayerProgression.cpp">
-      <Filter>game\player\progression</Filter>
     </ClCompile>
     <ClCompile Include="game\render\NeonProjectileRenderer.cpp">
       <Filter>game\render</Filter>
@@ -758,9 +758,6 @@
     <ClInclude Include="game\player\combat\PlayerHeat.h">
       <Filter>game\player\combat</Filter>
     </ClInclude>
-    <ClInclude Include="game\player\combat\PlayerSystems.h">
-      <Filter>game\player\combat</Filter>
-    </ClInclude>
     <ClInclude Include="game\player\combat\PlayerWeapons.h">
       <Filter>game\player\combat</Filter>
     </ClInclude>
@@ -769,9 +766,6 @@
     </ClInclude>
     <ClInclude Include="game\player\PlayerMovement.h">
       <Filter>game\player</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\progression\PlayerProgression.h">
-      <Filter>game\player\progression</Filter>
     </ClInclude>
     <ClInclude Include="game\player\TankRunModifiers.h">
       <Filter>game\player</Filter>

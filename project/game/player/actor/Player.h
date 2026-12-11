@@ -16,21 +16,16 @@
 #include "Object3d.h"
 #include "Sprite.h"
 #include "TextLabel.h"
-#include "AttackController.h"
 #include "Easing.h"
 #include "ParticleManager.h"
-#include "game/player/combat/MainGunConfig.h"
 #include "game/ui/NeonProgressBar.h"
 #include "game/ui/NeonSegmentedBar.h"
 #include "game/ui/NeonTextEffect.h"
 #include "game/player/TankRunModifiers.h"
 #include "game/player/PlayerDerivedStats.h"
-#include "game/player/combat/PlayerHeat.h"
+#include "game/player/combat/PlayerWeapons.h"
 #include "game/player/TankSpecialCombat.h"
 #include "game/run/TankEnemyCatalog.h"
-
-class PlayerWeapons;
-class PlayerProgression;
 
 class EnemyManager;
 class Enemy;
@@ -88,25 +83,14 @@ public:
         bool powered = false;
     };
 
-    /// @brief 特殊攻撃で発生するイベントの種類。
-    enum class SpecialEventKind {
-        RailShot,
-        Parry,
-        LinkHit
-    };
-
-    /// @brief 特殊戦闘の発動結果をシーン側へ渡す。
-    /// @note strengthの意味はkindによる。RailShotは蓄積秒数。
-    struct SpecialCombatEvent {
-        SpecialEventKind kind = SpecialEventKind::RailShot;
-        myEngine::Vector3 origin{}, direction{1, 0, 0};
-        float strength = 1;
-    };
-
-    /// @brief 特殊戦闘の発動・命中の累積件数を保持する。
-    struct SpecialCombatStats {
-        uint32_t railShots = 0;
-    };
+    // 射撃の型は PlayerWeapons が持つ。
+    using SpecialEventKind = PlayerWeapons::SpecialEventKind;
+    using SpecialCombatEvent = PlayerWeapons::SpecialCombatEvent;
+    using SpecialCombatStats = PlayerWeapons::SpecialCombatStats;
+    using SurvivorFormTuning = PlayerWeapons::SurvivorFormTuning;
+    using SurvivorPerkEffects = PlayerWeapons::SurvivorPerkEffects;
+    using SurvivorShot = PlayerWeapons::SurvivorShot;
+    using SurvivorPartEffects = PlayerWeapons::SurvivorPartEffects;
 
     /// @brief EMP妨害の残り時間を基準2.5秒で割った値を返す。
     /// @note 0～1への制限はなく、3秒の妨害を適用した直後は1.2になる。
@@ -126,20 +110,26 @@ public:
     /// @note 最大時間で割る正規化は行わない。現在のkRailMaxChargeSecondsが1秒のため、比率と同じ数値になる。
     float GetRailChargeRatio() const
     {
-        return railCharge_.held ? railCharge_.seconds : 0.0f;
+        return weapons_.GetRailChargeSeconds();
     }
 
     /// @brief チャージ演出用に先頭砲塔の銃口のワールド座標を返す。設定がなければ照準方向の既定位置。
-    myEngine::Vector3 GetRailChargeMuzzle() const;
+    myEngine::Vector3 GetRailChargeMuzzle() const
+    {
+        return weapons_.GetRailChargeMuzzle(worldTransform_.translate, dir_);
+    }
 
     /// @brief 特殊戦闘の累積集計への読み取り専用参照を返す。
     const SpecialCombatStats& GetSpecialCombatStats() const
     {
-        return specialCombatStats_;
+        return weapons_.GetSpecialCombatStats();
     }
 
     /// @brief 特殊戦闘イベントの未処理分を取り出し、内部の保留分を消費済みにする。
-    std::vector<SpecialCombatEvent> ConsumeSpecialCombatEvents();
+    std::vector<SpecialCombatEvent> ConsumeSpecialCombatEvents()
+    {
+        return weapons_.ConsumeSpecialCombatEvents();
+    }
     /// @brief ダッシュ開始直後の敵への接触を、ダメージ・押し出し・演出イベントへ反映する。
     /// @return 通常の接触通知を省略する場合true。同じダッシュで処理済みの対象もtrueを返す。
     /// @note nullptr、死亡中、ダッシュ外、対象外の敵にはfalse。処理済みでなければ受付時間も確認する。
@@ -150,7 +140,7 @@ public:
     /// @brief 主攻撃を実行した累積回数を返す。弾数ではない。
     uint32_t GetPrimaryAttackCount() const
     {
-        return primaryAttackCount_;
+        return weapons_.GetPrimaryAttackCount();
     }
 
     /// @brief 所有する装備とUI資源を破棄する。Initializeで借用した本体オブジェクトの所有権は持たない。
@@ -169,7 +159,7 @@ public:
     /// @brief 自機の移動・攻撃・装備を更新する。
     /// @param deltaTime 戦闘用の経過秒。スローなどを反映した時間。
     /// @note 初期化後、有効なカメラと弾管理先を渡す。経過時間は非負とする。
-    void Update(myEngine::Camera* viewProjection, Stage& stage, BulletManager* bulletManager, float deltaTime);
+    void Update(myEngine::Camera* viewProjection, Stage& stage, float deltaTime);
 
     /// @brief 自機本体・砲塔を描画する。
     /// @param drawBody 偽なら何もしない。
@@ -270,7 +260,10 @@ public:
     bool SpendRunHealth(int amount);
 
     /// @brief 誘導に使う対象のワールド座標を、先頭48件までコピーする。
-    void SetRunHomingTargets(const std::vector<myEngine::Vector3>& targets);
+    void SetRunHomingTargets(const std::vector<myEngine::Vector3>& targets)
+    {
+        weapons_.SetHomingTargets(targets);
+    }
 
     /// @brief 部屋移動時に一時的な戦闘状態・イベントをリセットし、指定ワールド座標へ移す。
     /// @note ラン補正有効かつ生存中に行う。HP・成長は保ち、スタミナを全回復して短い無敵時間を設定する。
@@ -303,7 +296,7 @@ public:
     void ConfigureSurvivorResources(const PlayerHeat::Config& heat, const ShieldConfig& shield);
     const PlayerHeat& GetHeat() const
     {
-        return heat_;
+        return weapons_.GetHeat();
     }
     /// @brief 今のシールドの量。無効なら0。
     float GetShield() const
@@ -316,27 +309,12 @@ public:
         return shieldConfig_.enabled ? stats_.maxHp * shieldConfig_.maxHpRatio : 0.0f;
     }
 
-    /// @brief 育つ戦車の試作の形態の、撃ち方に関わる値。
-    struct SurvivorFormTuning {
-        /// @brief 主砲1発の熱の倍率。
-        float heatScale = 1.0f;
-        /// @brief 右クリックのため撃ち（MainGunConfig::railCharge の形態）の威力の強さ。
-        float railPower = 1.0f;
-        /// @brief ため撃ち1発の熱。熱 = railHeatBase + railHeatPerCharge × ためた秒数（最大1秒）。
-        float railHeatBase = 10.0f;
-        float railHeatPerCharge = 25.0f;
-        /// @brief ため撃ちの弾の太さの倍率と、貫く数に足す数（光線砲）。
-        float railWidthScale = 1.0f;
-        int railExtraPierce = 0;
-        /// @brief 主砲とため撃ちの弾と軌跡の色（A が0なら変えない）。
-        myEngine::Vector4 bulletColor{0, 0, 0, 0};
-    };
     /// @brief 主砲を替える。HP・熱・弾はそのまま。
     void EquipMainGun(const MainGunConfig& gun, const SurvivorFormTuning& tuning);
     /// @brief 今の主砲。武器を入れる前は基本砲。
     const MainGunConfig& GetMainGun() const
     {
-        return mainGun_;
+        return weapons_.GetMainGun();
     }
     /// @brief Shift でダッシュできるようにする（育つ戦車の試作。右クリックを形態の技に使うため）。
     /// @brief 右クリックでのダッシュを許すか（育つ戦車の試作の武器の遊び方では、右クリックはバリア）。
@@ -434,24 +412,19 @@ public:
         survivorWound_ = (std::max)(0.0f, survivorWound_ - amount);
     }
 
-    /// @brief 機体の遊び方の共通パーク（計画書 p8 の F4）：会心の確率と倍率、技の弾と爆発の大きさの倍率。既定では何も変えない。
-    struct SurvivorPerkEffects {
-        float critChance = 0.0f;
-        float critScale = 2.0f;
-        float areaScale = 1.0f;
-        /// @brief 受けるダメージの倍率（機体の固有の働き。計画書 p16）。1回と1秒の上限で削った後に掛ける。
-        float damageTakenScale = 1.0f;
-    };
     void SetSurvivorPerkEffects(const SurvivorPerkEffects& effects)
     {
-        survivorPerkEffects_ = effects;
+        weapons_.SetPerkEffects(effects);
     }
     /// @brief 会心を引く。出たら critScale を返して数え、出なければ1（確率が0なら乱数を引かない）。
-    float RollSurvivorCrit();
+    float RollSurvivorCrit()
+    {
+        return weapons_.RollCrit();
+    }
     /// @brief パークの会心が出た回数（自動確認用）。
     uint32_t GetSurvivorCrits() const
     {
-        return survivorCrits_;
+        return weapons_.GetCrits();
     }
     /// @brief 反応装甲：ready なら、次の当たりを1回だけ防ぐ（防いだら0.5秒の無敵）。
     void SetSurvivorGuardReady(bool ready)
@@ -492,53 +465,24 @@ public:
     /// @brief 右クリックをため撃ちに使う形態か。
     bool HasRailChargeForm() const
     {
-        return mainGun_.railCharge;
+        return weapons_.GetMainGun().railCharge;
     }
     /// @brief 育つ戦車の試作の武器の弾（計画書 p3 の W1）。rounds は撃てる残り（負なら数えない＝既定）、
     /// railCost はため撃ち1発で使う数。主砲1回で1つ、ため撃ち1回で railCost 減る。
     void SetSurvivorAmmo(int rounds, int railCost)
     {
-        survivorRounds_ = rounds;
-        survivorRailCost_ = (std::max)(1, railCost);
+        weapons_.SetAmmo(rounds, railCost);
     }
     /// @brief 撃てる残りを返す（数えていなければ負）。
     int GetSurvivorRounds() const
     {
-        return survivorRounds_;
+        return weapons_.GetRounds();
     }
     /// @brief 武器の切り替えやリロードの間、主砲もため撃ちも撃てなくする（ためている分も捨てる）。
     void SetSurvivorFireLocked(bool locked)
     {
-        survivorFireLocked_ = locked;
+        weapons_.SetFireLocked(locked);
     }
-    /// @brief 今 cost 発ぶん撃てるか（止められておらず、弾が足りる）。
-    bool SurvivorAmmoReady(int cost) const
-    {
-        return !survivorFireLocked_ && (survivorRounds_ < 0 || survivorRounds_ >= cost);
-    }
-    /// @brief 機体の技の弾（ロケット・弾幕）。威力と弾速は今の主砲1発に対する倍率。
-    struct SurvivorShot {
-        myEngine::Vector3 direction{1.0f, 0.0f, 0.0f};
-        float damageScale = 1.0f;
-        float speedScale = 1.0f;
-        /// @brief 弾の大きさと軌跡の太さの倍率（0.5〜2）。
-        float size = 1.0f;
-        /// @brief 当たった場所の爆発（半径0なら無し）と、当たった敵・まわりの敵への倍率。
-        float blastRadius = 0.0f;
-        float blastCenter = 1.0f;
-        float blastSplash = 0.8f;
-        int pierce = 0;
-        /// @brief 敵の弾とぶつかったときの弾の耐久（0 なら今の主砲のまま）。大きいほど敵の弾を多く貫く。
-        float bulletHp = 0.0f;
-        /// @brief 当たった敵を燃やす毎秒の威力（主砲1発に対する倍率。0 なら燃やさない）と秒。
-        float burnScale = 0.0f;
-        float burnSeconds = 0.0f;
-        /// @brief 弾と軌跡の色（A が0なら今の主砲の色）。
-        myEngine::Vector4 color{0.0f, 0.0f, 0.0f, 0.0f};
-        /// @brief 真なら、自機ではなく origin から撃つ（副武器の随伴機。計画書 p8 の F3）。
-        bool useOrigin = false;
-        myEngine::Vector3 origin{};
-    };
     /// @brief 機体の技の弾を1発撃つ。熱は使わない。撃てたら真（弾の管理先が無ければ偽）。
     bool FireSurvivorShot(const SurvivorShot& shot);
     /// @brief 指定位置で爆発を起こす（ランの派手な強化）。威力は 主砲1発 × damageScale。fuse 秒後に敵へ当たる。
@@ -547,27 +491,22 @@ public:
     /// @brief 熱を amount だけ足す（ランの強化の代償）。熱が無効なら何もしない。
     void AddHeat(float amount)
     {
-        heat_.AddHeat(amount);
+        weapons_.AddHeat(amount);
     }
 
-    /// @brief 育つ戦車の試作の主武器の形態による、撃ち方の変化。既定では何も変えない。
-    struct SurvivorPartEffects {
-        /// @brief 撃ち続けるほど連射が速くなる（機関砲の形態）。
-        bool loaderRamp = false;
-    };
     void SetSurvivorPartEffects(const SurvivorPartEffects& effects)
     {
-        partEffects_ = effects;
+        weapons_.SetPartEffects(effects);
     }
-    /// @brief 熱の設定だけを替える（今の熱は保つ）。冷却器で冷える速さや上限が変わるときに使う。
     /// @brief 熱を控えた値に戻す（育つ戦車の試作で、武器を切り替えたとき）。
     void RestoreHeat(const PlayerHeat::Snapshot& snapshot)
     {
-        heat_.Restore(snapshot);
+        weapons_.RestoreHeat(snapshot);
     }
+    /// @brief 熱の設定だけを替える（今の熱は保つ）。
     void SetHeatConfig(const PlayerHeat::Config& config)
     {
-        heat_.Reconfigure(config);
+        weapons_.SetHeatConfig(config);
     }
     /// @brief シールドの設定だけを替える（今のシールドは保ち、上限は次の更新で合わせる）。
     void SetShieldConfig(const ShieldConfig& config)
@@ -655,14 +594,8 @@ public:
     /// @note 所有権は移らない。攻撃中は有効な管理先を保つ。
     void SetAttackControllerBulletManager(BulletManager* bulletManager)
     {
-        attackController_.SetBulletManager(bulletManager);
-        runBulletManager_ = bulletManager;
+        weapons_.SetBulletManager(bulletManager);
     }
-
-    /// @brief 入力・装備・発射待ち時間に従って主攻撃を処理し、反動と実行イベントを更新する。
-    /// @param deltaTime この処理で進める経過時間（秒）。
-    /// @note 初期化後に有効な弾管理先を渡す。内部でAddが拒否した場合も、攻撃の集計は登録弾数を保証しない。
-    void Attack(BulletManager* bulletManager, float deltaTime);
 
     /// @brief 補正後の性能と現在のスタミナへの読み取り専用参照を返す。
     const PlayerStats& GetStats() const
@@ -699,19 +632,14 @@ private:
         std::unique_ptr<myEngine::Object3d> object;
         myEngine::Transform transform;
         myEngine::Vector3 localOffset;
-        float recoilOffset = 0.0f;
-        float muzzleFlashTimer = 0.0f;
     };
 
-    static constexpr float kMuzzleFlashDuration = 0.06f;
     std::vector<BarrelModel> barrels_;
 
     // キーボード入力
     myEngine::Input* input_ = nullptr;
 
     myEngine::Vector3 dir_;
-
-    float bulletCoolTime = 0.0f;
 
     // キャラクターの当たり判定サイズ
     static inline const float kWidth = 1.6f;
@@ -726,17 +654,14 @@ private:
     static constexpr uint32_t kDamageBlockDamage = 75;
     int hp_ = 10000;
 
-    // 育つ戦車の試作の熱とシールド。既定では無効。
-    PlayerHeat heat_;
+    // 射撃。
+    PlayerWeapons weapons_;
+
+    // シールド。既定では無効。
     ShieldConfig shieldConfig_{};
     float shield_ = 0.0f;
     float shieldRegenWait_ = 0.0f;
     float shieldAbsorbed_ = 0.0f;
-    SurvivorFormTuning formTuning_{};
-    // 試作の武器の弾（負なら数えない）と、切り替え・リロードで撃てない間か。
-    int survivorRounds_ = -1;
-    int survivorRailCost_ = 1;
-    bool survivorFireLocked_ = false;
     // 機体の「走る」の間の、移動の速さの倍率。
     float survivorMoveScale_ = 1.0f;
     // 機体の遊び方の体力の決まりと、傷・時計・最近当たった相手（id と時刻）・最近1秒の被弾（時刻と量）・記録。
@@ -761,17 +686,13 @@ private:
     int survivorMaxHp_ = 0;
     /// @brief 体力の決まりで amount を削る（同じ相手の間隔・1回の上限・1秒の上限）。当たらないなら0。
     uint32_t LimitSurvivorDamage(uint32_t amount);
-    // 共通パーク（計画書 p8 の F4）：会心・大きさ、反応装甲、予備の動力の残りと立ち直る HP の割合、記録。
-    SurvivorPerkEffects survivorPerkEffects_{};
-    uint32_t survivorCrits_ = 0;
+    // 反応装甲、予備の動力の残りと立ち直る HP の割合、記録。
     bool survivorGuardReady_ = false;
     uint32_t survivorGuardBlocks_ = 0;
     int survivorRevives_ = 0;
     float survivorReviveHp_ = 0.5f;
     uint32_t survivorRevivesUsed_ = 0;
     bool survivorRevived_ = false;
-    SurvivorPartEffects partEffects_{};
-    float loaderRamp_ = 0.0f;
     bool shiftDashEnabled_ = false;
     bool rightClickDashEnabled_ = true;
     bool demoSpecialHold_ = false;
@@ -791,25 +712,15 @@ private:
     float deathChargeTimer_ = 0.0f;
     float deathChargeDuration_ = 0.28f;
 
-    // 攻撃コントローラ
-    AttackController attackController_;
-
     std::vector<MineDropEvent> pendingMineDrops_;
     std::vector<DashImpactEvent> pendingDashImpacts_;
     std::vector<uint64_t> dashImpactTargets_;
     uint32_t dashStartedCount_ = 0, damageTakenCount_ = 0;
-    uint32_t primaryAttackCount_ = 0;
-    tankspecial::RailCharge railCharge_{};
-    std::vector<SpecialCombatEvent> pendingSpecialCombatEvents_;
-    SpecialCombatStats specialCombatStats_{};
-    /// @brief EMP妨害を初期状態へ戻す。
-    void ResetAdditionalAbilities();
     float empJammerTimer_ = 0;
 
     PlayerStats stats_;
     PlayerStats baseStats_;
     TankRunModifiers runModifiers_{};
-    BulletManager* runBulletManager_ = nullptr;
     bool demoInputEnabled_ = false, demoShoot_ = false, demoDash_ = false;
     // 自動で撃つ（SetAutoFire）。
     bool autoFireEnabled_ = false;
@@ -817,18 +728,13 @@ private:
     myEngine::Vector3 demoAim_{};
     myEngine::Vector3 runAimWorld_{};
     bool floorAimEnabled_ = false;
-    MainGunConfig mainGun_{};
     bool runRoomAwaitInputRelease_ = false;
-    std::vector<myEngine::Vector3> runHomingTargets_;
-    /// @brief 登録した対象位置と誘導能力に従って、往路の自機弾の向きを更新する。弾の移動は行わない。
-    /// @param deltaTime この処理で進める経過時間（秒）。
-    void UpdateRunProjectiles(BulletManager* bulletManager, float deltaTime);
     float minReloadSpeed_ = 3.0f;
 
     /// @brief 待ち時間・スタミナ・移動方向の条件を満たせばダッシュを開始し、trueを返す。
     bool TryStartDash();
-    /// @brief 方向ベクトルをXY平面でangleDeg度回転し、Z成分を保って値で返す。
-    myEngine::Vector3 RotateDirection(const myEngine::Vector3& direction, float angleDeg) const;
+    /// @brief 押しているボタンから射撃を進め、反動を速度に足す。
+    void UpdateWeapons(float deltaTime);
     /// @brief 今の主砲から砲塔の描画オブジェクトを作り直す。
     void InitializeBarrels();
     /// @brief 砲塔の反動・発光時間をdt_秒進め、機体の位置と照準に合わせて配置を更新する。
@@ -844,11 +750,6 @@ private:
     /// @param healToFull HPを新しい最大値まで回復するか。
     /// @note falseでも再計算前が満タンなら新しい最大HPにする。それ以外は新しい上限内に保つ。
     void RecalculateStatsFromBase(bool healToFull);
-    /// @brief 射撃時の薬莢用パーティクルを照準方向へ出す。
-    void SpawnCasing();
-    int shootBarrelIndex_ = 0; // 次に撃つ砲身の番号
-
-private:
     /// @brief 死亡用パーティクルを発生させ、本体の溜め時間と演出終了タイマーを設定する。
     void SpawnParticles();
     /// @brief 死亡演出のタイマーを進め、終了時に爆発演出中のフラグを解除する。
@@ -882,8 +783,9 @@ private:
 
     myEngine::Vector2 mousePosition_;
 
-    std::unique_ptr<PlayerWeapons> playerWeapons_;
-    std::unique_ptr<PlayerProgression> playerProgression_;
-    friend class PlayerWeapons;
-    friend class PlayerProgression;
+    /// @brief 撃つときに武器へ渡す、自機の今の状態。
+    PlayerWeapons::Carrier MakeCarrier() const
+    {
+        return {worldTransform_.translate, dir_, stats_, runModifiers_};
+    }
 };

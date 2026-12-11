@@ -489,6 +489,7 @@
     <ClCompile Include="game\editor\session\GameplayEditor.cpp" />
     <ClCompile Include="game\demo\TitleDemoController.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunController.cpp" />
+    <ClCompile Include="game\player\actor\PlayerStatus.cpp" />
     <ClCompile Include="game\run\session\SurvivorEliteKinds.cpp" />
     <ClCompile Include="game\run\session\SurvivorElites.cpp" />
     <ClCompile Include="game\run\session\SurvivorCinematicPhases.cpp" />
@@ -641,13 +642,10 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="game\player\combat\PlayerWeapons.cpp" />
-    <ClCompile Include="game\player\progression\PlayerProgression.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="game\player\combat\PlayerHeat.h" />
     <ClInclude Include="game\player\combat\PlayerWeapons.h" />
-    <ClInclude Include="game\player\progression\PlayerProgression.h" />
-    <ClInclude Include="game\player\combat\PlayerSystems.h" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="game\player\TankShooterAbilities.h" />

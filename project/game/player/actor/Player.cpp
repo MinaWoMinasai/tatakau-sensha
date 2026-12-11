@@ -1,4 +1,3 @@
-#include "game/player/combat/PlayerSystems.h"
 #include "FixedTimestep.h"
 #include "game/weapon/CombatTypes.h"
 #include "Player.h"
@@ -186,7 +185,7 @@ void Player::Initialize(myEngine::Object3d* object, const myEngine::Vector3& pos
     hp_ = GetMaxHp();
 }
 
-void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManager* bulletManager, float deltaTime)
+void Player::Update(myEngine::Camera* viewProjection, Stage& stage, float deltaTime)
 {
     POINT mousePos;
     GetCursorPos(&mousePos);
@@ -262,7 +261,7 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
     movementInput.deltaTime = deltaTime;
     movementInput.runEnabled = runModifiers_.enabled;
     movementInput.dashing = isDashing_;
-    movementInput.railHeld = railCharge_.held;
+    movementInput.railHeld = weapons_.IsRailHeld();
     const PlayerMovementStep movementStep = CalculatePlayerMovement(movementInput);
     inputDir_ = movementStep.direction;
     velocity_ = movementStep.velocity;
@@ -297,10 +296,8 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, BulletManage
     UpdateBarrelLayout();
 
     if (!isDead_) {
-
-        Attack(bulletManager, deltaTime);
-
-        UpdateRunProjectiles(bulletManager, deltaTime);
+        UpdateWeapons(deltaTime);
+        weapons_.SteerBullets(runModifiers_, empJammerTimer_ > 0.0f, deltaTime);
     }
 
     if (hp_ <= 0) {
@@ -496,7 +493,7 @@ void Player::TakeDamage(uint32_t amount, float invincibleTime)
             return;
         }
         invincibleTime = 0.0f;
-        amount = (std::max)(1u, static_cast<uint32_t>(std::round(static_cast<float>(amount) * survivorPerkEffects_.damageTakenScale)));
+        amount = (std::max)(1u, static_cast<uint32_t>(std::round(static_cast<float>(amount) * weapons_.GetPerkEffects().damageTakenScale)));
         survivorDamageTaken_ += amount;
         ++survivorHits_;
         survivorLastHit_ = survivorPendingHit_.empty() ? std::string("爆発など") : survivorPendingHit_;
@@ -544,18 +541,9 @@ void Player::TakeDamage(uint32_t amount, float invincibleTime)
     }
 }
 
-float Player::RollSurvivorCrit()
-{
-    if (survivorPerkEffects_.critChance <= 0.0f || myEngine::Rand(0.0f, 1.0f) >= survivorPerkEffects_.critChance) {
-        return 1.0f;
-    }
-    ++survivorCrits_;
-    return survivorPerkEffects_.critScale;
-}
-
 void Player::ConfigureSurvivorResources(const PlayerHeat::Config& heat, const ShieldConfig& shield)
 {
-    heat_.Configure(heat);
+    weapons_.ConfigureHeat(heat);
     shieldConfig_ = shield;
     shieldRegenWait_ = 0.0f;
     shieldAbsorbed_ = 0.0f;
@@ -567,11 +555,7 @@ void Player::EquipMainGun(const MainGunConfig& gun, const SurvivorFormTuning& tu
     if (isDead_ || gun.barrels.empty()) {
         return;
     }
-    mainGun_ = gun;
-    formTuning_ = tuning;
-    bulletCoolTime = 0.0f;
-    shootBarrelIndex_ = 0;
-    railCharge_.Reset();
+    weapons_.Equip(gun, tuning);
     InitializeBarrels();
     UpdateBarrelLayout();
 }
@@ -591,18 +575,7 @@ void Player::TriggerBlastAt(const myEngine::Vector3& position, float radius, flo
 
 bool Player::FireSurvivorShot(const SurvivorShot& shot)
 {
-    if (!runBulletManager_ || !playerWeapons_ || isDead_) {
-        return false;
-    }
-    playerWeapons_->FireSurvivorShot(runBulletManager_, shot);
-    return true;
-}
-
-std::vector<Player::SpecialCombatEvent> Player::ConsumeSpecialCombatEvents()
-{
-    auto events = std::move(pendingSpecialCombatEvents_);
-    pendingSpecialCombatEvents_.clear();
-    return events;
+    return !isDead_ && weapons_.FireShot(MakeCarrier(), shot);
 }
 
 void Player::Die()
@@ -641,65 +614,14 @@ std::vector<Player::MineDropEvent> Player::ConsumeMineDropEvents()
     return events;
 }
 
-myEngine::Vector3 Player::RotateDirection(const myEngine::Vector3& direction, float angleDeg) const
-{
-    const float rad = angleDeg * 3.1415926535f / 180.0f;
-    return {direction.x * cosf(rad) - direction.y * sinf(rad), direction.x * sinf(rad) + direction.y * cosf(rad), direction.z};
-}
-
 void Player::TriggerDamageFeedback()
 {
     damageFeedbackTimer_ = damageFeedbackDuration_;
 }
 
-void Player::SpawnCasing()
-{
-    myEngine::ParticleManager::GetInstance()->Emit("CasingSpark", GetWorldPosition() + dir_ * 1.0f, 2);
-}
-
 Player::Player()
-    : Collider(kColliderKind), playerWeapons_(std::make_unique<PlayerWeapons>(*this)), playerProgression_(std::make_unique<PlayerProgression>(*this))
+    : Collider(kColliderKind)
 {
-}
-
-void Player::Attack(BulletManager* bulletManager, float deltaTime)
-{
-    playerWeapons_->Attack(bulletManager, deltaTime);
-}
-
-myEngine::Vector3 Player::GetRailChargeMuzzle() const
-{
-    return playerWeapons_->GetRailChargeMuzzle();
-}
-
-void Player::SetRunHomingTargets(const std::vector<myEngine::Vector3>& targets)
-{
-    playerWeapons_->SetRunHomingTargets(targets);
-}
-
-void Player::UpdateRunProjectiles(BulletManager* bulletManager, float deltaTime)
-{
-    playerWeapons_->UpdateRunProjectiles(bulletManager, deltaTime);
-}
-
-bool Player::TryStartDash()
-{
-    return playerWeapons_->TryStartDash();
-}
-
-void Player::ResetAdditionalAbilities()
-{
-    playerWeapons_->ResetAdditionalAbilities();
-}
-
-void Player::ApplyBalanceConfig(const BalanceConfig& config)
-{
-    playerProgression_->ApplyBalanceConfig(config);
-}
-
-void Player::SetRunModifiers(const TankRunModifiers& modifiers)
-{
-    playerProgression_->SetRunModifiers(modifiers);
 }
 
 void Player::HealRunPlayer(int amount)
@@ -712,7 +634,9 @@ void Player::HealRunPlayer(int amount)
         }
     }
     const int before = hp_;
-    playerProgression_->HealRunPlayer(amount);
+    if (!isDead_ && amount > 0) {
+        hp_ += (std::min)(amount, (std::max)(0, GetMaxHp() - hp_));
+    }
     if (survivorDamageRules_.enabled) {
         survivorHealed_ += static_cast<uint64_t>((std::max)(0, hp_ - before));
     }
@@ -788,17 +712,52 @@ void Player::SetSurvivorMaxHp(int hp, bool heal)
     RecalculateStatsFromBase(heal);
 }
 
-bool Player::SpendRunHealth(int amount)
+bool Player::TryStartDash()
 {
-    return playerProgression_->SpendRunHealth(amount);
+    constexpr float kStaminaCost = 1.0f;
+    if (dashCooldown_ > 0.0f || stats_.stamina < kStaminaCost) {
+        return false;
+    }
+
+    myEngine::Vector3 dashDir = inputDir_;
+    if (myEngine::Length(dashDir) < 0.01f) {
+        dashDir = dir_;
+    }
+    if (myEngine::Length(dashDir) < 0.01f) {
+        return false;
+    }
+
+    const myEngine::Vector3 direction = myEngine::Normalize(dashDir);
+    // ランではダッシュを速くする。
+    const float speed = kDashSpeed * (runModifiers_.enabled ? 1.85f : 1.0f);
+    velocity_ = {TankDashMomentum(velocity_.x, direction.x, speed),
+                         TankDashMomentum(velocity_.y, direction.y, speed), 0};
+    // 新しいダッシュでだけ体当たり履歴を解除する。接触が続いても同じ対象へ繰り返し適用しない。
+    dashImpactTargets_.clear();
+    ++dashStartedCount_;
+    isDashing_ = true;
+    dashTimer_ = kDashDuration;
+    dashCooldown_ = kDashCooldown;
+    stats_.stamina = (std::max)(0.0f, stats_.stamina - kStaminaCost);
+    return true;
 }
 
-void Player::ResetRunRoomState(const myEngine::Vector3& position)
+void Player::UpdateWeapons(float deltaTime)
 {
-    playerProgression_->ResetRunRoomState(position);
-}
-
-void Player::RecalculateStatsFromBase(bool healToFull)
-{
-    playerProgression_->RecalculateStatsFromBase(healToFull);
+    // 部屋移動後の入力解除待ちでは、射撃だけでなく発射間隔の時計も進めない。
+    if (runRoomAwaitInputRelease_) {
+        return;
+    }
+    // 自動で撃つ（ランの機体）ときは、押さなくても向いている方へずっと撃つ。
+    PlayerWeapons::Trigger trigger{};
+    if (demoInputEnabled_) {
+        trigger = {demoShoot_, demoSpecialHold_};
+    } else {
+        trigger.fire = autoFireEnabled_ || input_->IsPress(input_->GetMouseState().rgbButtons[0]);
+        trigger.special = input_->IsPress(input_->GetMouseState().rgbButtons[1]);
+    }
+#if defined(USE_IMGUI) && !defined(NDEBUG)
+    trigger.fire = trigger.fire || debugAutoFireEnabled_;
+#endif
+    velocity_ += weapons_.Update(MakeCarrier(), trigger, deltaTime);
 }

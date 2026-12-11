@@ -1,5 +1,4 @@
 // Playerの描画と見た目（本体・砲塔・ネオン表示の配置・透明度・残像やパーティクル・機体の見た目の表示用データ）。
-#include "game/player/combat/PlayerSystems.h"
 #include "FixedTimestep.h"
 #include "game/player/actor/Player.h"
 #include "game/weapon/CombatTypes.h"
@@ -107,8 +106,8 @@ void Player::DrawBodyOnly()
 void Player::InitializeBarrels()
 {
     barrels_.clear();
-    barrels_.reserve(mainGun_.barrels.size());
-    for (const GunBarrelConfig& config : mainGun_.barrels) {
+    barrels_.reserve(weapons_.GetMainGun().barrels.size());
+    for (const GunBarrelConfig& config : weapons_.GetMainGun().barrels) {
         BarrelModel barrel{};
         barrel.object = std::make_unique<myEngine::Object3d>();
         barrel.object->Initialize();
@@ -129,16 +128,14 @@ void Player::UpdateBarrelLayout()
 
     const myEngine::Vector3 forward = myEngine::NormalizeOr(dir_, myEngine::Vector3{1.0f, 0.0f, 0.0f});
     const myEngine::Vector3 right = {-forward.y, forward.x, 0.0f};
-    const float recoilReturn = 0.055f;
+    weapons_.UpdateBarrelKicks(dt_);
 
-    // barrels_ は主砲を替えるたびに作り直すので、数は mainGun_.barrels と同じ。
+    // barrels_ は主砲を替えるたびに作り直すので、数は weapons_.GetMainGun().barrels と同じ。
     for (size_t i = 0; i < barrels_.size(); ++i) {
         BarrelModel& barrel = barrels_[i];
-        const GunBarrelConfig& barrelConfig = mainGun_.barrels[i];
+        const GunBarrelConfig& barrelConfig = weapons_.GetMainGun().barrels[i];
 
-        barrel.recoilOffset = (std::max)(0.0f, barrel.recoilOffset - recoilReturn * dt_ * myEngine::kFixedStepsPerSecond);
-        barrel.muzzleFlashTimer = (std::max)(0.0f, barrel.muzzleFlashTimer - dt_);
-        barrel.localOffset = forward * (barrelConfig.offset.x - barrel.recoilOffset) + right * barrelConfig.offset.y +
+        barrel.localOffset = forward * (barrelConfig.offset.x - weapons_.GetBarrelRecoil(i)) + right * barrelConfig.offset.y +
                              myEngine::Vector3{0.0f, 0.0f, barrelConfig.offset.z};
         barrel.transform.translate = worldTransform_.translate + barrel.localOffset;
         barrel.transform.rotate = worldTransform_.rotate;
@@ -207,19 +204,16 @@ void Player::SpawnAfterimage()
 std::vector<Player::NeonBarrelLayout> Player::GetNeonBarrelLayouts() const
 {
     std::vector<NeonBarrelLayout> layouts;
-    layouts.reserve(mainGun_.barrels.size());
-    for (size_t i = 0; i < mainGun_.barrels.size(); ++i) {
-        const GunBarrelConfig& barrel = mainGun_.barrels[i];
+    layouts.reserve(weapons_.GetMainGun().barrels.size());
+    for (size_t i = 0; i < weapons_.GetMainGun().barrels.size(); ++i) {
+        const GunBarrelConfig& barrel = weapons_.GetMainGun().barrels[i];
         NeonBarrelLayout layout{};
         layout.offset = barrel.offset;
         layout.scale = barrel.scale;
         layout.angleRad = barrel.angleDeg * 3.1415926535f / 180.0f;
         layout.shape = barrel.shape;
-        if (i < barrels_.size()) {
-            layout.recoilOffset = barrels_[i].recoilOffset;
-            layout.muzzleFlashRatio =
-                kMuzzleFlashDuration > 0.0f ? (std::clamp)(barrels_[i].muzzleFlashTimer / kMuzzleFlashDuration, 0.0f, 1.0f) : 0.0f;
-        }
+        layout.recoilOffset = weapons_.GetBarrelRecoil(i);
+        layout.muzzleFlashRatio = weapons_.GetMuzzleFlashRatio(i);
         layouts.push_back(layout);
     }
     return layouts;
@@ -228,7 +222,7 @@ std::vector<Player::NeonBarrelLayout> Player::GetNeonBarrelLayouts() const
 Player::NeonBodyLayout Player::GetNeonBodyLayout() const
 {
     NeonBodyLayout layout{};
-    layout.shape = mainGun_.bodyShape;
+    layout.shape = weapons_.GetMainGun().bodyShape;
     return layout;
 }
 

@@ -397,8 +397,7 @@ void CombatFramePipeline::UpdateBattleActors(float baseDeltaTime)
     world_.resources.player_->SetRunHomingTargets(targets);
     {
         myEngine::RuntimeProfiler::CpuScope scope("Player Update");
-        world_.resources.player_->Update(world_.resources.camera.get(), *world_.resources.stage_, world_.resources.bulletManager_.get(),
-                                         finalDeltaTime_);
+        world_.resources.player_->Update(world_.resources.camera.get(), *world_.resources.stage_, finalDeltaTime_);
     }
     // 自機が予約した爆発をここで登録する。
     for (const Player::MineDropEvent& event : world_.resources.player_->ConsumeMineDropEvents()) {
