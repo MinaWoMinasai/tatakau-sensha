@@ -171,7 +171,7 @@ void SurvivorCinematic::Draw()
     const float width = static_cast<float>(myEngine::WinApp::kClientWidth);
     const float height = static_cast<float>(myEngine::WinApp::kClientHeight);
     const float bar = 86.0f * shot_.letterbox;
-    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
+    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
     barTop_->SetPosition({0.0f, 0.0f});
     barTop_->SetSize({width, bar});
     barTop_->Update();

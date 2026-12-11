@@ -1,29 +1,15 @@
 #pragma once
 #include <d3d12.h>
-#include <span>
 
 namespace myEngine {
 
-/// @brief 頂点入力の要素配置を保持し、パイプライン作成時に提供する。
-class InputDesc {
-public:
-    void Initialize();
+// パイプラインを作るときに渡す、頂点の並び。中身はプログラムの終わりまで有効。
 
-    /// @brief 軌跡用の頂点レイアウトにする。
-    void InitializeForTrail();
-    /// @brief スキニング用の頂点レイアウトにする。
-    void InitializeForSkinning();
-
-    /// @brief 配置を返す。
-    D3D12_INPUT_LAYOUT_DESC GetLayout()
-    {
-        return Layout_;
-    }
-
-private:
-    // InputLayout
-    D3D12_INPUT_ELEMENT_DESC ElementDescs_[6] = {};
-    D3D12_INPUT_LAYOUT_DESC Layout_{};
-};
+/// @brief 3Dモデルの頂点（位置・UV・法線・接線）。
+D3D12_INPUT_LAYOUT_DESC ModelInputLayout();
+/// @brief スキニングするモデルの頂点（モデルの頂点に、重みと骨の番号を足した物）。
+D3D12_INPUT_LAYOUT_DESC SkinnedModelInputLayout();
+/// @brief 軌跡の頂点（位置・色・UV）。
+D3D12_INPUT_LAYOUT_DESC TrailInputLayout();
 
 } // namespace myEngine

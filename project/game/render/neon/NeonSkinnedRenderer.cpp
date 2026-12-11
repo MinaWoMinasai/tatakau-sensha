@@ -428,14 +428,11 @@ void NeonSkinnedRenderer::CreatePipeline()
     stencilClearVertexShader = dxCommon_->CompileShader(ResourcePaths::EngineShader(L"NeonSkinnedStencilClear.VS.hlsl"), L"vs_6_0");
     stencilClearPixelShader = dxCommon_->CompileShader(ResourcePaths::EngineShader(L"NeonSkinnedStencilClear.PS.hlsl"), L"ps_6_0");
 
-    // InputDescの既存Skinning用レイアウトをそのまま共有する。
-    InputDesc inputDesc;
-    inputDesc.InitializeForSkinning();
     D3D12_GRAPHICS_PIPELINE_STATE_DESC desc{};
     desc.pRootSignature = rootSignature_.Get();
     desc.VS = {vertexShader->GetBufferPointer(), vertexShader->GetBufferSize()};
     desc.PS = {pixelShader->GetBufferPointer(), pixelShader->GetBufferSize()};
-    desc.InputLayout = inputDesc.GetLayout();
+    desc.InputLayout = SkinnedModelInputLayout();
     desc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
     desc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
     desc.SampleDesc.Count = 1;

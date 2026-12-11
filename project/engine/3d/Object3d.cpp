@@ -165,8 +165,8 @@ void Object3d::DrawSkinned(SkinnedModel& model)
 {
     auto commandList = object3dCommon_->GetDxCommon()->GetList();
     auto& pso = object3dCommon_->GetDxCommon()->GetPipeline(PipelineId::SkinningHdr);
-    commandList->SetGraphicsRootSignature(pso.root_.GetSignature().Get());
-    commandList->SetPipelineState(pso.graphicsState_.Get());
+    commandList->SetGraphicsRootSignature(pso.root.GetSignature().Get());
+    commandList->SetPipelineState(pso.graphicsState.Get());
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     commandList->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
     commandList->SetGraphicsRootConstantBufferView(1, transformationMatrixResource->GetGPUVirtualAddress());
@@ -186,21 +186,21 @@ void Object3d::DrawSkinned(SkinnedModel& model)
         materialCbvAddresses.push_back(materialResource ? materialResource->GetGPUVirtualAddress() : 0);
     }
     model.Draw(materialCbvAddresses);
-    object3dCommon_->PreDraw(kNone);
+    object3dCommon_->PreDraw(BlendMode::None);
 }
 
 void Object3d::DrawSkinnedShadow(SkinnedModel& model)
 {
     auto commandList = object3dCommon_->GetDxCommon()->GetList();
     auto& pso = object3dCommon_->GetDxCommon()->GetPipeline(PipelineId::SkinningShadow);
-    commandList->SetGraphicsRootSignature(pso.root_.GetSignature().Get());
-    commandList->SetPipelineState(pso.graphicsState_.Get());
+    commandList->SetGraphicsRootSignature(pso.root.GetSignature().Get());
+    commandList->SetPipelineState(pso.graphicsState.Get());
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     commandList->SetGraphicsRootConstantBufferView(0, transformationMatrixResource->GetGPUVirtualAddress());
     model.DrawShadow();
     object3dCommon_->GetDxCommon()->GetList()->SetGraphicsRootSignature(
-        object3dCommon_->GetDxCommon()->GetPSOObject(kShadow).root_.GetSignature().Get());
-    object3dCommon_->GetDxCommon()->GetList()->SetPipelineState(object3dCommon_->GetDxCommon()->GetPSOObject(kShadow).graphicsState_.Get());
+        object3dCommon_->GetDxCommon()->GetPipeline(PipelineId::Shadow).root.GetSignature().Get());
+    object3dCommon_->GetDxCommon()->GetList()->SetPipelineState(object3dCommon_->GetDxCommon()->GetPipeline(PipelineId::Shadow).graphicsState.Get());
 }
 
 void Object3d::Update()

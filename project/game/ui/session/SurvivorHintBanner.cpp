@@ -76,7 +76,7 @@ void SurvivorHintBanner::Draw()
         return;
     }
     const float fade = (std::clamp)((std::min)(age_, kShowSeconds - age_) / kFadeSeconds, 0.0f, 1.0f);
-    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
+    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
     panel_->SetColor({0.01f, 0.03f, 0.05f, kPanelAlpha * fade});
     panel_->Update();
     panel_->Draw();

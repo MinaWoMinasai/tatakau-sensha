@@ -2,74 +2,55 @@
 
 namespace myEngine {
 
-void InputDesc::Initialize()
-{
-    ElementDescs_[0].SemanticName = "POSITION";
-    ElementDescs_[0].SemanticIndex = 0;
-    ElementDescs_[0].Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
-    ElementDescs_[0].AlignedByteOffset = D3D12_APPEND_ALIGNED_ELEMENT;
-    ElementDescs_[1].SemanticName = "TEXCOORD";
-    ElementDescs_[1].SemanticIndex = 0;
-    ElementDescs_[1].Format = DXGI_FORMAT_R32G32_FLOAT;
-    ElementDescs_[1].AlignedByteOffset = D3D12_APPEND_ALIGNED_ELEMENT;
-    ElementDescs_[2].SemanticName = "NORMAL";
-    ElementDescs_[2].SemanticIndex = 0;
-    ElementDescs_[2].Format = DXGI_FORMAT_R32G32B32_FLOAT;
-    ElementDescs_[2].AlignedByteOffset = D3D12_APPEND_ALIGNED_ELEMENT;
-    ElementDescs_[3].SemanticName = "TANGENT";
-    ElementDescs_[3].SemanticIndex = 0;
-    ElementDescs_[3].Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
-    ElementDescs_[3].AlignedByteOffset = D3D12_APPEND_ALIGNED_ELEMENT;
+namespace {
 
-    Layout_.pInputElementDescs = ElementDescs_;
-    Layout_.NumElements = 4;
+constexpr UINT kVertexSlot = 0;
+constexpr UINT kSkinSlot = 1; // 重みと骨の番号は、頂点とは別のバッファに入っている
+
+/// @brief 頂点の中の1つの値の置き方。前の値のすぐ後ろに並べる。
+constexpr D3D12_INPUT_ELEMENT_DESC Element(const char* name, DXGI_FORMAT format, UINT slot = kVertexSlot,
+                                           UINT offset = D3D12_APPEND_ALIGNED_ELEMENT)
+{
+    return {name, 0, format, slot, offset, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0};
 }
 
-void InputDesc::InitializeForTrail()
+constexpr D3D12_INPUT_ELEMENT_DESC kModelElements[] = {
+    Element("POSITION", DXGI_FORMAT_R32G32B32A32_FLOAT),
+    Element("TEXCOORD", DXGI_FORMAT_R32G32_FLOAT),
+    Element("NORMAL", DXGI_FORMAT_R32G32B32_FLOAT),
+    Element("TANGENT", DXGI_FORMAT_R32G32B32A32_FLOAT),
+};
+
+constexpr D3D12_INPUT_ELEMENT_DESC kSkinnedModelElements[] = {
+    kModelElements[0],
+    kModelElements[1],
+    kModelElements[2],
+    kModelElements[3],
+    Element("WEIGHT", DXGI_FORMAT_R32G32B32A32_FLOAT, kSkinSlot, 0),
+    Element("INDEX", DXGI_FORMAT_R32G32B32A32_SINT, kSkinSlot),
+};
+
+constexpr D3D12_INPUT_ELEMENT_DESC kTrailElements[] = {
+    Element("POSITION", DXGI_FORMAT_R32G32B32_FLOAT),
+    Element("COLOR", DXGI_FORMAT_R32G32B32A32_FLOAT),
+    Element("TEXCOORD", DXGI_FORMAT_R32G32_FLOAT),
+};
+
+} // namespace
+
+D3D12_INPUT_LAYOUT_DESC ModelInputLayout()
 {
-    // 0: 座標 (POSITION)
-    ElementDescs_[0].SemanticName = "POSITION";
-    ElementDescs_[0].SemanticIndex = 0;
-    ElementDescs_[0].Format = DXGI_FORMAT_R32G32B32_FLOAT; // Vector3
-    ElementDescs_[0].AlignedByteOffset = D3D12_APPEND_ALIGNED_ELEMENT;
-
-    // 1: 頂点カラー (COLOR)
-    ElementDescs_[1].SemanticName = "COLOR";
-    ElementDescs_[1].SemanticIndex = 0;
-    ElementDescs_[1].Format = DXGI_FORMAT_R32G32B32A32_FLOAT; // Vector4 (RGBA)
-    ElementDescs_[1].AlignedByteOffset = D3D12_APPEND_ALIGNED_ELEMENT;
-
-    // 2: UV座標 (TEXCOORD)
-    ElementDescs_[2].SemanticName = "TEXCOORD";
-    ElementDescs_[2].SemanticIndex = 0;
-    ElementDescs_[2].Format = DXGI_FORMAT_R32G32_FLOAT; // Vector2
-    ElementDescs_[2].AlignedByteOffset = D3D12_APPEND_ALIGNED_ELEMENT;
-
-    Layout_.pInputElementDescs = ElementDescs_;
-    Layout_.NumElements = 3; // 座標、色、UV の 3つ
+    return {kModelElements, _countof(kModelElements)};
 }
 
-void InputDesc::InitializeForSkinning()
+D3D12_INPUT_LAYOUT_DESC SkinnedModelInputLayout()
 {
-    Initialize();
-    for (uint32_t index = 0; index < 4; ++index) {
-        ElementDescs_[index].InputSlot = 0;
-        ElementDescs_[index].InputSlotClass = D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA;
-    }
-    ElementDescs_[4].SemanticName = "WEIGHT";
-    ElementDescs_[4].SemanticIndex = 0;
-    ElementDescs_[4].Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
-    ElementDescs_[4].InputSlot = 1;
-    ElementDescs_[4].AlignedByteOffset = 0;
-    ElementDescs_[4].InputSlotClass = D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA;
-    ElementDescs_[5].SemanticName = "INDEX";
-    ElementDescs_[5].SemanticIndex = 0;
-    ElementDescs_[5].Format = DXGI_FORMAT_R32G32B32A32_SINT;
-    ElementDescs_[5].InputSlot = 1;
-    ElementDescs_[5].AlignedByteOffset = D3D12_APPEND_ALIGNED_ELEMENT;
-    ElementDescs_[5].InputSlotClass = D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA;
-    Layout_.pInputElementDescs = ElementDescs_;
-    Layout_.NumElements = 6;
+    return {kSkinnedModelElements, _countof(kSkinnedModelElements)};
+}
+
+D3D12_INPUT_LAYOUT_DESC TrailInputLayout()
+{
+    return {kTrailElements, _countof(kTrailElements)};
 }
 
 } // namespace myEngine

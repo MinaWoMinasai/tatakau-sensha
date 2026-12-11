@@ -208,13 +208,13 @@ public:
     }
 
     /// @brief ブレンドモードに対応する、バックバッファ（SDR）向けのPSOを返す。
-    const PSO& GetPSOObject(BlendMode blendMode = kAdd)
+    const PSO& GetPSOObject(BlendMode blendMode)
     {
         return pipelines_.GetPSOObject(blendMode);
     }
 
     /// @brief ブレンドモードに対応する、シーン（HDR）向けのPSOを返す。
-    const PSO& GetPSOObjectForScene(BlendMode blendMode = kAdd)
+    const PSO& GetPSOObjectForScene(BlendMode blendMode)
     {
         return pipelines_.GetPSOObjectForScene(blendMode);
     }

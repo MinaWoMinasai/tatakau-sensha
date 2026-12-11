@@ -48,8 +48,8 @@ void Skybox::Draw()
     auto& pso = dxCommon_->GetPipeline(PipelineId::SkyboxHdr);
 
     // 1. Skybox専用のシグネチャとPSOをセット
-    list->SetGraphicsRootSignature(pso.root_.GetSignature().Get());
-    list->SetPipelineState(pso.graphicsState_.Get());
+    list->SetGraphicsRootSignature(pso.root.GetSignature().Get());
+    list->SetPipelineState(pso.graphicsState.Get());
 
     // 2. SkyboxのRootSignature設定に合わせて順番にセット
     // [0]: Material (b0)

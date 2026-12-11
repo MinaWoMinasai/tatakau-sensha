@@ -971,7 +971,7 @@ void SurvivorRunController::DrawUi()
             menuKit_.Draw();
             return;
         }
-        myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
+        myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
         resultPanel_->Draw();
         resultText_->Draw();
         resultMenu_->Draw();
@@ -982,7 +982,7 @@ void SurvivorRunController::DrawUi()
         cinematic_.Draw();
         return;
     }
-    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
+    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
     if (pauseOpen_) {
         menuKit_.Draw();
         return;

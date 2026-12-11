@@ -514,8 +514,8 @@ void ParticleManager::DispatchGpu(float deltaTime, const Matrix4x4& viewProjecti
 void ParticleManager::BindGpuParticleComputeRoot(const DirectXCommon::PSO& pso)
 {
     auto commandList = dxCommon_->GetList();
-    commandList->SetComputeRootSignature(pso.root_.GetSignature().Get());
-    commandList->SetPipelineState(pso.computeState_.Get());
+    commandList->SetComputeRootSignature(pso.root.GetSignature().Get());
+    commandList->SetPipelineState(pso.computeState.Get());
     commandList->SetComputeRootConstantBufferView(0, computeConfigResource_->GetGPUVirtualAddress());
     commandList->SetComputeRootConstantBufferView(1, computeSceneResource_->GetGPUVirtualAddress());
     commandList->SetComputeRootDescriptorTable(2, srvManager_->GetGPUDescriptorHandle(uavIndexParticles_));
@@ -537,8 +537,8 @@ void ParticleManager::InitializeGpuParticles()
     srvManager_->PreDraw();
     auto commandList = dxCommon_->GetList();
     auto& pso = dxCommon_->GetPipeline(PipelineId::ParticleInitialize);
-    commandList->SetComputeRootSignature(pso.root_.GetSignature().Get());
-    commandList->SetPipelineState(pso.computeState_.Get());
+    commandList->SetComputeRootSignature(pso.root.GetSignature().Get());
+    commandList->SetPipelineState(pso.computeState.Get());
     commandList->SetComputeRootConstantBufferView(0, initializeConfigResource_->GetGPUVirtualAddress());
     commandList->SetComputeRootDescriptorTable(2, srvManager_->GetGPUDescriptorHandle(uavIndexParticles_));
     commandList->SetComputeRootDescriptorTable(3, srvManager_->GetGPUDescriptorHandle(uavIndexFreeListIndex_));
@@ -567,8 +567,8 @@ uint32_t ParticleManager::DispatchGpuEmitters()
         emitterConfigResource_->Unmap(0, nullptr);
 
         auto& pso = dxCommon_->GetPipeline(PipelineId::ParticleEmit);
-        commandList->SetComputeRootSignature(pso.root_.GetSignature().Get());
-        commandList->SetPipelineState(pso.computeState_.Get());
+        commandList->SetComputeRootSignature(pso.root.GetSignature().Get());
+        commandList->SetPipelineState(pso.computeState.Get());
         commandList->SetComputeRootConstantBufferView(0, emitterConfigResource_->GetGPUVirtualAddress());
         commandList->SetComputeRootDescriptorTable(2, srvManager_->GetGPUDescriptorHandle(uavIndexParticles_));
         commandList->SetComputeRootDescriptorTable(3, srvManager_->GetGPUDescriptorHandle(uavIndexFreeListIndex_));
@@ -592,8 +592,8 @@ uint32_t ParticleManager::DispatchGpuEmitters()
         batchConfigResource_->Unmap(0, nullptr);
 
         auto& pso = dxCommon_->GetPipeline(PipelineId::ParticleEmitBatch);
-        commandList->SetComputeRootSignature(pso.root_.GetSignature().Get());
-        commandList->SetPipelineState(pso.computeState_.Get());
+        commandList->SetComputeRootSignature(pso.root.GetSignature().Get());
+        commandList->SetPipelineState(pso.computeState.Get());
         commandList->SetComputeRootConstantBufferView(0, batchConfigResource_->GetGPUVirtualAddress());
         commandList->SetComputeRootDescriptorTable(2, srvManager_->GetGPUDescriptorHandle(uavIndexParticles_));
         commandList->SetComputeRootDescriptorTable(3, srvManager_->GetGPUDescriptorHandle(uavIndexFreeListIndex_));
@@ -1170,8 +1170,8 @@ void ParticleManager::Draw()
 
     auto commandList = dxCommon_->GetList();
     auto& pso = dxCommon_->GetPipeline(PipelineId::ModelParticleHdr); // SceneRT向けのModelParticlePSOを使用
-    commandList->SetGraphicsRootSignature(pso.root_.GetSignature().Get());
-    commandList->SetPipelineState(pso.graphicsState_.Get());
+    commandList->SetGraphicsRootSignature(pso.root.GetSignature().Get());
+    commandList->SetPipelineState(pso.graphicsState.Get());
 
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     model_->BindMeshBuffers(commandList.Get());

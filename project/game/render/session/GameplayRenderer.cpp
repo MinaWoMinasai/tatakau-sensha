@@ -28,7 +28,7 @@ using namespace detail;
 
 void GameplayRenderer::Draw()
 {
-    world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+    world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
 }
 
 void GameplayRenderer::DrawPostEffect3D()
@@ -46,7 +46,7 @@ void GameplayRenderer::DrawPostEffect3D()
     ExpEnemy::SetShapeNeonRenderMode(world_.visuals->expEnemyNeonRenderMode);
     if (world_.resources.skybox_) {
     }
-    world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+    world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
     const bool useGridPost = world_.visuals->enableNeonGridPostEffect && world_.performanceMonitor->IsPostProfileCategoryEnabled("Grid");
     const bool useStagePost = world_.visuals->enableStagePostEffect && world_.performanceMonitor->IsPostProfileCategoryEnabled("Stage");
     const bool useBulletTrailPost =
@@ -77,7 +77,7 @@ void GameplayRenderer::DrawPostEffect3D()
     const bool surfaceBlocks = surface.enabled && surface.blocksEnabled;
     if (surface.enabled && world_.resources.stage_) {
         profile("Stage Surfaces", true, [&]() {
-            world_.resources.object3dCommon->PreDraw(myEngine::kNone);
+            world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::None);
             const auto center = world_.resourceNeonRenderer->GetFloorVisibilityCenter();
             const auto lightPosition = world_.resources.player_ ? world_.resources.player_->GetWorldPosition() : center;
             const auto floors = world_.resources.stage_->DrawSurfaceFloor(surface, center, 38.0f, 24.0f, lightPosition);
@@ -87,7 +87,7 @@ void GameplayRenderer::DrawPostEffect3D()
             diagnostics.SetCounter("Stage surface floor draws", floors);
             diagnostics.SetCounter("Stage surface block draws", blocks);
             diagnostics.SetCounter("Stage surface triangles", floors * 2u + world_.resources.stage_->GetSurfaceTriangles());
-            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
         });
     }
     world_.bossPresentation->DrawNeonBossVisual();
@@ -96,10 +96,10 @@ void GameplayRenderer::DrawPostEffect3D()
 
     if (world_.visuals->expEnemyNeonRenderMode == 3) {
         profile("Exp Fill", true, [&]() {
-            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
             world_.resourceNeonRenderer->DrawExpEnemyNeonFillModels();
             world_.resourceNeonRenderer->DrawExpEnemyNeonDepthLines();
-            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
         });
     }
 
@@ -112,19 +112,19 @@ void GameplayRenderer::DrawPostEffect3D()
             }
             world_.stageNeonRenderer->DrawNeonGridPass(false);
             world_.resources.neonGridPostEffect_->EndCaptureAdditiveOnly();
-            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
         });
     } else {
         profile("Grid Draw", false, [&]() {
             world_.stageNeonRenderer->DrawNeonGridPass(false);
-            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
         });
     }
     if (world_.visuals->fillActorNeonBodies && (world_.visuals->playerNeonRenderMode == 1 || world_.visuals->bossNeonRenderMode == 1)) {
         profile("Actor Bodies", true, [&]() {
             // Bloomをかけた線の上に黒い光沢の球を描き、その上にもう一度リングを描く。
             world_.actorNeonRenderer->DrawActorNeonBodyFillPass(true, ActorNeonRenderer::BodySet::RoundActors);
-            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
         });
     }
     world_.performanceMonitor->AddPostProfileEntry("Actor Neon Fill", 0.0f, false);
@@ -150,12 +150,12 @@ void GameplayRenderer::DrawPostEffect3D()
                 world_.resources.neonGridPostEffect_->BeginCaptureWithCurrentDepth(surface.enabled);
                 world_.stageNeonRenderer->DrawStageBlockNeonPass();
                 world_.resources.neonGridPostEffect_->EndCaptureAdditiveOnly();
-                world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+                world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
             });
         } else {
             profile("Stage Block Neon", false, [&]() {
                 world_.stageNeonRenderer->DrawStageBlockNeonPass();
-                world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+                world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
             });
         }
     } else {
@@ -180,16 +180,16 @@ void GameplayRenderer::DrawPostEffect3D()
                 }
                 world_.resources.bulletManager_->DrawTrails(vp);
                 world_.resources.neonProjectileRenderer_->Draw(vp);
-                world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+                world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
                 world_.resources.bulletManager_->Draw();
                 world_.resources.bulletTrailPostEffect_->EndCaptureAdditiveOnly();
-                world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+                world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
             });
         } else {
             profile("Trail Draw", false, [&]() {
                 world_.resources.bulletManager_->DrawTrails(vp);
                 world_.resources.neonProjectileRenderer_->Draw(vp);
-                world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+                world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
             });
         }
     }
@@ -201,7 +201,7 @@ void GameplayRenderer::DrawPostEffect3D()
         profile("Shared Glow", true, [&]() {
             const myEngine::Vector3 currentCameraPos = world_.resourceNeonRenderer->GetFloorVisibilityCenter();
             world_.resources.sharedObjectBloomPostEffect_->BeginCapture();
-            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
             if (useStagePost && !surfaceBlocks) {
                 world_.resources.stage_->DrawVisible(currentCameraPos, 38.0f, 24.0f, world_.visuals->showStageNormalBlockBodies);
             }
@@ -218,7 +218,7 @@ void GameplayRenderer::DrawPostEffect3D()
                                                                     world_.visuals->expEnemyPostVisibleHalfHeight);
             }
             world_.resources.sharedObjectBloomPostEffect_->EndCaptureBloomOnly();
-            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
         });
     } else {
         world_.performanceMonitor->AddPostProfileEntry("Shared Glow", 0.0f, false);
@@ -237,7 +237,7 @@ void GameplayRenderer::DrawPostEffect3D()
             world_.resources.particlePostEffect_->BeginCaptureWithCurrentDepth(surface.enabled);
             world_.resources.particles->Draw();
             world_.resources.particlePostEffect_->EndCaptureAdditiveOnly();
-            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
         });
     } else {
         profile("Particles", hasDrawableParticles, [&]() {
@@ -280,10 +280,10 @@ void GameplayRenderer::DrawAfterPostEffect3D()
         defeatParam.intensity = savedBossParam.intensity * 0.70f;
         world_.resources.enemyPostEffect_->SetParam(defeatParam);
         world_.resources.enemyPostEffect_->BeginCapture();
-        world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+        world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
         world_.resources.enemy_->DrawBodyOnly();
         world_.resources.enemyPostEffect_->EndCaptureToBackBuffer();
-        world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+        world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
         world_.resources.enemyPostEffect_->SetParam(savedBossParam);
     }
 
@@ -307,10 +307,10 @@ void GameplayRenderer::DrawAfterPostEffect3D()
     world_.resources.playerPostEffect_->SetParam(slowParam);
 
     world_.resources.playerPostEffect_->BeginCapture();
-    world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+    world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
     world_.resources.player_->DrawBodyOnly();
     world_.resources.playerPostEffect_->EndCaptureToBackBuffer();
-    world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+    world_.resources.object3dCommon->PreDraw(myEngine::BlendMode::Normal);
 
     world_.resources.playerPostEffect_->SetParam(savedParam);
 }

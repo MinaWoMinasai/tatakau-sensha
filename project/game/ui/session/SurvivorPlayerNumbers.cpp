@@ -158,11 +158,11 @@ void SurvivorPlayerNumbers::Update(float dt, const myEngine::Vector2& anchor)
 void SurvivorPlayerNumbers::Draw()
 {
     if (edgeTimer_ > 0.0f && config_.edge > 0.0f) {
-        myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kAdd);
+        myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Add);
         for (auto& edge : edges_) {
             edge->Draw();
         }
-        myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
+        myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
     }
     for (size_t i = 0; i < usedSprites_; ++i) {
         sprites_[i]->Draw();

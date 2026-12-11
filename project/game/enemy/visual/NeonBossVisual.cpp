@@ -278,7 +278,7 @@ void NeonBossVisual::Draw()
     }
     myEngine::RuntimeProfiler::GpuScope scope("Neon Boss");
     renderer_->Draw(*model_, object_->GetTransformationAddress(), GetCameraPosition());
-    myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+    myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
     ++stats_.draws;
 }
 

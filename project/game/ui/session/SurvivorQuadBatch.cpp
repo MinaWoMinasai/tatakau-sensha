@@ -150,7 +150,7 @@ void SurvivorQuadBatch::Draw()
     auto* list = common->GetDxCommon()->GetList().Get();
     auto* textures = myEngine::TextureManager::GetInstance();
     auto prepare = [&](bool add) {
-        common->PreDraw(add ? myEngine::kAdd : myEngine::kNormal);
+        common->PreDraw(add ? myEngine::BlendMode::Add : myEngine::BlendMode::Normal);
         list->IASetVertexBuffers(0, 1, &view_);
         list->SetGraphicsRootConstantBufferView(1, transform_->GetGPUVirtualAddress());
         // 共通のシェーダーが読む、使わない画像（Sprite::Draw と同じ）。
@@ -179,7 +179,7 @@ void SurvivorQuadBatch::Draw()
         list->SetGraphicsRootDescriptorTable(2, run.handle);
         list->DrawInstanced(run.count, 1, run.start, 0);
     }
-    common->PreDraw(myEngine::kNormal);
+    common->PreDraw(myEngine::BlendMode::Normal);
 }
 
 } // namespace gameplay

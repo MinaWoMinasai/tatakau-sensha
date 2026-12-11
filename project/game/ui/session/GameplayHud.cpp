@@ -142,7 +142,7 @@ void GameplayHud::DrawSprite()
         }
     }
     DrawHpBarBatches();
-    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
+    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
     if (bloomViewText_ && (world_.combatFramePipeline->GetBloomView() != 0 || world_.combatFramePipeline->IsBloomViewFrozen() ||
                            bloomViewLabelTimer_ > 0.0f)) {
         bloomViewText_->SetPosition({myEngine::WinApp::kClientWidth * 0.5f, myEngine::WinApp::kClientHeight - 40.0f});
@@ -357,7 +357,7 @@ void GameplayHud::DrawHpBarBatches()
 
     hpBarTransformData_->WVP = myEngine::MakeOrthographicMatrix(0.0f, 0.0f, float(myEngine::WinApp::kClientWidth),
                                                                 float(myEngine::WinApp::kClientHeight), 0.0f, 100.0f);
-    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
+    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
     for (const HpBarDrawCommand& command : drawCommands) {
         if (command.vertexCount == 0) {
             continue;

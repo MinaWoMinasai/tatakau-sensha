@@ -1,8 +1,9 @@
 #pragma once
 #include <d3d12.h>
-#include <span>
 #include <wrl.h>
+#include <array>
 #include <cassert>
+#include <cstdint>
 #include "LogWrite.h"
 
 namespace myEngine {
@@ -12,8 +13,6 @@ class Root {
 public:
     /// @brief 3Dモデル（Object3d・スキニング）用の配置にする。
     void InitializeForObject();
-    /// @brief 板ポリゴンのパーティクル用の配置にする。
-    void InitializeForParticle();
     /// @brief モデルを使うパーティクル用の配置にする。
     void InitializeForModelParticle();
     /// @brief 全画面のポストエフェクト用の配置にする。
@@ -22,10 +21,8 @@ public:
     void InitializeForShadow();
     /// @brief スキニングモデルのシャドウマップ描画用の配置にする。
     void InitializeForSkinningShadow();
-    /// @brief 軌跡（トレイル）用の配置にする。
-    void InitializeForTrail();
-    /// @brief スカイボックス用の配置にする。
-    void InitializeForSkybox();
+    /// @brief 色・変換行列・テクスチャ1枚だけの配置にする。軌跡（トレイル）とスカイボックスで使う。
+    void InitializeForWorldTexture();
     /// @brief GPUパーティクルのコンピュートシェーダー用の配置にする。
     void InitializeForComputeParticle();
 
@@ -38,20 +35,41 @@ public:
         return signature_;
     }
 
+    /// @brief 全画面のポストエフェクトで読む画像の数。
+    static constexpr uint32_t kPostEffectTextureCount = 8;
+
 private:
+    static constexpr uint32_t kParticleBufferCount = 6;
+    static constexpr float kTopMipOnly = 0.0f; // 一番細かい画像だけを使う
+
+    /// @brief 配置を空にして決め始める。この後の Add〜 は、呼んだ順に番号が付く。
+    void Begin(D3D12_ROOT_SIGNATURE_FLAGS flags);
+    /// @brief 定数バッファ（b レジスタ）を足す。
+    void AddConstantBuffer(D3D12_SHADER_VISIBILITY visibility, uint32_t shaderRegister);
+    /// @brief 読むだけのテクスチャかバッファ（t レジスタ）を足す。
+    void AddTexture(D3D12_SHADER_VISIBILITY visibility, uint32_t shaderRegister);
+    /// @brief 読み書きするバッファ（u レジスタ）を足す。
+    void AddReadWriteBuffer(D3D12_SHADER_VISIBILITY visibility, uint32_t shaderRegister);
+    void AddDescriptorTable(D3D12_SHADER_VISIBILITY visibility, D3D12_DESCRIPTOR_RANGE_TYPE type, uint32_t shaderRegister);
+    D3D12_ROOT_PARAMETER& AddParameter(D3D12_SHADER_VISIBILITY visibility);
+    /// @brief なめらかに読むサンプラー（s レジスタ）を足す。
+    void AddLinearSampler(D3D12_TEXTURE_ADDRESS_MODE address, float maxLod);
+    /// @brief 影の深度を比べるサンプラーを足す。
+    void AddShadowSampler();
+    D3D12_STATIC_SAMPLER_DESC& AddSampler(D3D12_FILTER filter, D3D12_TEXTURE_ADDRESS_MODE address);
     /// @brief 決めた配置をシリアライズして、signatureBlob_ に入れる。
     /// @note 失敗したら、エラーの内容があればログへ出して assert で止める。
-    void SerializeSignature();
+    void Serialize();
 
-    D3D12_ROOT_SIGNATURE_DESC descriptionSignature_{};
-    D3D12_ROOT_PARAMETER Parameters_[19]{};
-    D3D12_DESCRIPTOR_RANGE descriptorRange_[14] = {};
-    D3D12_DESCRIPTOR_RANGE descriptorRangeForInstancing_[1] = {};
-    D3D12_STATIC_SAMPLER_DESC staticSamplers_[2] = {};
+    // rootDescription_ は、下の配列を指す。
+    D3D12_ROOT_SIGNATURE_DESC rootDescription_{};
+    std::array<D3D12_ROOT_PARAMETER, 19> parameters_{};
+    std::array<D3D12_DESCRIPTOR_RANGE, 14> ranges_{};
+    std::array<D3D12_STATIC_SAMPLER_DESC, 2> samplers_{};
+    size_t rangeCount_ = 0;
     Microsoft::WRL::ComPtr<ID3DBlob> signatureBlob_;
     Microsoft::WRL::ComPtr<ID3DBlob> errorBlob_;
     Microsoft::WRL::ComPtr<ID3D12RootSignature> signature_ = nullptr;
-    LogWrite log;
 };
 
 } // namespace myEngine

@@ -5,7 +5,6 @@
 #include <array>
 #include <string>
 #include "InitializationTask.h"
-#include "InputDesc.h"
 #include "RenderTargetFormats.h"
 #include "Root.h"
 #include "Struct.h"
@@ -13,6 +12,7 @@
 namespace myEngine {
 
 class DirectXCommon;
+struct PipelineSpec;
 
 /// @brief PipelineLibrary が持つパイプラインの名前。Hdr はシーン（HDR）向け。作る順に並べている。
 enum class PipelineId {
@@ -22,8 +22,6 @@ enum class PipelineId {
     ObjectNoneHdr,
     ObjectAlphaHdr,
     ObjectAddHdr,
-    Particle,
-    ModelParticle,
     ModelParticleHdr,
     ParticleInitialize,
     ParticleEmit,
@@ -31,13 +29,9 @@ enum class PipelineId {
     ParticleUpdate,
     ParticleScan,
     ParticleCompact,
-    BloomExtract,
     BloomExtractHdr,
-    BloomBlurH,
     BloomBlurHHdr,
-    BloomBlurV,
     BloomBlurVHdr,
-    GaussianFilter,
     BloomComposite,
     ObjectPostComposite,
     ObjectPostOutlineAdd,
@@ -45,28 +39,19 @@ enum class PipelineId {
     ObjectPostCompositeHdr,
     ObjectPostOutlineAddHdr,
     ObjectPostBloomAddHdr,
-    Random,
     RandomHdr,
     SsaoResolve,
     SsaoDenoise,
-    SsrResolve,
     SsrResolveHdr,
-    SsrDenoise,
     SsrDenoiseHdr,
     MotionVectorResolve,
     TemporalResolve,
     PhosphorPersistence,
     CrtPresent,
-    BloomDownsample,
     BloomDownsampleHdr,
     Shadow,
-    Trail,
     TrailHdr,
-    HudRect,
-    Skybox,
     SkyboxHdr,
-    Skinning,
-    SkinningDoubleSided,
     SkinningHdr,
     SkinningDoubleSidedHdr,
     SkinningShadow,
@@ -76,58 +61,16 @@ enum class PipelineId {
 /// @brief 描画とコンピュートのパイプライン（PSO）を作って持つ。作成は起動中に少しずつ進められる。
 class PipelineLibrary : public RenderTargetFormats {
 public:
-    /// @brief グラフィックスパイプラインを作るシェーダーの種類。
-    enum ShaderType {
-        Object,
-        Particle,
-        ModelParticle,
-        ComputeParticle,
-        PostEffect,
-        Shadow,
-        Trail,
-        Skybox,
-        Skinning,
-        SkinningShadow,
-    };
-
-    /// @brief ポストエフェクト用パイプラインの種類。
-    enum PostEffectType {
-        Bloom_Extract,
-        Bloom_Downsample,
-        Bloom_BlurH,
-        Bloom_BlurV,
-        Gaussian_Filter,
-        Bloom_Composite,
-        ObjectPost_Composite,
-        ObjectPost_OutlineAdd,
-        ObjectPost_BloomAdd,
-        Random,
-        SSAO_Resolve,
-        SSAO_Denoise,
-        SSR_Resolve,
-        SSR_Denoise,
-        MotionVector_Resolve,
-        Temporal_Resolve,
-        Phosphor_Persistence,
-        Crt_Present,
-    };
-
-    /// @brief 1パイプラインの状態・シェーダー・入力配置・ルートシグネチャをまとめる。
+    /// @brief 1パイプラインの状態・シェーダー・ルートシグネチャをまとめる。
     struct PSO {
-        D3D12_GRAPHICS_PIPELINE_STATE_DESC graphicsDesc_{};
-        D3D12_COMPUTE_PIPELINE_STATE_DESC computeDesc_{};
-        Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsState_ = nullptr;
-        Microsoft::WRL::ComPtr<ID3D12PipelineState> computeState_ = nullptr;
-        InputDesc inputDesc_;
-        Root root_;
-        // Shaderをコンパイルする
-        Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob_;
-        Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob_;
-        Microsoft::WRL::ComPtr<IDxcBlob> computeShaderBlob_;
-        ShaderType shaderType_ = Object;
-        std::wstring vsFilePath_;
-        std::wstring psFilePath_;
-        PostEffectType postEffectType_ = Bloom_Extract;
+        D3D12_GRAPHICS_PIPELINE_STATE_DESC graphicsDesc{};
+        D3D12_COMPUTE_PIPELINE_STATE_DESC computeDesc{};
+        Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsState;
+        Microsoft::WRL::ComPtr<ID3D12PipelineState> computeState;
+        Root root;
+        Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob;
+        Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob;
+        Microsoft::WRL::ComPtr<IDxcBlob> computeShaderBlob;
     };
 
     /// @brief 作成に使うデバイスとシェーダーのコンパイラを借りる。dxCommonは作成が終わるまで有効に保つ。
@@ -153,9 +96,9 @@ public:
     }
 
     /// @brief ブレンドモードに対応する、バックバッファ（SDR）向けのPSOを返す。
-    PSO& GetPSOObject(BlendMode blendMode = kAdd);
+    PSO& GetPSOObject(BlendMode blendMode);
     /// @brief ブレンドモードに対応する、シーン（HDR）向けのPSOを返す。
-    PSO& GetPSOObjectForScene(BlendMode blendMode = kAdd);
+    PSO& GetPSOObjectForScene(BlendMode blendMode);
 
     /// @brief 深度を持たないHDRキャプチャにはDSVなしの互換PSOを再利用する。
     ID3D12PipelineState* GetObjectScenePipeline(BlendMode blendMode, bool hasDepth);
@@ -170,11 +113,12 @@ public:
     }
 
 private:
-    /// @brief PSOの種類とブレンドモードから、グラフィックスパイプラインを作る。
-    void CreateShaderCommon(PSO& pso, BlendMode blendMode = kAdd, bool doubleSided = false,
-                            DXGI_FORMAT renderTargetFormat = kBackBufferRenderTargetFormat);
-    /// @brief コンピュートパイプラインを作る。
-    void CreateComputeShaderCommon(PSO& pso, const std::wstring& shaderPath);
+    /// @brief 表の1行から、グラフィックスパイプラインを作る。
+    void CreateGraphicsPipeline(const PipelineSpec& spec);
+    /// @brief 表の1行から、コンピュートパイプラインを作る。
+    void CreateComputePipeline(const PipelineSpec& spec);
+    /// @brief 元のパイプラインから、深度バッファを使わない物を作る。
+    HRESULT CreateWithoutDepth(const PSO& source, Microsoft::WRL::ComPtr<ID3D12PipelineState>& result);
     /// @brief パイプラインを順番に作成するコルーチンを作る。
     InitializationTask BuildPipelines();
     InitializationTask pipelineTask_;
@@ -185,7 +129,7 @@ private:
 
     std::array<PSO, static_cast<size_t>(PipelineId::Count)> pipelines_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> trailSceneNoDepthPipeline_;
-    std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 3> noDepthObjectPipelines_;
+    std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, kBlendModeCount> noDepthObjectPipelines_; // BlendMode の順
 };
 
 } // namespace myEngine

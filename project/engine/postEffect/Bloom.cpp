@@ -1041,7 +1041,7 @@ void Bloom::PostDraw()
         Transition(randomRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
         dxCommon_->SetRenderTargetNoDepth(randomRT_->GetRTVHandle());
         dxCommon_->SetViewport(WinApp::kRenderWidth, WinApp::kRenderHeight);
-        postEffect_->Draw(sceneRT_->GetGPUHandle(), kRandom);
+        postEffect_->Draw(PipelineId::RandomHdr, sceneRT_->GetGPUHandle());
         Transition(randomRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         sceneSource = randomRT_->GetGPUHandle();
         sceneSourceSrv = randomRT_->GetSrvIndex();
@@ -1174,7 +1174,7 @@ void Bloom::PostDraw()
 
         // 画面全体を滑らかにするモードでは、高輝度抽出を省いてシーン全体をぼかす。
         if (bloomParam_.gaussianIntensity > 0.0f || bloomParam_.fullScreenBoxBlurBlend > 0.0f) {
-            postEffect_->Draw(sceneSource, kAdd_Bloom_Downsample);
+            postEffect_->Draw(PipelineId::BloomDownsampleHdr, sceneSource);
         } else {
             postEffect_->DrawBloomExtract(sceneSource, materialRT_->GetGPUHandle());
         }
@@ -1186,18 +1186,18 @@ void Bloom::PostDraw()
         dxCommon_->SetRenderTargetNoDepth(bloomRT_A_->GetRTVHandle());
         dxCommon_->SetViewport(WinApp::kRenderWidth / 2, WinApp::kRenderHeight / 2);
 
-        postEffect_->Draw(bloomRT_Half_->GetGPUHandle(), kAdd_Bloom_Downsample);
+        postEffect_->Draw(PipelineId::BloomDownsampleHdr, bloomRT_Half_->GetGPUHandle());
         Transition(bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
         // --- H. ブラーフィルタ ---
         Transition(bloomRT_B_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
         dxCommon_->SetRenderTargetNoDepth(bloomRT_B_->GetRTVHandle());
-        postEffect_->Draw(bloomRT_A_->GetGPUHandle(), kAdd_Bloom_BlurH);
+        postEffect_->Draw(PipelineId::BloomBlurHHdr, bloomRT_A_->GetGPUHandle());
         Transition(bloomRT_B_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
         Transition(bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
         dxCommon_->SetRenderTargetNoDepth(bloomRT_A_->GetRTVHandle());
-        postEffect_->Draw(bloomRT_B_->GetGPUHandle(), kAdd_Bloom_BlurV);
+        postEffect_->Draw(PipelineId::BloomBlurVHdr, bloomRT_B_->GetGPUHandle());
         Transition(bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     } else if (bloomParam_.bloomMode >= 2) {
         bloomSource = srvManager_->GetGPUDescriptorHandle(bloomPyramid_->Render(sceneSourceSrv, bloomParam_, materialRT_->GetSrvIndex()));

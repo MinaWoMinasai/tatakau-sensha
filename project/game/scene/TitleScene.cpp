@@ -316,7 +316,7 @@ void TitleScene::DrawAfterPostEffect3D()
 {
     // 暗くするのはゲームの背景だけ。文字の発光と鮮明な元の字形の両方がこの幕に従うため、
     // 動く壁や一斉射撃でメニューのラベルが白飛びすることはない。
-    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
+    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
     // デモの準備ができるまでは不透明。できたら demoReveal_ に合わせて通常の濃さまで薄くする。
     const float demoVeil = !demoReady_ ? 1.0f : 0.0f;
     backgroundVeil_->SetColor({0.004f, 0.009f, 0.016f, 1.0f + (demoVeil - 1.0f) * demoReveal_});

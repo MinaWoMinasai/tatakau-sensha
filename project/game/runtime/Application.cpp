@@ -614,7 +614,7 @@ int Application::MainLoop()
             }
             dxCommon_->PreDraw();
             srvManager_->PreDraw();
-            myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
+            myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
             auto* list = dxCommon_->GetList().Get();
             for (const unsigned slot : {3u, 4u, 5u, 6u, 17u}) {
                 list->SetGraphicsRootConstantBufferView(slot, startupConstants_->GetGPUVirtualAddress());
@@ -797,7 +797,7 @@ int Application::MainLoop()
 
         renderProfile.spriteMs = measureMs([&]() {
             myEngine::RuntimeProfiler::GpuScope scope("2D / Game UI");
-            myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
+            myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
             sceneManager_.DrawSprite();
         });
         {

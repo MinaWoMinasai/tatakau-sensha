@@ -310,7 +310,7 @@ void NeonSkinnedPreview::Draw()
         myEngine::StartupTrace::Count("neon_preview.normal_draws");
     }
     // Custom Root Signatureの状態を後続の通常Rendererへ渡さない。
-    myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+    myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
 }
 
 void NeonSkinnedPreview::ApplyRecommendedLineArtPreset()
