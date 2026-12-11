@@ -132,8 +132,8 @@ void GameplayRenderer::DrawPostEffect3D()
     profile("Base Objects", true, [&]() {
         world_.resources.player_->Draw(world_.visuals->playerNeonRenderMode == 0);
         if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() &&
-            world_.combatFlow->GetState() != GameFlowState::BossDefeatSequence) {
-            world_.resources.enemy_->Draw(world_.visuals->bossNeonRenderMode == 0);
+            world_.combatFlow->GetState() != GameFlowState::BossDefeatSequence && world_.visuals->bossNeonRenderMode == 0) {
+            world_.resources.enemy_->DrawBodyOnly();
         }
         world_.resources.enemyManager_->Draw(true);
         world_.resources.bulletManager_->Draw();

@@ -1,5 +1,5 @@
 #pragma once
-#include "game/enemy/actor/RivalBossCombat.h"
+#include "game/enemy/boss/RivalBossCombat.h"
 #include "game/enemy/visual/NeonBossVisualState.h"
 #include <array>
 #include <algorithm>

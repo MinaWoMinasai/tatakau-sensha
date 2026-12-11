@@ -37,6 +37,9 @@
     <Filter Include="game\enemy\actor">
       <UniqueIdentifier>{12c5f379-f9ac-c7c7-77c9-6c03d138d29a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="game\enemy\boss">
+      <UniqueIdentifier>{400ca0d1-f59e-4d42-b96b-74aa9d7fb200}</UniqueIdentifier>
+    </Filter>
     <Filter Include="game\enemy\visual">
       <UniqueIdentifier>{bb7ff2ba-dd13-f508-e357-504d061c99b4}</UniqueIdentifier>
     </Filter>
@@ -154,8 +157,98 @@
     <Filter Include="tools\level_aiditor">
       <UniqueIdentifier>{f1934abd-bbb6-51a7-a611-a2681023e9c2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="game\exp\role">
+      <UniqueIdentifier>{e2893963-0ba1-4a73-a2da-3ed82102902d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="game\run\autotest">
+      <UniqueIdentifier>{ea13775f-6d87-4827-9570-f3989fb0e003}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="game\run\autotest\SurvivorAbilityDemo.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorAutoTest.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorEvadingBot.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorLookDemo.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorMenuFlowReporter.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorMortalTest.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorPerfTest.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorSectorReport.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorSectorScreens.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorSectorShots.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorSectorStats.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorSectorTest.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorSpeedTest.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorTitleDemo.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorTourTest.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\role\BladeRole.cpp">
+      <Filter>game\exp\role</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\role\ChargerRole.cpp">
+      <Filter>game\exp\role</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\role\ExpEnemyRole.cpp">
+      <Filter>game\exp\role</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\role\ExpEnemyRolePainter.cpp">
+      <Filter>game\exp\role</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\role\GunRole.cpp">
+      <Filter>game\exp\role</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\role\ShieldRole.cpp">
+      <Filter>game\exp\role</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\role\SupportRole.cpp">
+      <Filter>game\exp\role</Filter>
+    </ClCompile>
+    <ClCompile Include="game\enemy\boss\BossDefeatEffect.cpp">
+      <Filter>game\enemy\boss</Filter>
+    </ClCompile>
+    <ClCompile Include="game\enemy\boss\BossGrowth.cpp">
+      <Filter>game\enemy\boss</Filter>
+    </ClCompile>
+    <ClCompile Include="game\enemy\boss\BossGun.cpp">
+      <Filter>game\enemy\boss</Filter>
+    </ClCompile>
+    <ClCompile Include="game\enemy\boss\BossNavigator.cpp">
+      <Filter>game\enemy\boss</Filter>
+    </ClCompile>
+    <ClCompile Include="game\enemy\boss\BossRoamer.cpp">
+      <Filter>game\enemy\boss</Filter>
+    </ClCompile>
+    <ClCompile Include="game\enemy\boss\RivalPilot.cpp">
+      <Filter>game\enemy\boss</Filter>
+    </ClCompile>
     <ClCompile Include="game\collision\Collider.cpp">
       <Filter>game\collision</Filter>
     </ClCompile>
@@ -665,6 +758,69 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="game\run\autotest\SurvivorAbilityDemo.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorAutoTest.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorEvadingBot.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorLookDemo.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorMenuFlowReporter.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorMortalTest.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorPerfTest.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorSectorScreens.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorSectorShots.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorSectorStats.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorSectorTest.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorSpeedTest.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorTitleDemo.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorTourTest.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\role\BladeRole.h">
+      <Filter>game\exp\role</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\role\ChargerRole.h">
+      <Filter>game\exp\role</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\role\ExpEnemyRole.h">
+      <Filter>game\exp\role</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\role\ExpEnemyRolePainter.h">
+      <Filter>game\exp\role</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\role\GunRole.h">
+      <Filter>game\exp\role</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\role\ShieldRole.h">
+      <Filter>game\exp\role</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\role\SupportRole.h">
+      <Filter>game\exp\role</Filter>
+    </ClInclude>
     <ClInclude Include="game\collision\Collider.h">
       <Filter>game\collision</Filter>
     </ClInclude>
@@ -728,8 +884,26 @@
     <ClInclude Include="game\enemy\actor\Enemy.h">
       <Filter>game\enemy\actor</Filter>
     </ClInclude>
-    <ClInclude Include="game\enemy\actor\RivalBossCombat.h">
-      <Filter>game\enemy\actor</Filter>
+    <ClInclude Include="game\enemy\boss\RivalBossCombat.h">
+      <Filter>game\enemy\boss</Filter>
+    </ClInclude>
+    <ClInclude Include="game\enemy\boss\BossDefeatEffect.h">
+      <Filter>game\enemy\boss</Filter>
+    </ClInclude>
+    <ClInclude Include="game\enemy\boss\BossGrowth.h">
+      <Filter>game\enemy\boss</Filter>
+    </ClInclude>
+    <ClInclude Include="game\enemy\boss\BossGun.h">
+      <Filter>game\enemy\boss</Filter>
+    </ClInclude>
+    <ClInclude Include="game\enemy\boss\BossNavigator.h">
+      <Filter>game\enemy\boss</Filter>
+    </ClInclude>
+    <ClInclude Include="game\enemy\boss\BossRoamer.h">
+      <Filter>game\enemy\boss</Filter>
+    </ClInclude>
+    <ClInclude Include="game\enemy\boss\RivalPilot.h">
+      <Filter>game\enemy\boss</Filter>
     </ClInclude>
     <ClInclude Include="game\enemy\visual\BossVisualBridge.h">
       <Filter>game\enemy\visual</Filter>
