@@ -4,7 +4,6 @@
 #include "Dump.h"
 #include "DeveloperTools.h"
 #include "../scene/SceneFactory.h"
-#include "../scene/SceneManager.h"
 #include "GameModuleRegistry.h"
 #include "SceneRegistry.h"
 #include "Audio.h"
@@ -162,7 +161,7 @@ bool Application::ConfigureGameModuleAndSceneFactory()
 
     const std::vector<std::string> registeredSceneNames = sceneRegistry.GetRegisteredNames();
     auto sceneFactory = std::make_unique<SceneFactory>(std::move(sceneRegistry));
-    if (!SceneManager::GetInstance()->SetSceneFactory(std::move(sceneFactory))) {
+    if (!sceneManager_.SetSceneFactory(std::move(sceneFactory))) {
         myEngine::LogWrite().Log("[GameModule] FATAL: failed to inject the scene factory for game module '" +
                                  std::string(selectedModule->GetId()) + "'. The game will not enter the main loop.\n");
         return false;
@@ -179,20 +178,19 @@ bool Application::ConfigureGameModuleAndSceneFactory()
 bool Application::ResolveStartupScene()
 {
     const std::string fallbackSceneName(hooks_.GetFallbackSceneName());
-    SceneManager* sceneManager = SceneManager::GetInstance();
     resolvedStartupScene_ = activeProject_.startupScene;
     startupSceneUsedFallback_ = false;
 
-    if (sceneManager->ContainsScene(resolvedStartupScene_)) {
+    if (sceneManager_.ContainsScene(resolvedStartupScene_)) {
         return true;
     }
 
-    const std::vector<std::string> registeredNames = sceneManager->GetRegisteredSceneNames();
+    const std::vector<std::string> registeredNames = sceneManager_.GetRegisteredSceneNames();
     myEngine::LogWrite().Log("[GameProject] Startup scene is not registered. projectName='" + activeProject_.projectName +
                              "', projectFile='" + GetProjectSourceLabel(activeProject_) + "', startupScene='" +
                              activeProject_.startupScene + "', registeredScenes=[" + JoinSceneNames(registeredNames) + "].\n");
 
-    if (sceneManager->ContainsScene(fallbackSceneName)) {
+    if (sceneManager_.ContainsScene(fallbackSceneName)) {
         resolvedStartupScene_ = fallbackSceneName;
         startupSceneUsedFallback_ = true;
         myEngine::LogWrite().Log("[GameProject] Falling back to startup scene '" + fallbackSceneName + "'.\n");
@@ -254,15 +252,14 @@ bool Application::Initialize(const GameProjectCommandLineOptions& projectOptions
     myEngine::StartupTrace::Count("ui.imgui_initialized", imguiInitialized_ ? 1 : 0);
     LoadResources();
 
-    SceneManager* sceneManager = SceneManager::GetInstance();
     const std::string fallbackSceneName(hooks_.GetFallbackSceneName());
-    bool sceneInitialized = sceneManager->Initialize(resolvedStartupScene_);
-    if (!sceneInitialized && resolvedStartupScene_ != fallbackSceneName && sceneManager->ContainsScene(fallbackSceneName)) {
+    bool sceneInitialized = sceneManager_.Initialize(resolvedStartupScene_);
+    if (!sceneInitialized && resolvedStartupScene_ != fallbackSceneName && sceneManager_.ContainsScene(fallbackSceneName)) {
         myEngine::LogWrite().Log("[GameProject] Failed to create startup scene '" + resolvedStartupScene_ + "'. Falling back to '" +
                                  fallbackSceneName + "'.\n");
         resolvedStartupScene_ = fallbackSceneName;
         startupSceneUsedFallback_ = true;
-        sceneInitialized = sceneManager->Initialize(resolvedStartupScene_);
+        sceneInitialized = sceneManager_.Initialize(resolvedStartupScene_);
     }
     if (!sceneInitialized) {
         myEngine::LogWrite().Log("[GameProject] FATAL: no startup scene could be initialized. "
@@ -278,7 +275,7 @@ bool Application::Initialize(const GameProjectCommandLineOptions& projectOptions
         while (!presentation.Advance()) {
         }
         engineReady_ = true;
-        sceneManager->OnEngineReady();
+        sceneManager_.OnEngineReady();
     }
     return true;
 }
@@ -577,11 +574,10 @@ int Application::MainLoop()
             continue;
         }
 
-        auto* scenes = SceneManager::GetInstance();
-        const bool simpleRendering = !engineReady_ || scenes->UsesSimpleRendering();
+        const bool simpleRendering = !engineReady_ || sceneManager_.UsesSimpleRendering();
         // この描画までに回す固定ステップの回数。0回なら更新せず、前の状態をもう一度描く。
         int steps = 1;
-        if (simpleRendering || scenes->IsLoadingInBackground()) {
+        if (simpleRendering || sceneManager_.IsLoadingInBackground()) {
             // 読み込み中は描画1回につき更新1回。読み込みが終わった直後に、待っていた時間をまとめて進めない。
             fixedTimestep.Reset();
         } else if (!oneStepPerFrame) {
@@ -608,12 +604,12 @@ int Application::MainLoop()
                         dxCommon_->InitializePipelinesStep();
                     } else if (presentationTask_.Advance()) {
                         engineReady_ = true;
-                        scenes->OnEngineReady();
+                        sceneManager_.OnEngineReady();
                     }
                 }
             }
-            scenes->Update();
-            if (scenes->GetCurrentSceneName() != progressiveStartupScene_) {
+            sceneManager_.Update();
+            if (sceneManager_.GetCurrentSceneName() != progressiveStartupScene_) {
                 continue;
             }
             dxCommon_->PreDraw();
@@ -631,7 +627,7 @@ int Application::MainLoop()
             list->SetGraphicsRootDescriptorTable(
                 8, textures->GetSrvHandleGPU(myEngine::TextureManager::GetPbrPrefilteredEnvironmentTexturePath(),
                                              myEngine::TextureManager::TextureColorSpace::LinearData));
-            scenes->DrawSprite();
+            sceneManager_.DrawSprite();
             hooks_.OnStartupFrameRecorded(*dxCommon_, lastPresentedScene.empty());
             dxCommon_->PostDraw();
             hooks_.OnStartupFramePresented(*dxCommon_);
@@ -677,7 +673,7 @@ int Application::MainLoop()
 
         float engineUpdateMs = 0.0f;
         float sceneUpdateMs = 0.0f;
-        const std::string sceneBeforeSteps = scenes->GetCurrentSceneName();
+        const std::string sceneBeforeSteps = sceneManager_.GetCurrentSceneName();
         for (int step = 0; step < steps; ++step) {
             if (step > 0) {
                 // 同じ描画フレームの2回目以降の更新。押した瞬間を繰り返さず、ImGuiは最後の更新で組んだ画面だけを描く。
@@ -693,10 +689,10 @@ int Application::MainLoop()
             {
                 // エンジンはシーンを直接参照しないので、現在のシーンが求める画面効果の設定をここで渡す。
                 myEngine::BloomFrameSettings bloomFrameSettings{};
-                bloomFrameSettings.water = scenes->GetWaterPostProcessSettings();
-                bloomFrameSettings.arenaLook = scenes->GetArenaLookSettings();
-                bloomFrameSettings.bloomView = scenes->GetBloomViewSettings();
-                bloomFrameSettings.deltaTime = scenes->GetFinalDeltaTime();
+                bloomFrameSettings.water = sceneManager_.GetWaterPostProcessSettings();
+                bloomFrameSettings.arenaLook = sceneManager_.GetArenaLookSettings();
+                bloomFrameSettings.bloomView = sceneManager_.GetBloomViewSettings();
+                bloomFrameSettings.deltaTime = sceneManager_.GetFinalDeltaTime();
                 bloom_->Update(bloomFrameSettings);
             }
 
@@ -715,37 +711,37 @@ int Application::MainLoop()
             engineUpdateMs += elapsedMs(engineUpdateStart, std::chrono::steady_clock::now());
             const auto sceneUpdateStart = std::chrono::steady_clock::now();
             hooks_.OnBeforeSceneUpdate();
-            scenes->Update();
+            sceneManager_.Update();
             hooks_.OnAfterSceneUpdate();
             if (trailStress_) {
                 myEngine::RuntimeProfiler::CpuScope scope("Stress trails update");
                 trailStress_->Update(myEngine::kFixedStepSeconds);
             }
             sceneUpdateMs += elapsedMs(sceneUpdateStart, std::chrono::steady_clock::now());
-            if (scenes->UsesSimpleRendering() || scenes->GetCurrentSceneName() != sceneBeforeSteps) {
+            if (sceneManager_.UsesSimpleRendering() || sceneManager_.GetCurrentSceneName() != sceneBeforeSteps) {
                 // シーンが切り替わった。読み込みにかかった時間を後で追い上げないよう、残りのステップは回さず測定もやり直す。
                 fixedTimestep.Reset();
                 break;
             }
         }
         if (steps > 0) {
-            const auto developerShowcase = scenes->GetDeveloperShowcaseState();
-            const float combatDeltaTime = scenes->GetFinalDeltaTime();
+            const auto developerShowcase = sceneManager_.GetDeveloperShowcaseState();
+            const float combatDeltaTime = sceneManager_.GetFinalDeltaTime();
             bool grayscale = combatDeltaTime < myEngine::kFixedStepSeconds * 0.98f;
             hooks_.AdjustGrayscale(combatDeltaTime, developerShowcase, grayscale);
             bloom_->SetGrayscaleEnabled(grayscale);
-            bloom_->SetGaussianOverride(scenes->GetPostGaussianIntensity());
-            const IScene::PostEffectPulse postPulse = scenes->GetPostEffectPulse();
+            bloom_->SetGaussianOverride(sceneManager_.GetPostGaussianIntensity());
+            const IScene::PostEffectPulse postPulse = sceneManager_.GetPostEffectPulse();
             bloom_->SetTransientPulse(postPulse.bloomBoost, postPulse.chromAbAmount, postPulse.center, postPulse.radius, postPulse.width,
                                       postPulse.strength);
-            bloom_->SetScreenEffectState(scenes->GetScreenEffectState());
+            bloom_->SetScreenEffectState(sceneManager_.GetScreenEffectState());
             bloom_->SetDeveloperShowcaseState(developerShowcase);
         }
 
         const auto imguiBuildStart = std::chrono::steady_clock::now();
 #if defined(USE_IMGUI) || defined(USE_RUNTIME_PROFILER)
         if (buildImGuiFrame) {
-            runtime.DrawOverlay(dxCommon_->IsFrameLimitEnabled(), scenes->GetCurrentSceneName().c_str());
+            runtime.DrawOverlay(dxCommon_->IsFrameLimitEnabled(), sceneManager_.GetCurrentSceneName().c_str());
             // ImGuiの内部コマンドを生成する
             ImGui::Render();
         }
@@ -757,8 +753,8 @@ int Application::MainLoop()
         dxCommon_->PreDraw(); // バックバッファのバリアはここで行われている
         srvManager_->PreDraw();
 
-        shadow_->PreDraw([] {
-            SceneManager::GetInstance()->DrawShadow();
+        shadow_->PreDraw([this] {
+            sceneManager_.DrawShadow();
         });
 
         bloom_->PreDraw();
@@ -775,7 +771,7 @@ int Application::MainLoop()
         const auto drawRecordStart = std::chrono::steady_clock::now();
         renderProfile.scenePostMs = measureMs([&]() {
             myEngine::RuntimeProfiler::GpuScope scope("Scene 3D (includes effects)");
-            SceneManager::GetInstance()->DrawPostEffect3D(); // ここで Object3d::Draw が呼ばれる
+            sceneManager_.DrawPostEffect3D(); // ここで Object3d::Draw が呼ばれる
             if (trailStress_) {
                 myEngine::RuntimeProfiler::CpuScope cpuScope("Stress trails");
                 myEngine::RuntimeProfiler::GpuScope gpuScope("Stress trails");
@@ -796,13 +792,13 @@ int Application::MainLoop()
 
         renderProfile.afterPostMs = measureMs([&]() {
             myEngine::RuntimeProfiler::GpuScope scope("After Post / Text Glow");
-            SceneManager::GetInstance()->DrawAfterPostEffect3D();
+            sceneManager_.DrawAfterPostEffect3D();
         });
 
         renderProfile.spriteMs = measureMs([&]() {
             myEngine::RuntimeProfiler::GpuScope scope("2D / Game UI");
             myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
-            SceneManager::GetInstance()->DrawSprite();
+            sceneManager_.DrawSprite();
         });
         {
             myEngine::RuntimeProfiler::GpuScope scope("CRT Present");
@@ -811,8 +807,8 @@ int Application::MainLoop()
         renderProfile.drawRecordMs = elapsedMs(drawRecordStart, std::chrono::steady_clock::now());
 
         const auto imguiDrawStart = std::chrono::steady_clock::now();
-        SceneManager::GetInstance()->RecordDeveloperPostParameters(bloom_->GetLastCompositeParams());
-        SceneManager::GetInstance()->RecordDeveloperFrame(*dxCommon_);
+        sceneManager_.RecordDeveloperPostParameters(bloom_->GetLastCompositeParams());
+        sceneManager_.RecordDeveloperFrame(*dxCommon_);
 #if defined(USE_IMGUI) || defined(USE_RUNTIME_PROFILER)
         if (imguiInitialized_) {
             myEngine::RuntimeProfiler::GpuScope scope("Diagnostics UI");
@@ -856,7 +852,7 @@ int Application::MainLoop()
             }
         }
 
-        const auto& presentedScene = SceneManager::GetInstance()->GetCurrentSceneName();
+        const auto& presentedScene = sceneManager_.GetCurrentSceneName();
         if (lastPresentedScene != presentedScene) {
             myEngine::StartupTrace::Mark("first_frame." + presentedScene);
             myEngine::StartupTrace::Flush();
@@ -881,7 +877,7 @@ int Application::MainLoop()
         renderProfile.imguiBuildMs = imguiBuildMs;
         renderProfile.drawSetupMs = drawSetupMs;
         renderProfile.frameTotalMs = elapsedMs(frameStart, std::chrono::steady_clock::now());
-        SceneManager::GetInstance()->SetRenderProfile(renderProfile);
+        sceneManager_.SetRenderProfile(renderProfile);
         runtime.AddCpu("Scene Update (total)", sceneUpdateMs);
         runtime.AddCpu("Engine Update", engineUpdateMs);
         runtime.AddCpu("Draw Record (total)", renderProfile.drawRecordMs);
@@ -913,7 +909,7 @@ void Application::Finalize()
     if (dxCommon_) {
         dxCommon_->ExecuteCommandListAndWait();
     }
-    SceneManager::GetInstance()->Finalize();
+    sceneManager_.Finalize();
     startupConstants_.Reset();
     trailStress_.reset();
     myEngine::RuntimeProfiler::Get().Shutdown();

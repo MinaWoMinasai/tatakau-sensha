@@ -4,7 +4,6 @@
 #include "game/render/settings/ArenaLookConfig.h"
 #include "GameScene.h"
 #include "GameStartMode.h"
-#include "SceneManager.h"
 #include "StartupTrace.h"
 #include "SkinCluster.h"
 #include "TextRenderer.h"
@@ -514,11 +513,6 @@ void TitleScene::QueueMenu()
         menuKit_.Hints({{{"W", "S"}, "L", "えらぶ"}, {{"Enter"}, "A", "きめる"}}, padPrompt_);
     }
     menuKit_.End();
-}
-
-bool TitleScene::IsSceneAvailable(std::string_view name) const
-{
-    return SceneManager::GetInstance()->ContainsScene(name);
 }
 
 bool TitleScene::StartTransitionIfAvailable(std::string_view name, float duration)

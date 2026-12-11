@@ -1,5 +1,7 @@
 #pragma once
+#include <functional>
 #include <string>
+#include <string_view>
 #include "FixedTimestep.h"
 #include "Struct.h"
 #include "PostEffectSettings.h"
@@ -167,4 +169,20 @@ public:
     {
         return "";
     }
+
+    /// @brief その名前のシーンがあるかの調べ方を受け取る（SceneManager が、作った直後に渡す）。
+    void SetSceneLookup(std::function<bool(std::string_view)> lookup)
+    {
+        sceneLookup_ = std::move(lookup);
+    }
+
+protected:
+    /// @brief その名前のシーンへ移れるか。
+    bool IsSceneAvailable(std::string_view name) const
+    {
+        return sceneLookup_ && sceneLookup_(name);
+    }
+
+private:
+    std::function<bool(std::string_view)> sceneLookup_;
 };

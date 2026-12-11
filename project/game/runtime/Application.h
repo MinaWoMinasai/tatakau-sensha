@@ -12,6 +12,7 @@
 #include "Shadow.h"
 #include "TrailStressFixture.h"
 #include "InitializationTask.h"
+#include "../scene/SceneManager.h"
 
 /// @brief エンジンの初期化・メインループ・終了処理を統括する。ゲーム固有の処理はIApplicationHooksから呼ぶ。
 class Application {
@@ -54,6 +55,7 @@ private:
     std::unique_ptr<myEngine::Bloom> bloom_;
     std::unique_ptr<myEngine::Shadow> shadow_;
     std::unique_ptr<IGameModule> activeGameModule_;
+    SceneManager sceneManager_;
 
     GameProject activeProject_;
     bool activeProjectLoadedFromFallback_ = false;
