@@ -4,7 +4,10 @@
 
 namespace myEngine {
 
+namespace {
+// Rand だけが使う乱数。
 std::mt19937 rng(std::random_device{}());
+} // namespace
 
 Vector2 Add(const Vector2& v1, const Vector2& v2)
 {

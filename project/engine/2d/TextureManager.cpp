@@ -13,9 +13,6 @@
 
 namespace myEngine {
 
-// Imguiで0番を使用するため、1番から使用する
-uint32_t TextureManager::kSRVIndexTop = 1;
-
 namespace {
 /// @brief テクスチャ生成用の2成分の計算値を表す。
 struct Float2 {

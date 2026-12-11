@@ -30,10 +30,10 @@ public:
     void InitializeForComputeParticle();
 
     /// @brief InitializeFor〜で決めた配置から、ルートシグネチャを作る。
-    void Create(Microsoft::WRL::ComPtr<ID3D12Device>& device);
+    void Create(const Microsoft::WRL::ComPtr<ID3D12Device>& device);
 
     /// @brief ルートシグネチャを返す。
-    Microsoft::WRL::ComPtr<ID3D12RootSignature> GetSignature()
+    Microsoft::WRL::ComPtr<ID3D12RootSignature> GetSignature() const
     {
         return signature_;
     }

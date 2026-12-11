@@ -147,7 +147,7 @@ public:
     void Release();
 
     /// @brief デバイスを返す。
-    Microsoft::WRL::ComPtr<ID3D12Device>& GetDevice()
+    const Microsoft::WRL::ComPtr<ID3D12Device>& GetDevice() const
     {
         return device_;
     }
@@ -202,19 +202,19 @@ public:
     }
 
     /// @brief 名前を指定してPSOを返す。
-    PSO& GetPipeline(PipelineId id)
+    const PSO& GetPipeline(PipelineId id)
     {
         return pipelines_.GetPipeline(id);
     }
 
     /// @brief ブレンドモードに対応する、バックバッファ（SDR）向けのPSOを返す。
-    PSO& GetPSOObject(BlendMode blendMode = kAdd)
+    const PSO& GetPSOObject(BlendMode blendMode = kAdd)
     {
         return pipelines_.GetPSOObject(blendMode);
     }
 
     /// @brief ブレンドモードに対応する、シーン（HDR）向けのPSOを返す。
-    PSO& GetPSOObjectForScene(BlendMode blendMode = kAdd)
+    const PSO& GetPSOObjectForScene(BlendMode blendMode = kAdd)
     {
         return pipelines_.GetPSOObjectForScene(blendMode);
     }

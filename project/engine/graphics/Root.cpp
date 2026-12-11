@@ -641,7 +641,7 @@ void Root::SerializeSignature()
     }
 }
 
-void Root::Create(Microsoft::WRL::ComPtr<ID3D12Device>& device)
+void Root::Create(const Microsoft::WRL::ComPtr<ID3D12Device>& device)
 {
     // バイナリをもとに生成
     HRESULT hr =

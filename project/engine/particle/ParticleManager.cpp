@@ -511,7 +511,7 @@ void ParticleManager::DispatchGpu(float deltaTime, const Matrix4x4& viewProjecti
     gpuDrawReady_ = true;
 }
 
-void ParticleManager::BindGpuParticleComputeRoot(DirectXCommon::PSO& pso)
+void ParticleManager::BindGpuParticleComputeRoot(const DirectXCommon::PSO& pso)
 {
     auto commandList = dxCommon_->GetList();
     commandList->SetComputeRootSignature(pso.root_.GetSignature().Get());

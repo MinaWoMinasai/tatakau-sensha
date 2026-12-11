@@ -2,7 +2,7 @@
 
 namespace myEngine {
 
-Microsoft::WRL::ComPtr<ID3D12Resource> Texture::CreateBufferResource(Microsoft::WRL::ComPtr<ID3D12Device>& device, size_t sizeInBytes)
+Microsoft::WRL::ComPtr<ID3D12Resource> Texture::CreateBufferResource(const Microsoft::WRL::ComPtr<ID3D12Device>& device, size_t sizeInBytes)
 {
     // 頂点リソース用のヒープの設定
     D3D12_HEAP_PROPERTIES uploadHeapProperties{};
@@ -47,7 +47,7 @@ DirectX::ScratchImage Texture::Load(const std::string& filePath)
     return mipImages;
 }
 
-Microsoft::WRL::ComPtr<ID3D12Resource> Texture::CreateResource(Microsoft::WRL::ComPtr<ID3D12Device>& device,
+Microsoft::WRL::ComPtr<ID3D12Resource> Texture::CreateResource(const Microsoft::WRL::ComPtr<ID3D12Device>& device,
                                                                const DirectX::TexMetadata& metadata)
 {
     // metadetaを基にResourceの設定
@@ -76,7 +76,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> Texture::CreateResource(Microsoft::WRL::C
     return resource;
 }
 
-Microsoft::WRL::ComPtr<ID3D12Resource> Texture::CreateDepthStencilResource(Microsoft::WRL::ComPtr<ID3D12Device>& device, int32_t width,
+Microsoft::WRL::ComPtr<ID3D12Resource> Texture::CreateDepthStencilResource(const Microsoft::WRL::ComPtr<ID3D12Device>& device, int32_t width,
                                                                            int32_t height)
 {
     // 生成するResourceの設定
@@ -112,7 +112,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> Texture::CreateDepthStencilResource(Micro
 
 Microsoft::WRL::ComPtr<ID3D12Resource> Texture::UploadData(Microsoft::WRL::ComPtr<ID3D12Resource>& texture,
                                                            const DirectX::ScratchImage& mipImages,
-                                                           Microsoft::WRL::ComPtr<ID3D12Device>& device,
+                                                           const Microsoft::WRL::ComPtr<ID3D12Device>& device,
                                                            const Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList>& commandList)
 {
     std::vector<D3D12_SUBRESOURCE_DATA> subresources;

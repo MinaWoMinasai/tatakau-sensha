@@ -5,8 +5,6 @@
 
 namespace myEngine {
 
-extern std::mt19937 rng;
-
 const float pi = 3.14159265f;
 
 // 加算

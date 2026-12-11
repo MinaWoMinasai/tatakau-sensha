@@ -68,8 +68,8 @@ public:
     /// @brief GPU側のSRVハンドルを返す。
     D3D12_GPU_DESCRIPTOR_HANDLE GetSrvHandleGPU(const std::string& filePath, TextureColorSpace colorSpace = TextureColorSpace::SRGB);
 
-    // SRVインデックスの開始番号
-    static uint32_t kSRVIndexTop;
+    // SRVインデックスの開始番号（0番は ImGui が使う）。
+    static constexpr uint32_t kSRVIndexTop = 1;
 
     // メタデータを取得
     const DirectX::TexMetadata& GetMetaData(const std::string& filePath, TextureColorSpace colorSpace = TextureColorSpace::SRGB);

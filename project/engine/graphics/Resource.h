@@ -13,18 +13,18 @@ public:
     void Initialize();
 
     /// @brief VBVを生成する。
-    D3D12_VERTEX_BUFFER_VIEW CreateVBV(const ModelData& modelData, Texture texture, Microsoft::WRL::ComPtr<ID3D12Device>& device,
+    D3D12_VERTEX_BUFFER_VIEW CreateVBV(const ModelData& modelData, Texture texture, const Microsoft::WRL::ComPtr<ID3D12Device>& device,
                                        Microsoft::WRL::ComPtr<ID3D12Resource>& vertexResource);
 
     /// @brief 材質を生成する。
-    Microsoft::WRL::ComPtr<ID3D12Resource> CreateMaterial(Texture texture, Microsoft::WRL::ComPtr<ID3D12Device>& device);
+    Microsoft::WRL::ComPtr<ID3D12Resource> CreateMaterial(Texture texture, const Microsoft::WRL::ComPtr<ID3D12Device>& device);
 
     /// @brief WVPを生成する。
-    void CreateWVP(Texture texture, Microsoft::WRL::ComPtr<ID3D12Device>& device, Microsoft::WRL::ComPtr<ID3D12Resource>& wvpResource,
+    void CreateWVP(Texture texture, const Microsoft::WRL::ComPtr<ID3D12Device>& device, Microsoft::WRL::ComPtr<ID3D12Resource>& wvpResource,
                    TransformationMatrix*& wvpData);
 
     /// @brief 平行光のライトを生成する。
-    Microsoft::WRL::ComPtr<ID3D12Resource> CreateDirectionalLight(Texture texture, Microsoft::WRL::ComPtr<ID3D12Device>& device);
+    Microsoft::WRL::ComPtr<ID3D12Resource> CreateDirectionalLight(Texture texture, const Microsoft::WRL::ComPtr<ID3D12Device>& device);
 
 private:
 };
