@@ -264,6 +264,24 @@
     <ClCompile Include="engine\postEffect\Shadow.cpp">
       <Filter>engine\postEffect</Filter>
     </ClCompile>
+    <ClCompile Include="engine\postEffect\PostEffectCamera.cpp">
+      <Filter>engine\postEffect</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\postEffect\PostEffectOptions.cpp">
+      <Filter>engine\postEffect</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\postEffect\PostEffectPanel.cpp">
+      <Filter>engine\postEffect</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\postEffect\PostEffectPasses.cpp">
+      <Filter>engine\postEffect</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\postEffect\SceneTargets.cpp">
+      <Filter>engine\postEffect</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\postEffect\ScreenEffectComposer.cpp">
+      <Filter>engine\postEffect</Filter>
+    </ClCompile>
     <ClCompile Include="engine\trail\RingManager.cpp">
       <Filter>engine\trail</Filter>
     </ClCompile>
@@ -558,6 +576,27 @@
       <Filter>engine\postEffect</Filter>
     </ClInclude>
     <ClInclude Include="engine\postEffect\Shadow.h">
+      <Filter>engine\postEffect</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\postEffect\PostEffectCamera.h">
+      <Filter>engine\postEffect</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\postEffect\PostEffectOptions.h">
+      <Filter>engine\postEffect</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\postEffect\PostEffectPanel.h">
+      <Filter>engine\postEffect</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\postEffect\PostEffectPasses.h">
+      <Filter>engine\postEffect</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\postEffect\RenderPass.h">
+      <Filter>engine\postEffect</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\postEffect\SceneTargets.h">
+      <Filter>engine\postEffect</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\postEffect\ScreenEffectComposer.h">
       <Filter>engine\postEffect</Filter>
     </ClInclude>
     <ClInclude Include="engine\struct\BlendMode.h">

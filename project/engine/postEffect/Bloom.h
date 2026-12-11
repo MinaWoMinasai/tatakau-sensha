@@ -1,31 +1,31 @@
 #pragma once
-#include "DirectXCommon.h"
-#include "SrvManager.h"
-#include "RenderTexture.h"
-#include "Struct.h"
-#include "PostEffect.h"
 #include "BloomConstantBuffer.h"
 #include "BloomPyramid.h"
-#include "RtvManager.h"
-#include "PostEffectSettings.h"
-#include <cstdint>
+#include "PostEffect.h"
+#include "PostEffectCamera.h"
+#include "PostEffectOptions.h"
+#include "PostEffectPasses.h"
+#include "SceneTargets.h"
+#include "ScreenEffectComposer.h"
 
 namespace myEngine {
 
-/// @brief シーン画像からブルーム・画面効果・時間方向の合成を実行する。
+/// @brief 場面を描いた画像に、ブルーム・反射・残光などの画面効果を順にかけ、1枚に合成する。
+/// 設定は PostEffectOptions、一時的な演出は ScreenEffectComposer、カメラの行列は PostEffectCamera が持つ。
 class Bloom {
 public:
     /// @brief 使用する資源と初期状態を用意する。呼び出し側で渡した利用先は、その利用期間中有効に保つ。
     void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, RtvManager* rtvManager);
-    /// @brief 現在の状態を1回分進める。初期化後、描画に必要な状態を更新するために呼ぶ。
+    /// @brief 編集画面を描き、今のフレームの設定を決める。
     /// @param frameSettings 現在のシーンが求める水面・アリーナ表示・ブルーム比較の設定と経過時間。
-    void Update(const BloomFrameSettings& frameSettings); // ImGuiと定数バッファ更新
-    /// @brief 1. シーン描画用のレンダーターゲット（SceneRT）を設定する。
+    void Update(const BloomFrameSettings& frameSettings);
+    /// @brief 1. 場面を描く先を用意する。
     void PreDraw();
-    /// @brief 2. シーン描画後に抽出・ぼかし・合成を実行する。
+    /// @brief 2. 場面を描いた後に、画面効果をかけて合成する。
     void PostDraw();
     /// @brief 3D合成とUIを重ねた中間画像を、ブラウン管処理つきでバックバッファへ写す。UI描画の後に呼ぶ。
     void PresentToBackBuffer();
+
     void SetGrayscaleEnabled(bool enabled);
     /// @brief ガウシアン上書き設定を設定する。
     void SetGaussianOverride(float intensity);
@@ -36,96 +36,76 @@ public:
     // シーンの既定値では無効。カメラや設定を渡すのはDeveloper Showcaseだけ。
     void SetDeveloperShowcaseState(const DeveloperShowcaseState& state);
 
+    /// @brief 最後に合成で使った値を返す。
     const BloomParam& GetLastCompositeParams() const
     {
         return lastCompositeParams_;
     }
 
 private:
-    // 便利関数：リソースバリアの切り替え
-    /// @brief フレームカメラパラメーターを更新する。
-    void UpdateFrameCameraParameters(bool advanceMotionHistory);
-    /// @brief 時間方向射影ジッターへのCamerasを現在の状態へ適用する。
-    void ApplyTemporalJitterToCameras();
+    /// @brief 画面効果をかける途中の画像。
+    struct FrameImages {
+        D3D12_GPU_DESCRIPTOR_HANDLE scene{};
+        uint32_t sceneSrvIndex = 0;
+        D3D12_GPU_DESCRIPTOR_HANDLE bloom{};
+        D3D12_GPU_DESCRIPTOR_HANDLE bloomSource{};
+        D3D12_GPU_DESCRIPTOR_HANDLE occlusion{};
+        D3D12_GPU_DESCRIPTOR_HANDLE reflection{};
+
+        void SetScene(RenderTexture& texture)
+        {
+            scene = texture.GetGPUHandle();
+            sceneSrvIndex = texture.GetSrvIndex();
+        }
+    };
+
+    /// @brief 今の設定から、このフレームを描く値を作る。比べる表示の上書きは、ここで作った値だけに効く。
+    BloomParam MakeFrameParam() const;
+    /// @brief 見本の表示の値にする。
+    void ApplyShowcase(BloomParam& param) const;
+    /// @brief 前のフレームの画像と行列を使わない表示か。
+    bool IsHistorySuppressed() const;
+    void RenderRandom(const BloomParam& param, FrameImages& images);
+    void RenderMotionVector(const BloomParam& param);
+    /// @brief 前のフレームと重ねて、輪郭のちらつきを抑える。
+    void RenderTemporal(BloomParam& param, FrameImages& images);
+    /// @brief 前のフレームの光を、少し残して重ねる。
+    void RenderPhosphor(const BloomParam& param, FrameImages& images);
+    void RenderOcclusion(const BloomParam& param, FrameImages& images);
+    void RenderReflection(const BloomParam& param, FrameImages& images);
+    void RenderBloom(const BloomParam& param, FrameImages& images);
+    void Composite(const BloomParam& param, const FrameImages& images);
+
+    /// @brief 演出を重ね直し、シェーダーへ渡す値を更新する。
+    void Recompose();
     /// @brief 前のフレームの履歴（時間方向の合成に使う）を捨てる。
     void ResetTemporalHistory();
-    /// @brief 一時的な画面効果を基準の設定と合成する。
-    void ComposeTransientEffects();
-    /// @brief 画面演出基準を記録する。
-    void CaptureScreenEffectBase();
-    /// @brief シーンのアリーナ表示設定を、合成済みの画面効果へ重ねる。
-    void ApplyArenaLook();
 
-private:
     DirectXCommon* dxCommon_ = nullptr;
     SrvManager* srvManager_ = nullptr;
-    RtvManager* rtvManager_ = nullptr;
 
-    // 各種レンダーターゲット（クラス化したRenderTexture等があると仮定）
-    std::unique_ptr<RenderTexture> sceneRT_;
-    std::unique_ptr<RenderTexture> normalRT_;
-    std::unique_ptr<RenderTexture> materialRT_;
-    std::unique_ptr<RenderTexture> bloomRtHalf_;
-    std::unique_ptr<RenderTexture> bloomRtA_;
-    std::unique_ptr<RenderTexture> bloomRtB_;
-    std::unique_ptr<RenderTexture> randomRT_;
-    std::unique_ptr<RenderTexture> ssaoResolveRT_;
-    std::unique_ptr<RenderTexture> ssaoDenoiseRT_;
-    std::unique_ptr<RenderTexture> ssrResolveRT_;
-    std::unique_ptr<RenderTexture> ssrDenoiseRT_;
-    std::unique_ptr<RenderTexture> motionVectorRT_;
-    std::unique_ptr<RenderTexture> temporalHistoryRT_[2];
-    std::unique_ptr<RenderTexture> persistenceRT_[2];
-    std::unique_ptr<RenderTexture> presentRT_;
-    bool presentTargetActive_ = false;
-
-    // ポストエフェクト実行クラス
-    std::unique_ptr<PostEffect> postEffect_;
-
-    // パラメータと定数バッファ
-    BloomParam bloomParam_;
+    PostEffectOptions options_;
+    BloomParam param_{};
     BloomParam lastCompositeParams_{};
-    std::unique_ptr<BloomConstantBuffer> bloomCB_;
-    std::unique_ptr<BloomPyramid> bloomPyramid_;
+    ScreenEffectComposer composer_;
+    PostEffectCamera camera_;
+    DeveloperShowcaseState showcase_{};
     float timer_ = 0.0f;
-    bool manualGrayscale_ = false;
-    bool forceGrayscale_ = false;
-    int fullScreenSmoothingMode_ = 0; // 0: オフ、1: ガウス、2: 5x5ボックス
-    float baseGaussianIntensity_ = 0.0f;
-    float baseFullScreenBoxBlurBlend_ = 0.0f;
-    float gaussianOverrideIntensity_ = 0.0f;
-    float baseBloomIntensity_ = 0.0f;
-    float baseDistortionAmount_ = 0.0f;
-    float baseChromAbAmount_ = 0.0f;
-    float transientBloomBoost_ = 0.0f;
-    float transientChromAbAmount_ = 0.0f;
-    PostEffectPulse transientPulse_{};
-    ScreenEffectState screenEffectState_{};
-    BloomParam screenEffectBaseParam_{};
-    bool enableDepthOutline_ = true;
-    bool enableDepthFog_ = false;
-    bool enableSSAO_ = true;
-    bool enableSSAODenoise_ = true;
-    bool enableSSR_ = true;
-    bool enableSSRDenoise_ = true;
-    bool enableMotionVector_ = true;
-    bool enableTemporalAccumulation_ = true;
-    bool enableTemporalJitter_ = true;
-    bool hasTemporalHistory_ = false;
-    bool hasPersistenceHistory_ = false;
-    int persistenceIndex_ = 0;
-    ArenaLookSettings arenaLook_{};
-    int temporalHistoryIndex_ = 0;
-    uint32_t temporalFrameIndex_ = 0;
-    Vector2 temporalJitter_ = {0.0f, 0.0f};
-    Vector2 previousTemporalJitter_ = {0.0f, 0.0f};
-    float temporalJitterScale_ = 1.0f;
-    bool hasPreviousMotionViewProjection_ = false;
-    bool previousMotionUsedDebugCamera_ = false;
-    Matrix4x4 previousMotionViewProjection_ = MakeIdentity4x4();
-    float motionMatrixDelta_ = 0.0f;
-    int renderDebugMode_ = 0;
-    DeveloperShowcaseState developerShowcase_{};
+
+    BloomConstantBuffer constants_;
+    PostEffect postEffect_;
+    BloomPyramid pyramid_;
+
+    SceneTargets scene_;
+    RenderTexture random_;
+    RenderTexture motionVector_;
+    HistoryBuffer temporal_;
+    HistoryBuffer phosphor_;
+    DenoisedPass occlusion_;
+    DenoisedPass reflection_;
+    HalfSizeBlur blur_;
+    RenderTexture present_;
+    bool presentTargetActive_ = false;
 };
 
 } // namespace myEngine

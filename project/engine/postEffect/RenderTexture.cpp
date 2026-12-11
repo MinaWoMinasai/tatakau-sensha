@@ -27,6 +27,9 @@ void RenderTexture::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, 
     dxCommon_ = dxCommon;
     srvManager_ = srvManager;
     rtvManager_ = rtvManager;
+    width_ = width;
+    height_ = height;
+    clearColor_ = clearColor;
 
     // 空のレンダーターゲットにはアップロード処理がない。一度きりの状態遷移を送って待つ代わりに、
     // BeginRenderが期待する状態で作成する。

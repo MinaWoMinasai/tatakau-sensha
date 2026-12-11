@@ -186,6 +186,12 @@
     <ClCompile Include="engine\particle\ParticleFactory.cpp" />
     <ClCompile Include="engine\graphics\ShadowMap.cpp" />
     <ClCompile Include="engine\postEffect\Shadow.cpp" />
+    <ClCompile Include="engine\postEffect\PostEffectCamera.cpp" />
+    <ClCompile Include="engine\postEffect\PostEffectOptions.cpp" />
+    <ClCompile Include="engine\postEffect\PostEffectPanel.cpp" />
+    <ClCompile Include="engine\postEffect\PostEffectPasses.cpp" />
+    <ClCompile Include="engine\postEffect\SceneTargets.cpp" />
+    <ClCompile Include="engine\postEffect\ScreenEffectComposer.cpp" />
     <ClCompile Include="engine\3d\Skybox.cpp" />
     <ClInclude Include="engine\common\BackgroundLoader.h" />
     <ClInclude Include="engine\platform\ScopedComApartment.h" />
@@ -298,6 +304,13 @@
     <ClInclude Include="game\scene\IScene.h" />
     <ClInclude Include="game\scene\SceneFactory.h" />
     <ClInclude Include="engine\postEffect\Shadow.h" />
+    <ClInclude Include="engine\postEffect\PostEffectCamera.h" />
+    <ClInclude Include="engine\postEffect\PostEffectOptions.h" />
+    <ClInclude Include="engine\postEffect\PostEffectPanel.h" />
+    <ClInclude Include="engine\postEffect\PostEffectPasses.h" />
+    <ClInclude Include="engine\postEffect\RenderPass.h" />
+    <ClInclude Include="engine\postEffect\SceneTargets.h" />
+    <ClInclude Include="engine\postEffect\ScreenEffectComposer.h" />
     <ClInclude Include="engine\3d\Skybox.h" />
     <Text Include="externals\imgui\LICENSE.txt">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
