@@ -236,9 +236,7 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
         // ランごとのネオン管の見た目（計画書 p9 の H1）：色の明るさと、輪郭の芯・にじみ。
         const auto& look = world_.runLook.Get();
         myEngine::Vector4 color = expEnemy->GetVisualColor();
-        color.x *= look.enemyColor;
-        color.y *= look.enemyColor;
-        color.z *= look.enemyColor;
+        color = myEngine::ScaleRgb(color, look.enemyColor);
         myEngine::NeonContourStyle enemyStyle = myEngine::ActorNeonContourStyle();
         if (look.enemyCoreWhite >= 0.0f) {
             enemyStyle.coreWhiteMix = look.enemyCoreWhite;

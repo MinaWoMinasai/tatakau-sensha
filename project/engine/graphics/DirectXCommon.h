@@ -385,8 +385,8 @@ private:
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> dsvDescriptorHeap_;
 
     // DescriptorSizeを取得しておく
-    uint32_t descriptorSizeRTV;
-    uint32_t descriptorSizeDSV;
+    uint32_t descriptorSizeRtv_;
+    uint32_t descriptorSizeDsv_;
 
     Microsoft::WRL::ComPtr<ID3D12Resource> swapChainResources_[2] = {nullptr};
     D3D12_RENDER_TARGET_VIEW_DESC rtvDesc_{};
@@ -407,7 +407,7 @@ private:
     PipelineLibrary pipelines_;
 
     uint32_t dsvHeapIndex_ = 0;
-    const uint32_t kMaxDsvCount = 10;
+    static constexpr uint32_t kMaxDsvCount = 10;
 
     D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle_;
     D3D12_CPU_DESCRIPTOR_HANDLE currentRtvHandle_{};

@@ -64,8 +64,9 @@ inline bool NormalizeNeonDirection(Vector3& direction)
 }
 
 /// @brief ディゾルブのパラメータを有効な範囲に収め、非有限の値は既定値に置き換える。
-inline NeonDissolveParams SanitizeNeonDissolveParams(NeonDissolveParams value)
+inline NeonDissolveParams SanitizeNeonDissolveParams(const NeonDissolveParams& params)
 {
+    NeonDissolveParams value = params;
     const auto clean = [](float x, float low, float high, float fallback) {
         return std::isfinite(x) ? (std::clamp)(x, low, high) : fallback;
     };

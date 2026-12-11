@@ -624,7 +624,7 @@ private:
 
     int hp_ = 10;
     int maxHp_ = 10;
-    float bulletCoolTime = 0.0f;
+    float bulletCoolTime_ = 0.0f;
 
     // キャラクターの当たり判定サイズ
     static inline const float kWidth = 1.6f;

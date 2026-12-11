@@ -304,7 +304,8 @@ void CombatFramePipeline::FollowPlayerWithCamera(float baseDeltaTime)
     float arenaMinX = 0.0f, arenaMinY = 0.0f, arenaMaxX = 0.0f, arenaMaxY = 0.0f;
     const bool framedArena = world_.resources.stage_ &&
                              arenacamera::ArenaBounds(world_.resources.stage_->GetBlocks(), arenaMinX, arenaMinY, arenaMaxX, arenaMaxY);
-    auto clampTarget = [&](myEngine::Vector3 target) {
+    auto clampTarget = [&](const myEngine::Vector3& point) {
+        myEngine::Vector3 target = point;
         if (framedArena) {
             const float halfHeight = arenacamera::HalfViewHeight();
             target.x = arenacamera::ClampFocus(target.x, arenaMinX, arenaMaxX, halfHeight * arenacamera::kAspect);

@@ -110,14 +110,14 @@ private:
     float farClip_;
     // カメラの移動速度
     // カメラ
-    Matrix4x4 WorldMatrix_;
+    Matrix4x4 worldMatrix_;
 
     Input input_;
 
     // 移動・回転速度調整用
     Vector3 velocity_ = {0.01f, 0.01f, 1.0f}; // x=横回転速度, y=縦回転速度, z=ズーム速度
-    float distance = 100.0f;                  // 注視点との距離（ズーム）
-    Vector3 target = {0.01f, 0.01f, 0.01f};   // 注視点のワールド座標
+    float distance_ = 100.0f;                 // 注視点との距離（ズーム）
+    Vector3 target_ = {0.01f, 0.01f, 0.01f};  // 注視点のワールド座標
     Vector3 eye_;                             // カメラのワールド位置
 };
 

@@ -203,7 +203,7 @@ public:
     void Die();
 
     /// @brief 死亡済みで死亡演出も終了しているかを返す。状態は消費しない。
-    bool isFinished();
+    bool IsFinished();
 
     /// @brief 死亡であるか判定する。
     bool IsDead() const
@@ -421,7 +421,7 @@ private:
     uint32_t textureHandle_ = 0u;
 
     // 発射タイマー
-    int32_t fireIntervalTimer = 0;
+    int32_t fireIntervalTimer_ = 0;
 
     // 自キャラ
     Player* player_ = nullptr;
@@ -441,15 +441,15 @@ private:
     // HPが減ったときの通知先（SetDamageCallback で入れる）。
     static inline std::function<void(const myEngine::Vector3&, uint32_t)> damageCallback_{};
 
-    float attackPower = 0.0f;
-    float evadePower = 0.0f;
-    float wanderPower = 0.0f;
+    float attackPower_ = 0.0f;
+    float evadePower_ = 0.0f;
+    float wanderPower_ = 0.0f;
 
-    const float kPower = 0.1f;
+    static constexpr float kPower = 0.1f;
 
-    float wanderChangeTimer = 1.0f;
-    myEngine::Vector3 evadeVec = {0.0f, 0.0f, 0.0f};
-    myEngine::Vector3 wanderVec = {0.0f, 0.0f, 0.0f};
+    float wanderChangeTimer_ = 1.0f;
+    myEngine::Vector3 evadeVec_ = {0.0f, 0.0f, 0.0f};
+    myEngine::Vector3 wanderVec_ = {0.0f, 0.0f, 0.0f};
 
     // キャラクターの当たり判定サイズ
     static inline const float kWidth = 3.2f;

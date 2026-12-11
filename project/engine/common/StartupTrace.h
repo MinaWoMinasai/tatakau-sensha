@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iomanip>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <utility>
@@ -21,44 +22,25 @@ namespace myEngine {
 class StartupTrace {
     using Clock = std::chrono::steady_clock;
 
-    /// @brief 指定した環境変数を読み取る。
+    /// @brief 指定した環境変数を読み取る。無ければ空。
     static std::string Environment(const char* name)
     {
-#ifdef _MSC_VER
         char* value = nullptr;
         size_t size = 0;
-        if (_dupenv_s(&value, &size, name) != 0 || !value) {
-            return {};
-        }
-        const std::string result(value);
-        std::free(value);
-        return result;
-#else
-        const char* value = std::getenv(name);
-        return value ? value : "";
-#endif
+        const errno_t error = _dupenv_s(&value, &size, name);
+        const std::unique_ptr<char, decltype(&std::free)> owner(value, &std::free);
+        return error == 0 && value ? std::string(value) : std::string();
     }
 
     /// @brief 診断情報の出力先パスを返す。
     static std::filesystem::path OutputPath()
     {
-#ifdef _MSC_VER
         wchar_t* value = nullptr;
         size_t size = 0;
-        if (_wdupenv_s(&value, &size, L"MYENGINE_STARTUP_TRACE_PATH") == 0 && value) {
-            const std::filesystem::path result(value);
-            std::free(value);
-            if (!result.empty()) {
-                return result;
-            }
-        }
-#else
-        const auto value = Environment("MYENGINE_STARTUP_TRACE_PATH");
-        if (!value.empty()) {
-            return std::filesystem::path(value);
-        }
-#endif
-        return "generated/startup_trace.json";
+        const errno_t error = _wdupenv_s(&value, &size, L"MYENGINE_STARTUP_TRACE_PATH");
+        const std::unique_ptr<wchar_t, decltype(&std::free)> owner(value, &std::free);
+        return error == 0 && value && *value != L'\0' ? std::filesystem::path(value)
+                                                      : std::filesystem::path("generated/startup_trace.json");
     }
 
     /// @brief myEngine::StartupTraceが扱う演出の発生時刻・内容を表す。

@@ -4,13 +4,13 @@
 
 void Fade::Initialize()
 {
-    sprite = std::make_unique<myEngine::Sprite>();
-    sprite->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/fade.png");
+    sprite_ = std::make_unique<myEngine::Sprite>();
+    sprite_->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/fade.png");
 }
 
 void Fade::Update()
 {
-    sprite->Update();
+    sprite_->Update();
 
     //フェード状態による分岐
     switch (status_) {
@@ -25,7 +25,7 @@ void Fade::Update()
             counter_ = duration_;
         }
         // 0.0fから1.0fの間で、経過時間がフェード継続時間に近づくほどアルファ値を大きくする
-        sprite->SetColor(myEngine::Vector4(1.0f, 1.0f, 1.0f, std::clamp(1.0f - counter_ / duration_, 0.0f, 1.0f)));
+        sprite_->SetColor(myEngine::Vector4(1.0f, 1.0f, 1.0f, std::clamp(1.0f - counter_ / duration_, 0.0f, 1.0f)));
 
         break;
     case Status::FadeOut:
@@ -36,7 +36,7 @@ void Fade::Update()
             counter_ = duration_;
         }
         // 0.0fから1.0fの間で、経過時間がフェード継続時間に近づくほどアルファ値を大きくする
-        sprite->SetColor(myEngine::Vector4(1.0f, 1.0f, 1.0f, std::clamp(counter_ / duration_, 0.0f, 1.0f)));
+        sprite_->SetColor(myEngine::Vector4(1.0f, 1.0f, 1.0f, std::clamp(counter_ / duration_, 0.0f, 1.0f)));
         break;
     }
 }
@@ -46,7 +46,7 @@ void Fade::Draw()
     if (status_ == Status::None) {
         return;
     }
-    sprite->Draw();
+    sprite_->Draw();
 }
 
 // 02_13 18枚目 フェード開始

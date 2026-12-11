@@ -174,8 +174,8 @@ public:
     /// @brief この描画物だけの平行光の向きと強さを決める。Update で全体のライトの向きに戻るので、Update の後に呼ぶ。
     void SetDirectionalLight(const Vector3& direction, float intensity)
     {
-        directionalLightData->direction = Normalize(direction);
-        directionalLightData->intensity = intensity;
+        directionalLightData_->direction = Normalize(direction);
+        directionalLightData_->intensity = intensity;
     }
 
     /// @brief Shininessを設定する。
@@ -187,17 +187,17 @@ public:
     /// @brief 局所光を、どこにも届かない遠くへ置いて消す。
     void ClearPointLight()
     {
-        pointLightData->position = {-10000.0f, -10000.0f, -10000.0f};
+        pointLightData_->position = {-10000.0f, -10000.0f, -10000.0f};
     }
 
     /// @brief この描画物だけに適用する局所光。ゲーム全体のライトは変更しない。
     void SetPointLight(const Vector3& position, const Vector3& color, float intensity, float radius, float decay)
     {
-        pointLightData->position = position;
-        pointLightData->color = {color.x, color.y, color.z, 1.0f};
-        pointLightData->intensity = intensity;
-        pointLightData->radius = radius;
-        pointLightData->decay = decay;
+        pointLightData_->position = position;
+        pointLightData_->color = {color.x, color.y, color.z, 1.0f};
+        pointLightData_->intensity = intensity;
+        pointLightData_->radius = radius;
+        pointLightData_->decay = decay;
     }
 
     /// @brief 材質の定数バッファの GPU アドレスを返す（自前で描くとき、ルートの CBV に渡す）。
@@ -209,7 +209,7 @@ public:
     /// @brief 行列の定数バッファの GPU アドレスを返す（自前で描くとき、ルートの CBV に渡す）。
     D3D12_GPU_VIRTUAL_ADDRESS GetTransformationAddress() const
     {
-        return transformationMatrixResource->GetGPUVirtualAddress();
+        return transformationMatrixResource_->GetGPUVirtualAddress();
     }
 
     /// @brief モデルのメッシュだけを描く（ルートと PSO は呼び出し側で決める）。モデルが無ければ何もしない。
@@ -260,13 +260,13 @@ private:
 
     Object3dCommon* object3dCommon_;
 
-    Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResource;
-    Microsoft::WRL::ComPtr<ID3D12Resource> directionalLightResource;
-    Microsoft::WRL::ComPtr<ID3D12Resource> pointLightResource;
+    Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResource_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> directionalLightResource_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> pointLightResource_;
 
-    TransformationMatrixWithShadow* transformationMatrixData;
-    DirectionalLight* directionalLightData;
-    PointLightData* pointLightData;
+    TransformationMatrixWithShadow* transformationMatrixData_;
+    DirectionalLight* directionalLightData_;
+    PointLightData* pointLightData_;
 
     Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
     Material* materialData_ = nullptr;
@@ -275,7 +275,7 @@ private:
     std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> materialInstanceResources_;
     std::vector<Material*> materialInstanceData_;
 
-    Texture texture;
+    Texture texture_;
 
     Transform transform_;
     Quaternion quaternionRotate_ = {0.0f, 0.0f, 0.0f, 1.0f};
@@ -289,8 +289,8 @@ private:
     Microsoft::WRL::ComPtr<ID3D12Resource> cameraResource_;
     CameraData* cameraData_ = nullptr;
 
-    Microsoft::WRL::ComPtr<ID3D12Resource> shadowDataResource;
-    ShadowData* shadowData;
+    Microsoft::WRL::ComPtr<ID3D12Resource> shadowDataResource_;
+    ShadowData* shadowData_;
 
     Matrix4x4 lightViewProjection_;
 

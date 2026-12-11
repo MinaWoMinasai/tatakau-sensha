@@ -39,10 +39,10 @@ void SurvivorQuadBatch::Initialize(size_t capacity)
     transform_ = dxCommon->CreateBufferResource(sizeof(myEngine::TransformationMatrixWithShadow));
     myEngine::TransformationMatrixWithShadow* transform = nullptr;
     transform_->Map(0, nullptr, reinterpret_cast<void**>(&transform));
-    transform->World = myEngine::MakeIdentity4x4();
-    transform->WorldInverseTranspose = myEngine::MakeIdentity4x4();
-    transform->LightWVP = myEngine::MakeIdentity4x4();
-    transform->WVP = myEngine::MakeOrthographicMatrix(0.0f, 0.0f, static_cast<float>(myEngine::WinApp::kClientWidth),
+    transform->world = myEngine::MakeIdentity4x4();
+    transform->worldInverseTranspose = myEngine::MakeIdentity4x4();
+    transform->lightWvp = myEngine::MakeIdentity4x4();
+    transform->wvp = myEngine::MakeOrthographicMatrix(0.0f, 0.0f, static_cast<float>(myEngine::WinApp::kClientWidth),
                                                       static_cast<float>(myEngine::WinApp::kClientHeight), 0.0f, 100.0f);
     entries_.reserve(capacity_);
     runs_.reserve(capacity_);

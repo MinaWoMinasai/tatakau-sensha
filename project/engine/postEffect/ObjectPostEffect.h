@@ -79,9 +79,9 @@ private:
 
     std::unique_ptr<RenderTexture> objectRT_;
     std::unique_ptr<RenderTexture> qualityObjectRT_;
-    std::unique_ptr<RenderTexture> bloomRT_A_;
-    std::unique_ptr<RenderTexture> bloomRT_B_;
-    std::unique_ptr<RenderTexture> bloomRT_Half_;
+    std::unique_ptr<RenderTexture> bloomRtA_;
+    std::unique_ptr<RenderTexture> bloomRtB_;
+    std::unique_ptr<RenderTexture> bloomRtHalf_;
     std::unique_ptr<BloomPyramid> bloomPyramid_;
     std::unique_ptr<BloomPyramid> qualityBloomPyramid_;
     RenderTexture* activeCaptureRT_ = nullptr;

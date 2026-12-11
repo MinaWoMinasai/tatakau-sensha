@@ -5,9 +5,9 @@
 
 /// @brief マップチップの種類。
 enum class MapChipType {
-    kBlank,       // 空白
-    kBlock,       // ブロック
-    kDamageBlock, // ダメージブロック
+    KBlank,       // 空白
+    KBlock,       // ブロック
+    KDamageBlock, // ダメージブロック
 };
 
 /// @brief マップチップの種類と配置を保持する。

@@ -223,8 +223,8 @@ constexpr int kDemoBuildMsPerFrame = 8;
 
 void TitleScene::Update()
 {
-    constexpr float dt = myEngine::kFixedStepSeconds;
-    blinkTimer_ += dt;
+    constexpr float kDt = myEngine::kFixedStepSeconds;
+    blinkTimer_ += kDt;
     if (asyncStartup_ && titleFrames_++ > 0) {
         myEngine::TextureManager::GetInstance()->PumpPreloads();
     }
@@ -256,13 +256,13 @@ void TitleScene::Update()
     // 決定入力はバックグラウンドのシミュレーションより前に判定する。そのため
     // 最初の入力でデモ内の射撃・移動・報酬の選択が起こることはない。
     if (phase_ != Phase::kFadeOut) {
-        UpdateMenu(dt);
+        UpdateMenu(kDt);
         if (startupAutoTest_ && (startupAutoTestEarly_ ? phase_ == Phase::kMain : demoReady_ && blinkTimer_ >= 1.0f)) {
             StartTransitionIfAvailable("TANK_SURVIVOR", 0.65f);
         }
     }
     if (demoReady_) {
-        demoReveal_ = (std::min)(1.0f, demoReveal_ + dt / 0.8f);
+        demoReveal_ = (std::min)(1.0f, demoReveal_ + kDt / 0.8f);
         if (!demoFrozen_) {
             demo_->Update();
         }

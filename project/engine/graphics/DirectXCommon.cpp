@@ -248,8 +248,8 @@ void DirectXCommon::CreateDepthBuffer()
 
 void DirectXCommon::CreateDescriptorHeap()
 {
-    descriptorSizeRTV = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
-    descriptorSizeDSV = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
+    descriptorSizeRtv_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+    descriptorSizeDsv_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
 
     // RTV用のヒープでディスクリプタの数は2。RTVはShader内で触るものではないので、ShaderVisibleは false
     rtvDescriptorHeap_ = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 2, false);
@@ -638,7 +638,7 @@ D3D12_CPU_DESCRIPTOR_HANDLE DirectXCommon::GetNewDsvHandle()
     D3D12_CPU_DESCRIPTOR_HANDLE handle = dsvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
 
     // 現在のインデックス分だけずらす
-    handle.ptr += (descriptorSizeDSV * dsvHeapIndex_);
+    handle.ptr += (descriptorSizeDsv_ * dsvHeapIndex_);
 
     // 次回のためにインデックスを進める
     dsvHeapIndex_++;

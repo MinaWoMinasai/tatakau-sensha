@@ -20,7 +20,7 @@ RenderTexture::~RenderTexture()
 }
 
 void RenderTexture::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, RtvManager* rtvManager, uint32_t width, uint32_t height,
-                               std::array<float, 4> clearColor, bool createDepth, DXGI_FORMAT colorFormat)
+                               const std::array<float, 4>& clearColor, bool createDepth, DXGI_FORMAT colorFormat)
 {
     StartupTrace::Scope startupScope("RenderTexture.Initialize");
     StartupTrace::Count("render_texture.created");

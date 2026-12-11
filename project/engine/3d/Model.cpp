@@ -97,27 +97,27 @@ void Model::InitializeFromModelData(DirectXCommon* dxCommon, const ModelData& mo
 void Model::CreateGpuResources()
 {
     // 用の頂点リソースを作る
-    vertexResource = texture.CreateBufferResource(dxCommon_->GetDevice(), sizeof(VertexData) * modelData_.vertices.size());
+    vertexResource_ = texture_.CreateBufferResource(dxCommon_->GetDevice(), sizeof(VertexData) * modelData_.vertices.size());
 
     // リソースの先端のアドレスから使う
-    vertexBufferView.BufferLocation = vertexResource->GetGPUVirtualAddress();
+    vertexBufferView_.BufferLocation = vertexResource_->GetGPUVirtualAddress();
     // 使用するリソースのサイズは頂点3つ分のサイズ
-    vertexBufferView.SizeInBytes = UINT(sizeof(VertexData) * modelData_.vertices.size());
+    vertexBufferView_.SizeInBytes = UINT(sizeof(VertexData) * modelData_.vertices.size());
     // 1頂点あたりのサイズ
-    vertexBufferView.StrideInBytes = sizeof(VertexData);
+    vertexBufferView_.StrideInBytes = sizeof(VertexData);
     // 書き込むためのアドレスを取得
-    vertexResource->Map(0, nullptr, reinterpret_cast<void**>(&vertexData));
+    vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
     // 頂点データをリソースにコピー
-    std::memcpy(vertexData, modelData_.vertices.data(), sizeof(VertexData) * modelData_.vertices.size());
+    std::memcpy(vertexData_, modelData_.vertices.data(), sizeof(VertexData) * modelData_.vertices.size());
 
     // IndexBufferを作成する。Skinningでは頂点とWeightを一対一で対応させるため、
     // 面ごとに頂点を複製せずIndexで共有する形を標準とする。
-    indexResource = texture.CreateBufferResource(dxCommon_->GetDevice(), sizeof(uint32_t) * modelData_.indices.size());
-    indexBufferView.BufferLocation = indexResource->GetGPUVirtualAddress();
-    indexBufferView.SizeInBytes = UINT(sizeof(uint32_t) * modelData_.indices.size());
-    indexBufferView.Format = DXGI_FORMAT_R32_UINT;
-    indexResource->Map(0, nullptr, reinterpret_cast<void**>(&indexData));
-    std::memcpy(indexData, modelData_.indices.data(), sizeof(uint32_t) * modelData_.indices.size());
+    indexResource_ = texture_.CreateBufferResource(dxCommon_->GetDevice(), sizeof(uint32_t) * modelData_.indices.size());
+    indexBufferView_.BufferLocation = indexResource_->GetGPUVirtualAddress();
+    indexBufferView_.SizeInBytes = UINT(sizeof(uint32_t) * modelData_.indices.size());
+    indexBufferView_.Format = DXGI_FORMAT_R32_UINT;
+    indexResource_->Map(0, nullptr, reinterpret_cast<void**>(&indexData_));
+    std::memcpy(indexData_, modelData_.indices.data(), sizeof(uint32_t) * modelData_.indices.size());
 }
 
 void Model::Draw()
@@ -127,8 +127,8 @@ void Model::Draw()
 
 void Model::Draw(const std::vector<D3D12_GPU_VIRTUAL_ADDRESS>& materialCbvAddresses, const D3D12_GPU_DESCRIPTOR_HANDLE* baseColorTexture)
 {
-    dxCommon_->GetList()->IASetVertexBuffers(0, 1, &vertexBufferView); //VBVを設定
-    dxCommon_->GetList()->IASetIndexBuffer(&indexBufferView);
+    dxCommon_->GetList()->IASetVertexBuffers(0, 1, &vertexBufferView_); //VBVを設定
+    dxCommon_->GetList()->IASetIndexBuffer(&indexBufferView_);
 
     auto drawSubmesh = [&](const ModelSubmesh& submesh) {
         const uint32_t materialIndex = submesh.materialIndex < modelData_.materials.size() ? submesh.materialIndex : 0u;
@@ -174,8 +174,8 @@ void Model::Draw(const std::vector<D3D12_GPU_VIRTUAL_ADDRESS>& materialCbvAddres
 void Model::DrawOnlyMesh()
 {
     // 頂点バッファのセットと描画コマンドのみ
-    dxCommon_->GetList()->IASetVertexBuffers(0, 1, &vertexBufferView);
-    dxCommon_->GetList()->IASetIndexBuffer(&indexBufferView);
+    dxCommon_->GetList()->IASetVertexBuffers(0, 1, &vertexBufferView_);
+    dxCommon_->GetList()->IASetIndexBuffer(&indexBufferView_);
     if (modelData_.submeshes.empty()) {
         dxCommon_->GetList()->DrawIndexedInstanced(UINT(modelData_.indices.size()), 1, 0, 0, 0);
     } else {
@@ -237,8 +237,8 @@ void Model::RecalculateSmoothNormals()
 
     GenerateModelTangents(modelData_);
 
-    if (vertexData) {
-        std::memcpy(vertexData, modelData_.vertices.data(), sizeof(VertexData) * modelData_.vertices.size());
+    if (vertexData_) {
+        std::memcpy(vertexData_, modelData_.vertices.data(), sizeof(VertexData) * modelData_.vertices.size());
     }
 }
 

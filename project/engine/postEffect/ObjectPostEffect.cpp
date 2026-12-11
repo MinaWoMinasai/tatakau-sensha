@@ -35,14 +35,14 @@ void ObjectPostEffect::Initialize(DirectXCommon* dxCommon, SrvManager* srvManage
     objectRT_ = std::make_unique<RenderTexture>();
     objectRT_->Initialize(dxCommon_, srvManager_, rtvManager_, renderWidth_, renderHeight_, transparent, false, hdrFormat);
 
-    bloomRT_A_ = std::make_unique<RenderTexture>();
-    bloomRT_A_->Initialize(dxCommon_, srvManager_, rtvManager_, bloomWidth_, bloomHeight_, transparent, false, hdrFormat);
+    bloomRtA_ = std::make_unique<RenderTexture>();
+    bloomRtA_->Initialize(dxCommon_, srvManager_, rtvManager_, bloomWidth_, bloomHeight_, transparent, false, hdrFormat);
 
-    bloomRT_B_ = std::make_unique<RenderTexture>();
-    bloomRT_B_->Initialize(dxCommon_, srvManager_, rtvManager_, bloomWidth_, bloomHeight_, transparent, false, hdrFormat);
+    bloomRtB_ = std::make_unique<RenderTexture>();
+    bloomRtB_->Initialize(dxCommon_, srvManager_, rtvManager_, bloomWidth_, bloomHeight_, transparent, false, hdrFormat);
 
-    bloomRT_Half_ = std::make_unique<RenderTexture>();
-    bloomRT_Half_->Initialize(dxCommon_, srvManager_, rtvManager_, halfWidth_, halfHeight_, transparent, false, hdrFormat);
+    bloomRtHalf_ = std::make_unique<RenderTexture>();
+    bloomRtHalf_->Initialize(dxCommon_, srvManager_, rtvManager_, halfWidth_, halfHeight_, transparent, false, hdrFormat);
 
     bloomPyramid_ = std::make_unique<BloomPyramid>();
     bloomPyramid_->Initialize(dxCommon_, srvManager_, renderWidth_, renderHeight_);
@@ -319,38 +319,38 @@ uint32_t ObjectPostEffect::RenderBloom(const BloomParam& drawParam)
 
     // これらの不透明な全画面フィルタはアルファも含めて全ピクセルを置き換える。
     // BeginCaptureでのキャプチャのクリアは残すが、フィルタの出力はクリアしない。
-    TransitionResource(dxCommon_->GetList().Get(), bloomRT_Half_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+    TransitionResource(dxCommon_->GetList().Get(), bloomRtHalf_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
                        D3D12_RESOURCE_STATE_RENDER_TARGET);
-    dxCommon_->SetRenderTargetNoDepth(bloomRT_Half_->GetRTVHandle());
+    dxCommon_->SetRenderTargetNoDepth(bloomRtHalf_->GetRTVHandle());
     dxCommon_->SetViewport(halfWidth_, halfHeight_);
     postEffect_->Draw(PipelineId::BloomExtractHdr, activeCaptureRT_->GetGPUHandle());
-    TransitionResource(dxCommon_->GetList().Get(), bloomRT_Half_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+    TransitionResource(dxCommon_->GetList().Get(), bloomRtHalf_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
                        D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
-    TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+    TransitionResource(dxCommon_->GetList().Get(), bloomRtA_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
                        D3D12_RESOURCE_STATE_RENDER_TARGET);
-    dxCommon_->SetRenderTargetNoDepth(bloomRT_A_->GetRTVHandle());
+    dxCommon_->SetRenderTargetNoDepth(bloomRtA_->GetRTVHandle());
     dxCommon_->SetViewport(bloomWidth_, bloomHeight_);
-    postEffect_->Draw(PipelineId::BloomDownsampleHdr, bloomRT_Half_->GetGPUHandle());
-    TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+    postEffect_->Draw(PipelineId::BloomDownsampleHdr, bloomRtHalf_->GetGPUHandle());
+    TransitionResource(dxCommon_->GetList().Get(), bloomRtA_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
                        D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
-    TransitionResource(dxCommon_->GetList().Get(), bloomRT_B_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+    TransitionResource(dxCommon_->GetList().Get(), bloomRtB_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
                        D3D12_RESOURCE_STATE_RENDER_TARGET);
-    dxCommon_->SetRenderTargetNoDepth(bloomRT_B_->GetRTVHandle());
+    dxCommon_->SetRenderTargetNoDepth(bloomRtB_->GetRTVHandle());
     dxCommon_->SetViewport(bloomWidth_, bloomHeight_);
-    postEffect_->Draw(PipelineId::BloomBlurHHdr, bloomRT_A_->GetGPUHandle());
-    TransitionResource(dxCommon_->GetList().Get(), bloomRT_B_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+    postEffect_->Draw(PipelineId::BloomBlurHHdr, bloomRtA_->GetGPUHandle());
+    TransitionResource(dxCommon_->GetList().Get(), bloomRtB_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
                        D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
-    TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+    TransitionResource(dxCommon_->GetList().Get(), bloomRtA_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
                        D3D12_RESOURCE_STATE_RENDER_TARGET);
-    dxCommon_->SetRenderTargetNoDepth(bloomRT_A_->GetRTVHandle());
+    dxCommon_->SetRenderTargetNoDepth(bloomRtA_->GetRTVHandle());
     dxCommon_->SetViewport(bloomWidth_, bloomHeight_);
-    postEffect_->Draw(PipelineId::BloomBlurVHdr, bloomRT_B_->GetGPUHandle());
-    TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+    postEffect_->Draw(PipelineId::BloomBlurVHdr, bloomRtB_->GetGPUHandle());
+    TransitionResource(dxCommon_->GetList().Get(), bloomRtA_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
                        D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-    return bloomRT_A_->GetSrvIndex();
+    return bloomRtA_->GetSrvIndex();
 }
 
 void ObjectPostEffect::SetParam(const BloomParam& param)

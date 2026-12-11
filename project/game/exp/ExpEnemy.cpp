@@ -534,14 +534,14 @@ void ExpEnemy::Update(Stage& stage, float deltaTime)
 
     // 視認中だけ射撃待ちを進める。視認を失ったら予告表示を消し、待ち時間を最低0.30秒へ戻す。
     if (canSeeTarget) {
-        if (!shooterHadVisibleTarget_ && bulletCoolTime <= 0.0f) {
-            bulletCoolTime = kShooterWarningDuration;
+        if (!shooterHadVisibleTarget_ && bulletCoolTime_ <= 0.0f) {
+            bulletCoolTime_ = kShooterWarningDuration;
         }
         shooterHadVisibleTarget_ = true;
-        bulletCoolTime -= deltaTime;
-        if (bulletCoolTime > 0.0f) {
-            shooterWarningRatio_ = bulletCoolTime <= kShooterWarningDuration
-                                       ? (std::clamp)(1.0f - bulletCoolTime / kShooterWarningDuration, 0.0f, 1.0f)
+        bulletCoolTime_ -= deltaTime;
+        if (bulletCoolTime_ > 0.0f) {
+            shooterWarningRatio_ = bulletCoolTime_ <= kShooterWarningDuration
+                                       ? (std::clamp)(1.0f - bulletCoolTime_ / kShooterWarningDuration, 0.0f, 1.0f)
                                        : 0.0f;
         } else {
             AttackParam param{};
@@ -552,14 +552,14 @@ void ExpEnemy::Update(Stage& stage, float deltaTime)
             param.damage = hasAuthoredDefinition_ ? authoredBulletDamage_ : balanceConfig_.shooterBulletDamage;
             param.canClaimRunResource = false;
             attackController_.FireFromMuzzle(origin + aimDirection_ * 1.4f, aimDirection_, param, bulletOwner);
-            bulletCoolTime = shootInterval_;
+            bulletCoolTime_ = shootInterval_;
             shooterWarningRatio_ = 0.0f;
             shooterMuzzleFlashTimer_ = kShooterMuzzleFlashDuration;
         }
     } else {
         shooterHadVisibleTarget_ = false;
         shooterWarningRatio_ = 0.0f;
-        bulletCoolTime = (std::max)(bulletCoolTime, kShooterWarningDuration);
+        bulletCoolTime_ = (std::max)(bulletCoolTime_, kShooterWarningDuration);
     }
 
     object_->SetTransform(worldTransform_);
@@ -612,12 +612,12 @@ bool ExpEnemy::MoveCombatActor(Stage& stage, const myEngine::Vector3& displaceme
         myEngine::Vector3 desired = before;
         desired.x += step.x;
         SetWorldPosition(desired);
-        stage.ResolveExpEnemyCollision(*this, myEngine::X);
+        stage.ResolveExpEnemyCollision(*this, myEngine::kX);
         blocked = blocked || std::abs(GetWorldPosition().x - desired.x) > 0.005f;
         desired = GetWorldPosition();
         desired.y += step.y;
         SetWorldPosition(desired);
-        stage.ResolveExpEnemyCollision(*this, myEngine::Y);
+        stage.ResolveExpEnemyCollision(*this, myEngine::kY);
         blocked = blocked || std::abs(GetWorldPosition().y - desired.y) > 0.005f;
         if (blocked && IsDashing()) {
             break;
@@ -633,35 +633,35 @@ bool ExpEnemy::MoveCombatActor(Stage& stage, const myEngine::Vector3& displaceme
 
 myEngine::Vector3 ExpEnemy::FindCombatWaypoint(Stage& stage, const myEngine::Vector3& target) const
 {
-    constexpr int width = MapChip::kNumBlockHorizontal;
-    constexpr int height = MapChip::kNumBlockVirtical;
-    constexpr float cellSize = 2.0f;
-    std::array<bool, width * height> blocked{};
+    constexpr int kWidth = MapChip::kNumBlockHorizontal;
+    constexpr int kHeight = MapChip::kNumBlockVirtical;
+    constexpr float kCellSize = 2.0f;
+    std::array<bool, kWidth * kHeight> blocked{};
     for (const auto& row : stage.GetBlocks()) {
         for (const Block& block : row) {
             if (!block.isActive) {
                 continue;
             }
             // 射線と異なり機体の幅を考慮するため、AABBを0.85広げた範囲の格子点を通行不可にする。
-            const int minX = (std::max)(0, static_cast<int>(std::ceil((block.aabb.min.x - 0.85f) / cellSize)));
-            const int maxX = (std::min)(width - 1, static_cast<int>(std::floor((block.aabb.max.x + 0.85f) / cellSize)));
-            const int minY = (std::max)(0, static_cast<int>(std::ceil((block.aabb.min.y - 0.85f) / cellSize)));
-            const int maxY = (std::min)(height - 1, static_cast<int>(std::floor((block.aabb.max.y + 0.85f) / cellSize)));
+            const int minX = (std::max)(0, static_cast<int>(std::ceil((block.aabb.min.x - 0.85f) / kCellSize)));
+            const int maxX = (std::min)(kWidth - 1, static_cast<int>(std::floor((block.aabb.max.x + 0.85f) / kCellSize)));
+            const int minY = (std::max)(0, static_cast<int>(std::ceil((block.aabb.min.y - 0.85f) / kCellSize)));
+            const int maxY = (std::min)(kHeight - 1, static_cast<int>(std::floor((block.aabb.max.y + 0.85f) / kCellSize)));
             for (int y = minY; y <= maxY; ++y) {
                 for (int x = minX; x <= maxX; ++x) {
-                    blocked[y * width + x] = true;
+                    blocked[y * kWidth + x] = true;
                 }
             }
         }
     }
     // 最も近い2単位間隔の格子点へ四捨五入し、マップ範囲へ制限する。添字はy * width + x。
     auto cell = [&](const myEngine::Vector3& position) {
-        const int x = (std::clamp)(static_cast<int>(std::round(position.x / cellSize)), 0, width - 1);
-        const int y = (std::clamp)(static_cast<int>(std::round(position.y / cellSize)), 0, height - 1);
-        return y * width + x;
+        const int x = (std::clamp)(static_cast<int>(std::round(position.x / kCellSize)), 0, kWidth - 1);
+        const int y = (std::clamp)(static_cast<int>(std::round(position.y / kCellSize)), 0, kHeight - 1);
+        return y * kWidth + x;
     };
-    const int next = FindExpEnemyNextCell<width, height>(blocked, cell(GetWorldPosition()), cell(target));
-    return next >= 0 ? myEngine::Vector3{static_cast<float>(next % width) * cellSize, static_cast<float>(next / width) * cellSize, 0.0f}
+    const int next = FindExpEnemyNextCell<kWidth, kHeight>(blocked, cell(GetWorldPosition()), cell(target));
+    return next >= 0 ? myEngine::Vector3{static_cast<float>(next % kWidth) * kCellSize, static_cast<float>(next / kWidth) * kCellSize, 0.0f}
                      : GetWorldPosition();
 }
 
@@ -968,10 +968,10 @@ void ExpEnemy::QueueCombatVisuals(myEngine::NeonGridRenderer& renderer, const my
         if (warning || supportFlashTimer_ > 0.0f) {
             const float flash = (std::clamp)(supportFlashTimer_ / 0.32f, 0.0f, 1.0f);
             const float growing = warning ? 0.25f + 0.75f * charge : 1.0f;
-            constexpr int segments = 32;
-            for (int i = 0; i < segments; ++i) {
-                const float a = myEngine::kTwoPi * static_cast<float>(i) / segments;
-                const float b = myEngine::kTwoPi * static_cast<float>(i + 1) / segments;
+            constexpr int kSegments = 32;
+            for (int i = 0; i < kSegments; ++i) {
+                const float a = myEngine::kTwoPi * static_cast<float>(i) / kSegments;
+                const float b = myEngine::kTwoPi * static_cast<float>(i + 1) / kSegments;
                 line(arcPoint(a, radius), arcPoint(b, radius), width * (0.65f + flash),
                      {signal.x, signal.y, signal.z, warning ? 0.30f + 0.30f * charge : flash * 0.7f});
                 if (warning) {
@@ -1016,10 +1016,10 @@ void ExpEnemy::QueueCombatVisuals(myEngine::NeonGridRenderer& renderer, const my
         if (warning || active) {
             const float intensity = warning ? 0.45f + 0.55f * bladeCycle_.WarningRatio() : 1.0f;
             const myEngine::Vector4 danger{1.65f, 0.35f + 0.30f * intensity, 0.10f, warning ? 0.42f : 0.70f};
-            constexpr int segments = 16;
-            for (int i = 0; i < segments; ++i) {
-                const float a = -expguard::kBladeHalfAngle + 2.0f * expguard::kBladeHalfAngle * static_cast<float>(i) / segments;
-                const float b = -expguard::kBladeHalfAngle + 2.0f * expguard::kBladeHalfAngle * static_cast<float>(i + 1) / segments;
+            constexpr int kSegments = 16;
+            for (int i = 0; i < kSegments; ++i) {
+                const float a = -expguard::kBladeHalfAngle + 2.0f * expguard::kBladeHalfAngle * static_cast<float>(i) / kSegments;
+                const float b = -expguard::kBladeHalfAngle + 2.0f * expguard::kBladeHalfAngle * static_cast<float>(i + 1) / kSegments;
                 line(arcPoint(a, expguard::kBladeReach), arcPoint(b, expguard::kBladeReach), width * (active ? 1.7f : 0.7f), danger);
                 if (warning && i % 4 == 0) {
                     line(arcPoint(a, 1.1f), arcPoint(a, expguard::kBladeReach), width * 0.55f, {danger.x, danger.y, danger.z, 0.12f});
@@ -1044,10 +1044,10 @@ void ExpEnemy::QueueCombatVisuals(myEngine::NeonGridRenderer& renderer, const my
         const myEngine::Vector4 shieldColor =
             reflect ? myEngine::Vector4{1.7f + flash, 0.25f + 0.45f * flash, 1.6f + 0.55f * flash, 0.58f + 0.35f * flash}
                     : myEngine::Vector4{0.25f + 1.1f * flash, 1.15f + 0.8f * flash, 1.65f + 0.5f * flash, 0.58f + 0.35f * flash};
-        constexpr int segments = 8;
-        for (int i = 0; i < segments; ++i) {
-            const float a = -halfAngle + 2.0f * halfAngle * static_cast<float>(i) / segments;
-            const float b = -halfAngle + 2.0f * halfAngle * static_cast<float>(i + 1) / segments;
+        constexpr int kSegments = 8;
+        for (int i = 0; i < kSegments; ++i) {
+            const float a = -halfAngle + 2.0f * halfAngle * static_cast<float>(i) / kSegments;
+            const float b = -halfAngle + 2.0f * halfAngle * static_cast<float>(i + 1) / kSegments;
             line(arcPoint(a, 1.45f), arcPoint(b, 1.45f), width * (1.3f + flash), shieldColor);
             // 盾の内側に低い不透明度の帯を重ね、機体や弾・照準を隠しすぎない面表示にする。
             line(arcPoint(a, 1.33f), arcPoint(b, 1.33f), 0.22f, {shieldColor.x, shieldColor.y, shieldColor.z, 0.12f + 0.16f * flash});

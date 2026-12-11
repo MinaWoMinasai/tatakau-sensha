@@ -20,7 +20,7 @@ void ModelManager::Finalize()
 {
     pendingModels_.clear();
     texturePreloadsQueued_.clear();
-    models.clear();
+    models_.clear();
     dxCommon_ = nullptr;
 }
 
@@ -31,7 +31,7 @@ void ModelManager::Initialize(DirectXCommon* dxCommon)
 
 void ModelManager::PreloadObjModel(const std::string& filePath)
 {
-    if (models.contains(filePath) || pendingModels_.contains(filePath)) {
+    if (models_.contains(filePath) || pendingModels_.contains(filePath)) {
         return;
     }
     if (Utf8ToPath(filePath).extension() != ".obj" ||
@@ -84,7 +84,7 @@ bool ModelManager::ArePreloadsReady() const
 void ModelManager::LoadModel(const std::string& filePath)
 {
     // 読み込み済みモデルを検索
-    if (models.contains(filePath)) {
+    if (models_.contains(filePath)) {
         // 読み込み済みなら早期return
         return;
     }
@@ -109,17 +109,17 @@ void ModelManager::LoadModel(const std::string& filePath)
     }
 
     // モデルをmapコンテナに格納する
-    models.insert(std::make_pair(filePath, std::move(model)));
+    models_.insert(std::make_pair(filePath, std::move(model)));
 }
 
 void ModelManager::CreateModelFromData(const std::string& modelName, const ModelData& data)
 {
-    if (models.contains(modelName)) {
+    if (models_.contains(modelName)) {
         return;
     }
     auto model = std::make_unique<Model>();
     model->InitializeFromModelData(dxCommon_, data);
-    models.emplace(modelName, std::move(model));
+    models_.emplace(modelName, std::move(model));
 }
 
 int ModelManager::LoadPrimitivePresets(const std::string& filePath, std::string& error)
@@ -158,9 +158,9 @@ int ModelManager::LoadPrimitivePresets(const std::string& filePath, std::string&
 Model* ModelManager::FindModel(const std::string& filePath)
 {
     // 読み込み済みモデルを検索
-    if (models.contains(filePath)) {
+    if (models_.contains(filePath)) {
         // 読み込み済みモデルを戻り値としてreturn
-        return models.at(filePath).get();
+        return models_.at(filePath).get();
     }
 
     // ファイル名一致なし

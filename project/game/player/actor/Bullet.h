@@ -416,7 +416,7 @@ private:
     std::vector<SpecialImpact> specialImpacts_;
 
     // 寿命
-    const float kLifeTime = 3.0f;
+    static constexpr float kLifeTime = 3.0f;
     // デスタイマー
     float deathTimer_ = kLifeTime;
     // デスフラグ

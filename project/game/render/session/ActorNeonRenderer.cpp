@@ -111,15 +111,10 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
 
     auto queueTankBillboard = [&](const myEngine::Vector3& center, const myEngine::Vector3& direction, float radius, float lineWidth,
                                   const myEngine::Vector4& color, const Player::NeonBodyLayout* bodyLayout,
-                                  const std::vector<Player::NeonBarrelLayout>* barrelLayouts,
-                                  bool allowMuzzleFlash, float emission) {
+                                  const std::vector<Player::NeonBarrelLayout>* barrelLayouts, bool allowMuzzleFlash, float emission) {
         auto queueBodyPolygon = [&](int segments, float rotation, const myEngine::Vector4& outlineColor) {
-            myEngine::Vector4 emitted = outlineColor;
-            emitted.x *= emission;
-            emitted.y *= emission;
-            emitted.z *= emission;
-            tankneon::QueueBodyOutline(*world_.resources.neonGridRenderer_, center, radius, lineWidth, segments, rotation, {1.0f, 1.0f}, emitted,
-                                       cameraRight, cameraUp, true);
+            tankneon::QueueBodyOutline(*world_.resources.neonGridRenderer_, center, radius, lineWidth, segments, rotation, {1.0f, 1.0f},
+                                       myEngine::ScaleRgb(outlineColor, emission), cameraRight, cameraUp, true);
         };
 
         const myEngine::Vector3 mainDirection = FacingDirection(direction);
@@ -151,9 +146,7 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
             const float muzzleFlashRatio = allowMuzzleFlash ? (std::clamp)(layout.muzzleFlashRatio, 0.0f, 1.0f) : 0.0f;
             const float muzzleFlash = muzzleFlashRatio * muzzleFlashRatio;
             barrelColor = myEngine::LerpColor(barrelColor, {1.80f, 1.80f, 1.50f, barrelColor.w}, muzzleFlash * 0.80f);
-            barrelColor.x *= emission;
-            barrelColor.y *= emission;
-            barrelColor.z *= emission;
+            barrelColor = myEngine::ScaleRgb(barrelColor, emission);
             tankneon::QueueBarrelOutline(*world_.resources.neonGridRenderer_, barrel.base, tip, barrel.right, barrel.half, lineWidth,
                                          barrelColor, false, true, myEngine::Cross(cameraRight, cameraUp));
 

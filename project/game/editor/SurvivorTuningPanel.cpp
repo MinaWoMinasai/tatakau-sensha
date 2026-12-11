@@ -387,7 +387,8 @@ bool DrawPerks(SpawnConfig& config)
     }
     auto& perks = config.shop.perks;
     // まだ使っていない名前を付けて足す。
-    auto add = [&](PerkDefinition perk) {
+    auto add = [&](const PerkDefinition& preset) {
+        PerkDefinition perk = preset;
         int number = 1;
         while (FindPerk(perks, "perk" + std::to_string(number))) {
             ++number;

@@ -99,7 +99,7 @@ void NeonMenuKit::Darken(Shade shade)
     const myEngine::Vector2 center{kWidth * 0.5f, kHeight * 0.5f}, size{kWidth, kHeight};
     if (shade == Shade::Full) {
         // 画面の色で 94% の板（光の量で計算する描き方では 1-(1-0.94)^2.2）。
-        batch_.Quad(SurvivorQuadBatch::Panel, kWhitePixel, center, size, 0.0f, Tint(menucolor::Alpha(menucolor::kVoid, 0.998f)));
+        batch_.Quad(SurvivorQuadBatch::Panel, kWhitePixel, center, size, 0.0f, Tint(myEngine::WithAlpha(menucolor::kVoid, 0.998f)));
         return;
     }
     batch_.Quad(SurvivorQuadBatch::Panel, kFolder + (shade == Shade::Title ? "shade_title.png" : "shade_pause.png"), center, size, 0.0f,
@@ -201,7 +201,7 @@ float NeonMenuKit::Key(const std::string& label, float x, float y, bool round, c
     const float font = 16.0f * scale;
     const float text = MeasureText(label, font, true) - 4.0f;
     const float height = 25.0f * scale;
-    const Color border = menucolor::Alpha(Color{0.467f, 0.502f, 0.549f, 1.0f}, color.w);
+    const Color border = myEngine::WithAlpha(Color{0.467f, 0.502f, 0.549f, 1.0f}, color.w);
     if (round) {
         const float radius = (std::max)(text * 0.5f + 5.0f * scale, height * 0.5f);
         Ring({x + radius, y}, radius, 1.6f * scale, border, border, 0.0f, 0.0f);

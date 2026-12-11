@@ -58,14 +58,10 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
     auto gridWidth = [&](float authored) {
         return authored > 0.0f ? (std::max)(authored, minimumGridWidth) : authored;
     };
-    auto gridColor = [&](myEngine::Vector4 authored, float width, float brightness = 1.0f) {
+    auto gridColor = [&](const myEngine::Vector4& authored, float width, float brightness = 1.0f) {
         // 遠景や傾いた視点でサブピクセルの線を太くするときも、発光エネルギーを保つ。
-        if (width > 0.0f) {
-            authored.w *= width / gridWidth(width);
-        }
-        // ランの見た目（計画書 p9 の H1）で格子を暗くする。
-        authored.w *= brightness;
-        return authored;
+        const float widened = width > 0.0f ? width / gridWidth(width) : 1.0f;
+        return myEngine::WithAlpha(authored, authored.w * widened * brightness);
     };
     const float worldGridBrightness = world_.runLook->worldGrid;
     const float localGridBrightness = world_.runLook->localGrid;
@@ -216,7 +212,7 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
         static std::unordered_set<std::array<int, 6>, SegmentHash> emitted;
         emitted.clear();
         for (const auto& wall : world_.resources.stage_->GetSurfaceWalls(surface)) {
-            const bool damage = wall.type == MapChipType::kDamageBlock;
+            const bool damage = wall.type == MapChipType::KDamageBlock;
             if ((damage && !world_.visuals->showStageDamageBlockNeonOutlines) || (!damage && !world_.visuals->showStageBlockNeonOutlines)) {
                 continue;
             }
@@ -226,15 +222,13 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
                 continue;
             }
             const auto matrix = myEngine::MakeAffineMatrix(visual.scale, visual.rotate, visual.translate);
-            auto world = [&](myEngine::Vector3 p) {
+            auto world = [&](const myEngine::Vector3& p) {
                 return myEngine::TransformMatrix(p, matrix);
             };
             auto color = wall.exterior ? myEngine::Vector4{1.55f, .16f, .34f, 1.0f}
                                        : (damage ? world_.visuals->stageDamageBlockNeonColor : world_.visuals->stageBlockNeonColor);
             // ランの見た目（計画書 p9 の H1）で壁の線を暗くする。
-            color.x *= world_.runLook->walls;
-            color.y *= world_.runLook->walls;
-            color.z *= world_.runLook->walls;
+            color = myEngine::ScaleRgb(color, world_.runLook->walls);
             float pulse = 1.0f;
             if (damage) {
                 pulse = world_.visuals->stageDamageBlockPulseMin +
@@ -242,13 +236,11 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
                             (.5f + .5f * std::sin(world_.combatFramePipeline->GetDamageBlockPulseTime() *
                                                   world_.visuals->stageDamageBlockPulseSpeed));
             }
-            color.x *= surface.blockEmission * pulse;
-            color.y *= surface.blockEmission * pulse;
-            color.z *= surface.blockEmission * pulse;
-            auto line = [&](myEngine::Vector3 a, myEngine::Vector3 b, myEngine::Vector3 normal, bool rim) {
+            color = myEngine::ScaleRgb(color, surface.blockEmission * pulse);
+            auto line = [&](const myEngine::Vector3& localA, const myEngine::Vector3& localB, const myEngine::Vector3& normal, bool rim) {
                 const auto n = myEngine::Normalize(world(normal) - world({0, 0, 0}));
-                a = world(a) + n * .012f;
-                b = world(b) + n * .012f;
+                const auto a = world(localA) + n * .012f;
+                const auto b = world(localB) + n * .012f;
                 std::array<int, 3> ka{int(std::round(a.x * 1000)), int(std::round(a.y * 1000)), int(std::round(a.z * 1000))};
                 std::array<int, 3> kb{int(std::round(b.x * 1000)), int(std::round(b.y * 1000)), int(std::round(b.z * 1000))};
                 if (kb < ka) {
@@ -268,16 +260,14 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
                 auto c = color;
                 // どの面も読み取れる格子を保ち、縁はわずかに明るくする。
                 const float gain = (rim ? 1.0f : .72f) * (std::abs(normal.z) > .5f ? 1.0f : .85f);
-                c.x *= gain;
-                c.y *= gain;
-                c.z *= gain;
+                c = myEngine::ScaleRgb(c, gain);
                 // 線分ごとに帯を視点の方へ向ける。広角の透視カメラでは、Z方向（壁の高さ）に
                 // 伸びる線はカメラの軸とほぼ平行になり、全体共通の前方向を使うと潰れてしまう。
                 const auto toSegment = (a + b) * .5f - cameraPos;
                 const auto viewDirection = myEngine::NormalizeOr(toSegment, cameraForward);
                 world_.resources.neonGridRenderer_->QueueContourLine(a, b, surface.wallLineWidth, c, viewDirection, style);
             };
-            auto visible = [&](myEngine::Vector3 normal) {
+            auto visible = [&](const myEngine::Vector3& normal) {
                 return myEngine::Dot(myEngine::Normalize(world(normal) - world({0, 0, 0})), cameraPos - world(normal)) >= 0.0f;
             };
             const int nx = (std::max)(1, int(std::round(std::abs(visual.scale.x))));
@@ -335,8 +325,8 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
     const auto& blocks = world_.resources.stage_->GetBlocks();
     for (const std::vector<Block>& row : blocks) {
         for (const Block& block : row) {
-            const bool isNormalBlock = block.type == MapChipType::kBlock;
-            const bool isDamageBlock = block.type == MapChipType::kDamageBlock;
+            const bool isNormalBlock = block.type == MapChipType::KBlock;
+            const bool isDamageBlock = block.type == MapChipType::KDamageBlock;
             if (!block.isActive || (!isNormalBlock && !isDamageBlock)) {
                 continue;
             }
@@ -357,24 +347,18 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
                 return myEngine::TransformMatrix(local, transform);
             };
             myEngine::Vector4 blockNeonColor = world_.visuals->stageBlockNeonColor;
-            blockNeonColor.x *= world_.runLook->walls;
-            blockNeonColor.y *= world_.runLook->walls;
-            blockNeonColor.z *= world_.runLook->walls;
+            blockNeonColor = myEngine::ScaleRgb(blockNeonColor, world_.runLook->walls);
             if (isDamageBlock) {
                 const float wave = 0.5f + 0.5f * std::sin(world_.combatFramePipeline->GetDamageBlockPulseTime() *
                                                           world_.visuals->stageDamageBlockPulseSpeed);
                 const float pulse = world_.visuals->stageDamageBlockPulseMin +
                                     (world_.visuals->stageDamageBlockPulseMax - world_.visuals->stageDamageBlockPulseMin) * wave;
                 blockNeonColor = world_.visuals->stageDamageBlockNeonColor;
-                blockNeonColor.x *= pulse;
-                blockNeonColor.y *= pulse;
-                blockNeonColor.z *= pulse;
+                blockNeonColor = myEngine::ScaleRgb(blockNeonColor, pulse);
                 blockNeonColor.w *= 0.75f + wave * 0.25f;
             }
             if (surfaceBlocks) {
-                blockNeonColor.x *= surface.blockEmission;
-                blockNeonColor.y *= surface.blockEmission;
-                blockNeonColor.z *= surface.blockEmission;
+                blockNeonColor = myEngine::ScaleRgb(blockNeonColor, surface.blockEmission);
             }
             auto queueLocalLine = [&](const myEngine::Vector3& start, const myEngine::Vector3& end, const myEngine::Vector3& localNormal,
                                       bool boundary) {
@@ -396,9 +380,7 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
                 myEngine::Vector4 faceColor = blockNeonColor;
                 const float faceLight = std::abs(localNormal.z) > 0.5f ? 1.0f : 0.58f;
                 const float light = faceLight * (boundary ? 1.0f : 0.55f);
-                faceColor.x *= light;
-                faceColor.y *= light;
-                faceColor.z *= light;
+                faceColor = myEngine::ScaleRgb(faceColor, light);
                 contour.roundCaps = false; // 細分化した端点は、既に隣のブロックの辺と接している。
                 world_.resources.neonGridRenderer_->QueueContourLine(worldStart, worldEnd,
                                                                      world_.visuals->stageBlockNeonLineWidth * (boundary ? 0.82f : 0.48f),

@@ -56,7 +56,8 @@ const myEngine::TextStyle& NumberStyle()
     }();
     return kStyle;
 }
-Color Dim(Color color, float k)
+
+Color Dim(const Color& color, float k)
 {
     return {color.x * k, color.y * k, color.z * k, 1.0f};
 }

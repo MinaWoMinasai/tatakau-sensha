@@ -149,9 +149,9 @@ public:
     // シェーダー用定数バッファ構造体
     /// @brief モデルを使う粒子の姿勢と頂点変換情報をGPUへ渡す。
     struct ModelParticleTransformationMatrix {
-        Matrix4x4 WVP;
-        Matrix4x4 World;
-        Matrix4x4 WorldInverseTranspose;
+        Matrix4x4 wvp;
+        Matrix4x4 world;
+        Matrix4x4 worldInverseTranspose;
         Vector4 color;
     };
 

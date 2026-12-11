@@ -121,9 +121,9 @@ private:
     TextureManager& operator=(const TextureManager&) = delete;
 
     // テクスチャデータ
-    std::unordered_map<std::string, TextureData> textureDatas;
+    std::unordered_map<std::string, TextureData> textureDatas_;
 
-    Texture texture;
+    Texture texture_;
     DirectXCommon* dxCommon_ = nullptr;
     SrvManager* srvManager_ = nullptr;
     std::string pbrEnvironmentSourcePath_;

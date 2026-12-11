@@ -25,7 +25,7 @@ void GuideLine(NeonMenuKit& kit, const std::string& text, float y, float size, f
     const float width = kit.MeasureText(text, size);
     const myEngine::Vector4 plate{kPlate.x, kPlate.y, kPlate.z, kPlate.w * 0.85f * alpha};
     kit.Rect(640.0f - width * 0.5f - 22.0f, y - size * 0.95f, width + 44.0f, size * 1.9f, plate);
-    kit.Text(text, size, 640.0f, y, 0.5f, menucolor::Alpha(menucolor::kWhite, alpha));
+    kit.Text(text, size, 640.0f, y, 0.5f, myEngine::WithAlpha(menucolor::kWhite, alpha));
 }
 } // namespace
 

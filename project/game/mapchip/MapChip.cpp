@@ -9,9 +9,9 @@
 namespace {
 
 std::unordered_map<std::string, MapChipType> mapChipTable = {
-    {"0", MapChipType::kBlank},
-    {"1", MapChipType::kBlock},
-    {"2", MapChipType::kDamageBlock},
+    {"0", MapChipType::KBlank},
+    {"1", MapChipType::KBlock},
+    {"2", MapChipType::KDamageBlock},
 };
 }
 
@@ -48,11 +48,11 @@ void MapChip::LoadMapChipCsv(const std::string& filePath)
         getline(mapChipCsv, line);
 
         // i行分の文字列をストリームに変換して解析しやすくする
-        std::istringstream line_stream(line);
+        std::istringstream lineStream(line);
 
         for (uint32_t j = 0; j < kNumBlockHorizontal; ++j) {
             std::string word;
-            getline(line_stream, word, ',');
+            getline(lineStream, word, ',');
 
             if (mapChipTable.contains(word)) {
                 mapChipData_.data[i][j] = mapChipTable[word];
@@ -64,10 +64,10 @@ void MapChip::LoadMapChipCsv(const std::string& filePath)
 MapChipType MapChip::GetMapChipTypeByIndex(uint32_t xIndex, uint32_t yIndex) const
 {
     if (xIndex < 0 || kNumBlockHorizontal - 1 < xIndex) {
-        return MapChipType::kBlank;
+        return MapChipType::KBlank;
     }
     if (yIndex < 0 || kNumBlockVirtical - 1 < yIndex) {
-        return MapChipType::kBlank;
+        return MapChipType::KBlank;
     }
 
     return mapChipData_.data[yIndex][xIndex];

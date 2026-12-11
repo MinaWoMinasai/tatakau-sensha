@@ -45,8 +45,8 @@ public:
         info.size = sizeof(T);
         info.serializable = options.serializable;
         info.showInInspector = options.showInInspector;
-        info.addDefault = [defaultValue](flecs::entity entity) {
-            entity.set<T>(defaultValue);
+        info.addDefault = [value = std::move(defaultValue)](flecs::entity entity) {
+            entity.set<T>(value);
         };
         return Add(std::move(info));
     }

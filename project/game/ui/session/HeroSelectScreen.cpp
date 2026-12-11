@@ -97,13 +97,13 @@ HeroSelectScreen::Result HeroSelectScreen::Update(float dt, const MenuInput& inp
 void HeroSelectScreen::Queue(NeonMenuKit& kit) const
 {
     // 後ろの戦いは、ほとんど見えない濃さまで暗くする（文字を読む画面なので）。
-    kit.Rect(0.0f, 0.0f, 1280.0f, 720.0f, menucolor::Alpha(menucolor::kVoid, 0.97f));
+    kit.Rect(0.0f, 0.0f, 1280.0f, 720.0f, myEngine::WithAlpha(menucolor::kVoid, 0.97f));
     kit.Text("機体をえらぶ", 30.0f, kGridLeft, kGridTop - 40.0f, 0.0f, menucolor::kInk);
     for (size_t i = 0; i < heroes_.size(); ++i) {
         const bool on = i == selected_;
         const myEngine::Vector2 at = CellOrigin(i);
         const Color color = ColorOf(heroes_[i]);
-        kit.Rect(at.x, at.y, kCellWidth, kCellHeight, menucolor::Alpha(menucolor::kVoid, 0.86f));
+        kit.Rect(at.x, at.y, kCellWidth, kCellHeight, myEngine::WithAlpha(menucolor::kVoid, 0.86f));
         const Color line{0.165f, 0.184f, 0.227f, 1.0f};
         Frame(kit, at.x, at.y, on ? 3.0f : 1.5f, on ? menucolor::Core(color, 0.7f) : line, color, on ? 0.7f : 0.0f);
         QueueTankOutline(kit.Batch(), heroes_[i].look.shape, {at.x + kCellWidth * 0.5f, at.y + kCellHeight * 0.5f}, 24.0f, kUp, kUp,
@@ -112,7 +112,7 @@ void HeroSelectScreen::Queue(NeonMenuKit& kit) const
 
     const survivor::HeroDefinition& hero = heroes_[selected_];
     const Color color = ColorOf(hero);
-    kit.Rect(kPanelLeft, kPanelTop, kPanelWidth, kPanelHeight, menucolor::Alpha(menucolor::kVoid, 0.9f));
+    kit.Rect(kPanelLeft, kPanelTop, kPanelWidth, kPanelHeight, myEngine::WithAlpha(menucolor::kVoid, 0.9f));
     kit.Tube({kPanelLeft, kPanelTop + 4.0f}, {kPanelLeft, kPanelTop + kPanelHeight - 4.0f}, 3.0f, menucolor::Core(color, 0.6f), color, 0.6f, 14.0f);
     // 機体：砲塔をゆっくり振って、狙う向きへ回る部分が分かるようにする。
     const float hull = kUp + 0.35f;

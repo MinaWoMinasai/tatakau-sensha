@@ -29,7 +29,7 @@ public:
     bool IsFinished() const;
 
 private:
-    std::unique_ptr<myEngine::Sprite> sprite;
+    std::unique_ptr<myEngine::Sprite> sprite_;
 
     // 02_13 16枚目 現在のフェードの状態
     Status status_ = Status::None;

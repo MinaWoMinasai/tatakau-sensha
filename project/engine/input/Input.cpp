@@ -1,4 +1,5 @@
 #include "Input.h"
+#include <fstream>
 #include "FixedTimestep.h"
 #include "WinApp.h"
 #include <algorithm>
@@ -181,25 +182,22 @@ bool Input::PollFakeGamepad()
         char path[MAX_PATH]{};
         const DWORD length = GetEnvironmentVariableA("MYENGINE_FAKE_GAMEPAD", path, MAX_PATH);
         if (length > 0 && length < MAX_PATH) {
-            if (FILE* file = nullptr; fopen_s(&file, path, "r") == 0 && file) {
-                FakeGamepadSegment segment;
-                unsigned buttons = 0;
-                float lx, ly, rx, ry, lt, rt;
-                while (fscanf_s(file, "%u %u %x %f %f %f %f %f %f", &segment.first, &segment.end, &buttons, &lx, &ly, &rx, &ry, &lt, &rt) ==
-                       9) {
-                    const auto axis = [](float v) {
-                        return static_cast<SHORT>(std::clamp(v, -1.0f, 1.0f) * 32767.0f);
-                    };
-                    segment.pad.wButtons = static_cast<WORD>(buttons);
-                    segment.pad.sThumbLX = axis(lx);
-                    segment.pad.sThumbLY = axis(ly);
-                    segment.pad.sThumbRX = axis(rx);
-                    segment.pad.sThumbRY = axis(ry);
-                    segment.pad.bLeftTrigger = static_cast<BYTE>(std::clamp(lt, 0.0f, 1.0f) * 255.0f);
-                    segment.pad.bRightTrigger = static_cast<BYTE>(std::clamp(rt, 0.0f, 1.0f) * 255.0f);
-                    fakeGamepad_.push_back(segment);
-                }
-                fclose(file);
+            std::ifstream file(path);
+            FakeGamepadSegment segment;
+            unsigned buttons = 0;
+            float lx, ly, rx, ry, lt, rt;
+            while (file >> std::dec >> segment.first >> segment.end >> std::hex >> buttons >> lx >> ly >> rx >> ry >> lt >> rt) {
+                const auto axis = [](float v) {
+                    return static_cast<SHORT>(std::clamp(v, -1.0f, 1.0f) * 32767.0f);
+                };
+                segment.pad.wButtons = static_cast<WORD>(buttons);
+                segment.pad.sThumbLX = axis(lx);
+                segment.pad.sThumbLY = axis(ly);
+                segment.pad.sThumbRX = axis(rx);
+                segment.pad.sThumbRY = axis(ry);
+                segment.pad.bLeftTrigger = static_cast<BYTE>(std::clamp(lt, 0.0f, 1.0f) * 255.0f);
+                segment.pad.bRightTrigger = static_cast<BYTE>(std::clamp(rt, 0.0f, 1.0f) * 255.0f);
+                fakeGamepad_.push_back(segment);
             }
         }
     }

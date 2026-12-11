@@ -374,8 +374,8 @@ public:
         for (int i = 2; i < count; ++i) {
             const float k = (static_cast<float>(i) + std::fmod(scene.time * 2.0f, 1.0f)) / static_cast<float>(count);
             const float cx = self.x + dx * k, cy = self.y + dy * k, ux = dx / distance * 4.5f, uy = dy / distance * 4.5f;
-            scene.kit.Tube({cx - ux, cy - uy}, {cx + ux, cy + uy}, 2.4f, menucolor::Alpha(menucolor::Core(menucolor::kGreen), 0.7f), menucolor::kGreen, 0.3f,
-                           10.0f);
+            scene.kit.Tube({cx - ux, cy - uy}, {cx + ux, cy + uy}, 2.4f, myEngine::WithAlpha(menucolor::Core(menucolor::kGreen), 0.7f),
+                           menucolor::kGreen, 0.3f, 10.0f);
         }
         if (frame.pad) {
             const myEngine::Vector2 stick = input.GetLeftStick();

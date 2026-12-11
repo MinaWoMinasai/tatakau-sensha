@@ -519,7 +519,7 @@ public:
     void Die();
 
     /// @brief 死亡済みで、死亡演出が終了した場合trueを返す。
-    bool isFinished();
+    bool IsFinished();
 
     /// @brief 死亡状態かを返す。
     bool IsDead() const
@@ -768,11 +768,11 @@ private:
     float dashCooldown_ = 0.0f; // 再使用までの時間
     float movementParticleTimer_ = 0.0f;
     float movementParticleInterval_ = 0.08f;
-    const float kDashDuration = 0.3f; // ダッシュしている時間（秒）
-    const float kDashCooldown = 0.3f; // クールタイム（秒）
-    const float kDashSpeed = 0.3f;    // ダッシュの強さ
+    static constexpr float kDashDuration = 0.3f; // ダッシュしている時間（秒）
+    static constexpr float kDashCooldown = 0.3f; // クールタイム（秒）
+    static constexpr float kDashSpeed = 0.3f;    // ダッシュの強さ
 
-    const float kDashImpactWindow = 0.2f; // ダッシュ開始から何秒間、敵への体当たりになるか
+    static constexpr float kDashImpactWindow = 0.2f; // ダッシュ開始から何秒間、敵への体当たりになるか
 
     // デルタタイム
     float dt_ = myEngine::kFixedStepSeconds;

@@ -94,13 +94,13 @@ void Player::RotateToMouse(myEngine::Camera* viewProjection)
         if (!window || !GetCursorPos(&mousePosition) || !ScreenToClient(window->GetHwnd(), &mousePosition)) {
             return;
         }
-        constexpr myEngine::Vector2 viewport{1280.0f, 720.0f};
+        constexpr myEngine::Vector2 kViewport{1280.0f, 720.0f};
         myEngine::Vector2 logicalMouse{static_cast<float>(mousePosition.x), static_cast<float>(mousePosition.y)};
         window->ClientToLogical(logicalMouse.x, logicalMouse.y);
         myEngine::Vector2 pixel{};
         myEngine::Vector3 target{};
-        if (!flooraim::TryClientToViewport(logicalMouse, viewport, viewport, pixel) ||
-            !flooraim::TryScreenToFloorFromViewProjection(pixel, viewport, viewProjection->GetViewProjectionMatrix(), 0.0f, target)) {
+        if (!flooraim::TryClientToViewport(logicalMouse, kViewport, kViewport, pixel) ||
+            !flooraim::TryScreenToFloorFromViewProjection(pixel, kViewport, viewProjection->GetViewProjectionMatrix(), 0.0f, target)) {
             return;
         }
         const myEngine::Vector3 offset = target - worldTransform_.translate;
@@ -272,12 +272,12 @@ void Player::Update(myEngine::Camera* viewProjection, Stage& stage, float deltaT
         myEngine::Vector3 pos = GetWorldPosition();
         pos.x += stepMove.x;
         SetWorldPosition(pos);
-        stage.ResolvePlayerCollision(*this, myEngine::X);
+        stage.ResolvePlayerCollision(*this, myEngine::kX);
 
         pos = GetWorldPosition();
         pos.y += stepMove.y;
         SetWorldPosition(pos);
-        stage.ResolvePlayerCollision(*this, myEngine::Y);
+        stage.ResolvePlayerCollision(*this, myEngine::kY);
     }
 
     if (!isDead_ && !isDashing_ && myEngine::Length(inputDir_) > 0.05f) {
@@ -585,7 +585,7 @@ void Player::Die()
     // 生成済みの弾はここでは消去しない。弾の消去はBulletManager側で行う。
 }
 
-bool Player::isFinished()
+bool Player::IsFinished()
 {
     if (isDead_ && !isExploding_) {
         return true;

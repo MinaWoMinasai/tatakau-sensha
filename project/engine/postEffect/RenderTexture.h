@@ -12,7 +12,7 @@ public:
 
     /// @brief 使用する資源と初期状態を用意する。呼び出し側で渡した利用先は、その利用期間中有効に保つ。
     void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, RtvManager* rtvManager, uint32_t width, uint32_t height,
-                    std::array<float, 4> clearColor = {0.0f, 0.0f, 0.0f, 1.0f}, bool createDepth = true,
+                    const std::array<float, 4>& clearColor = {0.0f, 0.0f, 0.0f, 1.0f}, bool createDepth = true,
                     DXGI_FORMAT colorFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB);
 
     /// @brief SRV添字を返す。

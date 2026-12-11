@@ -68,20 +68,20 @@ void Bloom::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, RtvManag
     bloomPyramid_ = std::make_unique<BloomPyramid>();
     bloomPyramid_->Initialize(dxCommon_, srvManager_, WinApp::kRenderWidth, WinApp::kRenderHeight);
 
-    bloomRT_A_ = std::make_unique<RenderTexture>();
-    bloomRT_B_ = std::make_unique<RenderTexture>();
+    bloomRtA_ = std::make_unique<RenderTexture>();
+    bloomRtB_ = std::make_unique<RenderTexture>();
     uint32_t bloomWidth = WinApp::kRenderWidth / 2;
     uint32_t bloomHeight = WinApp::kRenderHeight / 2;
 
-    bloomRT_A_->Initialize(dxCommon_, srvManager_, rtvManager_, bloomWidth, bloomHeight, {0.0f, 0.0f, 0.0f, 1.0f}, false, hdrFormat);
+    bloomRtA_->Initialize(dxCommon_, srvManager_, rtvManager_, bloomWidth, bloomHeight, {0.0f, 0.0f, 0.0f, 1.0f}, false, hdrFormat);
 
-    bloomRT_B_->Initialize(dxCommon_, srvManager_, rtvManager_, bloomWidth, bloomHeight, {0.0f, 0.0f, 0.0f, 1.0f}, false, hdrFormat);
+    bloomRtB_->Initialize(dxCommon_, srvManager_, rtvManager_, bloomWidth, bloomHeight, {0.0f, 0.0f, 0.0f, 1.0f}, false, hdrFormat);
 
     // bloomRT_Half を追加
-    bloomRT_Half_ = std::make_unique<RenderTexture>();
+    bloomRtHalf_ = std::make_unique<RenderTexture>();
     // サイズは画面の半分
-    bloomRT_Half_->Initialize(dxCommon_, srvManager_, rtvManager_, WinApp::kRenderWidth / 2, WinApp::kRenderHeight / 2,
-                              {0.0f, 0.0f, 0.0f, 1.0f}, false, hdrFormat);
+    bloomRtHalf_->Initialize(dxCommon_, srvManager_, rtvManager_, WinApp::kRenderWidth / 2, WinApp::kRenderHeight / 2,
+                             {0.0f, 0.0f, 0.0f, 1.0f}, false, hdrFormat);
 
     // Random課題用の独立した全画面パス。入力画像へGPU乱数を乗算する。
     randomRT_ = std::make_unique<RenderTexture>();
@@ -1182,15 +1182,15 @@ void Bloom::PostDraw()
         ssrCompositeSource = ssrDenoiseRT_->GetGPUHandle();
     }
 
-    D3D12_GPU_DESCRIPTOR_HANDLE bloomSource = bloomRT_A_->GetGPUHandle();
-    D3D12_GPU_DESCRIPTOR_HANDLE extractSource = bloomRT_Half_->GetGPUHandle();
+    D3D12_GPU_DESCRIPTOR_HANDLE bloomSource = bloomRtA_->GetGPUHandle();
+    D3D12_GPU_DESCRIPTOR_HANDLE extractSource = bloomRtHalf_->GetGPUHandle();
     const bool fullScreenSmoothing = bloomParam_.gaussianIntensity > 0.0f || bloomParam_.fullScreenBoxBlurBlend > 0.0f;
     if (bloomParam_.bloomMode == 1 || fullScreenSmoothing) {
         // 旧方式（Legacy）と、ブルームとは別の画面全体のぼかしでは、従来のフィルターを使う。
         // --- F. 抽出パス (SceneRT -> BloomHalf) ---
-        TransitionResource(dxCommon_->GetList().Get(), bloomRT_Half_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+        TransitionResource(dxCommon_->GetList().Get(), bloomRtHalf_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
                            D3D12_RESOURCE_STATE_RENDER_TARGET);
-        dxCommon_->SetRenderTargetNoDepth(bloomRT_Half_->GetRTVHandle());
+        dxCommon_->SetRenderTargetNoDepth(bloomRtHalf_->GetRTVHandle());
         dxCommon_->SetViewport(WinApp::kRenderWidth / 2, WinApp::kRenderHeight / 2);
 
         // 画面全体を滑らかにするモードでは、高輝度抽出を省いてシーン全体をぼかす。
@@ -1200,42 +1200,42 @@ void Bloom::PostDraw()
             postEffect_->DrawBloomExtract(sceneSource, materialRT_->GetGPUHandle());
         }
 
-        TransitionResource(dxCommon_->GetList().Get(), bloomRT_Half_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+        TransitionResource(dxCommon_->GetList().Get(), bloomRtHalf_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
                            D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
         // --- G. Bloomの前処理フィルタ（BloomHalf -> BloomA） ---
-        TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+        TransitionResource(dxCommon_->GetList().Get(), bloomRtA_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
                            D3D12_RESOURCE_STATE_RENDER_TARGET);
-        dxCommon_->SetRenderTargetNoDepth(bloomRT_A_->GetRTVHandle());
+        dxCommon_->SetRenderTargetNoDepth(bloomRtA_->GetRTVHandle());
         dxCommon_->SetViewport(WinApp::kRenderWidth / 2, WinApp::kRenderHeight / 2);
 
-        postEffect_->Draw(PipelineId::BloomDownsampleHdr, bloomRT_Half_->GetGPUHandle());
-        TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+        postEffect_->Draw(PipelineId::BloomDownsampleHdr, bloomRtHalf_->GetGPUHandle());
+        TransitionResource(dxCommon_->GetList().Get(), bloomRtA_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
                            D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
         // --- H. ブラーフィルタ ---
-        TransitionResource(dxCommon_->GetList().Get(), bloomRT_B_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+        TransitionResource(dxCommon_->GetList().Get(), bloomRtB_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
                            D3D12_RESOURCE_STATE_RENDER_TARGET);
-        dxCommon_->SetRenderTargetNoDepth(bloomRT_B_->GetRTVHandle());
-        postEffect_->Draw(PipelineId::BloomBlurHHdr, bloomRT_A_->GetGPUHandle());
-        TransitionResource(dxCommon_->GetList().Get(), bloomRT_B_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+        dxCommon_->SetRenderTargetNoDepth(bloomRtB_->GetRTVHandle());
+        postEffect_->Draw(PipelineId::BloomBlurHHdr, bloomRtA_->GetGPUHandle());
+        TransitionResource(dxCommon_->GetList().Get(), bloomRtB_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
                            D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
-        TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+        TransitionResource(dxCommon_->GetList().Get(), bloomRtA_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
                            D3D12_RESOURCE_STATE_RENDER_TARGET);
-        dxCommon_->SetRenderTargetNoDepth(bloomRT_A_->GetRTVHandle());
-        postEffect_->Draw(PipelineId::BloomBlurVHdr, bloomRT_B_->GetGPUHandle());
-        TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+        dxCommon_->SetRenderTargetNoDepth(bloomRtA_->GetRTVHandle());
+        postEffect_->Draw(PipelineId::BloomBlurVHdr, bloomRtB_->GetGPUHandle());
+        TransitionResource(dxCommon_->GetList().Get(), bloomRtA_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
                            D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     } else if (bloomParam_.bloomMode >= 2) {
         bloomSource = srvManager_->GetGPUDescriptorHandle(bloomPyramid_->Render(sceneSourceSrv, bloomParam_, materialRT_->GetSrvIndex()));
         extractSource = srvManager_->GetGPUDescriptorHandle(bloomPyramid_->GetExtractSrvIndex());
     } else {
-        TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+        TransitionResource(dxCommon_->GetList().Get(), bloomRtA_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
                            D3D12_RESOURCE_STATE_RENDER_TARGET);
         const float black[4] = {0, 0, 0, 1}; // この旧来の描画先の最適化クリア値に合わせる。
-        dxCommon_->ClearRenderTarget(bloomRT_A_->GetRTVHandle(), black);
-        TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+        dxCommon_->ClearRenderTarget(bloomRtA_->GetRTVHandle(), black);
+        TransitionResource(dxCommon_->GetList().Get(), bloomRtA_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
                            D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         extractSource = bloomSource;
     }

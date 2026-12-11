@@ -1022,24 +1022,18 @@ void NeonGridGeometry::AddSoftLineQuad(const Vector3& a, const Vector3& b, const
     const float softRatio = std::clamp(lineSoftEdgeRatio_, 0.0f, 0.95f);
     if (softRatio <= 0.001f) {
         Vector4 hardColor = color;
-        hardColor.x *= lineCoreIntensity_;
-        hardColor.y *= lineCoreIntensity_;
-        hardColor.z *= lineCoreIntensity_;
+        hardColor = myEngine::ScaleRgb(hardColor, lineCoreIntensity_);
         PushLineStrip(a, b, normal, -halfWidth, halfWidth, hardColor, hardColor);
         return;
     }
 
     const float coreHalfWidth = (std::max)(halfWidth * (1.0f - softRatio), halfWidth * 0.05f);
     Vector4 outerColor = color;
-    outerColor.x *= 0.35f;
-    outerColor.y *= 0.35f;
-    outerColor.z *= 0.35f;
+    outerColor = myEngine::ScaleRgb(outerColor, 0.35f);
     outerColor.w = 0.0f;
 
     Vector4 coreColor = color;
-    coreColor.x *= lineCoreIntensity_;
-    coreColor.y *= lineCoreIntensity_;
-    coreColor.z *= lineCoreIntensity_;
+    coreColor = myEngine::ScaleRgb(coreColor, lineCoreIntensity_);
 
     PushLineStrip(a, b, normal, -halfWidth, -coreHalfWidth, outerColor, coreColor);
     PushLineStrip(a, b, normal, -coreHalfWidth, coreHalfWidth, coreColor, coreColor);

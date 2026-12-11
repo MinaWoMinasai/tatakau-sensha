@@ -141,7 +141,7 @@ Float2 Hammersley(uint32_t index, uint32_t sampleCount)
 }
 
 /// @brief anceサンプルGGXを取り込む。
-Float3 ImportanceSampleGGX(Float2 xi, const Float3& normal, float roughness)
+Float3 ImportanceSampleGGX(const Float2& xi, const Float3& normal, float roughness)
 {
     const float a = roughness * roughness;
     const float a2 = a * a;
@@ -155,7 +155,7 @@ Float3 ImportanceSampleGGX(Float2 xi, const Float3& normal, float roughness)
 }
 
 /// @brief 余弦で重み付けした半球方向をサンプリングする。
-Float3 CosineSampleHemisphere(Float2 xi, const Float3& normal)
+Float3 CosineSampleHemisphere(const Float2& xi, const Float3& normal)
 {
     const float radius = std::sqrt(xi.x);
     const float phi = 2.0f * kPi * xi.y;
@@ -724,7 +724,7 @@ void TextureManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
     StartupTrace::Scope startupScope("Textures.Initialize");
     dxCommon_ = dxCommon;
     srvManager_ = srvManager;
-    textureDatas.reserve(SrvManager::kMaxSrvCount);
+    textureDatas_.reserve(SrvManager::kMaxSrvCount);
     CreateBlackCausticsTexture();
     CreateFlatNormalTexture();
     CreateBrdfLutTexture();
@@ -736,7 +736,7 @@ void TextureManager::CreateBlackCausticsTexture()
 {
     const std::string& filePath = GetBlackCausticsTexturePath();
     const std::string textureKey = MakeTextureKey(filePath, TextureColorSpace::LinearData);
-    if (textureDatas.contains(textureKey)) {
+    if (textureDatas_.contains(textureKey)) {
         return;
     }
 
@@ -757,7 +757,7 @@ void TextureManager::CreateBlackCausticsTexture()
 void TextureManager::Finalize()
 {
     pendingTextures_.clear();
-    textureDatas.clear();
+    textureDatas_.clear();
     dxCommon_ = nullptr;
     srvManager_ = nullptr;
     pbrEnvironmentSourcePath_.clear();
@@ -794,7 +794,7 @@ std::shared_ptr<DirectX::ScratchImage> TextureManager::DecodeTextureMemory(const
 void TextureManager::PreloadTexture(const std::string& path, TextureColorSpace colorSpace)
 {
     const auto key = MakeTextureKey(path, colorSpace);
-    if (textureDatas.contains(key) || pendingTextures_.contains(key)) {
+    if (textureDatas_.contains(key) || pendingTextures_.contains(key)) {
         return;
     }
     std::error_code fileError;
@@ -814,7 +814,7 @@ void TextureManager::PreloadTexture(const std::string& path, TextureColorSpace c
 
 void TextureManager::RegisterPreparedTexture(const std::string& key, TextureColorSpace colorSpace, const DirectX::ScratchImage& image)
 {
-    if (textureDatas.contains(MakeTextureKey(key, colorSpace))) {
+    if (textureDatas_.contains(MakeTextureKey(key, colorSpace))) {
         return;
     }
     StoreGeneratedTexture(key, colorSpace, image);
@@ -848,7 +848,7 @@ bool TextureManager::ArePreloadsReady() const
 void TextureManager::LoadTexture(const std::string& filePath, TextureColorSpace colorSpace)
 {
     const std::string textureKey = MakeTextureKey(filePath, colorSpace);
-    if (textureDatas.contains(textureKey)) {
+    if (textureDatas_.contains(textureKey)) {
         return;
     }
 
@@ -869,7 +869,7 @@ void TextureManager::LoadTexture(const std::string& filePath, TextureColorSpace 
     StartupTrace::Scope startupScope("Texture.Load." + filePath);
     StartupTrace::Count("Textures.LoadedFromFile");
 
-    assert(textureDatas.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
+    assert(textureDatas_.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
 
     DirectX::ScratchImage image{};
     HRESULT hr = LoadImageFile(filePath, WicFlags(colorSpace), image);
@@ -901,19 +901,19 @@ void TextureManager::LoadTexture(const std::string& filePath, TextureColorSpace 
 
 void TextureManager::StoreTexture(const std::string& textureKey, const DirectX::ScratchImage& image)
 {
-    auto it = textureDatas.find(textureKey);
-    if (it == textureDatas.end()) {
-        assert(textureDatas.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
+    auto it = textureDatas_.find(textureKey);
+    if (it == textureDatas_.end()) {
+        assert(textureDatas_.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
         TextureData textureData{};
         textureData.srvIndex = srvManager_->Allocate();
         textureData.srvHandleCPU = srvManager_->GetCPUDescriptorHandle(textureData.srvIndex);
         textureData.srvHandleGPU = srvManager_->GetGPUDescriptorHandle(textureData.srvIndex);
-        it = textureDatas.emplace(textureKey, textureData).first;
+        it = textureDatas_.emplace(textureKey, textureData).first;
     }
 
     TextureData& textureData = it->second;
     textureData.metaData = image.GetMetadata();
-    textureData.resource = texture.CreateResource(dxCommon_->GetDevice(), textureData.metaData);
+    textureData.resource = texture_.CreateResource(dxCommon_->GetDevice(), textureData.metaData);
     const UINT mipLevels = static_cast<UINT>(textureData.metaData.mipLevels);
     if (textureData.metaData.IsCubemap()) {
         srvManager_->CreateSRVforTextureCube(textureData.srvIndex, textureData.resource.Get(), textureData.metaData.format, mipLevels);
@@ -922,7 +922,7 @@ void TextureManager::StoreTexture(const std::string& textureKey, const DirectX::
     }
 
     // GPU の完了を待つ。この関数が終わるまで intermediateResource は生きている。
-    auto intermediateResource = texture.UploadData(textureData.resource, image, dxCommon_->GetDevice(), dxCommon_->GetList());
+    auto intermediateResource = texture_.UploadData(textureData.resource, image, dxCommon_->GetDevice(), dxCommon_->GetList());
     dxCommon_->ExecuteCommandListAndWait();
 }
 
@@ -1006,7 +1006,7 @@ std::string TextureManager::CreatePackedPbrMaterialTexture(const std::string& me
                                   std::to_string(metallicFallback) + "|" + std::to_string(roughnessFallback) + "|" +
                                   std::to_string(occlusionFallback);
     const std::string generatedPath = "__engine/pbr_packed_material_" + std::to_string(std::hash<std::string>{}(sourceKey));
-    if (textureDatas.contains(MakeTextureKey(generatedPath, TextureColorSpace::LinearData))) {
+    if (textureDatas_.contains(MakeTextureKey(generatedPath, TextureColorSpace::LinearData))) {
         return generatedPath;
     }
 
@@ -1085,11 +1085,11 @@ void TextureManager::CreateFlatNormalTexture()
 {
     const std::string& filePath = GetFlatNormalTexturePath();
     const std::string textureKey = MakeTextureKey(filePath, TextureColorSpace::LinearData);
-    if (textureDatas.contains(textureKey)) {
+    if (textureDatas_.contains(textureKey)) {
         return;
     }
 
-    assert(textureDatas.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
+    assert(textureDatas_.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
 
     constexpr size_t kTextureSize = 4;
     DirectX::ScratchImage image{};
@@ -1117,11 +1117,11 @@ void TextureManager::CreateBrdfLutTexture()
     StartupTrace::Scope startupScope("Textures.BrdfLut");
     const std::string& filePath = GetBrdfLutTexturePath();
     const std::string textureKey = MakeTextureKey(filePath, TextureColorSpace::LinearData);
-    if (textureDatas.contains(textureKey)) {
+    if (textureDatas_.contains(textureKey)) {
         return;
     }
 
-    assert(textureDatas.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
+    assert(textureDatas_.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
 
     constexpr size_t kTextureSize = 128;
     DirectX::ScratchImage image{};
@@ -1157,11 +1157,11 @@ void TextureManager::CreatePbrIrradianceTexture()
     StartupTrace::Scope startupScope("Textures.Irradiance");
     const std::string& filePath = GetPbrIrradianceTexturePath();
     const std::string textureKey = MakeTextureKey(filePath, TextureColorSpace::LinearData);
-    if (textureDatas.contains(textureKey)) {
+    if (textureDatas_.contains(textureKey)) {
         return;
     }
 
-    assert(textureDatas.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
+    assert(textureDatas_.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
 
     constexpr uint32_t kSampleCount = 96;
     DirectX::ScratchImage image{};
@@ -1186,11 +1186,11 @@ void TextureManager::CreatePbrPrefilteredEnvironmentTexture()
     StartupTrace::Scope startupScope("Textures.PrefilteredEnvironment");
     const std::string& filePath = GetPbrPrefilteredEnvironmentTexturePath();
     const std::string textureKey = MakeTextureKey(filePath, TextureColorSpace::LinearData);
-    if (textureDatas.contains(textureKey)) {
+    if (textureDatas_.contains(textureKey)) {
         return;
     }
 
-    assert(textureDatas.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
+    assert(textureDatas_.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
 
     constexpr uint32_t kSampleCount = 96;
     DirectX::ScratchImage image{};
@@ -1213,14 +1213,14 @@ void TextureManager::CreatePbrPrefilteredEnvironmentTexture()
 bool TextureManager::LoadTextureFromMemory(const std::string& textureKey, const void* data, size_t size, TextureColorSpace colorSpace)
 {
     const std::string resolvedTextureKey = MakeTextureKey(textureKey, colorSpace);
-    if (textureDatas.contains(resolvedTextureKey)) {
+    if (textureDatas_.contains(resolvedTextureKey)) {
         return true;
     }
     if (data == nullptr || size == 0) {
         return false;
     }
 
-    assert(textureDatas.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
+    assert(textureDatas_.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
 
     DirectX::ScratchImage image{};
     HRESULT hr = DirectX::LoadFromWICMemory(static_cast<const uint8_t*>(data), size, WicFlags(colorSpace), nullptr, image);
@@ -1249,8 +1249,8 @@ uint32_t TextureManager::GetTextureIndexByFilePath(const std::string& filePath, 
 {
     const std::string textureKey = MakeTextureKey(filePath, colorSpace);
     // 読み込み済みテクスチャを検索
-    if (textureDatas.contains(textureKey)) {
-        return textureDatas[textureKey].srvIndex;
+    if (textureDatas_.contains(textureKey)) {
+        return textureDatas_[textureKey].srvIndex;
     }
 
     assert(0);
@@ -1262,7 +1262,7 @@ D3D12_GPU_DESCRIPTOR_HANDLE TextureManager::GetSrvHandleGPU(const std::string& f
     const std::string textureKey = MakeTextureKey(filePath, colorSpace);
     // 範囲外指定違反チェック
 
-    TextureData& textureData = textureDatas[textureKey];
+    TextureData& textureData = textureDatas_[textureKey];
     return textureData.srvHandleGPU;
 }
 
@@ -1270,14 +1270,14 @@ const DirectX::TexMetadata& TextureManager::GetMetaData(const std::string& fileP
 {
     const std::string textureKey = MakeTextureKey(filePath, colorSpace);
 
-    TextureData& textureData = textureDatas[textureKey];
+    TextureData& textureData = textureDatas_[textureKey];
     return textureData.metaData;
 }
 
 uint32_t TextureManager::GetSrvIndex(const std::string& filePath, TextureColorSpace colorSpace)
 {
     const std::string textureKey = MakeTextureKey(filePath, colorSpace);
-    return textureDatas[textureKey].srvIndex;
+    return textureDatas_[textureKey].srvIndex;
 }
 
 } // namespace myEngine

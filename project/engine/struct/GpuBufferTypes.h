@@ -5,31 +5,31 @@ namespace myEngine {
 
 /// @brief ワールド行列とWVPなどの頂点変換情報をGPUへ渡す。
 struct TransformationMatrix {
-    Matrix4x4 WVP;
-    Matrix4x4 World;
-    Matrix4x4 WorldInverseTranspose;
+    Matrix4x4 wvp;
+    Matrix4x4 world;
+    Matrix4x4 worldInverseTranspose;
 };
 
 /// @brief 通常の頂点変換と影用の変換行列をGPUへ渡す。
 struct TransformationMatrixWithShadow {
-    Matrix4x4 WVP;
-    Matrix4x4 World;
-    Matrix4x4 WorldInverseTranspose;
-    Matrix4x4 LightWVP;
+    Matrix4x4 wvp;
+    Matrix4x4 world;
+    Matrix4x4 worldInverseTranspose;
+    Matrix4x4 lightWvp;
 };
 
 /// @brief モデルを使う粒子の姿勢と頂点変換情報をGPUへ渡す。
 struct ModelParticleTransformationMatrix {
-    Matrix4x4 WVP;
-    Matrix4x4 World;
-    Matrix4x4 WorldInverseTranspose;
+    Matrix4x4 wvp;
+    Matrix4x4 world;
+    Matrix4x4 worldInverseTranspose;
     Vector4 color;
 };
 
 /// @brief 粒子描画の行列と色をGPUへ渡す。
 struct ParticleForGPU {
-    Matrix4x4 WVP;
-    Matrix4x4 World;
+    Matrix4x4 wvp;
+    Matrix4x4 world;
     Vector4 color;
 };
 
@@ -65,8 +65,8 @@ struct PointLightData {
 
 /// @brief 影を描く視点からの頂点変換行列をGPUへ渡す。
 struct ShadowTransformationMatrix {
-    Matrix4x4 WVP;
-    Matrix4x4 LightWVP;
+    Matrix4x4 wvp;
+    Matrix4x4 lightWvp;
 };
 
 /// @brief 影の参照に必要な行列などをGPUへ渡す。

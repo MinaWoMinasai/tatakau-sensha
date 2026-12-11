@@ -84,9 +84,7 @@ void CombatEffects::SpawnBrokenTube(const ExpEnemy& enemy)
         return;
     }
     myEngine::Vector4 color = enemy.GetBaseColor();
-    color.x *= look.enemyColor;
-    color.y *= look.enemyColor;
-    color.z *= look.enemyColor;
+    color = myEngine::ScaleRgb(color, look.enemyColor);
     color.w = 1.0f;
     recentKills_.push_back({enemy.GetWorldPosition(), color, 0.0f});
     const float share = BirthShare(enemy.GetWorldPosition());
@@ -376,9 +374,7 @@ void CombatEffects::QueueNeonTriangleParticles(const myEngine::Vector3& cameraRi
                 // 輪郭モードの閃光の縁を柔らかくする。
                 for (int layer = 4; layer >= 0; --layer) {
                     myEngine::Vector4 flash = color;
-                    flash.x *= 4.0f;
-                    flash.y *= 4.0f;
-                    flash.z *= 4.0f;
+                    flash = myEngine::ScaleRgb(flash, 4.0f);
                     flash.w *= 0.12f + 0.055f * (4 - layer);
                     world_.resources.neonGridRenderer_->QueueBillboardDisc(particle.position, radius * (0.24f + 0.09f * layer), flash,
                                                                            cameraRight, cameraUp);
@@ -458,9 +454,7 @@ void CombatEffects::QueueNeonTriangleParticles(const myEngine::Vector3& cameraRi
         const float scale = world_.visuals->neonParticleTriangleBirthScale +
                             (1.0f - world_.visuals->neonParticleTriangleBirthScale) * (1.0f - (1.0f - birth) * (1.0f - birth));
         myEngine::Vector4 color = particle.color;
-        color.x *= world_.visuals->neonParticleTriangleBrightness;
-        color.y *= world_.visuals->neonParticleTriangleBrightness;
-        color.z *= world_.visuals->neonParticleTriangleBrightness;
+        color = myEngine::ScaleRgb(color, world_.visuals->neonParticleTriangleBrightness);
         color.w *= t * (0.45f + birth * 0.55f);
         myEngine::Vector3 trailDirection{};
         if (myEngine::Length(particle.initialVelocity) > 0.0001f) {

@@ -397,11 +397,11 @@ void ParticleManager::Update(float deltaTime, Camera* camera, DebugCamera* debug
         Matrix4x4 worldInverseTransposeMatrix = Transpose(Inverse(worldMatrix));
         Matrix4x4 worldViewProjectionMatrix = Multiply(worldMatrix, viewProjection);
 
-        instancingData_[instanceCount_].WVP = worldViewProjectionMatrix;
-        instancingData_[instanceCount_].World = worldMatrix;
-        instancingData_[instanceCount_].WorldInverseTranspose = worldInverseTransposeMatrix;
+        instancingData_[instanceCount_].wvp = worldViewProjectionMatrix;
+        instancingData_[instanceCount_].world = worldMatrix;
+        instancingData_[instanceCount_].worldInverseTranspose = worldInverseTransposeMatrix;
         // この同次座標の要素は、シェーダーの通常の3x3では使われない。
-        instancingData_[instanceCount_].WorldInverseTranspose.m[3][3] =
+        instancingData_[instanceCount_].worldInverseTranspose.m[3][3] =
             particle.neonRadiance ? 2.0f + static_cast<float>(particle.neonShape) : 1.0f;
         instancingData_[instanceCount_].color = color;
         ++instanceCount_;

@@ -91,8 +91,8 @@ private:
     // コピーには新しい識別子を割り当てる。状態を代入しても、アクターの ID は変わらない。
     /// @brief コライダーを世代付きで識別する。破棄後に同じ領域を使っても元の相手と混同しない。
     struct Identity {
-        static inline std::atomic<uint64_t> next{1};
-        uint64_t value = next.fetch_add(1, std::memory_order_relaxed);
+        static inline std::atomic<uint64_t> next_{1};
+        uint64_t value = next_.fetch_add(1, std::memory_order_relaxed);
         /// @brief 新しい識別子を発行する。
         Identity() = default;
 

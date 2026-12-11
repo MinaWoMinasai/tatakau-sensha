@@ -40,11 +40,6 @@ Color Linear(const Color& color)
     };
     return {convert(color.x), convert(color.y), convert(color.z), color.w};
 }
-Color Alpha(Color color, float alpha)
-{
-    color.w = alpha;
-    return color;
-}
 Color Dark(const Color& color, float k)
 {
     return {color.x * k, color.y * k, color.z * k, 1.0f};
@@ -221,19 +216,20 @@ void SurvivorLevelUpScreen::Layout(float dt)
     // 地：ほぼ黒にして、プレビューの光を際立たせる。左にうすい格子。
     Panel({0.0f, 0.0f, kWidth, kHeight}, {0.02f, 0.016f, 0.043f, view_.pending > 1 ? shown : shown * (1.0f - close * close)});
     for (int i = 0; i < 10; ++i) {
-        Panel({20.0f + 64.0f * static_cast<float>(i), 90.0f, 1.0f, 510.0f}, Alpha(kGrid, 0.8f * open));
+        Panel({20.0f + 64.0f * static_cast<float>(i), 90.0f, 1.0f, 510.0f}, myEngine::WithAlpha(kGrid, 0.8f * open));
     }
     for (int i = 0; i < 9; ++i) {
-        Panel({20.0f, 90.0f + 64.0f * static_cast<float>(i), 610.0f, 1.0f}, Alpha(kGrid, 0.8f * open));
+        Panel({20.0f, 90.0f + 64.0f * static_cast<float>(i), 610.0f, 1.0f}, myEngine::WithAlpha(kGrid, 0.8f * open));
     }
 
     // 左上：Lv と「LEVEL UP」。
     const float pop = inventory ? 0.0f : (std::max)(0.0f, 0.35f - age_) / 0.35f;
     const float titleWidth = Text("Lv " + std::to_string(view_.level), title, 40.0f, 52.0f, 0.0f, {kInk.x + pop * 0.1f, kInk.y + pop * 0.1f, 1.0f, open});
-    const float subtitleWidth =
-        Text(inventory ? "持ち物" : "LEVEL UP", subtitle, 40.0f + titleWidth + 18.0f, 62.0f, 0.0f, Alpha(inventory ? kDim : kPerk, open));
+    const float subtitleWidth = Text(inventory ? "持ち物" : "LEVEL UP", subtitle, 40.0f + titleWidth + 18.0f, 62.0f, 0.0f,
+                                     myEngine::WithAlpha(inventory ? kDim : kPerk, open));
     if (view_.pending > 1) {
-        Text("×" + std::to_string(view_.pending), pending, 40.0f + titleWidth + 18.0f + subtitleWidth + 16.0f, 61.0f, 0.0f, Alpha(kGold, open));
+        Text("×" + std::to_string(view_.pending), pending, 40.0f + titleWidth + 18.0f + subtitleWidth + 16.0f, 61.0f, 0.0f,
+             myEngine::WithAlpha(kGold, open));
     }
 
     // 右：札。
@@ -254,7 +250,7 @@ void SurvivorLevelUpScreen::Layout(float dt)
             const float cx = x + (view_.anchor.x - x) * move, cy = y + (view_.anchor.y - y) * move;
             const Rect shrunk{cx - rect.width * 0.5f * scale, cy - rect.height * 0.5f * scale, rect.width * scale, rect.height * scale};
             Panel(shrunk, {0.045f + color.x * 0.3f, 0.04f + color.y * 0.3f, 0.10f + color.z * 0.3f, 0.95f * scale});
-            Panel({shrunk.x, shrunk.y, 7.0f * scale, shrunk.height}, Alpha(color, scale));
+            Panel({shrunk.x, shrunk.y, 7.0f * scale, shrunk.height}, myEngine::WithAlpha(color, scale));
             Glow(card.icon, cx, cy, 104.0f * (0.35f + 0.65f * scale), Dark(color, 1.0f - close * 0.3f));
             continue;
         }
@@ -263,28 +259,28 @@ void SurvivorLevelUpScreen::Layout(float dt)
         Panel(rect, {0.045f + color.x * tint, 0.04f + color.y * tint, 0.10f + color.z * tint, 0.97f * alpha});
         const float edge = 0.30f + 0.70f * lift_[i];
         const float line = selected ? 2.0f : 1.0f;
-        const Color border = Alpha(Dark(color, edge), alpha);
+        const Color border = myEngine::WithAlpha(Dark(color, edge), alpha);
         Panel({rect.x, rect.y, rect.width, line}, border);
         Panel({rect.x, rect.y + rect.height - line, rect.width, line}, border);
         Panel({rect.x + rect.width - line, rect.y, line, rect.height}, border);
-        Panel({rect.x, rect.y, view_.inventory ? 4.0f : 7.0f, rect.height}, Alpha(color, alpha));
+        Panel({rect.x, rect.y, view_.inventory ? 4.0f : 7.0f, rect.height}, myEngine::WithAlpha(color, alpha));
         const float middle = rect.y + rect.height * 0.5f;
         if (view_.inventory) {
             Glow(card.icon, rect.x + 38.0f, middle, 50.0f, Dark(color, alpha * (0.7f + 0.3f * lift_[i])));
-            Text(card.name, name, rect.x + 72.0f, middle - 11.0f, 0.0f, Alpha(kInk, alpha));
-            Text(card.level, level, rect.x + 72.0f, middle + 15.0f, 0.0f, Alpha(color, alpha));
+            Text(card.name, name, rect.x + 72.0f, middle - 11.0f, 0.0f, myEngine::WithAlpha(kInk, alpha));
+            Text(card.level, level, rect.x + 72.0f, middle + 15.0f, 0.0f, myEngine::WithAlpha(color, alpha));
             continue;
         }
         const float size = 98.0f + 6.0f * lift_[i];
         Glow(card.icon, rect.x + 70.0f, middle, size, Dark(color, alpha * (0.75f + 0.25f * lift_[i])));
         const float textX = rect.x + 140.0f;
-        const float nameWidth = Text(card.name, name, textX, rect.y + 48.0f, 0.0f, Alpha(kInk, alpha));
+        const float nameWidth = Text(card.name, name, textX, rect.y + 48.0f, 0.0f, myEngine::WithAlpha(kInk, alpha));
         const float levelX = textX + nameWidth + 14.0f;
-        const float levelWidth = Text(card.level, level, levelX, rect.y + 50.0f, 0.0f, Alpha(color, alpha));
+        const float levelWidth = Text(card.level, level, levelX, rect.y + 50.0f, 0.0f, myEngine::WithAlpha(color, alpha));
         if (!card.badge.empty()) {
             const float badgeWidth = batch_.Measure(card.badge, badge).x + 14.0f;
             const float badgeX = levelX + levelWidth + 12.0f;
-            Panel({badgeX, rect.y + 38.0f, badgeWidth, 23.0f}, Alpha(color, alpha));
+            Panel({badgeX, rect.y + 38.0f, badgeWidth, 23.0f}, myEngine::WithAlpha(color, alpha));
             Text(card.badge, badge, badgeX + badgeWidth * 0.5f, rect.y + 49.5f, 0.5f, {0.02f, 0.016f, 0.043f, alpha});
         }
         // 効果が2つ以上ある札（改行で分けてある）は、1行のときと同じ高さを中心に、行を詰めて並べる。
@@ -293,17 +289,18 @@ void SurvivorLevelUpScreen::Layout(float dt)
         float lineY = rect.y + 98.0f - pitch * breaks * 0.5f;
         std::istringstream lines(card.effect);
         for (std::string text; std::getline(lines, text); lineY += pitch) {
-            Text(text, effect, textX, lineY, 0.0f, Alpha(selected ? kInk : kText, alpha));
+            Text(text, effect, textX, lineY, 0.0f, myEngine::WithAlpha(selected ? kInk : kText, alpha));
         }
         // 右下：数字キー。
-        Panel({rect.x + rect.width - 38.0f, rect.y + rect.height - 34.0f, 24.0f, 22.0f}, Alpha(kGrid, alpha));
-        Text(std::to_string(i + 1), key, rect.x + rect.width - 26.0f, rect.y + rect.height - 23.0f, 0.5f, Alpha(kDim, alpha));
+        Panel({rect.x + rect.width - 38.0f, rect.y + rect.height - 34.0f, 24.0f, 22.0f}, myEngine::WithAlpha(kGrid, alpha));
+        Text(std::to_string(i + 1), key, rect.x + rect.width - 26.0f, rect.y + rect.height - 23.0f, 0.5f, myEngine::WithAlpha(kDim, alpha));
     }
 
     // 左下：今の持ち物（枠と Lv の点）。持ち物の画面では、選んでいる物の効果。
     preview_.Queue(batch_, 1.0f - close);
     if (inventory) {
-        Text(view_.cards.empty() ? std::string("まだ何も持っていない") : view_.cards[selected_].effect, detail, 40.0f, 652.0f, 0.0f, Alpha(kInk, open));
+        Text(view_.cards.empty() ? std::string("まだ何も持っていない") : view_.cards[selected_].effect, detail, 40.0f, 652.0f, 0.0f,
+             myEngine::WithAlpha(kInk, open));
         batch_.End();
         return;
     }
@@ -313,10 +310,10 @@ void SurvivorLevelUpScreen::Layout(float dt)
         if (owned.slots.empty()) {
             continue;
         }
-        Text(owned.name, group, x, 622.0f, 0.0f, Alpha(kDim, open));
+        Text(owned.name, group, x, 622.0f, 0.0f, myEngine::WithAlpha(kDim, open));
         for (const Slot& slot : owned.slots) {
             const Color color = slot.icon.empty() ? kGrid : slot.color;
-            const Color border = Alpha(Dark(color, slot.icon.empty() ? 1.6f : 0.5f), open);
+            const Color border = myEngine::WithAlpha(Dark(color, slot.icon.empty() ? 1.6f : 0.5f), open);
             Panel({x, 636.0f, kSlot, kSlot}, {0.04f, 0.03f, 0.08f, 0.9f * open});
             Panel({x, 636.0f, kSlot, 1.0f}, border);
             Panel({x, 636.0f + kSlot - 1.0f, kSlot, 1.0f}, border);
@@ -328,7 +325,8 @@ void SurvivorLevelUpScreen::Layout(float dt)
                 const float dotGap = dots > 5 ? 6.0f : 7.5f;
                 float dotX = x + kSlot * 0.5f - dotGap * static_cast<float>(dots - 1) * 0.5f;
                 for (int n = 0; n < dots; ++n) {
-                    Panel({dotX - 2.0f, 682.0f, 4.0f, 4.0f}, n < slot.tier ? Alpha(color, open) : Alpha(Dark(kGrid, 2.0f), open));
+                    Panel({dotX - 2.0f, 682.0f, 4.0f, 4.0f},
+                          n < slot.tier ? myEngine::WithAlpha(color, open) : myEngine::WithAlpha(Dark(kGrid, 2.0f), open));
                     dotX += dotGap;
                 }
             }

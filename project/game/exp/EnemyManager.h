@@ -115,6 +115,6 @@ private:
 
     float spawnTimer_ = 0.0f;
     bool defaultRandomSpawnEnabled_ = true;
-    const float kSpawnInterval = 1.2f; // 短い間隔で図形を散らす
-    const int kMaxEnemies = 45;        // 最大数
+    static constexpr float kSpawnInterval = 1.2f; // 短い間隔で図形を散らす
+    static constexpr int kMaxEnemies = 45;        // 最大数
 };

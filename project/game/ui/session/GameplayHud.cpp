@@ -197,10 +197,10 @@ void GameplayHud::InitializeFollowHpBarBatch()
     hpBarTransformResource_ =
         world_.resources.object3dCommon->GetDxCommon()->CreateBufferResource(sizeof(myEngine::TransformationMatrixWithShadow));
     hpBarTransformResource_->Map(0, nullptr, reinterpret_cast<void**>(&hpBarTransformData_));
-    hpBarTransformData_->World = myEngine::MakeIdentity4x4();
-    hpBarTransformData_->WorldInverseTranspose = myEngine::MakeIdentity4x4();
-    hpBarTransformData_->LightWVP = myEngine::MakeIdentity4x4();
-    hpBarTransformData_->WVP = myEngine::MakeOrthographicMatrix(0.0f, 0.0f, float(myEngine::WinApp::kClientWidth),
+    hpBarTransformData_->world = myEngine::MakeIdentity4x4();
+    hpBarTransformData_->worldInverseTranspose = myEngine::MakeIdentity4x4();
+    hpBarTransformData_->lightWvp = myEngine::MakeIdentity4x4();
+    hpBarTransformData_->wvp = myEngine::MakeOrthographicMatrix(0.0f, 0.0f, float(myEngine::WinApp::kClientWidth),
                                                                 float(myEngine::WinApp::kClientHeight), 0.0f, 100.0f);
 }
 
@@ -340,7 +340,7 @@ void GameplayHud::DrawHpBarBatches()
         return;
     }
 
-    hpBarTransformData_->WVP = myEngine::MakeOrthographicMatrix(0.0f, 0.0f, float(myEngine::WinApp::kClientWidth),
+    hpBarTransformData_->wvp = myEngine::MakeOrthographicMatrix(0.0f, 0.0f, float(myEngine::WinApp::kClientWidth),
                                                                 float(myEngine::WinApp::kClientHeight), 0.0f, 100.0f);
     myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
     for (const HpBarDrawCommand& command : drawCommands) {

@@ -294,16 +294,16 @@ void Enemy::ResetRunEncounter(const myEngine::Vector3& position, int hp)
     feedingHealBudget_ = encounterBaseMaxHp_ / 2;
     levelingModeActive_ = false;
     currentMoveTargetPosition_ = position;
-    velocity_ = dir_ = evadeVec = wanderVec = wallFollowDir_ = {};
+    velocity_ = dir_ = evadeVec_ = wanderVec_ = wallFollowDir_ = {};
     impactVelocity_ = {};
     steeringDir_ = {1.0f, 0.0f, 0.0f};
     steeringNoise_ = {};
     aiState_ = AIState::Wander;
-    attackPower = evadePower = wanderPower = 0.0f;
+    attackPower_ = evadePower_ = wanderPower_ = 0.0f;
     isWallFollowing_ = false;
     wallFollowTimer_ = steeringNoiseTimer_ = hesitationTimer_ = 0.0f;
-    hesitationCooldown_ = wanderChangeTimer = 1.0f;
-    fireIntervalTimer = 0;
+    hesitationCooldown_ = wanderChangeTimer_ = 1.0f;
+    fireIntervalTimer_ = 0;
     time_ = 60;
     bulletCooldown_ = 0.5f;
     fireTimer_ = fireInterval_;
@@ -567,12 +567,12 @@ void Enemy::Update(float deltaTime)
         myEngine::Vector3 pos = GetWorldPosition();
         pos.x += stepMove.x;
         SetWorldPosition(pos);
-        stage_->ResolveEnemyCollision(*this, myEngine::X);
+        stage_->ResolveEnemyCollision(*this, myEngine::kX);
 
         pos = GetWorldPosition();
         pos.y += stepMove.y;
         SetWorldPosition(pos);
-        stage_->ResolveEnemyCollision(*this, myEngine::Y);
+        stage_->ResolveEnemyCollision(*this, myEngine::kY);
         if (rivalEnabled_ && rivalCombat_.GetPhase() == RivalBossCombat::Phase::Dash &&
             myEngine::Length(GetWorldPosition() - (before + stepMove)) > 0.015f) {
             // 意図した位置と地形補正後の位置が離れたら突進を終了する。
@@ -761,21 +761,21 @@ void Enemy::AIStateMovePower()
 {
     switch (aiState_) {
     case AIState::Attack:
-        attackPower = 1.0f;
-        evadePower = 0.9f;
-        wanderPower = 0.1f;
+        attackPower_ = 1.0f;
+        evadePower_ = 0.9f;
+        wanderPower_ = 0.1f;
         break;
 
     case AIState::Wander:
-        attackPower = 0.3f;
-        evadePower = 1.2f;
-        wanderPower = 0.5f;
+        attackPower_ = 0.3f;
+        evadePower_ = 1.2f;
+        wanderPower_ = 0.5f;
         break;
 
     case AIState::Evade:
-        attackPower = 0.1f;
-        evadePower = 3.0f;
-        wanderPower = 0.3f;
+        attackPower_ = 0.1f;
+        evadePower_ = 3.0f;
+        wanderPower_ = 0.3f;
         break;
     }
 }
@@ -796,22 +796,22 @@ void Enemy::Move(float deltaTime)
     myEngine::Vector3 toTarget = moveTargetPos - GetWorldPosition();
     toTarget.z = 0.0f;
     myEngine::Vector3 attackVec =
-        myEngine::Length(toTarget) > 0.001f ? myEngine::Normalize(toTarget) * attackPower : myEngine::Vector3{0.0f, 0.0f, 0.0f};
+        myEngine::Length(toTarget) > 0.001f ? myEngine::Normalize(toTarget) * attackPower_ : myEngine::Vector3{0.0f, 0.0f, 0.0f};
     std::optional<myEngine::Vector3> pathDir = FindPathDirectionToTarget(moveTargetPos);
 
     if (pathDir) {
         attackVec = *pathDir * 1.7f;
-        wanderVec = {0.0f, 0.0f, 0.0f};
+        wanderVec_ = {0.0f, 0.0f, 0.0f};
     } else {
-        wanderChangeTimer -= deltaTime;
-        if (wanderChangeTimer <= 0.0f) {
-            wanderVec = RandomDirection() * wanderPower * 0.25f;
-            wanderChangeTimer = 3.0f;
+        wanderChangeTimer_ -= deltaTime;
+        if (wanderChangeTimer_ <= 0.0f) {
+            wanderVec_ = RandomDirection() * wanderPower_ * 0.25f;
+            wanderChangeTimer_ = 3.0f;
         }
     }
 
-    evadeVec = EvadeBullets() * evadePower * 0.35f;
-    dir_ = attackVec + evadeVec + wanderVec;
+    evadeVec_ = EvadeBullets() * evadePower_ * 0.35f;
+    dir_ = attackVec + evadeVec_ + wanderVec_;
 
     if (myEngine::Length(dir_) > 0.0001f) {
         dir_ = myEngine::Normalize(dir_);
@@ -947,10 +947,10 @@ std::optional<myEngine::Vector3> Enemy::FindPathDirectionToTarget(const myEngine
     const int width = static_cast<int>(MapChip::kNumBlockHorizontal);
     const int height = static_cast<int>(MapChip::kNumBlockVirtical);
     const int nodeCount = width * height;
-    auto ToId = [width](const MapIndex& p) {
+    auto toId = [width](const MapIndex& p) {
         return p.y * width + p.x;
     };
-    auto Heuristic = [](const MapIndex& a, const MapIndex& b) {
+    auto heuristic = [](const MapIndex& a, const MapIndex& b) {
         return std::abs(a.x - b.x) + std::abs(a.y - b.y);
     };
 
@@ -970,10 +970,10 @@ std::optional<myEngine::Vector3> Enemy::FindPathDirectionToTarget(const myEngine
     std::vector<int> cost(nodeCount, std::numeric_limits<int>::max());
     std::priority_queue<QueueNode, std::vector<QueueNode>, std::greater<QueueNode>> open;
 
-    const int startId = ToId(start);
-    const int goalId = ToId(goal);
+    const int startId = toId(start);
+    const int goalId = toId(goal);
     cost[startId] = 0;
-    open.push({startId, Heuristic(start, goal)});
+    open.push({startId, heuristic(start, goal)});
 
     // 8近傍を探索する。斜め移動は隣の縦横セルも通れる場合に限り、角をすり抜けない。
     const std::array<MapIndex, 8> dirs = {MapIndex{1, 0}, MapIndex{-1, 0}, MapIndex{0, 1},  MapIndex{0, -1},
@@ -992,7 +992,7 @@ std::optional<myEngine::Vector3> Enemy::FindPathDirectionToTarget(const myEngine
             if (next.x < 0 || next.y < 0 || next.x >= width || next.y >= height) {
                 continue;
             }
-            if (!IsPathPassableCell(next.x, next.y) && ToId(next) != goalId) {
+            if (!IsPathPassableCell(next.x, next.y) && toId(next) != goalId) {
                 continue;
             }
             if (d.x != 0 && d.y != 0 &&
@@ -1000,7 +1000,7 @@ std::optional<myEngine::Vector3> Enemy::FindPathDirectionToTarget(const myEngine
                 continue;
             }
 
-            const int nextId = ToId(next);
+            const int nextId = toId(next);
             const int moveCost = (d.x != 0 && d.y != 0) ? 14 : 10;
             const int newCost = cost[current.id] + moveCost;
             if (newCost >= cost[nextId]) {
@@ -1009,7 +1009,7 @@ std::optional<myEngine::Vector3> Enemy::FindPathDirectionToTarget(const myEngine
 
             cost[nextId] = newCost;
             cameFrom[nextId] = current.id;
-            open.push({nextId, newCost + Heuristic(next, goal) * 10});
+            open.push({nextId, newCost + heuristic(next, goal) * 10});
         }
     }
 
@@ -1391,7 +1391,7 @@ void Enemy::Die()
     radius_ = 0.0f;
 }
 
-bool Enemy::isFinished()
+bool Enemy::IsFinished()
 {
     if (isDead_ && !isExploding_) {
         return true;

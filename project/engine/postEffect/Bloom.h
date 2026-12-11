@@ -65,9 +65,9 @@ private:
     std::unique_ptr<RenderTexture> sceneRT_;
     std::unique_ptr<RenderTexture> normalRT_;
     std::unique_ptr<RenderTexture> materialRT_;
-    std::unique_ptr<RenderTexture> bloomRT_Half_;
-    std::unique_ptr<RenderTexture> bloomRT_A_;
-    std::unique_ptr<RenderTexture> bloomRT_B_;
+    std::unique_ptr<RenderTexture> bloomRtHalf_;
+    std::unique_ptr<RenderTexture> bloomRtA_;
+    std::unique_ptr<RenderTexture> bloomRtB_;
     std::unique_ptr<RenderTexture> randomRT_;
     std::unique_ptr<RenderTexture> ssaoResolveRT_;
     std::unique_ptr<RenderTexture> ssaoDenoiseRT_;

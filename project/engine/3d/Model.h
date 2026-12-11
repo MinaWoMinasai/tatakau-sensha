@@ -65,8 +65,8 @@ public:
     /// @brief 頂点バッファと添字バッファを、描画の入力に結び付ける（描画は呼び出し側でする。インスタンス描画など）。
     void BindMeshBuffers(ID3D12GraphicsCommandList* list) const
     {
-        list->IASetVertexBuffers(0, 1, &vertexBufferView);
-        list->IASetIndexBuffer(&indexBufferView);
+        list->IASetVertexBuffers(0, 1, &vertexBufferView_);
+        list->IASetIndexBuffer(&indexBufferView_);
     }
 
 private:
@@ -79,17 +79,17 @@ private:
     ModelData modelData_;
 
     // バッファリソース
-    Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource;
+    Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource_;
     // バッファリソース内のデータをさすポインタ
-    VertexData* vertexData;
+    VertexData* vertexData_;
     // バッファリソースの使い道を補足するバッファビュー
-    D3D12_VERTEX_BUFFER_VIEW vertexBufferView;
+    D3D12_VERTEX_BUFFER_VIEW vertexBufferView_;
 
-    Microsoft::WRL::ComPtr<ID3D12Resource> indexResource;
-    uint32_t* indexData = nullptr;
-    D3D12_INDEX_BUFFER_VIEW indexBufferView{};
+    Microsoft::WRL::ComPtr<ID3D12Resource> indexResource_;
+    uint32_t* indexData_ = nullptr;
+    D3D12_INDEX_BUFFER_VIEW indexBufferView_{};
 
-    Texture texture;
+    Texture texture_;
 };
 
 } // namespace myEngine

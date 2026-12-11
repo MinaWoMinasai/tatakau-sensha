@@ -6,7 +6,7 @@
 #include <stdexcept>
 
 namespace {
-bool Finite(myEngine::Vector3 value)
+bool Finite(const myEngine::Vector3& value)
 {
     return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
 }
@@ -17,7 +17,7 @@ float Bounded(float value, float fallback, float low, float high)
 }
 
 /// @brief 色と強さから発光色を作る。
-myEngine::Vector4 Emission(myEngine::Vector3 color, float intensity, float alpha)
+myEngine::Vector4 Emission(const myEngine::Vector3& color, float intensity, float alpha)
 {
     return {color.x * intensity, color.y * intensity, color.z * intensity, alpha};
 }

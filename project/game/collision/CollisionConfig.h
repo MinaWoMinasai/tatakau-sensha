@@ -4,14 +4,14 @@
 #include <cstdint>
 
 // プレイヤー陣営
-const uint32_t kCollisionAttributePlayer = 1 << 0;
+inline constexpr uint32_t kCollisionAttributePlayer = 1 << 0;
 // 敵陣営
-const uint32_t kCollisionAttributeEnemy = 1 << 1;
+inline constexpr uint32_t kCollisionAttributeEnemy = 1 << 1;
 // 敵の弾陣営
-const uint32_t kCollisionAttributeEnemyBullet = 1 << 2;
+inline constexpr uint32_t kCollisionAttributeEnemyBullet = 1 << 2;
 // プレイヤー弾陣営
-const uint32_t kCollisionAttributePlayerBullet = 1 << 3;
+inline constexpr uint32_t kCollisionAttributePlayerBullet = 1 << 3;
 // 経験値敵・中立オブジェクト寄りの敵陣営
-const uint32_t kCollisionAttributeExpEnemy = 1 << 5;
+inline constexpr uint32_t kCollisionAttributeExpEnemy = 1 << 5;
 // ボスと敵対する経験値敵が撃つ弾
-const uint32_t kCollisionAttributeHostileExpEnemyBullet = 1 << 6;
+inline constexpr uint32_t kCollisionAttributeHostileExpEnemyBullet = 1 << 6;

@@ -135,10 +135,5 @@ inline myEngine::Vector4 Core(const myEngine::Vector4& c, float white = 0.86f)
 {
     return {c.x + (1.0f - c.x) * white, c.y + (1.0f - c.y) * white, c.z + (1.0f - c.z) * white, 1.0f};
 }
-inline myEngine::Vector4 Alpha(myEngine::Vector4 c, float a)
-{
-    c.w = a;
-    return c;
-}
 } // namespace menucolor
 } // namespace gameplay
