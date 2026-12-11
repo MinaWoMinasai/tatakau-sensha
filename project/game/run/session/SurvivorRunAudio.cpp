@@ -14,9 +14,9 @@ SurvivorRunController::AudioCounters SurvivorRunController::ReadAudioCounters() 
     counters.kills = world_.combat.defeatedEnemies_;
     counters.blasts = world_.resources.bulletManager_->GetShooterStats().impactBlasts;
     counters.hp = player.GetHp();
-    counters.mines = eliteStats_.mineExplosions;
-    counters.warps = eliteStats_.warps;
-    counters.heals = eliteStats_.heals;
+    counters.mines = elites_.GetStats().mineExplosions;
+    counters.warps = elites_.GetStats().warps;
+    counters.heals = elites_.GetStats().heals;
     counters.cleared = cleared_;
     counters.bossSpawned = rivalSpawned_;
     counters.bossDefeated = rivalDefeated_;

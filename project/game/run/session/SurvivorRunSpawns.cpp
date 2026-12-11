@@ -473,7 +473,7 @@ void SurvivorRunController::ReleasePendingWaves()
             position.y = (std::clamp)(position.y, kSpawnMinY, kSpawnMaxY);
             if (!world_.resources.stage_->IsCollisionWithAnyBlock(position, 1.2f) && SpawnShape("Triangle", position, true) && ElitesActive() &&
                 std::uniform_real_distribution<float>(0.0f, 1.0f)(random_) < config_.elites.erraticRatio) {
-                MakeErratic(*world_.resources.enemyManager_->GetEnemyPtrs().back());
+                elites_.MakeErratic(config_.elites, *world_.resources.enemyManager_->GetEnemyPtrs().back());
             }
         }
         ++swarmsSpawned_;

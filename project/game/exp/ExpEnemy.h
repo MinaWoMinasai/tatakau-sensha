@@ -188,7 +188,7 @@ public:
         return chaseAcceleration_ > 0.0f;
     }
 
-    /// @brief 育つ戦車の試作の新しい敵の役割（計画書 p3 の W9）。動きの中身は SurvivorRunController が持つ。
+    /// @brief 特別な敵の役割。動きの中身は SurvivorEliteKinds.cpp の、役割ごとのクラスが持つ。
     enum class SurvivorRole {
         None,
         Healer,

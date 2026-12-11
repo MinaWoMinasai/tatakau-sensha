@@ -766,9 +766,9 @@ void SurvivorRunController::WriteSectorResult()
                }
                return plays.str();
            }() << "}}"
-        << ",\"homingTurns\":" << test_.homingTurns << ",\"elites\":{\"erratic\":" << eliteStats_.erratic << ",\"healers\":" << eliteStats_.spawned[0] << ",\"warpers\":" << eliteStats_.spawned[1]
-        << ",\"layers\":" << eliteStats_.spawned[2] << ",\"heals\":" << eliteStats_.heals << ",\"healedHp\":" << eliteStats_.healedHp << ",\"warps\":" << eliteStats_.warps
-        << ",\"minesLaid\":" << eliteStats_.minesLaid << ",\"mineExplosions\":" << eliteStats_.mineExplosions << ",\"mineHits\":" << eliteStats_.mineHits << "}"
+        << ",\"homingTurns\":" << test_.homingTurns << ",\"elites\":{\"erratic\":" << elites_.GetStats().erratic << ",\"healers\":" << elites_.GetStats().spawned[0] << ",\"warpers\":" << elites_.GetStats().spawned[1]
+        << ",\"layers\":" << elites_.GetStats().spawned[2] << ",\"heals\":" << elites_.GetStats().heals << ",\"healedHp\":" << elites_.GetStats().healedHp << ",\"warps\":" << elites_.GetStats().warps
+        << ",\"minesLaid\":" << elites_.GetStats().minesLaid << ",\"mineExplosions\":" << elites_.GetStats().mineExplosions << ",\"mineHits\":" << elites_.GetStats().mineHits << "}"
         << ",\"defeated\":" << world_.combat.defeatedEnemies_ << ",\"swarms\":" << swarmsSpawned_ << ",\"fullRun\":" << (test_.fullRun ? "true" : "false")
         << ",\"stage\":" << stage_ + 1 << ",\"bossDefeated\":" << (IsBossStage() && rivalDefeated_ ? "true" : "false")
         << ",\"bossDefeatedAt\":" << rivalDefeatedAt_

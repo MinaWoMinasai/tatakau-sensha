@@ -51,7 +51,7 @@ void SurvivorRunController::StartNextStage()
     nextHeavy_ = 0.0f;
     nextRing_ = 0.0f;
     pendingWaves_.clear();
-    ResetEliteTimers();
+    elites_.Reset(config_.elites);
     pickups_.Clear();
     damageNumbers_.Clear();
     world_.resources.enemyManager_->ClearRunActors();

@@ -402,9 +402,6 @@
     <ClCompile Include="game\run\session\SurvivorRunController.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunElites.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
     <ClCompile Include="game\run\session\SurvivorRunHeals.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
@@ -463,6 +460,12 @@
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\TankPose.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorEliteKinds.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorElites.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\SurvivorSpawnConfig.cpp">
@@ -894,6 +897,12 @@
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\TankPose.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorEliteKinds.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorElites.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\SurvivorAbilityInfo.h">

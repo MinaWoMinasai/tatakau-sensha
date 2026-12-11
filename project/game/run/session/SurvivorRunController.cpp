@@ -61,7 +61,7 @@ myEngine::InitializationTask SurvivorRunController::BuildInitialization()
         co_await std::suspend_always{};
     }
     ReadTestEnvironment();
-    ResetEliteTimers();
+    elites_.Reset(config_.elites);
     // 音：タイトルの見本では鳴らさない。自動確認は音量0で鳴らして回数だけ数える。
     if (!world_.demo.titleDemo_) {
         audio_.Initialize(config_.audio, test_.mode != AutoTest::None);
@@ -552,7 +552,10 @@ void SurvivorRunController::UpdatePlay(float dt, float gameDt)
         separation_.Apply(*world_.resources.enemyManager_, *world_.resources.stage_, config_.separation);
     }
     if (gameDt > 0.0f && !test_.speedTest) {
-        UpdateElites(gameDt);
+        elites_.UpdateRings(gameDt);
+        if (ElitesActive()) {
+            elites_.Update(config_.elites, gameDt, elapsed_);
+        }
     }
     UpdateThreat();
     // exitOpenSeconds で宿敵が現れ、倒すと出口が開く（OnRivalDefeated）。宿敵を使わない設定なら、時間で出口を開く。
@@ -905,7 +908,7 @@ void SurvivorRunController::QueueWorldVisuals()
     const myEngine::Vector3 cameraUp = myEngine::Normalize({cameraWorld.m[1][0], cameraWorld.m[1][1], cameraWorld.m[1][2]});
     pickups_.Queue(*world_.resources.neonGridRenderer_, cameraRight, cameraUp, world_.resources.camera->GetTranslate(),
                    arenacamera::HalfViewHeight() * arenacamera::kAspect + 2.0f, arenacamera::HalfViewHeight() + 2.0f);
-    QueueEliteRings(*world_.resources.neonGridRenderer_, myEngine::Cross(cameraRight, cameraUp));
+    elites_.Queue(config_.elites, elapsed_, *world_.resources.neonGridRenderer_, myEngine::Cross(cameraRight, cameraUp));
     QueueHeroVisuals(*world_.resources.neonGridRenderer_, myEngine::Cross(cameraRight, cameraUp));
     QueueHealPickups(*world_.resources.neonGridRenderer_);
     QueueLevelUpBurst(*world_.resources.neonGridRenderer_);
