@@ -11,6 +11,7 @@
 #include "game/run/session/SurvivorCinematic.h"
 #include "game/run/session/SurvivorPickups.h"
 #include "game/run/session/SurvivorPractice.h"
+#include "game/run/session/SurvivorTutorial.h"
 #include "game/run/session/TankPose.h"
 #include "game/ui/session/SurvivorDamageNumbers.h"
 #include "game/ui/session/NeonMenuKit.h"
@@ -35,7 +36,7 @@ namespace gameplay {
 /// @note 1区画の流れ（時間で増える湧き方と、3:00 で開く出口）、経験値の欠片・レベル、毎レベルの部品の3択を持つ。
 /// 実装は役割ごとに分けてある：中心（SurvivorRunController.cpp）、湧き方・脅威・宿敵（SurvivorRunSpawns.cpp）、
 /// 部品と選択（SurvivorRunLoadout.cpp）、結果画面と記録（SurvivorRunResult.cpp）、自動確認（SurvivorRunAutoTest.cpp）。
-class SurvivorRunController : private HeroAbilityCore {
+class SurvivorRunController : private HeroAbilityCore, private SurvivorTutorialHost {
 public:
     explicit SurvivorRunController(GameWorld& world) : HeroAbilityCore(world), world_(world) {}
 
@@ -385,30 +386,33 @@ private:
     void QueueResultScreen();
     /// @brief 確認用：自機を倒す。
     bool menuFlowDie_ = false;
-    // はじめての説明（計画書 p11 の R3）。SurvivorRunTutorial.cpp。
-    /// @brief 今の段（0 動く・1 狙う・2 拾う・3 えらぶ・4 Q。負なら説明ではない）。
-    int tutorialStep_ = -1;
-    int tutorialStage_ = 0;
-    float tutorialTime_ = 0.0f;
-    float tutorialSkip_ = 0.0f;
-    bool tutorialNoDamageBefore_ = false;
-    myEngine::Vector3 tutorialOrigin_{};
-    std::vector<myEngine::Vector3> tutorialDrops_;
-    NeonMenuKit guideKit_;
+    // はじめての説明（計画書 p11 の R3）。段と絵は SurvivorTutorial、頼まれたことをするのは SurvivorRunTutorial.cpp。
+    SurvivorTutorial tutorial_{world_, *this};
     /// @brief 初めての人か、設定で「説明をもう一度」を選んだときに始める。
     void StartTutorialIfNeeded();
-    void UpdateTutorial(float dt);
-    void NextTutorialStep();
-    void EndTutorial();
-    myEngine::Vector3 TutorialMark() const;
-    /// @brief 操作の絵・進み具合・飛ばす案内を積む。
-    void QueueTutorial();
-    /// @brief 説明の1行（真ん中に、暗い板の上に）を積む。
-    void QueueTutorialLine(NeonMenuKit& kit, const std::string& text, float y, float size, float alpha);
-    // 説明の後に、ゲームの目的を出す残りの秒。
-    float tutorialGoalTimer_ = 0.0f;
-    /// @brief 初めての強化の画面に添える、キーの絵を積む。
-    void QueueCardHints();
+    void SpawnTutorialEnemy(size_t shape, const myEngine::Vector3& at, float chaseScale, int hp) override;
+    int CountTutorialEnemies() const override
+    {
+        return CountAlive().total;
+    }
+    void PlayTutorialSound(const char* name) override
+    {
+        audio_.Play(name);
+    }
+    SurvivorPickups& TutorialPickups() override
+    {
+        return pickups_;
+    }
+    void DropTutorialShards(const std::vector<myEngine::Vector3>& places) override;
+    void SetTutorialExp(int collected) override;
+    void StartTutorialLevelUp() override;
+    bool IsTutorialLevelUpDone() const override;
+    void SetTutorialUltimate(bool full) override;
+    bool IsTutorialUltimateActive() const override
+    {
+        return UltimateActive();
+    }
+    void StartMainRun() override;
     /// @brief タイトルの後ろで、戦車が自動で戦う動き。
     void UpdateTitleDemoBot(float dt);
     /// @brief 画面の出入りの確認（MenuFlow）に、今の画面を知らせる。

@@ -439,7 +439,7 @@ nlohmann::json SurvivorRunController::ShakeRecord() const
 void SurvivorRunController::AppendPlayLog(const char* outcome)
 {
     // 人が遊んだ回だけ：自動確認・説明・タイトルの後ろ・画面の出入りの確認・隠した窓では書かない。
-    if (playLogWritten_ || test_.mode != AutoTest::None || test_.mortalOn || test_.speedTest || world_.demo.titleDemo_ || tutorialStep_ >= 0 || elapsed_ <= 0.0f) {
+    if (playLogWritten_ || test_.mode != AutoTest::None || test_.mortalOn || test_.speedTest || world_.demo.titleDemo_ || tutorial_.IsActive() || elapsed_ <= 0.0f) {
         return;
     }
     playLogWritten_ = true;

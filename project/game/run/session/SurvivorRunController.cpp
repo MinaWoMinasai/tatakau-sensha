@@ -160,7 +160,7 @@ void SurvivorRunController::ConnectEnemyDrops()
     // 大五角は宝箱：倒すと、まだ持っていないレリックの2択を1つ貯める（D4）。全部持っていれば、軽い部品の出ない3択を1つ貯める。
     ExpEnemy::SetPlayerExpDropCallback([this](const ExpEnemy& enemy, uint32_t value) {
         // チュートリアルの敵は何も落とさない（欠片の段は、決めた場所に置く。必殺技の段で拾えない欠片を残さない。計画書 p12 の U2）。
-        if (tutorialStep_ >= 0) {
+        if (tutorial_.IsActive()) {
             return;
         }
         // 機体の遊び方では、欠片の量は倒した敵の種類ごとのレベルポイント（H2）。
@@ -476,7 +476,7 @@ void SurvivorRunController::UpdateScreens(float dt)
         // 出撃前の拠点の画面。E（機体の遊び方では Tab。E は技）で持ち物の画面を開け閉めする。開いている間は、武器の操作を受け付けない。
         if (baseScreenOpen_) {
             UpdateScreenInput();
-        } else if (test_.mode == AutoTest::None && tutorialStep_ < 0 && world_.resources.input_->IsKeyTriggered(DIK_TAB)) {
+        } else if (test_.mode == AutoTest::None && !tutorial_.IsActive() && world_.resources.input_->IsKeyTriggered(DIK_TAB)) {
             // 自動確認の間は、本物のキーボードで開かない（隠した窓でもキーを読むので、Tab を押すと止まっていた）。
             inventoryOpen_ ? CloseInventory() : OpenInventory();
         } else if (inventoryOpen_ && LevelUpScreenOn()) {
@@ -501,14 +501,14 @@ void SurvivorRunController::UpdatePlay(float dt, float gameDt)
 {
     // はじめての説明の間は、時間を進めず、敵も湧かせない。
     // 試す場（計画書 p13 の A3）も、時計と湧きと欠片を止める。
-    const bool guiding = tutorialStep_ >= 0 || practice_.IsOn();
+    const bool guiding = tutorial_.IsActive() || practice_.IsOn();
     elapsed_ += guiding ? 0.0f : gameDt;
     // 主武器が技の部品の機体は、主武器の武器の弾を撃たない（技が撃つ）。
     world_.resources.player_->SetSurvivorFireLocked(HeroPrimaryLocked());
     UpdateHeroAbilities(gameDt);
     runSeconds_ += guiding ? 0.0f : gameDt;
-    if (tutorialStep_ >= 0 && gameDt > 0.0f) {
-        UpdateTutorial(gameDt);
+    if (tutorial_.IsActive() && gameDt > 0.0f) {
+        tutorial_.Update(gameDt);
     }
     practice_.Update(gameDt, damageDealt_);
     const PlayerHeat& heat = world_.resources.player_->GetHeat();
@@ -578,14 +578,11 @@ void SurvivorRunController::UpdateOverlays(float dt)
         },
         world_.resources.player_->GetWorldPosition());
     UpdateCompactHud(dt);
-    if (tutorialGoalTimer_ > 0.0f) {
-        tutorialGoalTimer_ = (std::max)(0.0f, tutorialGoalTimer_ - dt);
-    }
-    if (tutorialStep_ >= 0 || tutorialGoalTimer_ > 0.0f) {
-        QueueTutorial();
-        if (tutorialStep_ >= 0 && heroLevelUpOpen_) {
-            tutorialTime_ += dt;
-            QueueCardHints();
+    tutorial_.UpdateGoal(dt);
+    if (tutorial_.IsGuideVisible()) {
+        tutorial_.QueueGuide();
+        if (tutorial_.IsActive() && heroLevelUpOpen_) {
+            tutorial_.QueueCardHints(menuKit_, dt);
         }
     }
     if (inventoryOpen_ && LevelUpScreenOn()) {
@@ -866,11 +863,11 @@ void SurvivorRunController::UpdateCompactHud(float dt)
                          ? 1.0f
                          : static_cast<float>(exp_) / static_cast<float>((std::max)(1, config_.ExpToNextLevel(level_)));
     state.ultimateRatio = world_.presentation.heroUltimateRatio_;
-    state.highlightUltimate = tutorialStep_ == 4 && tutorialStage_ == 0;
+    state.highlightUltimate = tutorial_.WantsUltimateHighlight();
     if (IsRivalActive()) {
         const auto& rival = *world_.resources.enemy_;
         state.bossRatio = (std::clamp)(static_cast<float>(rival.GetHp()) / static_cast<float>((std::max)(1, rival.GetMaxHp())), 0.0f, 1.0f);
-    } else if (tutorialStep_ < 0) {
+    } else if (!tutorial_.IsActive()) {
         state.secondsLeft = (std::max)(0.0f, config_.exitOpenSeconds - elapsed_);
     }
     state.scale = config_.hud.scale;
@@ -1158,7 +1155,7 @@ void SurvivorRunController::DrawUi()
     // 持ち物の画面と拠点の画面を開いている間は、ほかの HUD を描かずにその画面だけを出す（暗幕から透けて読みにくくならないように）。
     if (LevelUpScreenShown()) {
         levelUpScreen_.Draw();
-        if ((tutorialStep_ >= 0 && heroLevelUpOpen_ && !levelUpScreen_.IsClosing()) || (inventoryOpen_ && !heroLevelUpOpen_)) {
+        if ((tutorial_.IsActive() && heroLevelUpOpen_ && !levelUpScreen_.IsClosing()) || (inventoryOpen_ && !heroLevelUpOpen_)) {
             menuKit_.Draw();
         }
         cinematic_.Draw();
@@ -1175,8 +1172,8 @@ void SurvivorRunController::DrawUi()
     const bool compact = CompactHud();
     if (compact) {
         compactHud_.Draw();
-        if (tutorialStep_ >= 0 || tutorialGoalTimer_ > 0.0f) {
-            guideKit_.Draw();
+        if (tutorial_.IsGuideVisible()) {
+            tutorial_.DrawGuide();
         }
     } else {
         hudText_->Draw();

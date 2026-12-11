@@ -34,7 +34,7 @@ bool SurvivorRunController::TryOpenPause()
     const bool left = input.GetFocusLostCount() != focusLostSeen_;
     focusLostSeen_ = input.GetFocusLostCount();
     // 説明の間の Esc・Start は、ながおしで飛ばす操作。
-    if (!(left || (input.IsKeyTriggered(DIK_ESCAPE) && tutorialStep_ < 0)) || !CanOpenPause()) {
+    if (!(left || (input.IsKeyTriggered(DIK_ESCAPE) && !tutorial_.IsActive())) || !CanOpenPause()) {
         return false;
     }
     OpenPause();
@@ -289,9 +289,9 @@ void SurvivorRunController::ReportMenuFlow()
     // 目標：説明の輪・欠片・いちばん近い敵。
     const myEngine::Vector3 self = world_.resources.player_->GetWorldPosition();
     myEngine::Vector3 target = self + myEngine::Vector3{1.0f, 0.0f, 0.0f};
-    if (tutorialStep_ == 0) {
-        target = TutorialMark();
-    } else if (tutorialStep_ == 2) {
+    if (tutorial_.GetStep() == SurvivorTutorial::kMove) {
+        target = tutorial_.GetMark();
+    } else if (tutorial_.GetStep() == SurvivorTutorial::kCollect) {
         pickups_.FindNearest(self, 1000.0f, target);
     } else {
         float best = 1.0e9f;
@@ -317,8 +317,8 @@ void SurvivorRunController::ReportMenuFlow()
         menuflow::SetScreen("inventory", device);
     } else if (IsResultVisible()) {
         menuflow::SetScreen("result", std::to_string(resultList_.GetSelected()) + device);
-    } else if (tutorialStep_ >= 0) {
-        menuflow::SetScreen("tutorial" + std::to_string(tutorialStep_), std::to_string(tutorialStage_) + device);
+    } else if (tutorial_.IsActive()) {
+        menuflow::SetScreen("tutorial" + std::to_string(tutorial_.GetStep()), std::to_string(tutorial_.GetStage()) + device);
     } else if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing && !cleared_) {
         menuflow::SetScreen("play", device);
     } else {
