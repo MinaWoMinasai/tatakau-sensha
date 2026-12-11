@@ -103,9 +103,11 @@ void SurvivorRunController::UpdateMortalAutoTest(float dt)
     }
     if (elapsed_ >= m.nextSample) {
         m.samples += (m.samples.empty() ? "" : ",") + ("{\"t\":" + std::to_string(static_cast<int>(std::lround(m.nextSample)))) +
-                     ",\"alive\":" + std::to_string(alive.total) + ",\"level\":" + std::to_string(level_) + ",\"hp\":" + std::to_string(player.GetHp()) +
-                     ",\"wound\":" + std::to_string(player.GetSurvivorWound()) + ",\"hits\":" + std::to_string(m.hits) +
-                     ",\"damage\":" + std::to_string(m.damage) + ",\"main\":" + std::to_string(UpgradeTier(0)) + ",\"kills\":" + std::to_string(world_.combatFlow->GetDefeatedEnemies()) + "}";
+                     ",\"alive\":" + std::to_string(alive.total) + ",\"level\":" + std::to_string(level_) +
+                     ",\"hp\":" + std::to_string(player.GetHp()) + ",\"wound\":" + std::to_string(player.GetSurvivorWound()) +
+                     ",\"hits\":" + std::to_string(m.hits) + ",\"damage\":" + std::to_string(m.damage) +
+                     ",\"main\":" + std::to_string(UpgradeTier(0)) +
+                     ",\"kills\":" + std::to_string(world_.combatFlow->GetDefeatedEnemies()) + "}";
         m.nextSample += kSampleSeconds;
     }
     if (rivalSpawned_ && m.levelAtBoss < 0) {
@@ -436,7 +438,8 @@ nlohmann::json SurvivorRunController::ShakeRecord() const
 void SurvivorRunController::AppendPlayLog(const char* outcome)
 {
     // 人が遊んだ回だけ：自動確認・説明・タイトルの後ろ・画面の出入りの確認・隠した窓では書かない。
-    if (playLogWritten_ || test_.mode != AutoTest::None || test_.mortalOn || test_.speedTest || world_.titleDemoController->IsTitleDemo() || tutorial_.IsActive() || elapsed_ <= 0.0f) {
+    if (playLogWritten_ || test_.mode != AutoTest::None || test_.mortalOn || test_.speedTest || world_.titleDemoController->IsTitleDemo() ||
+        tutorial_.IsActive() || elapsed_ <= 0.0f) {
         return;
     }
     playLogWritten_ = true;
@@ -455,12 +458,12 @@ void SurvivorRunController::AppendPlayLog(const char* outcome)
     sprintf_s(at, "%04u-%02u-%02uT%02u:%02u:%02u", now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond);
     const bool dead = std::string(outcome) == "dead";
     nlohmann::json line{{"at", at},
-                              {"outcome", outcome},
-                              {"seconds", std::round(elapsed_ * 10.0) / 10.0},
-                              {"level", level_},
-                              {"kills", world_.combatFlow->GetDefeatedEnemies()},
-                              {"hits", player.GetSurvivorHits() - playLogHitsBase_},
-                              {"killer", dead ? player.GetSurvivorLastHit() : std::string()}};
+                        {"outcome", outcome},
+                        {"seconds", std::round(elapsed_ * 10.0) / 10.0},
+                        {"level", level_},
+                        {"kills", world_.combatFlow->GetDefeatedEnemies()},
+                        {"hits", player.GetSurvivorHits() - playLogHitsBase_},
+                        {"killer", dead ? player.GetSurvivorLastHit() : std::string()}};
     line.update(BuildRecord());
     std::error_code error;
     const std::filesystem::path file(path);

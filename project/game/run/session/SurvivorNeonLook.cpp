@@ -37,7 +37,7 @@ void SurvivorNeonLook::Update(float dt, const survivor::SpawnConfig& config, boo
     out.hurtShake = hurtNumbers ? config.hud.hurtShake : 1.0f;
     out.playerTank = look.enabled && config.glow.tank.enabled;
     UpdateEffects(config);
-    myEngine::Object3dCommon::GetInstance()->SetDebugUiEnabled(!out.hideDevWindows);
+    world_.resources.object3dCommon->SetDebugUiEnabled(!out.hideDevWindows);
     if (!look.enabled) {
         return;
     }
@@ -103,7 +103,7 @@ void SurvivorNeonLook::UpdateEffects(const survivor::SpawnConfig& config)
     out.effectClearAlpha = effects.clearAlpha;
     out.effectClearCenter = world_.resources.player_->GetWorldPosition();
     out.tankTopMost = out.playerTank && out.tubeEffects && effects.topMost;
-    myEngine::ParticleManager::GetInstance()->SetNeonTriangleEffectMode(
+    world_.resources.particles->SetNeonTriangleEffectMode(
         out.tubeEffects ? myEngine::ParticleManager::NeonTriangleEffectMode::Outline
                         : static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(world_.visuals->neonTriangleEffectMode));
 }

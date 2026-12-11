@@ -111,6 +111,7 @@ public:
     /// @brief 結果画面の文字を作り直す。CombatFlow::UpdateResultText から呼ぶ。
     /// @param selection 0 なら「もう1回」、1 なら「タイトルへ」を選んでいる。
     void RefreshResult(int selection);
+
     /// @brief 宿敵が戦っているか。
     bool IsRivalActive() const
     {
@@ -888,8 +889,14 @@ private:
     {
         return stage_ + 1 >= config_.elites.fromStage;
     }
-    SurvivorElites elites_{world_, random_, [this] { return FindSpawnPosition(config_.ringMinDistance, config_.ringMaxDistance); },
-                           [this](const char* prefab, const myEngine::Vector3& at) { return SpawnShape(prefab, at, false); }};
+
+    SurvivorElites elites_{world_, random_,
+                           [this] {
+                               return FindSpawnPosition(config_.ringMinDistance, config_.ringMaxDistance);
+                           },
+                           [this](const char* prefab, const myEngine::Vector3& at) {
+                               return SpawnShape(prefab, at, false);
+                           }};
 
     bool restRoomOpen_ = false;
     int level_ = 1;

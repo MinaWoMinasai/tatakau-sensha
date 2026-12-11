@@ -143,8 +143,8 @@ void GameplayHud::DrawSprite()
     }
     DrawHpBarBatches();
     myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
-    if (bloomViewText_ &&
-        (world_.combatFramePipeline->GetBloomView() != 0 || world_.combatFramePipeline->IsBloomViewFrozen() || bloomViewLabelTimer_ > 0.0f)) {
+    if (bloomViewText_ && (world_.combatFramePipeline->GetBloomView() != 0 || world_.combatFramePipeline->IsBloomViewFrozen() ||
+                           bloomViewLabelTimer_ > 0.0f)) {
         bloomViewText_->SetPosition({myEngine::WinApp::kClientWidth * 0.5f, myEngine::WinApp::kClientHeight - 40.0f});
         bloomViewText_->Draw();
     }
@@ -155,8 +155,7 @@ void GameplayHud::DrawSprite()
     world_.gameplayEditor->DrawBulletStatusDebugOverlay();
 #endif // defined(USE_IMGUI) && !defined(NDEBUG)
     if (eventCalloutTimer_ > 0.0f && eventCalloutText_) {
-        eventCalloutText_->SetPosition(
-            {myEngine::WinApp::kClientWidth * 0.5f, 112.0f});
+        eventCalloutText_->SetPosition({myEngine::WinApp::kClientWidth * 0.5f, 112.0f});
         eventCalloutText_->Draw();
     }
     if (flowBannerText_ && world_.combatFlow->GetState() != GameFlowState::Playing && !(world_.survivorRunController->UsesResultScreen())) {
@@ -175,14 +174,14 @@ void GameplayHud::InitializeFollowHpBarBatch()
 
     const uint32_t kMaxHpBarVertices = 4096;
     hpBarVertexResource_ =
-        myEngine::Object3dCommon::GetInstance()->GetDxCommon()->CreateBufferResource(sizeof(myEngine::VertexData) * kMaxHpBarVertices);
+        world_.resources.object3dCommon->GetDxCommon()->CreateBufferResource(sizeof(myEngine::VertexData) * kMaxHpBarVertices);
     hpBarVertexBufferView_.BufferLocation = hpBarVertexResource_->GetGPUVirtualAddress();
     hpBarVertexBufferView_.SizeInBytes = sizeof(myEngine::VertexData) * kMaxHpBarVertices;
     hpBarVertexBufferView_.StrideInBytes = sizeof(myEngine::VertexData);
     hpBarVertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&hpBarVertexData_));
 
     for (HpBarMaterialBuffer& material : hpBarMaterials_) {
-        material.resource = myEngine::Object3dCommon::GetInstance()->GetDxCommon()->CreateBufferResource(sizeof(myEngine::Material));
+        material.resource = world_.resources.object3dCommon->GetDxCommon()->CreateBufferResource(sizeof(myEngine::Material));
         material.resource->Map(0, nullptr, reinterpret_cast<void**>(&material.data));
         *material.data = myEngine::MakeDefaultMaterial();
         material.data->shininess = 1.0f;
@@ -196,13 +195,13 @@ void GameplayHud::InitializeFollowHpBarBatch()
     hpBarMaterials_[12].data->color = {1.0f, 0.82f, 0.12f, 1};
 
     hpBarTransformResource_ =
-        myEngine::Object3dCommon::GetInstance()->GetDxCommon()->CreateBufferResource(sizeof(myEngine::TransformationMatrixWithShadow));
+        world_.resources.object3dCommon->GetDxCommon()->CreateBufferResource(sizeof(myEngine::TransformationMatrixWithShadow));
     hpBarTransformResource_->Map(0, nullptr, reinterpret_cast<void**>(&hpBarTransformData_));
     hpBarTransformData_->World = myEngine::MakeIdentity4x4();
     hpBarTransformData_->WorldInverseTranspose = myEngine::MakeIdentity4x4();
     hpBarTransformData_->LightWVP = myEngine::MakeIdentity4x4();
     hpBarTransformData_->WVP = myEngine::MakeOrthographicMatrix(0.0f, 0.0f, float(myEngine::WinApp::kClientWidth),
-                                                                              float(myEngine::WinApp::kClientHeight), 0.0f, 100.0f);
+                                                                float(myEngine::WinApp::kClientHeight), 0.0f, 100.0f);
 }
 
 void GameplayHud::DrawFollowHpBar(const void* ownerKey, const myEngine::Vector3& worldPos, int hp, int maxHp, float width, float yOffset)
@@ -313,7 +312,7 @@ void GameplayHud::DrawHpBarBatch(uint32_t startVertex, uint32_t vertexCount, con
         return;
     }
 
-    auto* dxCommon = myEngine::Object3dCommon::GetInstance()->GetDxCommon();
+    auto* dxCommon = world_.resources.object3dCommon->GetDxCommon();
     auto* commandList = dxCommon->GetList().Get();
     commandList->IASetVertexBuffers(0, 1, &hpBarVertexBufferView_);
     commandList->SetGraphicsRootConstantBufferView(0, material.resource->GetGPUVirtualAddress());
@@ -347,12 +346,9 @@ void GameplayHud::DrawHpBarBatches()
     };
 
     for (size_t i = 0; i < hpBarBackgroundVertices_.size(); ++i) {
-        appendVertices(hpBarBackgroundVertices_[i], "resources/hpBarFillMask.png", hpBarMaterials_[i * 3 + 0],
-                       i * 3 + 0);
-        appendVertices(hpBarFillVertices_[i], "resources/hpBarFillMask.png", hpBarMaterials_[i * 3 + 1],
-                       i * 3 + 1);
-        appendVertices(hpBarOutlineVertices_[i], "resources/hpBarOutlineMask.png", hpBarMaterials_[i * 3 + 2],
-                       i * 3 + 2);
+        appendVertices(hpBarBackgroundVertices_[i], "resources/hpBarFillMask.png", hpBarMaterials_[i * 3 + 0], i * 3 + 0);
+        appendVertices(hpBarFillVertices_[i], "resources/hpBarFillMask.png", hpBarMaterials_[i * 3 + 1], i * 3 + 1);
+        appendVertices(hpBarOutlineVertices_[i], "resources/hpBarOutlineMask.png", hpBarMaterials_[i * 3 + 2], i * 3 + 2);
     }
     appendVertices(staminaBarFillVertices_, "resources/hpBarFillMask.png", hpBarMaterials_[12], 12);
     if (currentVertex == 0) {
@@ -360,7 +356,7 @@ void GameplayHud::DrawHpBarBatches()
     }
 
     hpBarTransformData_->WVP = myEngine::MakeOrthographicMatrix(0.0f, 0.0f, float(myEngine::WinApp::kClientWidth),
-                                                                              float(myEngine::WinApp::kClientHeight), 0.0f, 100.0f);
+                                                                float(myEngine::WinApp::kClientHeight), 0.0f, 100.0f);
     myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
     for (const HpBarDrawCommand& command : drawCommands) {
         if (command.vertexCount == 0) {
@@ -372,9 +368,7 @@ void GameplayHud::DrawHpBarBatches()
 
 myEngine::Vector2 GameplayHud::WorldToScreen(const myEngine::Vector3& worldPos) const
 {
-    myEngine::Matrix4x4 matVP = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
-                                    ? world_.resources.debugCamera->GetViewMatrix() * world_.resources.debugCamera->GetProjectionMatrix()
-                                    : world_.resources.camera->GetViewMatrix() * world_.resources.camera->GetProjectionMatrix();
+    myEngine::Matrix4x4 matVP = world_.resources.GetViewMatrix() * world_.resources.GetProjectionMatrix();
     myEngine::Vector3 ndcPos = myEngine::TransformMatrix(worldPos, matVP);
 
     float screenX = (ndcPos.x + 1.0f) * 0.5f * myEngine::WinApp::kClientWidth;
@@ -400,7 +394,7 @@ void GameplayHud::InitializePostProfileText()
 
 void GameplayHud::InitializeGameTextNeon()
 {
-    auto* common = myEngine::Object3dCommon::GetInstance();
+    auto* common = world_.resources.object3dCommon;
     gameTextNeonEffect_ = std::make_unique<NeonTextEffect>();
     gameTextNeonEffect_->Initialize(common->GetDxCommon(), common->GetSrvManager());
 }

@@ -37,74 +37,49 @@ void GameplaySettings::LoadBalanceEditorFromJson(const nlohmann::json& balanceJs
     if (balanceJson.contains("player") && balanceJson["player"].is_object()) {
         const nlohmann::json& playerJson = balanceJson["player"];
         balanceEditor_.playerMaxHp = ReadCustomInt(playerJson, "maxHp", balanceEditor_.playerMaxHp);
-        balanceEditor_.playerReloadSpeed =
-            ReadCustomFloat(playerJson, "reloadSpeed", balanceEditor_.playerReloadSpeed);
-        balanceEditor_.playerBulletDamage =
-            ReadCustomFloat(playerJson, "bulletDamage", balanceEditor_.playerBulletDamage);
-        balanceEditor_.playerBulletSpeed =
-            ReadCustomFloat(playerJson, "bulletSpeed", balanceEditor_.playerBulletSpeed);
-        balanceEditor_.playerMoveSpeed =
-            ReadCustomFloat(playerJson, "moveSpeed", balanceEditor_.playerMoveSpeed);
-        balanceEditor_.playerStaminaRecovery =
-            ReadCustomFloat(playerJson, "staminaRecovery", balanceEditor_.playerStaminaRecovery);
-        balanceEditor_.playerMaxStamina =
-            ReadCustomFloat(playerJson, "maxStamina", balanceEditor_.playerMaxStamina);
-        balanceEditor_.playerMinReloadSpeed =
-            ReadCustomFloat(playerJson, "minReloadSpeed", balanceEditor_.playerMinReloadSpeed);
-        balanceEditor_.playerBodyDamage =
-            ReadCustomInt(playerJson, "bodyDamage", balanceEditor_.playerBodyDamage);
+        balanceEditor_.playerReloadSpeed = ReadCustomFloat(playerJson, "reloadSpeed", balanceEditor_.playerReloadSpeed);
+        balanceEditor_.playerBulletDamage = ReadCustomFloat(playerJson, "bulletDamage", balanceEditor_.playerBulletDamage);
+        balanceEditor_.playerBulletSpeed = ReadCustomFloat(playerJson, "bulletSpeed", balanceEditor_.playerBulletSpeed);
+        balanceEditor_.playerMoveSpeed = ReadCustomFloat(playerJson, "moveSpeed", balanceEditor_.playerMoveSpeed);
+        balanceEditor_.playerStaminaRecovery = ReadCustomFloat(playerJson, "staminaRecovery", balanceEditor_.playerStaminaRecovery);
+        balanceEditor_.playerMaxStamina = ReadCustomFloat(playerJson, "maxStamina", balanceEditor_.playerMaxStamina);
+        balanceEditor_.playerMinReloadSpeed = ReadCustomFloat(playerJson, "minReloadSpeed", balanceEditor_.playerMinReloadSpeed);
+        balanceEditor_.playerBodyDamage = ReadCustomInt(playerJson, "bodyDamage", balanceEditor_.playerBodyDamage);
         balanceEditor_.healToFull = ReadCustomBool(playerJson, "healToFull", balanceEditor_.healToFull);
     }
     if (balanceJson.contains("damage") && balanceJson["damage"].is_object()) {
         const nlohmann::json& damageJson = balanceJson["damage"];
         balanceEditor_.damageBlock = ReadCustomInt(damageJson, "damageBlock", balanceEditor_.damageBlock);
         balanceEditor_.bossContact = ReadCustomInt(damageJson, "bossContact", balanceEditor_.bossContact);
-        balanceEditor_.expEnemyContact =
-            ReadCustomInt(damageJson, "expEnemyContact", balanceEditor_.expEnemyContact);
-        balanceEditor_.shooterContact =
-            ReadCustomInt(damageJson, "shooterContact", balanceEditor_.shooterContact);
-        balanceEditor_.shooterBullet =
-            ReadCustomInt(damageJson, "shooterBullet", balanceEditor_.shooterBullet);
+        balanceEditor_.expEnemyContact = ReadCustomInt(damageJson, "expEnemyContact", balanceEditor_.expEnemyContact);
+        balanceEditor_.shooterContact = ReadCustomInt(damageJson, "shooterContact", balanceEditor_.shooterContact);
+        balanceEditor_.shooterBullet = ReadCustomInt(damageJson, "shooterBullet", balanceEditor_.shooterBullet);
         balanceEditor_.shooterDetectionRadius =
             ReadCustomFloat(damageJson, "shooterDetectionRadius", balanceEditor_.shooterDetectionRadius);
-        balanceEditor_.shooterTurnSpeed =
-            ReadCustomFloat(damageJson, "shooterTurnSpeed", balanceEditor_.shooterTurnSpeed);
-        balanceEditor_.shooterFireInterval =
-            ReadCustomFloat(damageJson, "shooterFireInterval", balanceEditor_.shooterFireInterval);
-        balanceEditor_.shooterBulletSpeed =
-            ReadCustomFloat(damageJson, "shooterBulletSpeed", balanceEditor_.shooterBulletSpeed);
+        balanceEditor_.shooterTurnSpeed = ReadCustomFloat(damageJson, "shooterTurnSpeed", balanceEditor_.shooterTurnSpeed);
+        balanceEditor_.shooterFireInterval = ReadCustomFloat(damageJson, "shooterFireInterval", balanceEditor_.shooterFireInterval);
+        balanceEditor_.shooterBulletSpeed = ReadCustomFloat(damageJson, "shooterBulletSpeed", balanceEditor_.shooterBulletSpeed);
     }
     if (balanceJson.contains("bossAttackDefault") && balanceJson["bossAttackDefault"].is_object()) {
         const nlohmann::json& attackJson = balanceJson["bossAttackDefault"];
-        balanceEditor_.bossBulletSpeed =
-            ReadCustomFloat(attackJson, "bulletSpeed", balanceEditor_.bossBulletSpeed);
-        balanceEditor_.bossBulletCount =
-            ReadCustomInt(attackJson, "bulletCount", balanceEditor_.bossBulletCount);
-        balanceEditor_.bossSpreadAngleDeg =
-            ReadCustomFloat(attackJson, "spreadAngleDeg", balanceEditor_.bossSpreadAngleDeg);
-        balanceEditor_.bossCooldown =
-            ReadCustomFloat(attackJson, "cooldown", balanceEditor_.bossCooldown);
-        balanceEditor_.bossBulletDamage =
-            ReadCustomInt(attackJson, "damage", balanceEditor_.bossBulletDamage);
-        balanceEditor_.bossBulletHp =
-            ReadCustomFloat(attackJson, "bulletHp", balanceEditor_.bossBulletHp);
-        balanceEditor_.bossBulletPenetration =
-            ReadCustomFloat(attackJson, "bulletPenetration", balanceEditor_.bossBulletPenetration);
-        balanceEditor_.bossRandomSpread =
-            ReadCustomBool(attackJson, "randomSpread", balanceEditor_.bossRandomSpread);
-        balanceEditor_.bossAttackPattern =
-            (std::clamp)(ReadCustomInt(attackJson, "pattern", balanceEditor_.bossAttackPattern), 0, 3);
+        balanceEditor_.bossBulletSpeed = ReadCustomFloat(attackJson, "bulletSpeed", balanceEditor_.bossBulletSpeed);
+        balanceEditor_.bossBulletCount = ReadCustomInt(attackJson, "bulletCount", balanceEditor_.bossBulletCount);
+        balanceEditor_.bossSpreadAngleDeg = ReadCustomFloat(attackJson, "spreadAngleDeg", balanceEditor_.bossSpreadAngleDeg);
+        balanceEditor_.bossCooldown = ReadCustomFloat(attackJson, "cooldown", balanceEditor_.bossCooldown);
+        balanceEditor_.bossBulletDamage = ReadCustomInt(attackJson, "damage", balanceEditor_.bossBulletDamage);
+        balanceEditor_.bossBulletHp = ReadCustomFloat(attackJson, "bulletHp", balanceEditor_.bossBulletHp);
+        balanceEditor_.bossBulletPenetration = ReadCustomFloat(attackJson, "bulletPenetration", balanceEditor_.bossBulletPenetration);
+        balanceEditor_.bossRandomSpread = ReadCustomBool(attackJson, "randomSpread", balanceEditor_.bossRandomSpread);
+        balanceEditor_.bossAttackPattern = (std::clamp)(ReadCustomInt(attackJson, "pattern", balanceEditor_.bossAttackPattern), 0, 3);
     }
     if (balanceJson.contains("enemySystem") && balanceJson["enemySystem"].is_object()) {
         const nlohmann::json& enemySystemJson = balanceJson["enemySystem"];
         balanceEditor_.expEnemyHostileToBoss =
             ReadCustomBool(enemySystemJson, "expEnemyHostileToBoss", balanceEditor_.expEnemyHostileToBoss);
-        balanceEditor_.bossExpEnemyDamage =
-            ReadCustomInt(enemySystemJson, "bossExpEnemyDamage", balanceEditor_.bossExpEnemyDamage);
+        balanceEditor_.bossExpEnemyDamage = ReadCustomInt(enemySystemJson, "bossExpEnemyDamage", balanceEditor_.bossExpEnemyDamage);
         balanceEditor_.bossHealOnExpEnemyKill =
             ReadCustomInt(enemySystemJson, "bossHealOnExpEnemyKill", balanceEditor_.bossHealOnExpEnemyKill);
-        balanceEditor_.bossKillsPerLevel =
-            ReadCustomInt(enemySystemJson, "bossKillsPerLevel", balanceEditor_.bossKillsPerLevel);
+        balanceEditor_.bossKillsPerLevel = ReadCustomInt(enemySystemJson, "bossKillsPerLevel", balanceEditor_.bossKillsPerLevel);
         balanceEditor_.bossMaxHpGainPerLevel =
             ReadCustomInt(enemySystemJson, "bossMaxHpGainPerLevel", balanceEditor_.bossMaxHpGainPerLevel);
         balanceEditor_.bossDamageGainPerLevel =
@@ -155,18 +130,18 @@ nlohmann::json GameplaySettings::BuildBalanceJsonFromEditor() const
                                     {"bulletPenetration", (std::max)(0.0f, balanceEditor_.bossBulletPenetration)},
                                     {"randomSpread", balanceEditor_.bossRandomSpread},
                                     {"pattern", (std::clamp)(balanceEditor_.bossAttackPattern, 0, 3)}};
-    balance["enemySystem"] = {{"expEnemyHostileToBoss", balanceEditor_.expEnemyHostileToBoss},
-                              {"bossExpEnemyDamage", (std::max)(1, balanceEditor_.bossExpEnemyDamage)},
-                              {"bossHealOnExpEnemyKill", (std::max)(0, balanceEditor_.bossHealOnExpEnemyKill)},
-                              {"bossKillsPerLevel", (std::max)(1, balanceEditor_.bossKillsPerLevel)},
-                              {"bossMaxHpGainPerLevel", (std::max)(0, balanceEditor_.bossMaxHpGainPerLevel)},
-                              {"bossDamageGainPerLevel", (std::max)(0, balanceEditor_.bossDamageGainPerLevel)},
-                              {"bossLevelingModeEnabled", balanceEditor_.bossLevelingModeEnabled},
-                              {"bossLevelingEnterDistance", (std::max)(1.0f, balanceEditor_.bossLevelingEnterDistance)},
-                              {"bossLevelingExitDistance", (std::clamp)(balanceEditor_.bossLevelingExitDistance, 0.5f,
-                                                                        balanceEditor_.bossLevelingEnterDistance)},
-                              {"bossLevelingSearchRadius", (std::max)(1.0f, balanceEditor_.bossLevelingSearchRadius)},
-                              {"bossAimTurnHalfSeconds", (std::max)(0.05f, balanceEditor_.bossAimTurnHalfSeconds)}};
+    balance["enemySystem"] = {
+        {"expEnemyHostileToBoss", balanceEditor_.expEnemyHostileToBoss},
+        {"bossExpEnemyDamage", (std::max)(1, balanceEditor_.bossExpEnemyDamage)},
+        {"bossHealOnExpEnemyKill", (std::max)(0, balanceEditor_.bossHealOnExpEnemyKill)},
+        {"bossKillsPerLevel", (std::max)(1, balanceEditor_.bossKillsPerLevel)},
+        {"bossMaxHpGainPerLevel", (std::max)(0, balanceEditor_.bossMaxHpGainPerLevel)},
+        {"bossDamageGainPerLevel", (std::max)(0, balanceEditor_.bossDamageGainPerLevel)},
+        {"bossLevelingModeEnabled", balanceEditor_.bossLevelingModeEnabled},
+        {"bossLevelingEnterDistance", (std::max)(1.0f, balanceEditor_.bossLevelingEnterDistance)},
+        {"bossLevelingExitDistance", (std::clamp)(balanceEditor_.bossLevelingExitDistance, 0.5f, balanceEditor_.bossLevelingEnterDistance)},
+        {"bossLevelingSearchRadius", (std::max)(1.0f, balanceEditor_.bossLevelingSearchRadius)},
+        {"bossAimTurnHalfSeconds", (std::max)(0.05f, balanceEditor_.bossAimTurnHalfSeconds)}};
     if (world_.levelRuntime->GetLevelData().balance.is_object() && world_.levelRuntime->GetLevelData().balance.contains("notes") &&
         world_.levelRuntime->GetLevelData().balance["notes"].is_string()) {
         balance["notes"] = world_.levelRuntime->GetLevelData().balance["notes"];
@@ -314,35 +289,25 @@ void GameplaySettings::ApplyGamePostEffectConfig(const nlohmann::json& configJso
 
     if (configJson.contains("expEnemyPostCull") && configJson["expEnemyPostCull"].is_object()) {
         const nlohmann::json& cullJson = configJson["expEnemyPostCull"];
-        visuals.expEnemyPostVisibleHalfWidth =
-            ReadCustomFloat(cullJson, "halfWidth", visuals.expEnemyPostVisibleHalfWidth);
-        visuals.expEnemyPostVisibleHalfHeight =
-            ReadCustomFloat(cullJson, "halfHeight", visuals.expEnemyPostVisibleHalfHeight);
+        visuals.expEnemyPostVisibleHalfWidth = ReadCustomFloat(cullJson, "halfWidth", visuals.expEnemyPostVisibleHalfWidth);
+        visuals.expEnemyPostVisibleHalfHeight = ReadCustomFloat(cullJson, "halfHeight", visuals.expEnemyPostVisibleHalfHeight);
     }
     if (configJson.contains("slowMotionPlayerPost") && configJson["slowMotionPlayerPost"].is_object()) {
         const nlohmann::json& slowJson = configJson["slowMotionPlayerPost"];
-        visuals.keepPlayerColorDuringSlow =
-            ReadCustomBool(slowJson, "keepPlayerColor", visuals.keepPlayerColorDuringSlow);
-        visuals.slowPlayerChromAbAmount =
-            ReadCustomFloat(slowJson, "chromAbAmount", visuals.slowPlayerChromAbAmount);
-        visuals.slowPlayerDistortionAmount =
-            ReadCustomFloat(slowJson, "distortionAmount", visuals.slowPlayerDistortionAmount);
-        visuals.slowPlayerGlitchAmount =
-            ReadCustomFloat(slowJson, "glitchAmount", visuals.slowPlayerGlitchAmount);
+        visuals.keepPlayerColorDuringSlow = ReadCustomBool(slowJson, "keepPlayerColor", visuals.keepPlayerColorDuringSlow);
+        visuals.slowPlayerChromAbAmount = ReadCustomFloat(slowJson, "chromAbAmount", visuals.slowPlayerChromAbAmount);
+        visuals.slowPlayerDistortionAmount = ReadCustomFloat(slowJson, "distortionAmount", visuals.slowPlayerDistortionAmount);
+        visuals.slowPlayerGlitchAmount = ReadCustomFloat(slowJson, "glitchAmount", visuals.slowPlayerGlitchAmount);
     }
     if (configJson.contains("deathPulse") && configJson["deathPulse"].is_object()) {
         const nlohmann::json& pulseJson = configJson["deathPulse"];
         visuals.enableDeathPostPulse = ReadCustomBool(pulseJson, "enabled", visuals.enableDeathPostPulse);
         visuals.deathPostPulseDuration = ReadCustomFloat(pulseJson, "duration", visuals.deathPostPulseDuration);
         visuals.deathPostBloomBoost = ReadCustomFloat(pulseJson, "bloomBoost", visuals.deathPostBloomBoost);
-        visuals.deathPostChromAbAmount =
-            ReadCustomFloat(pulseJson, "chromAbAmount", visuals.deathPostChromAbAmount);
-        visuals.deathPostShockwaveStrength =
-            ReadCustomFloat(pulseJson, "shockwaveStrength", visuals.deathPostShockwaveStrength);
-        visuals.deathPostShockwaveWidth =
-            ReadCustomFloat(pulseJson, "shockwaveWidth", visuals.deathPostShockwaveWidth);
-        visuals.deathPostShockwaveMaxRadius =
-            ReadCustomFloat(pulseJson, "shockwaveMaxRadius", visuals.deathPostShockwaveMaxRadius);
+        visuals.deathPostChromAbAmount = ReadCustomFloat(pulseJson, "chromAbAmount", visuals.deathPostChromAbAmount);
+        visuals.deathPostShockwaveStrength = ReadCustomFloat(pulseJson, "shockwaveStrength", visuals.deathPostShockwaveStrength);
+        visuals.deathPostShockwaveWidth = ReadCustomFloat(pulseJson, "shockwaveWidth", visuals.deathPostShockwaveWidth);
+        visuals.deathPostShockwaveMaxRadius = ReadCustomFloat(pulseJson, "shockwaveMaxRadius", visuals.deathPostShockwaveMaxRadius);
     }
 
 }
@@ -563,10 +528,8 @@ void GameplaySettings::ApplyGameVisualConfig(const nlohmann::json& configJson)
         visuals.gameTextNeonStyle.sourceBrightness =
             ReadCustomFloat(textJson, "sourceBrightness", visuals.gameTextNeonStyle.sourceBrightness);
         visuals.gameTextNeonStyle.threshold = ReadCustomFloat(textJson, "threshold", visuals.gameTextNeonStyle.threshold);
-        visuals.gameTextNeonStyle.innerIntensity =
-            ReadCustomFloat(textJson, "innerIntensity", visuals.gameTextNeonStyle.innerIntensity);
-        visuals.gameTextNeonStyle.outerIntensity =
-            ReadCustomFloat(textJson, "outerIntensity", visuals.gameTextNeonStyle.outerIntensity);
+        visuals.gameTextNeonStyle.innerIntensity = ReadCustomFloat(textJson, "innerIntensity", visuals.gameTextNeonStyle.innerIntensity);
+        visuals.gameTextNeonStyle.outerIntensity = ReadCustomFloat(textJson, "outerIntensity", visuals.gameTextNeonStyle.outerIntensity);
     }
     world_.gameplayHud->ApplyGameTextAppearance();
     if (configJson.contains("neonGrid") && configJson["neonGrid"].is_object()) {
@@ -581,30 +544,22 @@ void GameplaySettings::ApplyGameVisualConfig(const nlohmann::json& configJson)
         visuals.actorGridRadius = ReadCustomFloat(gridJson, "actorRadius", visuals.actorGridRadius);
         visuals.actorGridSpacing = ReadCustomFloat(gridJson, "actorSpacing", visuals.actorGridSpacing);
         visuals.actorGridLineWidth = ReadCustomFloat(gridJson, "actorLineWidth", visuals.actorGridLineWidth);
-        visuals.neonLineSoftEdgeRatio =
-            ReadCustomFloat(gridJson, "lineSoftEdgeRatio", visuals.neonLineSoftEdgeRatio);
-        visuals.neonLineCoreIntensity =
-            ReadCustomFloat(gridJson, "lineCoreIntensity", visuals.neonLineCoreIntensity);
+        visuals.neonLineSoftEdgeRatio = ReadCustomFloat(gridJson, "lineSoftEdgeRatio", visuals.neonLineSoftEdgeRatio);
+        visuals.neonLineCoreIntensity = ReadCustomFloat(gridJson, "lineCoreIntensity", visuals.neonLineCoreIntensity);
         visuals.neonParticleTriangleGlowWidthScale =
-            (std::max)(1.0f, ReadCustomFloat(gridJson, "particleTriangleGlowWidthScale",
-                                             visuals.neonParticleTriangleGlowWidthScale));
+            (std::max)(1.0f, ReadCustomFloat(gridJson, "particleTriangleGlowWidthScale", visuals.neonParticleTriangleGlowWidthScale));
         visuals.neonParticleTriangleCoreWidthScale =
-            (std::max)(0.01f, ReadCustomFloat(gridJson, "particleTriangleCoreWidthScale",
-                                              visuals.neonParticleTriangleCoreWidthScale));
+            (std::max)(0.01f, ReadCustomFloat(gridJson, "particleTriangleCoreWidthScale", visuals.neonParticleTriangleCoreWidthScale));
         visuals.neonParticleTriangleBrightness =
             (std::max)(0.0f, ReadCustomFloat(gridJson, "particleTriangleBrightness", visuals.neonParticleTriangleBrightness));
         visuals.neonParticleTriangleTrailSpacing =
-            (std::max)(0.0f,
-                       ReadCustomFloat(gridJson, "particleTriangleTrailSpacing", visuals.neonParticleTriangleTrailSpacing));
+            (std::max)(0.0f, ReadCustomFloat(gridJson, "particleTriangleTrailSpacing", visuals.neonParticleTriangleTrailSpacing));
         visuals.neonParticleTriangleBirthScale =
-            (std::clamp)(ReadCustomFloat(gridJson, "particleTriangleBirthScale", visuals.neonParticleTriangleBirthScale),
-                         0.05f, 1.0f);
+            (std::clamp)(ReadCustomFloat(gridJson, "particleTriangleBirthScale", visuals.neonParticleTriangleBirthScale), 0.05f, 1.0f);
         visuals.neonParticleTriangleTrailCopies =
-            (std::clamp)(ReadCustomInt(gridJson, "particleTriangleTrailCopies", visuals.neonParticleTriangleTrailCopies), 0,
-                         8);
-        visuals.neonTriangleEffectMode =
-            (std::clamp)(ReadCustomInt(gridJson, "triangleEffectMode", visuals.neonTriangleEffectMode), 0, 2);
-        myEngine::ParticleManager::GetInstance()->SetNeonTriangleEffectMode(
+            (std::clamp)(ReadCustomInt(gridJson, "particleTriangleTrailCopies", visuals.neonParticleTriangleTrailCopies), 0, 8);
+        visuals.neonTriangleEffectMode = (std::clamp)(ReadCustomInt(gridJson, "triangleEffectMode", visuals.neonTriangleEffectMode), 0, 2);
+        world_.resources.particles->SetNeonTriangleEffectMode(
             static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(visuals.neonTriangleEffectMode));
         if (gridJson.contains("playerColor")) {
             visuals.playerGridColor = ReadJsonVector4(gridJson["playerColor"], visuals.playerGridColor);
@@ -615,101 +570,65 @@ void GameplaySettings::ApplyGameVisualConfig(const nlohmann::json& configJson)
         if (gridJson.contains("expEnemyColor")) {
             visuals.expEnemyGridColor = ReadJsonVector4(gridJson["expEnemyColor"], visuals.expEnemyGridColor);
         }
-        visuals.showStageBlockNeonOutlines =
-            ReadCustomBool(gridJson, "showStageBlockNeonOutlines", visuals.showStageBlockNeonOutlines);
-        visuals.showStageNormalBlockBodies =
-            ReadCustomBool(gridJson, "showStageNormalBlockBodies", visuals.showStageNormalBlockBodies);
-        visuals.stageBlockNeonLineWidth =
-            ReadCustomFloat(gridJson, "stageBlockNeonLineWidth", visuals.stageBlockNeonLineWidth);
-        visuals.stageBlockNeonDepthBias =
-            ReadCustomFloat(gridJson, "stageBlockNeonDepthBias", visuals.stageBlockNeonDepthBias);
+        visuals.showStageBlockNeonOutlines = ReadCustomBool(gridJson, "showStageBlockNeonOutlines", visuals.showStageBlockNeonOutlines);
+        visuals.showStageNormalBlockBodies = ReadCustomBool(gridJson, "showStageNormalBlockBodies", visuals.showStageNormalBlockBodies);
+        visuals.stageBlockNeonLineWidth = ReadCustomFloat(gridJson, "stageBlockNeonLineWidth", visuals.stageBlockNeonLineWidth);
+        visuals.stageBlockNeonDepthBias = ReadCustomFloat(gridJson, "stageBlockNeonDepthBias", visuals.stageBlockNeonDepthBias);
         if (gridJson.contains("stageBlockNeonColor")) {
-            visuals.stageBlockNeonColor =
-                ReadJsonVector4(gridJson["stageBlockNeonColor"], visuals.stageBlockNeonColor);
+            visuals.stageBlockNeonColor = ReadJsonVector4(gridJson["stageBlockNeonColor"], visuals.stageBlockNeonColor);
         }
         visuals.showStageDamageBlockNeonOutlines =
             ReadCustomBool(gridJson, "showStageDamageBlockNeonOutlines", visuals.showStageDamageBlockNeonOutlines);
         if (gridJson.contains("stageDamageBlockNeonColor")) {
-            visuals.stageDamageBlockNeonColor =
-                ReadJsonVector4(gridJson["stageDamageBlockNeonColor"], visuals.stageDamageBlockNeonColor);
+            visuals.stageDamageBlockNeonColor = ReadJsonVector4(gridJson["stageDamageBlockNeonColor"], visuals.stageDamageBlockNeonColor);
         }
-        visuals.stageDamageBlockPulseSpeed =
-            ReadCustomFloat(gridJson, "stageDamageBlockPulseSpeed", visuals.stageDamageBlockPulseSpeed);
-        visuals.stageDamageBlockPulseMin =
-            ReadCustomFloat(gridJson, "stageDamageBlockPulseMin", visuals.stageDamageBlockPulseMin);
-        visuals.stageDamageBlockPulseMax =
-            ReadCustomFloat(gridJson, "stageDamageBlockPulseMax", visuals.stageDamageBlockPulseMax);
+        visuals.stageDamageBlockPulseSpeed = ReadCustomFloat(gridJson, "stageDamageBlockPulseSpeed", visuals.stageDamageBlockPulseSpeed);
+        visuals.stageDamageBlockPulseMin = ReadCustomFloat(gridJson, "stageDamageBlockPulseMin", visuals.stageDamageBlockPulseMin);
+        visuals.stageDamageBlockPulseMax = ReadCustomFloat(gridJson, "stageDamageBlockPulseMax", visuals.stageDamageBlockPulseMax);
         if (visuals.stageDamageBlockPulseMin > visuals.stageDamageBlockPulseMax) {
             std::swap(visuals.stageDamageBlockPulseMin, visuals.stageDamageBlockPulseMax);
         }
         visuals.cullActorLocalGrid = ReadCustomBool(gridJson, "cullActorLocalGrid", visuals.cullActorLocalGrid);
-        visuals.maxExpEnemyLocalGrids =
-            ReadCustomInt(gridJson, "maxExpEnemyLocalGrids", visuals.maxExpEnemyLocalGrids);
-        visuals.expEnemyNeonRenderMode =
-            ReadCustomInt(gridJson, "expEnemyNeonRenderMode", visuals.expEnemyNeonRenderMode);
+        visuals.maxExpEnemyLocalGrids = ReadCustomInt(gridJson, "maxExpEnemyLocalGrids", visuals.maxExpEnemyLocalGrids);
+        visuals.expEnemyNeonRenderMode = ReadCustomInt(gridJson, "expEnemyNeonRenderMode", visuals.expEnemyNeonRenderMode);
         if (gridJson.contains("useExpEnemyNeonBillboards") && !gridJson.contains("expEnemyNeonRenderMode")) {
             visuals.expEnemyNeonRenderMode = ReadCustomBool(gridJson, "useExpEnemyNeonBillboards", false) ? 1 : 0;
         }
         visuals.expEnemyNeonRenderMode = (std::clamp)(visuals.expEnemyNeonRenderMode, 0, 3);
-        visuals.expEnemyNeonSquareSize =
-            ReadCustomFloat(gridJson, "expEnemyNeonSquareSize", visuals.expEnemyNeonSquareSize);
-        visuals.expEnemyNeonTriangleRadius =
-            ReadCustomFloat(gridJson, "expEnemyNeonTriangleRadius", visuals.expEnemyNeonTriangleRadius);
-        visuals.expEnemyNeonPentagonRadius =
-            ReadCustomFloat(gridJson, "expEnemyNeonPentagonRadius", visuals.expEnemyNeonPentagonRadius);
-        visuals.expEnemyNeonShooterRadius =
-            ReadCustomFloat(gridJson, "expEnemyNeonShooterRadius", visuals.expEnemyNeonShooterRadius);
-        visuals.expEnemyNeonLineWidth =
-            ReadCustomFloat(gridJson, "expEnemyNeonLineWidth", visuals.expEnemyNeonLineWidth);
-        visuals.playerNeonRenderMode =
-            (std::clamp)(ReadCustomInt(gridJson, "playerNeonRenderMode", visuals.playerNeonRenderMode), 0, 1);
-        visuals.bossNeonRenderMode =
-            (std::clamp)(ReadCustomInt(gridJson, "bossNeonRenderMode", visuals.bossNeonRenderMode), 0, 1);
-        visuals.playerNeonBillboardRadius =
-            ReadCustomFloat(gridJson, "playerNeonBillboardRadius", visuals.playerNeonBillboardRadius);
-        visuals.bossNeonBillboardRadius =
-            ReadCustomFloat(gridJson, "bossNeonBillboardRadius", visuals.bossNeonBillboardRadius);
-        visuals.actorNeonBillboardLineWidth =
-            ReadCustomFloat(gridJson, "actorNeonBillboardLineWidth", visuals.actorNeonBillboardLineWidth);
-        visuals.playerNeonEmission =
-            (std::clamp)(ReadCustomFloat(gridJson, "playerNeonEmission", visuals.playerNeonEmission), 0.0f, 4.0f);
-        visuals.bossNeonEmission =
-            (std::clamp)(ReadCustomFloat(gridJson, "bossNeonEmission", visuals.bossNeonEmission), 0.0f, 4.0f);
-        visuals.bossNeonBarrelForwardOffset =
-            ReadCustomFloat(gridJson, "bossNeonBarrelForwardOffset", visuals.bossNeonBarrelForwardOffset);
-        visuals.bossNeonBarrelSideOffset =
-            ReadCustomFloat(gridJson, "bossNeonBarrelSideOffset", visuals.bossNeonBarrelSideOffset);
-        visuals.bossNeonBarrelLengthScale =
-            ReadCustomFloat(gridJson, "bossNeonBarrelLengthScale", visuals.bossNeonBarrelLengthScale);
-        visuals.bossNeonBarrelWidthScale =
-            ReadCustomFloat(gridJson, "bossNeonBarrelWidthScale", visuals.bossNeonBarrelWidthScale);
-        visuals.bossNeonBarrelAngleDeg =
-            ReadCustomFloat(gridJson, "bossNeonBarrelAngleDeg", visuals.bossNeonBarrelAngleDeg);
-        visuals.fillActorNeonBodies =
-            ReadCustomBool(gridJson, "fillActorNeonBodies", visuals.fillActorNeonBodies);
+        visuals.expEnemyNeonSquareSize = ReadCustomFloat(gridJson, "expEnemyNeonSquareSize", visuals.expEnemyNeonSquareSize);
+        visuals.expEnemyNeonTriangleRadius = ReadCustomFloat(gridJson, "expEnemyNeonTriangleRadius", visuals.expEnemyNeonTriangleRadius);
+        visuals.expEnemyNeonPentagonRadius = ReadCustomFloat(gridJson, "expEnemyNeonPentagonRadius", visuals.expEnemyNeonPentagonRadius);
+        visuals.expEnemyNeonShooterRadius = ReadCustomFloat(gridJson, "expEnemyNeonShooterRadius", visuals.expEnemyNeonShooterRadius);
+        visuals.expEnemyNeonLineWidth = ReadCustomFloat(gridJson, "expEnemyNeonLineWidth", visuals.expEnemyNeonLineWidth);
+        visuals.playerNeonRenderMode = (std::clamp)(ReadCustomInt(gridJson, "playerNeonRenderMode", visuals.playerNeonRenderMode), 0, 1);
+        visuals.bossNeonRenderMode = (std::clamp)(ReadCustomInt(gridJson, "bossNeonRenderMode", visuals.bossNeonRenderMode), 0, 1);
+        visuals.playerNeonBillboardRadius = ReadCustomFloat(gridJson, "playerNeonBillboardRadius", visuals.playerNeonBillboardRadius);
+        visuals.bossNeonBillboardRadius = ReadCustomFloat(gridJson, "bossNeonBillboardRadius", visuals.bossNeonBillboardRadius);
+        visuals.actorNeonBillboardLineWidth = ReadCustomFloat(gridJson, "actorNeonBillboardLineWidth", visuals.actorNeonBillboardLineWidth);
+        visuals.playerNeonEmission = (std::clamp)(ReadCustomFloat(gridJson, "playerNeonEmission", visuals.playerNeonEmission), 0.0f, 4.0f);
+        visuals.bossNeonEmission = (std::clamp)(ReadCustomFloat(gridJson, "bossNeonEmission", visuals.bossNeonEmission), 0.0f, 4.0f);
+        visuals.bossNeonBarrelForwardOffset = ReadCustomFloat(gridJson, "bossNeonBarrelForwardOffset", visuals.bossNeonBarrelForwardOffset);
+        visuals.bossNeonBarrelSideOffset = ReadCustomFloat(gridJson, "bossNeonBarrelSideOffset", visuals.bossNeonBarrelSideOffset);
+        visuals.bossNeonBarrelLengthScale = ReadCustomFloat(gridJson, "bossNeonBarrelLengthScale", visuals.bossNeonBarrelLengthScale);
+        visuals.bossNeonBarrelWidthScale = ReadCustomFloat(gridJson, "bossNeonBarrelWidthScale", visuals.bossNeonBarrelWidthScale);
+        visuals.bossNeonBarrelAngleDeg = ReadCustomFloat(gridJson, "bossNeonBarrelAngleDeg", visuals.bossNeonBarrelAngleDeg);
+        visuals.fillActorNeonBodies = ReadCustomBool(gridJson, "fillActorNeonBodies", visuals.fillActorNeonBodies);
         if (gridJson.contains("actorNeonBodyFillColor")) {
-            visuals.actorNeonBodyFillColor =
-                ReadJsonVector4(gridJson["actorNeonBodyFillColor"], visuals.actorNeonBodyFillColor);
+            visuals.actorNeonBodyFillColor = ReadJsonVector4(gridJson["actorNeonBodyFillColor"], visuals.actorNeonBodyFillColor);
         }
-        visuals.playerDashCurrentAlpha =
-            ReadCustomFloat(gridJson, "playerDashCurrentAlpha", visuals.playerDashCurrentAlpha);
-        visuals.playerAfterimageAlpha =
-            ReadCustomFloat(gridJson, "playerAfterimageAlpha", visuals.playerAfterimageAlpha);
+        visuals.playerDashCurrentAlpha = ReadCustomFloat(gridJson, "playerDashCurrentAlpha", visuals.playerDashCurrentAlpha);
+        visuals.playerAfterimageAlpha = ReadCustomFloat(gridJson, "playerAfterimageAlpha", visuals.playerAfterimageAlpha);
         visuals.playerAfterimageInterval =
             (std::max)(0.01f, ReadCustomFloat(gridJson, "playerAfterimageInterval", visuals.playerAfterimageInterval));
         visuals.playerAfterimageLifetime =
             (std::max)(0.05f, ReadCustomFloat(gridJson, "playerAfterimageLifetime", visuals.playerAfterimageLifetime));
         visuals.showNeonTriangleDemo = ReadCustomBool(gridJson, "showTriangleDemo", visuals.showNeonTriangleDemo);
         if (gridJson.contains("triangleCenter")) {
-            visuals.neonTriangleDemoCenter =
-                ReadJsonVector3(gridJson["triangleCenter"], visuals.neonTriangleDemoCenter);
+            visuals.neonTriangleDemoCenter = ReadJsonVector3(gridJson["triangleCenter"], visuals.neonTriangleDemoCenter);
         }
-        visuals.neonTriangleDemoRadius =
-            ReadCustomFloat(gridJson, "triangleRadius", visuals.neonTriangleDemoRadius);
-        visuals.neonTriangleDemoLineWidth =
-            ReadCustomFloat(gridJson, "triangleLineWidth", visuals.neonTriangleDemoLineWidth);
-        visuals.neonTriangleDemoRotateSpeed =
-            ReadCustomFloat(gridJson, "triangleRotateSpeed", visuals.neonTriangleDemoRotateSpeed);
+        visuals.neonTriangleDemoRadius = ReadCustomFloat(gridJson, "triangleRadius", visuals.neonTriangleDemoRadius);
+        visuals.neonTriangleDemoLineWidth = ReadCustomFloat(gridJson, "triangleLineWidth", visuals.neonTriangleDemoLineWidth);
+        visuals.neonTriangleDemoRotateSpeed = ReadCustomFloat(gridJson, "triangleRotateSpeed", visuals.neonTriangleDemoRotateSpeed);
         if (gridJson.contains("triangleColor")) {
             visuals.neonTriangleDemoColor = ReadJsonVector4(gridJson["triangleColor"], visuals.neonTriangleDemoColor);
         }

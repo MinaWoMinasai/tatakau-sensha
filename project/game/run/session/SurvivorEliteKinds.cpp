@@ -24,14 +24,17 @@ public:
     {
         return Role::Healer;
     }
+
     Schedule GetSchedule(const Numbers& numbers) const override
     {
         return {numbers.healerFirst, numbers.healerInterval, numbers.healerMaxAlive};
     }
+
     Body GetBody(const Numbers& numbers) const override
     {
         return {"Square", "味方を回復する敵", kColor, numbers.healerHpScale, numbers.healerSpeed * 0.5f, numbers.healerSpeed};
     }
+
     void Act(SurvivorEliteScene& scene, ExpEnemy& enemy, float timer) const override
     {
         if (timer < scene.numbers.healInterval) {
@@ -41,11 +44,12 @@ public:
         const myEngine::Vector3 position = enemy.GetWorldPosition();
         bool healed = false;
         for (ExpEnemy* other : scene.enemies) {
-            if (!other || other == &enemy || other->IsDead() || other->GetSurvivorRole() == Role::Mine || other->GetHp() >= other->GetMaxHp() ||
-                Distance2D(other->GetWorldPosition(), position) > scene.numbers.healRadius) {
+            if (!other || other == &enemy || other->IsDead() || other->GetSurvivorRole() == Role::Mine ||
+                other->GetHp() >= other->GetMaxHp() || Distance2D(other->GetWorldPosition(), position) > scene.numbers.healRadius) {
                 continue;
             }
-            const int amount = (std::max)(1, static_cast<int>(std::lround(static_cast<float>(other->GetMaxHp()) * scene.numbers.healRatio)));
+            const int amount =
+                (std::max)(1, static_cast<int>(std::lround(static_cast<float>(other->GetMaxHp()) * scene.numbers.healRatio)));
             scene.stats.healedHp += other->HealHp(amount);
             healed = true;
         }
@@ -67,14 +71,17 @@ public:
     {
         return Role::Warper;
     }
+
     Schedule GetSchedule(const Numbers& numbers) const override
     {
         return {numbers.warperFirst, numbers.warperInterval, numbers.warperMaxAlive};
     }
+
     Body GetBody(const Numbers& numbers) const override
     {
         return {"Pentagon", "ワープする敵", {0.85f, 0.4f, 1.0f, 1.0f}, numbers.warperHpScale, 5.0f, 4.5f};
     }
+
     void Act(SurvivorEliteScene& scene, ExpEnemy& enemy, float timer) const override
     {
         // 周期の終わりに消えていき、周期の頭で移って現れる。
@@ -102,7 +109,8 @@ private:
         std::uniform_real_distribution<float> angle(0.0f, 6.2831853f);
         for (int attempt = 0; attempt < 8; ++attempt) {
             const float a = angle(scene.random);
-            const myEngine::Vector3 target{scene.player.x + std::cos(a) * scene.numbers.warpDistance, scene.player.y + std::sin(a) * scene.numbers.warpDistance, z};
+            const myEngine::Vector3 target{scene.player.x + std::cos(a) * scene.numbers.warpDistance,
+                                           scene.player.y + std::sin(a) * scene.numbers.warpDistance, z};
             if (target.x > survivorrun::kSpawnMinX && target.x < survivorrun::kSpawnMaxX && target.y > survivorrun::kSpawnMinY &&
                 target.y < survivorrun::kSpawnMaxY && !scene.world.resources.stage_->IsCollisionWithAnyBlock(target, enemy.GetRadius())) {
                 enemy.SetWorldPosition(target);
@@ -120,14 +128,17 @@ public:
     {
         return Role::MineLayer;
     }
+
     Schedule GetSchedule(const Numbers& numbers) const override
     {
         return {numbers.mineLayerFirst, numbers.mineLayerInterval, numbers.mineLayerMaxAlive};
     }
+
     Body GetBody(const Numbers& numbers) const override
     {
         return {"Triangle", "地雷をまく敵", {1.0f, 0.55f, 0.15f, 1.0f}, numbers.mineLayerHpScale, 5.0f, 3.5f};
     }
+
     void Act(SurvivorEliteScene& scene, ExpEnemy& enemy, float timer) const override
     {
         if (timer >= scene.numbers.layInterval) {
@@ -144,10 +155,12 @@ public:
     {
         return Role::Mine;
     }
+
     void Act(SurvivorEliteScene& scene, ExpEnemy& mine, float timer) const override
     {
         const bool armed = timer >= scene.numbers.mineArmSeconds;
-        if ((armed && Distance2D(mine.GetWorldPosition(), scene.player) <= scene.numbers.mineTriggerRadius) || timer >= scene.numbers.mineLifeSeconds) {
+        if ((armed && Distance2D(mine.GetWorldPosition(), scene.player) <= scene.numbers.mineTriggerRadius) ||
+            timer >= scene.numbers.mineLifeSeconds) {
             Explode(scene, mine);
         }
     }

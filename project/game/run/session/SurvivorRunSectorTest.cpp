@@ -755,128 +755,150 @@ void SurvivorRunController::WriteSectorResult()
     const auto& player = *world_.resources.player_;
     const bool roundTrip = ConfigSurvivesSaving(ConfigForSaving());
     std::ofstream(std::string(kAutoTestDirectory) + "/autotest.json")
-        << "{\"configRoundTrip\":" << (roundTrip ? "true" : "false")
-        << ",\"warperOffset\":[" << test_.warperOffset.x << "," << test_.warperOffset.y << "," << test_.warperOffset.z << "]"
-        << ",\"audio\":{\"loaded\":" << audio_.GetLoadedFiles() << ",\"missing\":" << audio_.GetMissingFiles() << ",\"plays\":{" << [&] {
-               std::ostringstream plays;
-               bool first = true;
-               for (const auto& [cue, count] : audio_.GetPlayCounts()) {
-                   plays << (first ? "" : ",") << "\"" << cue << "\":" << count;
-                   first = false;
-               }
-               return plays.str();
-           }() << "}}"
-        << ",\"homingTurns\":" << test_.homingTurns << ",\"elites\":{\"erratic\":" << elites_.GetStats().erratic << ",\"healers\":" << elites_.GetStats().spawned[0] << ",\"warpers\":" << elites_.GetStats().spawned[1]
-        << ",\"layers\":" << elites_.GetStats().spawned[2] << ",\"heals\":" << elites_.GetStats().heals << ",\"healedHp\":" << elites_.GetStats().healedHp << ",\"warps\":" << elites_.GetStats().warps
-        << ",\"minesLaid\":" << elites_.GetStats().minesLaid << ",\"mineExplosions\":" << elites_.GetStats().mineExplosions << ",\"mineHits\":" << elites_.GetStats().mineHits << "}"
-        << ",\"defeated\":" << world_.combatFlow->GetDefeatedEnemies() << ",\"swarms\":" << swarmsSpawned_ << ",\"fullRun\":" << (test_.fullRun ? "true" : "false")
-        << ",\"stage\":" << stage_ + 1 << ",\"bossDefeated\":" << (IsBossStage() && rivalDefeated_ ? "true" : "false")
-        << ",\"bossDefeatedAt\":" << rivalDefeatedAt_
+        << "{\"configRoundTrip\":" << (roundTrip ? "true" : "false") << ",\"warperOffset\":[" << test_.warperOffset.x << ","
+        << test_.warperOffset.y << "," << test_.warperOffset.z << "]"
+        << ",\"audio\":{\"loaded\":" << audio_.GetLoadedFiles() << ",\"missing\":" << audio_.GetMissingFiles() << ",\"plays\":{" <<
+        [&] {
+            std::ostringstream plays;
+            bool first = true;
+            for (const auto& [cue, count] : audio_.GetPlayCounts()) {
+                plays << (first ? "" : ",") << "\"" << cue << "\":" << count;
+                first = false;
+            }
+            return plays.str();
+        }()
+        << "}}"
+        << ",\"homingTurns\":" << test_.homingTurns << ",\"elites\":{\"erratic\":" << elites_.GetStats().erratic
+        << ",\"healers\":" << elites_.GetStats().spawned[0] << ",\"warpers\":" << elites_.GetStats().spawned[1]
+        << ",\"layers\":" << elites_.GetStats().spawned[2] << ",\"heals\":" << elites_.GetStats().heals
+        << ",\"healedHp\":" << elites_.GetStats().healedHp << ",\"warps\":" << elites_.GetStats().warps
+        << ",\"minesLaid\":" << elites_.GetStats().minesLaid << ",\"mineExplosions\":" << elites_.GetStats().mineExplosions
+        << ",\"mineHits\":" << elites_.GetStats().mineHits << "}"
+        << ",\"defeated\":" << world_.combatFlow->GetDefeatedEnemies() << ",\"swarms\":" << swarmsSpawned_
+        << ",\"fullRun\":" << (test_.fullRun ? "true" : "false") << ",\"stage\":" << stage_ + 1
+        << ",\"bossDefeated\":" << (IsBossStage() && rivalDefeated_ ? "true" : "false") << ",\"bossDefeatedAt\":" << rivalDefeatedAt_
         << ",\"completed\":" << (cleared_ ? "true" : "false") << ",\"cleared\":" << (cleared_ ? "true" : "false")
-        << ",\"sectorSeconds\":" << elapsed_ << ",\"exitOpen\":" << "false" << ",\"exit\":[" << exitPosition_.x
-        << "," << exitPosition_.y << "],\"maxAliveAfterTwoMinutes\":" << test_.maxAliveAfterTwoMinutes
+        << ",\"sectorSeconds\":" << elapsed_ << ",\"exitOpen\":" << "false" << ",\"exit\":[" << exitPosition_.x << "," << exitPosition_.y
+        << "],\"maxAliveAfterTwoMinutes\":" << test_.maxAliveAfterTwoMinutes
         << ",\"resultState\":" << static_cast<int>(world_.combatFlow->GetState()) << ",\"level\":" << level_
-        << ",\"maxHp\":" << player.GetMaxHp()
-        << ",\"expCollected\":" << expCollected_ << ",\"expDropped\":" << expDropped_ << ",\"maxHeat\":" << test_.maxHeat
-        << ",\"overheats\":" << player.GetHeat().GetOverheatCount()
-        << ",\"heatMax\":" << player.GetHeat().GetMaxHeat() << ",\"shake\":" << ShakeRecord().dump() << ",\"build\":" << BuildRecord().dump()
-        << ",\"threatStage\":" << threatStage_ << ",\"rings\":" << ringsSpawned_ << ",\"rivalSpawnedAt\":" << rivalSpawnedAt_
-        << ",\"rivalDefeatedAt\":" << rivalDefeatedAt_ << ",\"wavesSkipped\":" << wavesSkipped_
+        << ",\"maxHp\":" << player.GetMaxHp() << ",\"expCollected\":" << expCollected_ << ",\"expDropped\":" << expDropped_
+        << ",\"maxHeat\":" << test_.maxHeat << ",\"overheats\":" << player.GetHeat().GetOverheatCount()
+        << ",\"heatMax\":" << player.GetHeat().GetMaxHeat() << ",\"shake\":" << ShakeRecord().dump()
+        << ",\"build\":" << BuildRecord().dump() << ",\"threatStage\":" << threatStage_ << ",\"rings\":" << ringsSpawned_
+        << ",\"rivalSpawnedAt\":" << rivalSpawnedAt_ << ",\"rivalDefeatedAt\":" << rivalDefeatedAt_ << ",\"wavesSkipped\":" << wavesSkipped_
         << ",\"heavySquares\":" << heavySpawned_ << ",\"lungePentagons\":" << lungeSpawned_ << ",\"maxChasers\":" << test_.maxChasers
         << ",\"damageNumbers\":" << damageNumbers_.GetSpawnedCount() << ",\"chainHits\":" << test_.chainHits
-        << ",\"hero\":{\"enabled\":" << ("true") << ",\"key\":\"" << (Hero().key)
-        << "\",\"primary\":\"" << formKey_ << "\",\"ultimateUses\":" << GetUltimateUses()
-        << ",\"walkSpeed\":" << test_.moveDistance / (std::max)(0.001f, test_.moveSeconds) << ",\"speeds\":" << [&] {
-               // 速さの分布（真ん中・9割・一番速い）：自機と、四角・三角・五角。
-               auto describe = [](std::vector<float> values) {
-                   std::ostringstream text;
-                   if (values.empty()) {
-                       return std::string("null");
-                   }
-                   std::sort(values.begin(), values.end());
-                   text << "{\"median\":" << values[values.size() / 2] << ",\"p90\":" << values[values.size() * 9 / 10]
-                        << ",\"max\":" << values.back() << ",\"samples\":" << values.size() << "}";
-                   return text.str();
-               };
-               return "{\"player\":" + describe(test_.playerSpeeds) + ",\"square\":" + describe(test_.shapeSpeeds[0]) +
-                      ",\"triangle\":" + describe(test_.shapeSpeeds[1]) + ",\"pentagon\":" + describe(test_.shapeSpeeds[2]) + "}";
-           }() << ",\"heroLevel\":" << level_
-        << ",\"heroLevelUps\":" << heroLevelUpLog_.size() << ",\"skillTiers\":[" << heroSkillTiers_[0] << "," << heroSkillTiers_[1] << ","
-        << heroSkillTiers_[2] << "]" << ",\"fillers\":" << fillersTaken_ << ",\"fillerMaxHp\":" << fillerMaxHp_
-        << ",\"fillerPower\":" << fillerPower_ << ",\"crits\":" << player.GetSurvivorCrits() << ",\"critNumbers\":" << damageNumbers_.GetCriticalCount() << ",\"hurtNumbers\":["
+        << ",\"hero\":{\"enabled\":" << ("true") << ",\"key\":\"" << (Hero().key) << "\",\"primary\":\"" << formKey_
+        << "\",\"ultimateUses\":" << GetUltimateUses() << ",\"walkSpeed\":" << test_.moveDistance / (std::max)(0.001f, test_.moveSeconds)
+        << ",\"speeds\":" <<
+        [&] {
+            // 速さの分布（真ん中・9割・一番速い）：自機と、四角・三角・五角。
+            auto describe = [](std::vector<float> values) {
+                std::ostringstream text;
+                if (values.empty()) {
+                    return std::string("null");
+                }
+                std::sort(values.begin(), values.end());
+                text << "{\"median\":" << values[values.size() / 2] << ",\"p90\":" << values[values.size() * 9 / 10]
+                     << ",\"max\":" << values.back() << ",\"samples\":" << values.size() << "}";
+                return text.str();
+            };
+            return "{\"player\":" + describe(test_.playerSpeeds) + ",\"square\":" + describe(test_.shapeSpeeds[0]) +
+                   ",\"triangle\":" + describe(test_.shapeSpeeds[1]) + ",\"pentagon\":" + describe(test_.shapeSpeeds[2]) + "}";
+        }()
+        << ",\"heroLevel\":" << level_ << ",\"heroLevelUps\":" << heroLevelUpLog_.size() << ",\"skillTiers\":[" << heroSkillTiers_[0] << ","
+        << heroSkillTiers_[1] << "," << heroSkillTiers_[2] << "]" << ",\"fillers\":" << fillersTaken_ << ",\"fillerMaxHp\":" << fillerMaxHp_
+        << ",\"fillerPower\":" << fillerPower_ << ",\"crits\":" << player.GetSurvivorCrits()
+        << ",\"critNumbers\":" << damageNumbers_.GetCriticalCount() << ",\"hurtNumbers\":["
         << playerNumbers_.GetSpawnedCount(SurvivorPlayerNumbers::Kind::Hurt) << ","
         << playerNumbers_.GetSpawnedCount(SurvivorPlayerNumbers::Kind::Heal) << ","
-        << playerNumbers_.GetSpawnedCount(SurvivorPlayerNumbers::Kind::Revive) << "],\"hpLost\":" << player.GetSurvivorHpLost() << ",\"levelUpBursts\":" << levelUpBursts_ << ",\"levelUpPushed\":" << levelUpPushed_
+        << playerNumbers_.GetSpawnedCount(SurvivorPlayerNumbers::Kind::Revive) << "],\"hpLost\":" << player.GetSurvivorHpLost()
+        << ",\"levelUpBursts\":" << levelUpBursts_ << ",\"levelUpPushed\":" << levelUpPushed_
         << ",\"guardBlocks\":" << player.GetSurvivorGuardBlocks() << ",\"revivesUsed\":" << player.GetSurvivorRevivesUsed()
         << ",\"expBonus\":" << expBonus_ << ",\"growthSpawned\":" << growthSpawned_ << ",\"growthAliveMax\":" << growthAliveMax_
-        << ",\"surges\":" << surgesStarted_ << ",\"enemyHpScaleEnd\":" << EnemyHpScale() << ",\"enemySpeedScaleEnd\":" << EnemySpeedScale() << ",\"healsDropped\":" << healsDropped_ << ",\"healsBigDropped\":" << healsBigDropped_ << ",\"healsCollected\":" << healsCollected_
-        << ",\"healedByPickups\":" << healedByPickups_ << ",\"areaScale\":" << HeroAreaScale() << ",\"levelUpLog\":[" << [&] {
-               std::ostringstream log;
-               for (size_t i = 0; i < heroLevelUpLog_.size(); ++i) {
-                   log << (i ? "," : "") << "\"" << heroLevelUpLog_[i] << "\"";
-               }
-               return log.str();
-           }() << "]"
-        << ",\"subWeaponTiers\":[" << [&] {
-               std::ostringstream tiers;
-               for (size_t i = 0; i < GetSubWeaponTiers().size(); ++i) {
-                   tiers << (i ? "," : "") << GetSubWeaponTiers()[i];
-               }
-               return tiers.str();
-           }() << "]" << [&] {
-               std::ostringstream records;
-               AppendAbilityRecords(records);
-               AppendSubWeaponRecords(records);
-               return records.str();
-           }() << ",\"timelineEvents\":" << timelineEvents_ << ",\"spawnSectors\":[" << spawnSectors_[0] << "," << spawnSectors_[1] << "," << spawnSectors_[2] << "," << spawnSectors_[3]
-        << "],\"separationDeepPairsAvg\":" << separation_.GetStats().AverageDeepPairs()
+        << ",\"surges\":" << surgesStarted_ << ",\"enemyHpScaleEnd\":" << EnemyHpScale() << ",\"enemySpeedScaleEnd\":" << EnemySpeedScale()
+        << ",\"healsDropped\":" << healsDropped_ << ",\"healsBigDropped\":" << healsBigDropped_ << ",\"healsCollected\":" << healsCollected_
+        << ",\"healedByPickups\":" << healedByPickups_ << ",\"areaScale\":" << HeroAreaScale() << ",\"levelUpLog\":[" <<
+        [&] {
+            std::ostringstream log;
+            for (size_t i = 0; i < heroLevelUpLog_.size(); ++i) {
+                log << (i ? "," : "") << "\"" << heroLevelUpLog_[i] << "\"";
+            }
+            return log.str();
+        }()
+        << "]"
+        << ",\"subWeaponTiers\":[" <<
+        [&] {
+            std::ostringstream tiers;
+            for (size_t i = 0; i < GetSubWeaponTiers().size(); ++i) {
+                tiers << (i ? "," : "") << GetSubWeaponTiers()[i];
+            }
+            return tiers.str();
+        }()
+        << "]" <<
+        [&] {
+            std::ostringstream records;
+            AppendAbilityRecords(records);
+            AppendSubWeaponRecords(records);
+            return records.str();
+        }()
+        << ",\"timelineEvents\":" << timelineEvents_ << ",\"spawnSectors\":[" << spawnSectors_[0] << "," << spawnSectors_[1] << ","
+        << spawnSectors_[2] << "," << spawnSectors_[3] << "],\"separationDeepPairsAvg\":" << separation_.GetStats().AverageDeepPairs()
         << ",\"separationDeepPairsMax\":" << separation_.GetStats().deepPairsMax << ",\"midBossKills\":" << midBossKills_
-        << ",\"ultimateCharge\":" << GetUltimateCharge()
-        << ",\"ultimateFullAt\":" << GetUltimateFullAt() << ",\"ultimateFills\":" << GetUltimateFills()
-        << ",\"overheats\":" << player.GetHeat().GetOverheatCount()
+        << ",\"ultimateCharge\":" << GetUltimateCharge() << ",\"ultimateFullAt\":" << GetUltimateFullAt()
+        << ",\"ultimateFills\":" << GetUltimateFills() << ",\"overheats\":" << player.GetHeat().GetOverheatCount()
         << ",\"roundsCounted\":" << (player.GetSurvivorRounds() >= 0 ? "true" : "false")
-        << ",\"bulletDamage\":" << player.GetStats().bulletDamage << ",\"primaryShots\":" << player.GetPrimaryAttackCount()
-        << "}"
+        << ",\"bulletDamage\":" << player.GetStats().bulletDamage << ",\"primaryShots\":" << player.GetPrimaryAttackCount() << "}"
         << ",\"waves\":{\"count\":" << config_.waves.count << ",\"seconds\":" << config_.waves.seconds << ",\"maxHp\":" << player.GetMaxHp()
         << ",\"damageTaken\":" << player.GetSurvivorDamageTaken() << ",\"damageCapped\":" << player.GetSurvivorDamageCapped()
-        << ",\"hits\":" << player.GetSurvivorHits() << ",\"sameSourceBlocked\":" << player.GetSurvivorSameSourceBlocked() << ",\"invincibleBlocked\":" << player.GetSurvivorInvincibleBlocked()
-        << ",\"repairs\":" << repairs_ << ",\"repairSpent\":" << repairSpent_ << ",\"points\":" << bag_.money
-        << ",\"healthCheck\":" << (test_.healthCheck.tellp() > 0 ? test_.healthCheck.str() : std::string("null")) << ",\"records\":[" << [&] {
-               std::ostringstream records;
-               for (size_t i = 0; i < waveRecords_.size(); ++i) {
-                   const WaveRecord& r = waveRecords_[i];
-                   records << (i ? "," : "") << "{\"wave\":" << r.wave << ",\"points\":" << r.points << ",\"damage\":" << r.damage
-                           << ",\"capped\":" << r.capped << ",\"wound\":" << r.wound << ",\"hp\":" << r.hp << ",\"maxHp\":" << r.maxHp
-                           << ",\"seconds\":" << r.seconds << "}";
-               }
-               return records.str();
-           }() << "]}"
+        << ",\"hits\":" << player.GetSurvivorHits() << ",\"sameSourceBlocked\":" << player.GetSurvivorSameSourceBlocked()
+        << ",\"invincibleBlocked\":" << player.GetSurvivorInvincibleBlocked() << ",\"repairs\":" << repairs_
+        << ",\"repairSpent\":" << repairSpent_ << ",\"points\":" << bag_.money
+        << ",\"healthCheck\":" << (test_.healthCheck.tellp() > 0 ? test_.healthCheck.str() : std::string("null")) << ",\"records\":[" <<
+        [&] {
+            std::ostringstream records;
+            for (size_t i = 0; i < waveRecords_.size(); ++i) {
+                const WaveRecord& r = waveRecords_[i];
+                records << (i ? "," : "") << "{\"wave\":" << r.wave << ",\"points\":" << r.points << ",\"damage\":" << r.damage
+                        << ",\"capped\":" << r.capped << ",\"wound\":" << r.wound << ",\"hp\":" << r.hp << ",\"maxHp\":" << r.maxHp
+                        << ",\"seconds\":" << r.seconds << "}";
+            }
+            return records.str();
+        }()
+        << "]}"
         << ",\"shop\":{\"spent\":" << shopSpent_ << ",\"rerolls\":" << shopRerollsTotal_ << ",\"tiers\":[" << upgradeTiers_[0] << ","
-        << upgradeTiers_[1] << "],\"perks\":\"" << [&] {
-               std::string names;
-               for (size_t i = 0; i < Perks().size(); ++i) {
-                   if (PerkTier(i) > 0) {
-                       names += (names.empty() ? "" : " ") + Perks()[i].key + (PerkTier(i) > 1 ? std::to_string(PerkTier(i)) : std::string());
-                   }
-               }
-               return names;
-           }() << "\",\"bought\":[" << [&] {
-               std::ostringstream bought;
-               for (size_t i = 0; i < shopLog_.size(); ++i) {
-                   bought << (i ? "," : "") << "\"" << shopLog_[i] << "\"";
-               }
-               return bought.str();
-           }() << "],\"maxHp\":" << player.GetMaxHp() << "}"
+        << upgradeTiers_[1] << "],\"perks\":\"" <<
+        [&] {
+            std::string names;
+            for (size_t i = 0; i < Perks().size(); ++i) {
+                if (PerkTier(i) > 0) {
+                    names += (names.empty() ? "" : " ") + Perks()[i].key + (PerkTier(i) > 1 ? std::to_string(PerkTier(i)) : std::string());
+                }
+            }
+            return names;
+        }()
+        << "\",\"bought\":[" <<
+        [&] {
+            std::ostringstream bought;
+            for (size_t i = 0; i < shopLog_.size(); ++i) {
+                bought << (i ? "," : "") << "\"" << shopLog_[i] << "\"";
+            }
+            return bought.str();
+        }()
+        << "],\"maxHp\":" << player.GetMaxHp() << "}"
         << ",\"result\":{\"lastHit\":\"" << player.GetSurvivorLastHit() << "\",\"dead\":" << (player.IsDead() ? "true" : "false")
-        << ",\"pointsEarned\":" << pointsEarned_ << ",\"score\":" << (ComputeHeroScore().total) << "}"
+        << ",\"pointsEarned\":" << pointsEarned_ << ",\"score\":" << (ComputeHeroScore().total)
+        << "}"
         // 機体のセーブ（K6）：書いて読み直し、同じになるか。解放の確認・結果画面で足した解放ポイント・次の機体まで。
-        << ",\"heroSave\":{\"roundTrip\":" << [&] {
-               std::string error;
-               survivor::HeroSave loaded;
-               const bool same = survivor::SaveHeroSave(HeroSavePath(), heroSave_, error) &&
-                                 survivor::LoadHeroSave(HeroSavePath(), loaded, error) && loaded == heroSave_;
-               return same ? "true" : "false";
-           }() << ",\"unlockOk\":" << (test_.unlockOk ? "true" : "false") << ",\"points\":" << heroSave_.points
+        << ",\"heroSave\":{\"roundTrip\":" <<
+        [&] {
+            std::string error;
+            survivor::HeroSave loaded;
+            const bool same = survivor::SaveHeroSave(HeroSavePath(), heroSave_, error) &&
+                              survivor::LoadHeroSave(HeroSavePath(), loaded, error) && loaded == heroSave_;
+            return same ? "true" : "false";
+        }()
+        << ",\"unlockOk\":" << (test_.unlockOk ? "true" : "false") << ",\"points\":" << heroSave_.points
         << ",\"gained\":" << heroAwardGained_ << ",\"bonus\":" << heroAwardBonus_ << ",\"unlocked\":" << heroSave_.unlocked.size()
         << ",\"selected\":\"" << heroSave_.selected << "\",\"sorties\":" << heroSave_.sorties << ",\"next\":\"" << NextHeroText() << "\"}"
         << ",\"inventoryOpens\":" << inventoryOpens_ << ",\"inventoryFrozen\":" << (test_.inventoryFrozen ? "true" : "false")

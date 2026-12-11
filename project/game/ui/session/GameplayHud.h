@@ -61,6 +61,7 @@ public:
 
     /// @brief ブルームの説明の残り時間を進める。
     void UpdateBloomCaption(float dt);
+
 private:
     GameWorld& world_;
     float bloomViewLabelTimer_ = 0.0f;

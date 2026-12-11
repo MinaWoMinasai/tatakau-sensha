@@ -15,41 +15,49 @@ public:
     {
         return finalDeltaTime_;
     }
+
     /// @brief 戦闘を進めた時間の合計。
     float GetPlayTime() const
     {
         return playTime_;
     }
+
     /// @brief ブルームの見比べの番号（0：すべて、1：オフ、2〜6：にじみの1段、7：にじみだけ）。
     int GetBloomView() const
     {
         return bloomView_;
     }
+
     /// @brief ブルームの見比べで、画面を止めているか。
     bool IsBloomViewFrozen() const
     {
         return bloomViewFreeze_;
     }
+
     /// @brief 減速しているか（後処理の見た目を変える）。
     bool IsSlowMotion() const
     {
         return slowMotionPostActive_;
     }
+
     /// @brief 画面の切り替わりのぼかしの強さ。
     float GetSceneBlur() const
     {
         return sceneFadeBlurIntensity_;
     }
+
     /// @brief ダメージ床の点滅の時計。
     float GetDamageBlockPulseTime() const
     {
         return stageDamageBlockPulseTime_;
     }
+
     /// @brief 開発用の三角の見本の向き。
     float GetTriangleDemoRotation() const
     {
         return neonTriangleDemoRotation_;
     }
+
     void SetBloomView(int view)
     {
         bloomView_ = view;
@@ -67,6 +75,7 @@ public:
     {
         return developerStageTiltApplied_;
     }
+
     /// @brief 傾ける前のカメラの位置。
     const myEngine::Vector3& GetStageBaseCamera() const
     {

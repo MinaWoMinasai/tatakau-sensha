@@ -29,8 +29,7 @@ void GameplayEditor::DrawGameplayDebugUi()
 
     if (ImGui::BeginTabBar("GameDebugTabs")) {
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-        const ImGuiTabItemFlags previewTabFlags =
-            selectNeonSkinnedPreviewTab_ ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
+        const ImGuiTabItemFlags previewTabFlags = selectNeonSkinnedPreviewTab_ ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
         selectNeonSkinnedPreviewTab_ = false;
         if (world_.resources.neonSkinnedPreview_ && ImGui::BeginTabItem("Neon Preview", nullptr, previewTabFlags)) {
             world_.resources.neonSkinnedPreview_->DrawImGui();
@@ -243,12 +242,12 @@ void GameplayEditor::DrawNeonLook()
         const char* triangleEffectModes[] = {"枠線ネオン", "旧モデル粒子", "ハイブリッド"};
         if (ImGui::Combo("三角形演出方式", &world_.visuals.Edit().neonTriangleEffectMode, triangleEffectModes,
                          IM_ARRAYSIZE(triangleEffectModes))) {
-            myEngine::ParticleManager::GetInstance()->SetNeonTriangleEffectMode(
+            world_.resources.particles->SetNeonTriangleEffectMode(
                 static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(world_.visuals->neonTriangleEffectMode));
         }
-        bool useGpuParticleUpdate = myEngine::ParticleManager::GetInstance()->IsUseGpuUpdate();
+        bool useGpuParticleUpdate = world_.resources.particles->IsUseGpuUpdate();
         if (ImGui::Checkbox("GPUパーティクル更新", &useGpuParticleUpdate)) {
-            myEngine::ParticleManager::GetInstance()->SetUseGpuUpdate(useGpuParticleUpdate);
+            world_.resources.particles->SetUseGpuUpdate(useGpuParticleUpdate);
         }
         ImGui::TextDisabled("OFF: 旧CPU行列生成（枠線比較用）");
         ImGui::DragFloat("三角形 外光幅倍率", &world_.visuals.Edit().neonParticleTriangleGlowWidthScale, 0.05f, 1.0f, 8.0f);
@@ -275,8 +274,7 @@ void GameplayEditor::DrawNeonLook()
                                &world_.visuals.Edit().stageDamageBlockPulseMax, 0.01f, 0.0f, 4.0f, "最小 %.2f", "最大 %.2f");
         ImGui::SeparatorText("経験値敵ネオン表示");
         const char* expEnemyNeonModes[] = {"3Dモデル", "ビルボード枠線", "3D枠線", "黒塗り+3D枠線"};
-        ImGui::Combo("経験値敵の表示", &world_.visuals.Edit().expEnemyNeonRenderMode, expEnemyNeonModes,
-                     IM_ARRAYSIZE(expEnemyNeonModes));
+        ImGui::Combo("経験値敵の表示", &world_.visuals.Edit().expEnemyNeonRenderMode, expEnemyNeonModes, IM_ARRAYSIZE(expEnemyNeonModes));
         ImGui::DragFloat("四角敵ネオンサイズ", &world_.visuals.Edit().expEnemyNeonSquareSize, 0.025f, 0.2f, 4.0f);
         ImGui::DragFloat("三角敵ネオン半径", &world_.visuals.Edit().expEnemyNeonTriangleRadius, 0.025f, 0.2f, 4.0f);
         ImGui::DragFloat("五角敵ネオン半径", &world_.visuals.Edit().expEnemyNeonPentagonRadius, 0.025f, 0.2f, 4.0f);
@@ -429,18 +427,16 @@ void GameplayEditor::DrawBloomComparison()
         "Developer-only temporary comparison. OFF/Legacy/Quality/Light affects local object and global Bloom; source cores, camera and gameplay remain unchanged. Text glow uses its own display-safe additive route after tone mapping. Engine setting restores the normal configuration.");
     ImGui::BeginDisabled(world_.gameplayQueries->GetDeveloperCapture().IsBusy() || world_.gameplayQueries->IsNeonShowcaseActive() ||
                          myEngine::RuntimeProfiler::Get().IsCaptureActive());
-    ImGui::InputText("Game capture label", developerGameCaptureLabel_,
-                     sizeof(developerGameCaptureLabel_));
+    ImGui::InputText("Game capture label", developerGameCaptureLabel_, sizeof(developerGameCaptureLabel_));
     if (ImGui::Button("Save game clean PNG + metadata")) {
         if (developerGameCaptureDirectory_.empty()) {
             developerGameCaptureDirectory_ =
-                "generated/neon_bloom_presentation/game_" + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(
-                                                                               std::chrono::system_clock::now().time_since_epoch())
-                                                                               .count());
+                "generated/neon_bloom_presentation/game_" +
+                std::to_string(
+                    std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count());
         }
         char name[96]{};
-        std::snprintf(name, sizeof(name), "%03u_%s", developerGameCaptureNumber_++,
-                      developerGameCaptureLabel_);
+        std::snprintf(name, sizeof(name), "%03u_%s", developerGameCaptureNumber_++, developerGameCaptureLabel_);
         world_.gameplayQueries->RequestDeveloperCapture(developerGameCaptureDirectory_, name);
     }
     ImGui::EndDisabled();

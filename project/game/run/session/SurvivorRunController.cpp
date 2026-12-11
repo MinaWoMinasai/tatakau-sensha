@@ -379,7 +379,8 @@ void SurvivorRunController::SelectStartHero()
         config_.heroes.start = heroSave_.selected;
     }
     // タイトルの機体を選ぶ画面で選んだ機体（計画書 p16 の A3）。はじめての説明は、説明の文が合う start の機体で行う。
-    if (!heroStartFromEnv_ && !world_.titleDemoController->IsTitleDemo() && config_.heroes.single && !GameStartSession::IsTutorialRequested() && !GameStartSession::GetHeroKey().empty()) {
+    if (!heroStartFromEnv_ && !world_.titleDemoController->IsTitleDemo() && config_.heroes.single &&
+        !GameStartSession::IsTutorialRequested() && !GameStartSession::GetHeroKey().empty()) {
         config_.heroes.start = GameStartSession::GetHeroKey();
     }
     StartHero();
@@ -653,7 +654,7 @@ void SurvivorRunController::UpdateBossAttacks(float dt)
     }
     // ボスの後ろに火花を出す。
     const myEngine::Vector3 back = boss->GetWorldPosition() - status.dashDirection * boss->GetRadius();
-    myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(back, status.dashDirection * -1.0f, {2.4f, 0.5f, 0.2f, 1.0f}, 3);
+    world_.resources.particles->EmitNeonImpactEffect(back, status.dashDirection * -1.0f, {2.4f, 0.5f, 0.2f, 1.0f}, 3);
 }
 
 void SurvivorRunController::QueueBossDashWarning(myEngine::NeonGridRenderer& renderer) const

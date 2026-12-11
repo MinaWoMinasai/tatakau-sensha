@@ -38,27 +38,34 @@ void SurvivorRunController::RefreshResult(int selection)
         return out.str();
     };
     text << "機体　　　　　" << Hero().name << "\n"
-         << "進んだ所　　　" << (IsBossStage() ? std::string("ボスの波") : "波 " + std::to_string(stage_ + 1) + "/" + std::to_string(config_.waves.count))
+         << "進んだ所　　　"
+         << (IsBossStage() ? std::string("ボスの波") : "波 " + std::to_string(stage_ + 1) + "/" + std::to_string(config_.waves.count))
          << (score.boss ? "　ボス撃破" : "") << "　　時間 " << Clock(elapsed_) << "\n"
-         << (cleared_ ? std::string() : "死因　　　　　" + (player.GetSurvivorLastHit().empty() ? std::string("不明") : player.GetSurvivorLastHit()) + "\n")
-         << "撃破　　　　　" << world_.combatFlow->GetDefeatedEnemies() << "　　受けたダメージ " << player.GetSurvivorDamageTaken() << "　　修理 " << repairs_ << " 回\n"
+         << (cleared_ ? std::string()
+                      : "死因　　　　　" + (player.GetSurvivorLastHit().empty() ? std::string("不明") : player.GetSurvivorLastHit()) + "\n")
+         << "撃破　　　　　" << world_.combatFlow->GetDefeatedEnemies() << "　　受けたダメージ " << player.GetSurvivorDamageTaken()
+         << "　　修理 " << repairs_ << " 回\n"
          << "強化の段　　　主武器 " << UpgradeTier(0) << "・Q " << UpgradeTier(survivor::kUltimateTarget) << "\n"
-         << "パーク　　　　" << [&] {
-                std::string names;
-                int owned = 0;
-                for (size_t i = 0; i < Perks().size(); ++i) {
-                    if (PerkTier(i) > 0) {
-                        names += (owned == 0 ? "" : owned % 4 == 0 ? "\n　　　　　　　" : "・") + Perks()[i].name;
-                        ++owned;
-                    }
+         << "パーク　　　　" <<
+        [&] {
+            std::string names;
+            int owned = 0;
+            for (size_t i = 0; i < Perks().size(); ++i) {
+                if (PerkTier(i) > 0) {
+                    names += (owned == 0 ? "" : owned % 4 == 0 ? "\n　　　　　　　" : "・") + Perks()[i].name;
+                    ++owned;
                 }
-                return owned > 0 ? names : std::string("なし");
-            }() << "\n"
-         << "スコア　　　　進んだ波 " << score.waves << " × " << fixed(config_.waves.scorePerWave) << "　＋　稼いだポイント " << score.points
-         << " × " << fixed(config_.waves.scorePerPoint) << "　＋　ボス " << (score.boss ? fixed(config_.waves.scoreBoss) : std::string("0")) << "\n"
+            }
+            return owned > 0 ? names : std::string("なし");
+        }()
+         << "\n"
+         << "スコア　　　　進んだ波 " << score.waves << " × " << fixed(config_.waves.scorePerWave) << "　＋　稼いだポイント "
+         << score.points << " × " << fixed(config_.waves.scorePerPoint) << "　＋　ボス "
+         << (score.boss ? fixed(config_.waves.scoreBoss) : std::string("0")) << "\n"
          << "　　　　　　　＝ " << score.total << "\n"
-         << "解放ポイント　+" << heroAwardGained_ << (heroAwardBonus_ > 0 ? "（初クリア +" + std::to_string(heroAwardBonus_) + "）" : std::string())
-         << "　　合計 " << heroSave_.points << "\n"
+         << "解放ポイント　+" << heroAwardGained_
+         << (heroAwardBonus_ > 0 ? "（初クリア +" + std::to_string(heroAwardBonus_) + "）" : std::string()) << "　　合計 "
+         << heroSave_.points << "\n"
          << "次の機体　　　" << NextHeroText();
     resultText_->SetText(text.str());
     std::ostringstream menu;
@@ -114,8 +121,8 @@ void SurvivorRunController::WriteRunLog()
     output << "{\"cleared\":" << (cleared_ ? "true" : "false") << ",\"seconds\":" << elapsed_ << ",\"level\":" << level_
            << ",\"kills\":" << world_.combatFlow->GetDefeatedEnemies() << ",\"damageTaken\":" << world_.combatFlow->GetDamageTaken()
            << ",\"primary\":\"" << formKey_ << "\",\"threatStage\":" << threatStage_ << ",\"rings\":" << ringsSpawned_
-           << ",\"rivalSpawnedAt\":" << rivalSpawnedAt_ << ",\"rivalDefeatedAt\":" << rivalDefeatedAt_
-           << ",\"stage\":" << stage_ + 1 << ",\"money\":" << bag_.money << ",\"levelTimes\":[";
+           << ",\"rivalSpawnedAt\":" << rivalSpawnedAt_ << ",\"rivalDefeatedAt\":" << rivalDefeatedAt_ << ",\"stage\":" << stage_ + 1
+           << ",\"money\":" << bag_.money << ",\"levelTimes\":[";
     for (size_t i = 0; i < levelTimes_.size(); ++i) {
         output << (i ? "," : "") << std::lround(levelTimes_[i]);
     }
@@ -129,13 +136,16 @@ void SurvivorRunController::WriteRunLog()
     output << ",\"hero\":{\"key\":\"" << Hero().key << "\",\"wave\":" << stage_ + 1 << ",\"wavesCleared\":" << score.waves
            << ",\"waveCount\":" << config_.waves.count << ",\"boss\":" << (score.boss ? "true" : "false")
            << ",\"dead\":" << (player.IsDead() ? "true" : "false") << ",\"runSeconds\":" << runSeconds_
-           << ",\"damageDealt\":" << damageDealt_ << ",\"dps\":" << (runSeconds_ > 0.0f ? static_cast<float>(damageDealt_) / runSeconds_ : 0.0f)
-           << ",\"damageTaken\":" << player.GetSurvivorDamageTaken() << ",\"healed\":" << player.GetSurvivorHealed()
-           << ",\"deathCause\":\"" << (player.IsDead() ? player.GetSurvivorLastHit() : std::string()) << "\",\"ultimates\":" << GetUltimateUses()
+           << ",\"damageDealt\":" << damageDealt_
+           << ",\"dps\":" << (runSeconds_ > 0.0f ? static_cast<float>(damageDealt_) / runSeconds_ : 0.0f)
+           << ",\"damageTaken\":" << player.GetSurvivorDamageTaken() << ",\"healed\":" << player.GetSurvivorHealed() << ",\"deathCause\":\""
+           << (player.IsDead() ? player.GetSurvivorLastHit() : std::string()) << "\",\"ultimates\":" << GetUltimateUses()
            << ",\"pointsEarned\":" << pointsEarned_ << ",\"score\":" << score.total << ",\"repairs\":" << repairs_
-           << ",\"damageBy\":{\"shockwave\":" << GetShockwaveDamage() << ",\"ultimateShots\":" << UltimateBehavior().GetShots() << ",\"primaryShots\":" << player.GetPrimaryAttackCount() << "}"
+           << ",\"damageBy\":{\"shockwave\":" << GetShockwaveDamage() << ",\"ultimateShots\":" << UltimateBehavior().GetShots()
+           << ",\"primaryShots\":" << player.GetPrimaryAttackCount() << "}"
            << ",\"bossAt\":" << (score.boss ? rivalDefeatedAt_ : -1.0f) << ",\"kills\":" << world_.combatFlow->GetDefeatedEnemies()
-           << ",\"repairSpent\":" << repairSpent_ << ",\"shopSpent\":" << shopSpent_ << ",\"tiers\":[" << upgradeTiers_[0] << "," << upgradeTiers_[1] << "],\"bought\":[";
+           << ",\"repairSpent\":" << repairSpent_ << ",\"shopSpent\":" << shopSpent_ << ",\"tiers\":[" << upgradeTiers_[0] << ","
+           << upgradeTiers_[1] << "],\"bought\":[";
     for (size_t i = 0; i < shopLog_.size(); ++i) {
         output << (i ? "," : "") << "\"" << shopLog_[i] << "\"";
     }

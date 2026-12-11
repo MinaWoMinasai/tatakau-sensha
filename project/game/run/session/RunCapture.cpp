@@ -20,7 +20,7 @@ void RunCapture::Copy()
     if (path_.empty() || copied_) {
         return;
     }
-    auto dx = myEngine::Object3dCommon::GetInstance()->GetDxCommon();
+    auto dx = world_.resources.object3dCommon->GetDxCommon();
     Microsoft::WRL::ComPtr<ID3D12Resource> source;
     if (FAILED(dx->GetCurrentBackBuffer(source))) {
         return;

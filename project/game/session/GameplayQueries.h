@@ -45,16 +45,19 @@ public:
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
     /// @brief 開発者用キャプチャのメタデータを作る。
     nlohmann::json MakeDeveloperGameCaptureMetadata(myEngine::DirectXCommon& dx) const;
+
     /// @brief 開発用の、説明付きの画面の保存を頼む。
     void RequestDeveloperCapture(const std::string& directory, const std::string& name)
     {
         developerGameCapture_.Request(directory, name, {});
     }
+
     /// @brief 写し終えた画面を書き出す。
     void ResolveDeveloperCapture(myEngine::DirectXCommon& dx)
     {
         developerGameCapture_.Resolve(dx);
     }
+
     const NeonShowcaseCapture& GetDeveloperCapture() const
     {
         return developerGameCapture_;

@@ -108,9 +108,8 @@ bool CombatFramePipeline::UpdateBloomComparison()
             changed = true;
         }
         if (changed) {
-            world_.gameplayHud->ShowBloomCaption(
-                    std::string(BloomViewCaption(bloomView_)) +
-                    (bloomViewFreeze_ ? "   ■ 一時停止中 [V]で再開" : "   [B]切替  [V]一時停止"));
+            world_.gameplayHud->ShowBloomCaption(std::string(BloomViewCaption(bloomView_)) +
+                                                 (bloomViewFreeze_ ? "   ■ 一時停止中 [V]で再開" : "   [B]切替  [V]一時停止"));
         }
         world_.gameplayHud->UpdateBloomCaption(myEngine::kFixedStepSeconds);
         if (bloomViewFreeze_) {
@@ -126,7 +125,7 @@ void CombatFramePipeline::UpdateBloomCaption()
     if (!world_.titleDemoController->IsTitleDemo() && PresentationToggles::GetBloomSerial() != bloomToggleSeen_) {
         bloomToggleSeen_ = PresentationToggles::GetBloomSerial();
         world_.gameplayHud->ShowBloomCaption(PresentationToggles::IsBloomOff() ? "ブルーム：オフ（すべて）   [F12]で戻す"
-                                                                                : "ブルーム：オン   [F12]で切る");
+                                                                               : "ブルーム：オン   [F12]で切る");
     }
     if (!myEngine::kDeveloperTools) {
         world_.gameplayHud->UpdateBloomCaption(myEngine::kFixedStepSeconds);
@@ -136,7 +135,7 @@ void CombatFramePipeline::UpdateBloomCaption()
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
 bool CombatFramePipeline::UpdateFrozenDeveloperView(float baseDeltaTime)
 {
-    world_.gameplayQueries->ResolveDeveloperCapture(*myEngine::Object3dCommon::GetInstance()->GetDxCommon());
+    world_.gameplayQueries->ResolveDeveloperCapture(*world_.resources.object3dCommon->GetDxCommon());
     if (world_.gameplayQueries->IsNeonShowcaseActive()) {
         // ゲームプレイ、追従カメラ、メニューの状態を止める。Showcaseのカメラとアニメーションは独立したまま。
 #ifdef USE_IMGUI
@@ -199,8 +198,7 @@ void CombatFramePipeline::UpdateTimeScale(float baseDeltaTime)
     slowMotionPostActive_ = finalDeltaTime_ < baseDeltaTime * 0.98f;
 
     // メニュー・結果表示中は戦闘用の時間を0にする。演出用の基準時間は保つ。
-    if (world_.survivorRunController->IsPaused() ||
-        world_.combatFlow->GetState() == GameFlowState::StageClear ||
+    if (world_.survivorRunController->IsPaused() || world_.combatFlow->GetState() == GameFlowState::StageClear ||
         world_.combatFlow->GetState() == GameFlowState::GameOver) {
         finalDeltaTime_ = 0.0f;
     }
@@ -235,7 +233,8 @@ bool CombatFramePipeline::UpdateDeveloperUi(float baseDeltaTime)
     }
 #endif
 
-    if (!world_.titleDemoController->IsTitleDemo() && world_.resources.input_->IsTrigger(world_.resources.input_->GetKey()[DIK_F7], world_.resources.input_->GetPreKey()[DIK_F7])) {
+    if (!world_.titleDemoController->IsTitleDemo() &&
+        world_.resources.input_->IsTrigger(world_.resources.input_->GetKey()[DIK_F7], world_.resources.input_->GetPreKey()[DIK_F7])) {
         world_.developerView.Edit().showCollisionDebug = !world_.developerView->showCollisionDebug;
     }
     if (!world_.titleDemoController->IsTitleDemo() &&
@@ -335,7 +334,7 @@ void CombatFramePipeline::FollowPlayerWithCamera(float baseDeltaTime)
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
 void CombatFramePipeline::ApplyStageTilt()
 {
-    if (world_.developerView->developerStageTilt && !world_.titleDemoController->IsTitleDemo() && !myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()) {
+    if (world_.developerView->developerStageTilt && !world_.titleDemoController->IsTitleDemo() && !world_.resources.UsesDebugCamera()) {
         developerStageBaseCamera_ = world_.resources.camera->GetTranslate();
         developerStageBaseRotation_ = world_.resources.camera->GetRotate();
         const float angle = (std::clamp)(world_.developerView->developerStageTiltDegrees, 5.0f, 28.0f) * 3.14159265f / 180.0f;
@@ -466,10 +465,10 @@ void CombatFramePipeline::UpdateCombatPresentation(float baseDeltaTime)
 {
     // すべての攻撃と衝突の後で最終的なHPとフェーズを読む。死亡演出は独立して続く。
     const float bossPresentationDeltaTime =
-        world_.resources.enemy_->IsDead() ? baseDeltaTime : (world_.combatFlow->GetState() == GameFlowState::Playing &&
-                                           !world_.survivorRunController->IsPaused()
-                                       ? finalDeltaTime_
-                                       : 0.0f);
+        world_.resources.enemy_->IsDead()
+            ? baseDeltaTime
+            : (world_.combatFlow->GetState() == GameFlowState::Playing && !world_.survivorRunController->IsPaused() ? finalDeltaTime_
+                                                                                                                    : 0.0f);
     world_.bossPresentation->UpdateNeonBossVisual(bossPresentationDeltaTime);
     // 戦闘停止中も、残っている演出を進め、未消費の特殊戦闘イベントを受け取る。
     world_.playerAttackEffects->UpdateSpecialCombatPresentation(baseDeltaTime);
@@ -488,20 +487,16 @@ void CombatFramePipeline::UpdateParticles(float baseDeltaTime)
 {
 #ifdef USE_IMGUI
     if (world_.developerView->showParticleEditor) {
-        myEngine::ParticleManager::GetInstance()->DrawImGuiEditor();
+        world_.resources.particles->DrawImGuiEditor();
     }
 #endif
     world_.combatEffects->UpdateDeathPostPulse(baseDeltaTime);
-    const float particleDeltaTime =
-        world_.combatFlow->GetState() == GameFlowState::Playing
-            ? finalDeltaTime_
-            : baseDeltaTime;
+    const float particleDeltaTime = world_.combatFlow->GetState() == GameFlowState::Playing ? finalDeltaTime_ : baseDeltaTime;
     {
         myEngine::RuntimeProfiler::CpuScope scope("Particles Update");
-        myEngine::ParticleManager::GetInstance()->Update(particleDeltaTime, world_.resources.camera.get(),
-                                                         world_.resources.debugCamera.get());
+        world_.resources.particles->Update(particleDeltaTime, world_.resources.camera.get(), world_.resources.debugCamera.get());
     }
-    for (const myEngine::ParticleManager::ScreenPulseEvent& event : myEngine::ParticleManager::GetInstance()->ConsumeScreenPulseEvents()) {
+    for (const myEngine::ParticleManager::ScreenPulseEvent& event : world_.resources.particles->ConsumeScreenPulseEvents()) {
         world_.combatEffects->TriggerDeathPostPulse(event.position, event.strength, event.shake);
     }
 }

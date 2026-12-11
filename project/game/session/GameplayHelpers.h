@@ -441,11 +441,4 @@ inline void EmitColliderDebugRings(myEngine::RingManager& ringManager, Collider&
     ringManager.Emit(collider.GetWorldPosition(), MakeCollisionRingConfig(collider.GetRadius(), color));
 }
 
-/// @brief 有効カメラ位置を返す。
-inline myEngine::Vector3 GetActiveCameraPosition(myEngine::Camera* camera, myEngine::DebugCamera* debugCamera)
-{
-    return myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera() && debugCamera ? debugCamera->GetEyePosition()
-                                                                                      : camera->GetTranslate();
-}
-
 } // namespace gameplay::detail

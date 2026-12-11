@@ -38,16 +38,19 @@ public:
     {
         return playerNeonAfterimages_;
     }
+
     /// @brief 自機の地雷。
     const std::vector<PlayerMine>& GetMines() const
     {
         return playerMines_;
     }
+
     /// @brief 自機の地雷の爆発。
     const std::vector<PlayerMineExplosion>& GetMineExplosions() const
     {
         return playerMineExplosions_;
     }
+
 private:
     GameWorld& world_;
     float playerAfterimageSpawnTimer_ = 0.0f;

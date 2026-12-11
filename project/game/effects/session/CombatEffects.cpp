@@ -36,7 +36,7 @@ void CombatEffects::TriggerDeathPostPulse(const myEngine::Vector3& worldPosition
 
     const myEngine::Vector2 screen = world_.gameplayHud->WorldToScreen(worldPosition);
     deathPostPulse_.center = {(std::clamp)(screen.x / static_cast<float>(myEngine::WinApp::kClientWidth), 0.0f, 1.0f),
-                                                  (std::clamp)(screen.y / static_cast<float>(myEngine::WinApp::kClientHeight), 0.0f, 1.0f)};
+                              (std::clamp)(screen.y / static_cast<float>(myEngine::WinApp::kClientHeight), 0.0f, 1.0f)};
     deathPostPulseScale_ = (std::clamp)(strength, 0.5f, 1.6f);
     deathPostPulseTimer_ = world_.visuals->deathPostPulseDuration;
     UpdateDeathPostPulse(0.0f);
@@ -63,12 +63,9 @@ void CombatEffects::UpdateDeathPostPulse(float deltaTime)
     const float flashEnvelope = (1.0f - age) * (1.0f - age);
     deathPostPulse_.radius = 0.025f + age * world_.visuals->deathPostShockwaveMaxRadius;
     deathPostPulse_.width = world_.visuals->deathPostShockwaveWidth;
-    deathPostPulse_.strength =
-        world_.visuals->deathPostShockwaveStrength * deathPostPulseScale_ * impactEnvelope;
-    deathPostPulse_.bloomBoost =
-        world_.visuals->deathPostBloomBoost * deathPostPulseScale_ * flashEnvelope;
-    deathPostPulse_.chromAbAmount =
-        world_.visuals->deathPostChromAbAmount * deathPostPulseScale_ * impactEnvelope;
+    deathPostPulse_.strength = world_.visuals->deathPostShockwaveStrength * deathPostPulseScale_ * impactEnvelope;
+    deathPostPulse_.bloomBoost = world_.visuals->deathPostBloomBoost * deathPostPulseScale_ * flashEnvelope;
+    deathPostPulse_.chromAbAmount = world_.visuals->deathPostChromAbAmount * deathPostPulseScale_ * impactEnvelope;
 }
 
 float CombatEffects::BirthShare(const myEngine::Vector3& position) const
@@ -162,8 +159,7 @@ void CombatEffects::UpdateNeonTriangleParticles(float deltaTime)
     });
     bool hasImpact = false;
     myEngine::Vector3 lastImpact{};
-    for (const myEngine::ParticleManager::NeonTriangleEvent& event :
-         myEngine::ParticleManager::GetInstance()->ConsumeNeonTriangleEvents()) {
+    for (const myEngine::ParticleManager::NeonTriangleEvent& event : world_.resources.particles->ConsumeNeonTriangleEvents()) {
         // 管の線で描くとき（計画書 p10 の16章の M3）：白い玉は出さず、破片と火花は決めた割合だけ出す。
         const auto& look = world_.runLook.Get();
         if (look.tubeEffects) {
@@ -264,7 +260,7 @@ void CombatEffects::UpdateNeonTriangleParticles(float deltaTime)
 
     for (NeonTriangleParticle& particle : neonTriangleParticles_) {
         particle.life -= deltaTime;
-        const float drag = particle.edge                                                 ? world_.runLook->edgeDrag
+        const float drag = particle.edge                                             ? world_.runLook->edgeDrag
                            : particle.shape == myEngine::NeonParticleShape::Triangle ? 2.52573f
                                                                                      : myEngine::NeonParticleDrag(particle.shape);
         particle.velocity = particle.velocity * std::exp(-drag * deltaTime);
@@ -275,12 +271,11 @@ void CombatEffects::UpdateNeonTriangleParticles(float deltaTime)
         }
     }
 
-    neonTriangleParticles_.erase(std::remove_if(neonTriangleParticles_.begin(),
-                                                                    neonTriangleParticles_.end(),
-                                                                    [](const NeonTriangleParticle& particle) {
-                                                                        return particle.life <= 0.0f;
-                                                                    }),
-                                                     neonTriangleParticles_.end());
+    neonTriangleParticles_.erase(std::remove_if(neonTriangleParticles_.begin(), neonTriangleParticles_.end(),
+                                                [](const NeonTriangleParticle& particle) {
+                                                    return particle.life <= 0.0f;
+                                                }),
+                                 neonTriangleParticles_.end());
 }
 
 void CombatEffects::QueueNeonTriangleParticles(const myEngine::Vector3& cameraRight, const myEngine::Vector3& cameraUp,
@@ -476,12 +471,11 @@ void CombatEffects::QueueNeonTriangleParticles(const myEngine::Vector3& cameraRi
             const float copyRatio = static_cast<float>(copy) / static_cast<float>((std::max)(1, trailCopies));
             myEngine::Vector4 trailColor = color;
             trailColor.w *= (1.0f - copyRatio * 0.72f) * 0.30f;
-            queueParticleTriangle(
-                particle.position -
-                    trailDirection * (particle.radius * world_.visuals->neonParticleTriangleTrailSpacing * static_cast<float>(copy)),
-                particle.radius * scale * (1.0f - copyRatio * 0.12f),
-                particle.rotation - particle.angularVelocity * 0.018f * static_cast<float>(copy), particle.lineWidth * 0.72f, trailColor,
-                false);
+            queueParticleTriangle(particle.position - trailDirection * (particle.radius * world_.visuals->neonParticleTriangleTrailSpacing *
+                                                                        static_cast<float>(copy)),
+                                  particle.radius * scale * (1.0f - copyRatio * 0.12f),
+                                  particle.rotation - particle.angularVelocity * 0.018f * static_cast<float>(copy),
+                                  particle.lineWidth * 0.72f, trailColor, false);
         }
 
         queueParticleTriangle(particle.position, particle.radius * scale, particle.rotation, particle.lineWidth, color);

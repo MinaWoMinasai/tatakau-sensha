@@ -46,7 +46,8 @@ void CombatFlow::UpdateGameplayEventEffects()
         }
         world_.screenEffects.TriggerPlayerDamage(hitDirection);
         world_.resources.input_->Vibrate(0.55f, 0.75f, 0.18f);
-        world_.cameraShake.StartAtLeast(world_.screenEffects.GetConfig().cameraShakeDuration, world_.screenEffects.GetConfig().cameraShakeStrength * world_.runLook->hurtShake);
+        world_.cameraShake.StartAtLeast(world_.screenEffects.GetConfig().cameraShakeDuration,
+                                        world_.screenEffects.GetConfig().cameraShakeStrength * world_.runLook->hurtShake);
         // 無限の場（計画書 p9 の H3）では、文字の代わりに自機の上の赤い数字で出す。
         if (world_.runLook->hurtText) {
             world_.gameplayHud->ShowCallout("ダメージ", 0.42f);
@@ -61,19 +62,19 @@ void CombatFlow::UpdateGameplayEventEffects()
 
     const bool dashing = world_.resources.player_->IsDashing();
     if (dashing && !previousDashing_) {
-        world_.screenEffects.TriggerDash(
-            world_.gameplayQueries->WorldToScreenUv(world_.resources.player_->GetWorldPosition()));
+        world_.screenEffects.TriggerDash(world_.gameplayQueries->WorldToScreenUv(world_.resources.player_->GetWorldPosition()));
     }
     previousDashing_ = dashing;
 
     // 育つ戦車の試作の宿敵は、倒しても結果画面へ移らず、出口を開いて区画を続ける。
-    if (world_.gameplayQueries->IsRunRivalActive() && world_.resources.enemy_->IsDead() && !bossDefeatHandled_ && !world_.resources.player_->IsDead()) {
+    if (world_.gameplayQueries->IsRunRivalActive() && world_.resources.enemy_->IsDead() && !bossDefeatHandled_ &&
+        !world_.resources.player_->IsDead()) {
         bossDefeatHandled_ = true;
         world_.survivorRunController->OnRivalDefeated();
     }
-    const auto outcome = SelectCombatDeathOutcome(
-        {world_.resources.player_->IsDead(), playerDeathHandled_, world_.gameplayQueries->IsRunRivalActive(),
-         world_.resources.enemy_->IsDead(), bossDefeatHandled_});
+    const auto outcome =
+        SelectCombatDeathOutcome({world_.resources.player_->IsDead(), playerDeathHandled_, world_.gameplayQueries->IsRunRivalActive(),
+                                  world_.resources.enemy_->IsDead(), bossDefeatHandled_});
     if (outcome == CombatDeathOutcome::PlayerDeath) {
         BeginGameOver();
     } else if (outcome == CombatDeathOutcome::BossDefeat) {
@@ -85,8 +86,8 @@ void CombatFlow::BeginBossDefeatSequence()
 {
     // 撃破演出の状態へ移り、次回Updateの戦闘分岐を止める。敵や弾の実体をここでは削除しない。
     bossDefeatHandled_ = true;
-    combatFlow_.BeginBossDefeat(world_.screenEffects.GetConfig().dissolveSpeed,
-                                              world_.screenEffects.GetConfig().bossDefeatImpactDelay, 0.0f);
+    combatFlow_.BeginBossDefeat(world_.screenEffects.GetConfig().dissolveSpeed, world_.screenEffects.GetConfig().bossDefeatImpactDelay,
+                                0.0f);
     world_.gameplayHud->SetFlowBanner("ボス撃破");
     const myEngine::Vector2 center = world_.gameplayQueries->WorldToScreenUv(world_.resources.enemy_->GetWorldPosition());
     world_.screenEffects.TriggerBossDefeat(center);
@@ -111,8 +112,7 @@ void CombatFlow::BeginGameOver()
 
 void CombatFlow::UpdateGameFlow(float baseDeltaTime)
 {
-    const auto events =
-        combatFlow_.Update(baseDeltaTime, false);
+    const auto events = combatFlow_.Update(baseDeltaTime, false);
     if (events.bossImpact) {
         world_.combatEffects->TriggerDeathPostPulse(world_.resources.enemy_->GetWorldPosition(), 1.55f);
     }
@@ -129,8 +129,7 @@ void CombatFlow::UpdateGameFlow(float baseDeltaTime)
     if (world_.titleDemoController->IsTitleDemo()) {
         return;
     }
-    if (combatFlow_.GetState() != GameFlowState::StageClear &&
-        combatFlow_.GetState() != GameFlowState::GameOver) {
+    if (combatFlow_.GetState() != GameFlowState::StageClear && combatFlow_.GetState() != GameFlowState::GameOver) {
         return;
     }
     // 1台だけの版は、結果の画面が入力を受ける（計画書 p11 の R4）。

@@ -44,6 +44,7 @@ private:
 public:
     /// @brief 自機・敵・場・描画の資源。中身は使えるが、差し替えはできない。
     const WorldResources& resources = resources_;
+
     /// @brief 資源を作って入れる。使うのは、始めに1度だけ作る SessionBootstrap だけ。
     WorldResources& EditResources()
     {

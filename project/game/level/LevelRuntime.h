@@ -36,11 +36,13 @@ public:
     {
         return currentLevelData_;
     }
+
     /// @brief ボスの段階と、もう始まったか。
     const std::vector<RuntimeBossPhase>& GetBossPhases() const
     {
         return levelBossPhases_;
     }
+
     /// @brief 場に置く飾りの物体を足す。
     void AddLevelVisual(LevelVisualObject visual)
     {
@@ -55,6 +57,7 @@ public:
     {
         currentLevelData_.balance = balance;
     }
+
 private:
     GameWorld& world_;
     LevelData currentLevelData_;

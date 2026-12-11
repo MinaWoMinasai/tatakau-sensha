@@ -181,8 +181,7 @@ myEngine::Vector3 PlayerWeapons::GetRailChargeMuzzle(const myEngine::Vector3& po
     const myEngine::Vector3 aim = myEngine::NormalizeOr(direction, myEngine::Vector3{1, 0, 0}, .001f);
     const GunBarrelConfig& barrel = mainGun_.barrels.front();
     const myEngine::Vector3 side{-aim.y, aim.x, 0};
-    return position + aim * barrel.offset.x + side * barrel.offset.y +
-           RotateDirection(aim, barrel.angleDeg) * barrel.muzzleForward;
+    return position + aim * barrel.offset.x + side * barrel.offset.y + RotateDirection(aim, barrel.angleDeg) * barrel.muzzleForward;
 }
 
 bool PlayerWeapons::FireShot(const Carrier& carrier, const SurvivorShot& shot)
@@ -235,9 +234,7 @@ void PlayerWeapons::FireRailShot(const Carrier& carrier, float charge, float pow
     const myEngine::Vector3 side{-aim.y, aim.x, 0};
     AttackParam param{};
     param.damage = static_cast<uint32_t>(
-        (std::max)(1.0f,
-                   std::round(carrier.stats.bulletDamage * gun.bulletDamageScale *
-                              tankspecial::RailDamageScale(charge, power))));
+        (std::max)(1.0f, std::round(carrier.stats.bulletDamage * gun.bulletDamageScale * tankspecial::RailDamageScale(charge, power))));
     param.bulletSpeed = carrier.stats.bulletSpeed * gun.bulletSpeedScale * tankspecial::RailSpeedScale(charge);
     param.penetrate = true;
     ApplyProjectileRules(carrier.modifiers, param);
@@ -251,8 +248,7 @@ void PlayerWeapons::FireRailShot(const Carrier& carrier, float charge, float pow
         const size_t index = alternate ? static_cast<size_t>(nextBarrel_) % barrelCount : shot;
         const GunBarrelConfig& barrel = gun.barrels[index];
         const myEngine::Vector3 fire = RotateDirection(aim, barrel.angleDeg);
-        const myEngine::Vector3 muzzle =
-            carrier.position + aim * barrel.offset.x + side * barrel.offset.y + fire * barrel.muzzleForward;
+        const myEngine::Vector3 muzzle = carrier.position + aim * barrel.offset.x + side * barrel.offset.y + fire * barrel.muzzleForward;
         // 交互射撃では1本の威力に砲身の数を掛ける。入力を離すたび、次の砲身へ進める。
         const float damageScale = alternate ? static_cast<float>(barrelCount) : 1.0f;
         auto bullet = std::make_unique<Bullet>();
@@ -274,8 +270,8 @@ void PlayerWeapons::FireRailShot(const Carrier& carrier, float charge, float pow
     if (alternate) {
         nextBarrel_ = static_cast<int>((static_cast<size_t>(nextBarrel_) + 1) % barrelCount);
     }
-    coolTime_ = tankspecial::RailRecovery(carrier.stats.reloadSpeed / myEngine::kFixedStepsPerSecond *
-                                                       gun.reloadScale * GetFireIntervalScale());
+    coolTime_ =
+        tankspecial::RailRecovery(carrier.stats.reloadSpeed / myEngine::kFixedStepsPerSecond * gun.reloadScale * GetFireIntervalScale());
     push += aim * (-.04f - .035f * charge);
     ++primaryAttackCount_;
     ++specialStats_.railShots;
@@ -334,12 +330,10 @@ bool PlayerWeapons::FireMainGun(const Carrier& carrier, myEngine::Vector3& push)
 
 void PlayerWeapons::SteerBullets(const TankRunModifiers& modifiers, bool jammed, float deltaTime)
 {
-    if (!bullets_ || !modifiers.homing || deltaTime <= 0.0f ||
-        homingTargets_.empty()) {
+    if (!bullets_ || !modifiers.homing || deltaTime <= 0.0f || homingTargets_.empty()) {
         return;
     }
-    const float homingTurnRate = TankHomingTurnRate(modifiers) *
-                                 (jammed ? 0.55f : 1.0f);
+    const float homingTurnRate = TankHomingTurnRate(modifiers) * (jammed ? 0.55f : 1.0f);
     // 帰還中を除く自機弾を最大240個まで調べる。静止弾もこの調査枠には含める。
     size_t steered = 0;
     for (Bullet* bullet : bullets_->GetBulletPtrs()) {

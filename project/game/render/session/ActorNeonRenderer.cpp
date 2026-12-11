@@ -177,8 +177,7 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
         world_.resources.player_ ? world_.resources.player_->GetNeonBodyLayout() : Player::NeonBodyLayout{};
 
     for (const PlayerNeonAfterimage& afterimage : world_.playerAttackEffects->GetAfterimages()) {
-        const float lifeRatio =
-            (std::clamp)(afterimage.life / (std::max)(0.001f, world_.visuals->playerAfterimageLifetime), 0.0f, 1.0f);
+        const float lifeRatio = (std::clamp)(afterimage.life / (std::max)(0.001f, world_.visuals->playerAfterimageLifetime), 0.0f, 1.0f);
         myEngine::Vector4 color = world_.visuals->playerGridColor;
         color.w *= world_.visuals->playerAfterimageAlpha * lifeRatio * lifeRatio;
         const float radius = world_.visuals->playerNeonBillboardRadius * (0.88f + lifeRatio * 0.12f);
@@ -296,14 +295,13 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
             }
         }
     }
-    if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() && world_.visuals->bossNeonRenderMode == 1 &&
-        world_.resources.enemy_ &&
+    if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() &&
+        world_.visuals->bossNeonRenderMode == 1 && world_.resources.enemy_ &&
         (world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead())) {
         const float feedback = world_.resources.enemy_->GetDamageFeedbackRatio();
         const float impact = feedback * feedback;
-        const myEngine::Vector4 color =
-            lerpColor(world_.visuals->enemyGridColor, {1.8f, 1.8f, 1.8f, world_.visuals->enemyGridColor.w},
-                      (std::min)(1.0f, impact * 0.95f));
+        const myEngine::Vector4 color = lerpColor(world_.visuals->enemyGridColor, {1.8f, 1.8f, 1.8f, world_.visuals->enemyGridColor.w},
+                                                  (std::min)(1.0f, impact * 0.95f));
         Player::NeonBodyLayout bossBody{};
         bossBody.outlineColor = color;
         Player::NeonBarrelLayout bossBarrel{};
@@ -313,10 +311,10 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
         bossBarrel.angleRad = world_.visuals->bossNeonBarrelAngleDeg * 3.1415926535f / 180.0f;
         bossBarrel.outlineColor = color;
         const std::vector<Player::NeonBarrelLayout> bossBarrels = {bossBarrel};
-        queueTankBillboard(
-            world_.resources.enemy_->GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f}, world_.resources.enemy_->GetAimDirection(),
-            world_.visuals->bossNeonBillboardRadius * (1.0f + impact * 0.07f), world_.visuals->actorNeonBillboardLineWidth, color,
-            &bossBody, &bossBarrels, false, world_.visuals->bossNeonEmission);
+        queueTankBillboard(world_.resources.enemy_->GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f},
+                           world_.resources.enemy_->GetAimDirection(), world_.visuals->bossNeonBillboardRadius * (1.0f + impact * 0.07f),
+                           world_.visuals->actorNeonBillboardLineWidth, color, &bossBody, &bossBarrels, false,
+                           world_.visuals->bossNeonEmission);
     }
 }
 
@@ -578,15 +576,11 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
         return;
     }
 
-    const myEngine::Matrix4x4 viewMatrix = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
-                                               ? world_.resources.debugCamera->GetViewMatrix()
-                                               : world_.resources.camera->GetViewMatrix();
+    const myEngine::Matrix4x4 viewMatrix = world_.resources.GetViewMatrix();
     const myEngine::Matrix4x4 cameraWorld = myEngine::Inverse(viewMatrix);
     const myEngine::Vector3 cameraRight = myEngine::Normalize({cameraWorld.m[0][0], cameraWorld.m[0][1], cameraWorld.m[0][2]});
     const myEngine::Vector3 cameraUp = myEngine::Normalize({cameraWorld.m[1][0], cameraWorld.m[1][1], cameraWorld.m[1][2]});
-    const myEngine::Matrix4x4 vp = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
-                                       ? world_.resources.debugCamera->GetViewProjectionMatrix()
-                                       : world_.resources.camera->GetViewProjectionMatrix();
+    const myEngine::Matrix4x4 vp = world_.resources.GetViewProjectionMatrix();
 
     auto directionToRotation = [&](const myEngine::Vector3& worldDirection) {
         myEngine::Vector3 direction = worldDirection;
@@ -685,8 +679,8 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
                       world_.resources.player_->GetNeonBodyLayout(), world_.visuals->actorNeonBodyFillColor);
     }
     if (drawRound && !world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() &&
-        world_.visuals->bossNeonRenderMode == 1 &&
-        world_.resources.enemy_ && (world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead())) {
+        world_.visuals->bossNeonRenderMode == 1 && world_.resources.enemy_ &&
+        (world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead())) {
         const float feedback = world_.resources.enemy_->GetDamageFeedbackRatio();
         const float impact = feedback * feedback;
         queueRoundBody(world_.resources.enemy_->GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.345f},

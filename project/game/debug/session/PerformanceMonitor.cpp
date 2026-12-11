@@ -66,8 +66,7 @@ void PerformanceMonitor::UpdatePostProfileText()
         const float avgMs = postProfileAccumulatedMs_[i] / static_cast<float>(frames);
         postProfileAverageMs_[i] = avgMs;
         offset += std::snprintf(text + offset, sizeof(text) - static_cast<size_t>(offset), " | %s%s %.2fms",
-                                postProfileEntries_[i].active ? "" : "(off) ",
-                                postProfileEntries_[i].name, avgMs);
+                                postProfileEntries_[i].active ? "" : "(off) ", postProfileEntries_[i].name, avgMs);
     }
 
     SetWindowTextA(myEngine::WinApp::GetInstance()->GetHwnd(), text);
@@ -80,25 +79,21 @@ void PerformanceMonitor::DrawPerformanceBreakdownImGui()
 {
 #ifdef USE_IMGUI
     const float fps = (std::max)(1.0f, ImGui::GetIO().Framerate);
-    const float frameMs =
-        renderProfile_.frameTotalMs > 0.0f ? renderProfile_.frameTotalMs : 1000.0f / fps;
+    const float frameMs = renderProfile_.frameTotalMs > 0.0f ? renderProfile_.frameTotalMs : 1000.0f / fps;
     auto fpsGainIfRemoved = [frameMs, fps](float ms) -> float {
         if (ms <= 0.0f || ms >= frameMs - 0.01f) {
             return 0.0f;
         }
         return 1000.0f / (frameMs - ms) - fps;
     };
-    const float measuredTopLevelMs = renderProfile_.messagePumpMs +
-                                     renderProfile_.inputImGuiBeginMs +
-                                     renderProfile_.engineUpdateMs + renderProfile_.sceneUpdateMs +
-                                     renderProfile_.imguiBuildMs + renderProfile_.drawSetupMs +
-                                     renderProfile_.drawRecordMs + renderProfile_.imguiDrawMs +
-                                     renderProfile_.postDrawMs;
+    const float measuredTopLevelMs = renderProfile_.messagePumpMs + renderProfile_.inputImGuiBeginMs + renderProfile_.engineUpdateMs +
+                                     renderProfile_.sceneUpdateMs + renderProfile_.imguiBuildMs + renderProfile_.drawSetupMs +
+                                     renderProfile_.drawRecordMs + renderProfile_.imguiDrawMs + renderProfile_.postDrawMs;
     const float unmeasuredMs = (std::max)(0.0f, frameMs - measuredTopLevelMs);
 
     ImGui::Text("現在FPS %.2f / 計測フレーム %.3fms", fps, frameMs);
     ImGui::Text("合計対象 %.3fms + 未計測 %.3fms = %.3fms (100.0%%)", measuredTopLevelMs, unmeasuredMs, frameMs);
-    const bool gpuValidationEnabled = myEngine::Object3dCommon::GetInstance()->GetDxCommon()->IsGpuBasedValidationEnabled();
+    const bool gpuValidationEnabled = world_.resources.object3dCommon->GetDxCommon()->IsGpuBasedValidationEnabled();
     ImGui::TextColored(gpuValidationEnabled ? ImVec4{1.0f, 0.45f, 0.30f, 1.0f} : ImVec4{0.45f, 1.0f, 0.65f, 1.0f},
                        "D3D12 GPU-Based Validation: %s", gpuValidationEnabled ? "ON (計測には非常に重い)" : "OFF");
     ImGui::TextWrapped(
@@ -148,8 +143,7 @@ void PerformanceMonitor::DrawPerformanceBreakdownImGui()
 
         detailRow("  Scene PostEffect3D", true, renderProfile_.scenePostMs);
         detailRow("  Global Bloom/Post", true, renderProfile_.globalBloomMs);
-        detailRow("  After Object Post", renderProfile_.afterPostMs > 0.0f,
-                  renderProfile_.afterPostMs);
+        detailRow("  After Object Post", renderProfile_.afterPostMs > 0.0f, renderProfile_.afterPostMs);
         detailRow("  Sprite Pass", true, renderProfile_.spriteMs);
         detailRow("  CommandList Close", true, renderProfile_.submitCloseMs);
         detailRow("  ExecuteCommandLists", true, renderProfile_.submitExecuteMs);
@@ -158,8 +152,7 @@ void PerformanceMonitor::DrawPerformanceBreakdownImGui()
         detailRow("  FPS固定待ち", renderProfile_.fpsLimitMs > 0.01f, renderProfile_.fpsLimitMs);
         detailRow("  Allocator/List Reset", true, renderProfile_.submitResetMs);
         for (size_t i = 0; i < postProfileEntryCount_; ++i) {
-            detailRow(postProfileEntries_[i].name, postProfileEntries_[i].active,
-                      postProfileAverageMs_[i]);
+            detailRow(postProfileEntries_[i].name, postProfileEntries_[i].active, postProfileAverageMs_[i]);
         }
         ImGui::EndTable();
     }
@@ -175,8 +168,7 @@ void PerformanceMonitor::DrawPerformanceCaptureImGui()
         world_.resources.player_->SetDebugAutoFireEnabled(trailAutoFire);
     }
     if (!performanceCaptureActive_) {
-        ImGui::InputText("計測名", performanceCaptureLabel_.data(),
-                         performanceCaptureLabel_.size());
+        ImGui::InputText("計測名", performanceCaptureLabel_.data(), performanceCaptureLabel_.size());
         ImGui::InputInt("計測フレーム数", &performanceCaptureFrameCount_);
         performanceCaptureFrameCount_ = (std::clamp)(performanceCaptureFrameCount_, 5, 300);
         if (ImGui::Button("計測開始")) {
@@ -184,8 +176,7 @@ void PerformanceMonitor::DrawPerformanceCaptureImGui()
         }
     } else {
         ImGui::Text("計測フレーム数: %d", performanceCaptureFrameCount_);
-        ImGui::Text("計測中: %zu / %d frames", performanceCaptureFrames_.size(),
-                    performanceCaptureFrameCount_);
+        ImGui::Text("計測中: %zu / %d frames", performanceCaptureFrames_.size(), performanceCaptureFrameCount_);
         ImGui::ProgressBar(static_cast<float>(performanceCaptureFrames_.size()) /
                                static_cast<float>((std::max)(1, performanceCaptureFrameCount_)),
                            ImVec2(-1.0f, 0.0f));
@@ -207,20 +198,15 @@ void PerformanceMonitor::StartPerformanceCapture()
     performanceCaptureConditions_.label = performanceCaptureLabel_.data();
     performanceCaptureConditions_.postProfileMode = world_.developerView->postProfileMode;
     performanceCaptureConditions_.postProfileModeName = GetPostProfileModeName();
-    performanceCaptureConditions_.gridPostEnabled =
-        world_.visuals->enableNeonGridPostEffect && IsPostProfileCategoryEnabled("Grid");
-    performanceCaptureConditions_.stagePostEnabled =
-        world_.visuals->enableStagePostEffect && IsPostProfileCategoryEnabled("Stage");
+    performanceCaptureConditions_.gridPostEnabled = world_.visuals->enableNeonGridPostEffect && IsPostProfileCategoryEnabled("Grid");
+    performanceCaptureConditions_.stagePostEnabled = world_.visuals->enableStagePostEffect && IsPostProfileCategoryEnabled("Stage");
     performanceCaptureConditions_.bulletTrailPostEnabled =
         world_.visuals->enableBulletTrailPostEffect && IsPostProfileCategoryEnabled("BulletTrail");
-    performanceCaptureConditions_.playerPostEnabled =
-        world_.visuals->enablePlayerPostEffect && IsPostProfileCategoryEnabled("Player");
-    performanceCaptureConditions_.enemyPostEnabled =
-        world_.visuals->enableEnemyPostEffect && IsPostProfileCategoryEnabled("Enemy");
+    performanceCaptureConditions_.playerPostEnabled = world_.visuals->enablePlayerPostEffect && IsPostProfileCategoryEnabled("Player");
+    performanceCaptureConditions_.enemyPostEnabled = world_.visuals->enableEnemyPostEffect && IsPostProfileCategoryEnabled("Enemy");
     performanceCaptureConditions_.expEnemyPostEnabled =
         world_.visuals->enableExpEnemyPostEffect && IsPostProfileCategoryEnabled("ExpEnemy");
-    performanceCaptureConditions_.d3d12DebugLayerEnabled =
-        myEngine::Object3dCommon::GetInstance()->GetDxCommon()->IsD3D12DebugLayerEnabled();
+    performanceCaptureConditions_.d3d12DebugLayerEnabled = world_.resources.object3dCommon->GetDxCommon()->IsD3D12DebugLayerEnabled();
     if (world_.resources.player_) {
         performanceCaptureConditions_.trailAutoFireEnabled = world_.resources.player_->IsDebugAutoFireEnabled();
     }
@@ -603,13 +589,11 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
     writeStats("Trail Other CPU", " ms", [](const auto& f) {
         return (std::max)(0.0f, f.trailDrawStats.drawCpuMs - f.trailDrawStats.vertexBuildCpuMs - f.trailDrawStats.drawCommandCpuMs);
     });
-    const size_t trailCapacityHitFrames =
-        static_cast<size_t>(std::count_if(performanceCaptureFrames_.begin(),
-                                          performanceCaptureFrames_.end(), [](const PerformanceCaptureFrame& frame) {
-                                              return frame.trailDrawStats.capacityHit;
-                                          }));
-    summary << "\nTrail Capacity Hit Frames\nCount: " << trailCapacityHitFrames << " / "
-            << performanceCaptureFrames_.size() << "\n";
+    const size_t trailCapacityHitFrames = static_cast<size_t>(
+        std::count_if(performanceCaptureFrames_.begin(), performanceCaptureFrames_.end(), [](const PerformanceCaptureFrame& frame) {
+            return frame.trailDrawStats.capacityHit;
+        }));
+    summary << "\nTrail Capacity Hit Frames\nCount: " << trailCapacityHitFrames << " / " << performanceCaptureFrames_.size() << "\n";
     writeStats("Player Mine Count", "", [](const auto& f) {
         return f.playerMineCount;
     });

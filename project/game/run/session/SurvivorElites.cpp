@@ -34,14 +34,17 @@ void SurvivorElites::UpdateRings(float dt)
     for (SurvivorEliteRing& ring : rings_) {
         ring.age += dt;
     }
-    std::erase_if(rings_, [](const SurvivorEliteRing& ring) { return ring.age >= kRingSeconds; });
+    std::erase_if(rings_, [](const SurvivorEliteRing& ring) {
+        return ring.age >= kRingSeconds;
+    });
 }
 
 int SurvivorElites::CountAlive(ExpEnemy::SurvivorRole role) const
 {
     const std::vector<ExpEnemy*> enemies = world_.resources.enemyManager_->GetEnemyPtrs();
-    return static_cast<int>(std::count_if(enemies.begin(), enemies.end(),
-                                          [role](const ExpEnemy* enemy) { return enemy && !enemy->IsDead() && enemy->GetSurvivorRole() == role; }));
+    return static_cast<int>(std::count_if(enemies.begin(), enemies.end(), [role](const ExpEnemy* enemy) {
+        return enemy && !enemy->IsDead() && enemy->GetSurvivorRole() == role;
+    }));
 }
 
 void SurvivorElites::Spawn(const Numbers& numbers, size_t index)
@@ -88,7 +91,8 @@ void SurvivorElites::PlaceMines(const Numbers& numbers, const std::vector<myEngi
     }
     int mines = CountAlive(ExpEnemy::SurvivorRole::Mine);
     for (const myEngine::Vector3& position : positions) {
-        if (mines >= numbers.mineMaxAlive || !world_.resources.enemyManager_->SpawnLevelEnemy(position, "Pentagon", (std::max)(1, numbers.mineHp))) {
+        if (mines >= numbers.mineMaxAlive ||
+            !world_.resources.enemyManager_->SpawnLevelEnemy(position, "Pentagon", (std::max)(1, numbers.mineHp))) {
             continue;
         }
         ExpEnemy& mine = *world_.resources.enemyManager_->GetEnemyPtrs().back();
@@ -118,7 +122,8 @@ void SurvivorElites::Update(const Numbers& numbers, float dt, float elapsed)
     PlaceMines(numbers, scene.newMines);
 }
 
-void SurvivorElites::Queue(const Numbers& numbers, float elapsed, myEngine::NeonGridRenderer& renderer, const myEngine::Vector3& cameraForward) const
+void SurvivorElites::Queue(const Numbers& numbers, float elapsed, myEngine::NeonGridRenderer& renderer,
+                           const myEngine::Vector3& cameraForward) const
 {
     // step 本おきに線を引く（2 なら破線）。
     auto circle = [&](const myEngine::Vector3& at, float radius, int segments, int step, float width, const myEngine::Vector4& color) {
@@ -127,19 +132,22 @@ void SurvivorElites::Queue(const Numbers& numbers, float elapsed, myEngine::Neon
             const float a = kTwoPi * static_cast<float>(i) / static_cast<float>(segments);
             const float b = kTwoPi * static_cast<float>(i + 1) / static_cast<float>(segments);
             renderer.QueueCameraFacingLine(center + myEngine::Vector3{std::cos(a) * radius, std::sin(a) * radius, 0.0f},
-                                           center + myEngine::Vector3{std::cos(b) * radius, std::sin(b) * radius, 0.0f}, width, color, cameraForward);
+                                           center + myEngine::Vector3{std::cos(b) * radius, std::sin(b) * radius, 0.0f}, width, color,
+                                           cameraForward);
         }
     };
     for (const SurvivorEliteRing& ring : rings_) {
         const float t = ring.age / kRingSeconds;
-        circle(ring.position, ring.radius * (0.35f + 0.65f * t), 40, 1, 0.1f, {ring.color.x * 1.6f, ring.color.y * 1.6f, ring.color.z * 1.6f, (1.0f - t) * 0.85f});
+        circle(ring.position, ring.radius * (0.35f + 0.65f * t), 40, 1, 0.1f,
+               {ring.color.x * 1.6f, ring.color.y * 1.6f, ring.color.z * 1.6f, (1.0f - t) * 0.85f});
     }
     // 地雷は、動かないのに光って脈打つように、外に細い輪を足す。
     const float pulse = 0.5f + 0.5f * std::sin(elapsed * 7.0f);
     const myEngine::Vector4 mine = EliteMineColor();
     for (const ExpEnemy* enemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
         if (enemy && !enemy->IsDead() && enemy->GetSurvivorRole() == ExpEnemy::SurvivorRole::Mine) {
-            circle(enemy->GetWorldPosition(), numbers.mineTriggerRadius, 24, 2, 0.06f, {mine.x * 1.5f, mine.y * 1.5f, mine.z * 1.5f, 0.18f + 0.3f * pulse});
+            circle(enemy->GetWorldPosition(), numbers.mineTriggerRadius, 24, 2, 0.06f,
+                   {mine.x * 1.5f, mine.y * 1.5f, mine.z * 1.5f, 0.18f + 0.3f * pulse});
         }
     }
 }

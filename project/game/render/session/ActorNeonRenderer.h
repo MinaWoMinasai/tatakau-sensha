@@ -33,6 +33,7 @@ public:
     {
         return heroUltimateRatio_;
     }
+
     /// @brief 必殺技のゲージを決める。
     /// @param ratio 溜まった割合（負なら出さない）。
     /// @param glow 満タンの間の明るさ。
@@ -41,6 +42,7 @@ public:
         heroUltimateRatio_ = ratio;
         heroUltimateGlow_ = glow;
     }
+
 private:
     /// @brief 履帯戦車1台の描き方（位置・大きさ・色・車体と砲身の向き・履帯・砲身の並び）。
     struct TankDraw {

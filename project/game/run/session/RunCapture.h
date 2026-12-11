@@ -23,13 +23,16 @@ public:
             path_ = path;
         }
     }
+
     /// @brief 今の描画先を、すぐに写す。前に写した画面は先に書き出す。
     void CaptureNow(const std::string& path);
+
     /// @brief 頼まれた写真が残っていないか。
     bool IsIdle() const
     {
         return path_.empty();
     }
+
 private:
     GameWorld& world_;
     Microsoft::WRL::ComPtr<ID3D12Resource> readback_;

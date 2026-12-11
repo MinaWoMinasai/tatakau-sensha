@@ -137,13 +137,13 @@ void GameSession::RecordDeveloperFrame(myEngine::DirectXCommon& dx)
         IScene::ArenaLookSettings look = arenalook::Get();
         ApplyArenaLookOverrides(look);
         const auto effect = GetScreenEffectState();
-        menuflow::Note("values phase " + std::to_string(static_cast<int>(world_->combatFlow->GetPhase())) + " nebula " + std::to_string(look.nebulaIntensity) +
-                       " bloom " + std::to_string(effect.bloomScale) + " temporal " + std::to_string(!effect.suppressTemporal) + " tank " +
-                       std::to_string(world_->runLook->playerTank) + " active " + std::to_string(effect.active) + " decay " +
-                       std::to_string(look.phosphorDecay) + " exposure " + std::to_string(effect.param.exposure) + " intensity " +
-                       std::to_string(effect.param.intensity) + " vignette " + std::to_string(effect.param.vignetteIntensity) + " gray " +
-                       std::to_string(effect.param.isGrayscale) + " gauss " + std::to_string(effect.param.gaussianIntensity) + " dt " +
-                       std::to_string(GetFinalDeltaTime()) + " paused " +
+        menuflow::Note("values phase " + std::to_string(static_cast<int>(world_->combatFlow->GetPhase())) + " nebula " +
+                       std::to_string(look.nebulaIntensity) + " bloom " + std::to_string(effect.bloomScale) + " temporal " +
+                       std::to_string(!effect.suppressTemporal) + " tank " + std::to_string(world_->runLook->playerTank) + " active " +
+                       std::to_string(effect.active) + " decay " + std::to_string(look.phosphorDecay) + " exposure " +
+                       std::to_string(effect.param.exposure) + " intensity " + std::to_string(effect.param.intensity) + " vignette " +
+                       std::to_string(effect.param.vignetteIntensity) + " gray " + std::to_string(effect.param.isGrayscale) + " gauss " +
+                       std::to_string(effect.param.gaussianIntensity) + " dt " + std::to_string(GetFinalDeltaTime()) + " paused " +
                        std::to_string(world_->survivorRunController->IsPaused()) + " scale " +
                        std::to_string(world_->survivorRunController->GetTimeScale()));
     }

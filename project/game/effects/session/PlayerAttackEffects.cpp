@@ -32,12 +32,11 @@ void PlayerAttackEffects::UpdatePlayerNeonAfterimages(float deltaTime)
     for (PlayerNeonAfterimage& afterimage : playerNeonAfterimages_) {
         afterimage.life -= deltaTime;
     }
-    playerNeonAfterimages_.erase(std::remove_if(playerNeonAfterimages_.begin(),
-                                                                    playerNeonAfterimages_.end(),
-                                                                    [](const PlayerNeonAfterimage& afterimage) {
-                                                                        return afterimage.life <= 0.0f;
-                                                                    }),
-                                                     playerNeonAfterimages_.end());
+    playerNeonAfterimages_.erase(std::remove_if(playerNeonAfterimages_.begin(), playerNeonAfterimages_.end(),
+                                                [](const PlayerNeonAfterimage& afterimage) {
+                                                    return afterimage.life <= 0.0f;
+                                                }),
+                                 playerNeonAfterimages_.end());
 
     if (!world_.resources.player_ || world_.resources.player_->IsDead() || !world_.resources.player_->IsDashing()) {
         playerAfterimageSpawnTimer_ = 0.0f;
@@ -68,7 +67,7 @@ void PlayerAttackEffects::SpawnPlayerMine(const Player::MineDropEvent& event)
     mine.rotation = myEngine::Rand(0.0f, 6.28318530718f);
     mine.color = event.color;
     playerMines_.push_back(mine);
-    myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(mine.position, {0.0f, 1.0f, 0.0f}, mine.color, 5);
+    world_.resources.particles->EmitNeonImpactEffect(mine.position, {0.0f, 1.0f, 0.0f}, mine.color, 5);
 }
 
 void PlayerAttackEffects::UpdatePlayerMines(float deltaTime)
@@ -76,12 +75,11 @@ void PlayerAttackEffects::UpdatePlayerMines(float deltaTime)
     for (PlayerMineExplosion& explosion : playerMineExplosions_) {
         explosion.life -= deltaTime;
     }
-    playerMineExplosions_.erase(std::remove_if(playerMineExplosions_.begin(),
-                                                                   playerMineExplosions_.end(),
-                                                                   [](const PlayerMineExplosion& explosion) {
-                                                                       return explosion.life <= 0.0f;
-                                                                   }),
-                                                    playerMineExplosions_.end());
+    playerMineExplosions_.erase(std::remove_if(playerMineExplosions_.begin(), playerMineExplosions_.end(),
+                                               [](const PlayerMineExplosion& explosion) {
+                                                   return explosion.life <= 0.0f;
+                                               }),
+                                playerMineExplosions_.end());
 
     for (size_t i = 0; i < playerMines_.size();) {
         PlayerMine& mine = playerMines_[i];
@@ -140,7 +138,7 @@ void PlayerAttackEffects::DetonatePlayerMine(size_t index)
         }
     }
 
-    myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(mine.position, {0.0f, 1.0f, 0.0f}, mine.color, 18);
+    world_.resources.particles->EmitNeonImpactEffect(mine.position, {0.0f, 1.0f, 0.0f}, mine.color, 18);
     playerMineExplosions_.push_back({mine.position, mine.radius, 0.30f, 0.30f, mine.color});
     playerMines_.erase(playerMines_.begin() + static_cast<std::ptrdiff_t>(index));
 }
@@ -256,8 +254,7 @@ void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
             }
             auto direction = bullet->GetMove();
             direction = myEngine::NormalizeOr(direction, myEngine::Vector3{1, 0, 0});
-            specialProjectileVisuals_.push_back(
-                {bullet->GetWorldPosition(), direction, bullet->GetRadius(), bullet->GetSpecialKind()});
+            specialProjectileVisuals_.push_back({bullet->GetWorldPosition(), direction, bullet->GetRadius(), bullet->GetSpecialKind()});
         }
     }
 }

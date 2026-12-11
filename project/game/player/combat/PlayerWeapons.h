@@ -21,6 +21,7 @@ public:
         Parry,
         LinkHit
     };
+
     /// @brief 特殊戦闘の発動結果をシーン側へ渡す。
     /// @note strengthの意味はkindによる。RailShotは蓄積秒数。
     struct SpecialCombatEvent {
@@ -28,6 +29,7 @@ public:
         myEngine::Vector3 origin{}, direction{1, 0, 0};
         float strength = 1;
     };
+
     /// @brief 特殊戦闘の発動・命中の累積件数を保持する。
     struct SpecialCombatStats {
         uint32_t railShots = 0;
@@ -48,6 +50,7 @@ public:
         /// @brief 主砲とため撃ちの弾と軌跡の色（A が0なら変えない）。
         myEngine::Vector4 bulletColor{0, 0, 0, 0};
     };
+
     /// @brief 機体の遊び方の共通パーク：会心の確率と倍率、技の弾と爆発の大きさの倍率。既定では何も変えない。
     struct SurvivorPerkEffects {
         float critChance = 0.0f;
@@ -56,6 +59,7 @@ public:
         /// @brief 受けるダメージの倍率（機体の固有の働き）。1回と1秒の上限で削った後に掛ける。
         float damageTakenScale = 1.0f;
     };
+
     /// @brief 機体の技の弾（ロケット・弾幕）。威力と弾速は今の主砲1発に対する倍率。
     struct SurvivorShot {
         myEngine::Vector3 direction{1.0f, 0.0f, 0.0f};
@@ -79,6 +83,7 @@ public:
         bool useOrigin = false;
         myEngine::Vector3 origin{};
     };
+
     /// @brief 育つ戦車の試作の主武器の形態による、撃ち方の変化。既定では何も変えない。
     struct SurvivorPartEffects {
         /// @brief 撃ち続けるほど連射が速くなる（機関砲の形態）。
@@ -93,6 +98,7 @@ public:
         const TankPlayerStats& stats;
         const TankRunModifiers& modifiers;
     };
+
     /// @brief 押しているボタン（自動操作と自動で撃つ設定も含めて、自機が決める）。
     struct Trigger {
         bool fire = false;
@@ -112,26 +118,32 @@ public:
 
     /// @brief 主砲を替える。熱と弾はそのまま、待ち時間・ため・砲身の反動は始めに戻す。
     void Equip(const MainGunConfig& gun, const SurvivorFormTuning& tuning);
+
     const MainGunConfig& GetMainGun() const
     {
         return mainGun_;
     }
+
     /// @brief 部屋を移るとき：ため・待ち時間・演出の待ち・誘導の対象を空にする（熱と弾は保つ）。
     void ResetForRoom();
+
     /// @brief ためている分を捨てる。
     void CancelRailCharge()
     {
         railCharge_.Reset();
     }
+
     bool IsRailHeld() const
     {
         return railCharge_.held;
     }
+
     /// @brief ためた秒数。押し続けていなければ0。
     float GetRailChargeSeconds() const
     {
         return railCharge_.held ? railCharge_.seconds : 0.0f;
     }
+
     /// @brief ためる演出を出す、先頭の砲身の先のワールド座標。
     myEngine::Vector3 GetRailChargeMuzzle(const myEngine::Vector3& position, const myEngine::Vector3& direction) const;
 
@@ -140,19 +152,23 @@ public:
     {
         heat_.Configure(config);
     }
+
     /// @brief 熱の設定だけを替える（今の熱は保つ）。
     void SetHeatConfig(const PlayerHeat::Config& config)
     {
         heat_.Reconfigure(config);
     }
+
     void RestoreHeat(const PlayerHeat::Snapshot& snapshot)
     {
         heat_.Restore(snapshot);
     }
+
     void AddHeat(float amount)
     {
         heat_.AddHeat(amount);
     }
+
     const PlayerHeat& GetHeat() const
     {
         return heat_;
@@ -164,29 +180,36 @@ public:
         rounds_ = rounds;
         railCost_ = (std::max)(1, railCost);
     }
+
     int GetRounds() const
     {
         return rounds_;
     }
+
     /// @brief 主砲もため撃ちも撃てなくする。
     void SetFireLocked(bool locked)
     {
         fireLocked_ = locked;
     }
+
     void SetPartEffects(const SurvivorPartEffects& effects)
     {
         partEffects_ = effects;
     }
+
     void SetPerkEffects(const SurvivorPerkEffects& effects)
     {
         perkEffects_ = effects;
     }
+
     const SurvivorPerkEffects& GetPerkEffects() const
     {
         return perkEffects_;
     }
+
     /// @brief 会心を引く。出たら critScale を返して数え、出なければ1（確率が0なら乱数を引かない）。
     float RollCrit();
+
     uint32_t GetCrits() const
     {
         return crits_;
@@ -203,10 +226,12 @@ public:
     float GetMuzzleFlashRatio(size_t barrel) const;
 
     std::vector<SpecialCombatEvent> ConsumeSpecialCombatEvents();
+
     const SpecialCombatStats& GetSpecialCombatStats() const
     {
         return specialStats_;
     }
+
     /// @brief 主攻撃を実行した累積回数。弾数ではない。
     uint32_t GetPrimaryAttackCount() const
     {
@@ -228,11 +253,13 @@ private:
     void ApplyProjectileRules(const TankRunModifiers& modifiers, AttackParam& param) const;
     /// @brief 発射間隔に掛ける倍率（撃ち続けるほど速くなる主砲）。
     float GetFireIntervalScale() const;
+
     /// @brief 今 cost 発ぶん撃てるか。
     bool HasAmmo(int cost) const
     {
         return !fireLocked_ && (rounds_ < 0 || rounds_ >= cost);
     }
+
     void KickBarrel(size_t barrel, float recoil);
 
     AttackController attackController_;

@@ -619,10 +619,7 @@ void Player::TriggerDamageFeedback()
     damageFeedbackTimer_ = damageFeedbackDuration_;
 }
 
-Player::Player()
-    : Collider(kColliderKind)
-{
-}
+Player::Player() : Collider(kColliderKind) {}
 
 void Player::HealRunPlayer(int amount)
 {
@@ -730,8 +727,7 @@ bool Player::TryStartDash()
     const myEngine::Vector3 direction = myEngine::Normalize(dashDir);
     // ランではダッシュを速くする。
     const float speed = kDashSpeed * (runModifiers_.enabled ? 1.85f : 1.0f);
-    velocity_ = {TankDashMomentum(velocity_.x, direction.x, speed),
-                         TankDashMomentum(velocity_.y, direction.y, speed), 0};
+    velocity_ = {TankDashMomentum(velocity_.x, direction.x, speed), TankDashMomentum(velocity_.y, direction.y, speed), 0};
     // 新しいダッシュでだけ体当たり履歴を解除する。接触が続いても同じ対象へ繰り返し適用しない。
     dashImpactTargets_.clear();
     ++dashStartedCount_;

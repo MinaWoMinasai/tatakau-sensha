@@ -61,6 +61,7 @@ public:
         float interval = 0.0f;
         int maxAlive = 0;
     };
+
     struct Body {
         const char* shape = "";
         /// @brief 初めて出たときに知らせる名前。

@@ -34,31 +34,37 @@ public:
     {
         return phase_;
     }
+
     /// @brief 暗転が終わり、次の場面へ移ってよいか。
     bool IsFinished() const
     {
         return finished_;
     }
+
     /// @brief 次の場面の名前。
     const std::string& GetNextSceneName() const
     {
         return nextSceneName_;
     }
+
     /// @brief 結果の画面で選んでいる項目（0：もう1回、1：タイトル）。
     int GetResultSelection() const
     {
         return resultSelection_;
     }
+
     /// @brief 受けたダメージの合計。
     int GetDamageTaken() const
     {
         return damageTaken_;
     }
+
     /// @brief 倒した敵の数。
     int GetDefeatedEnemies() const
     {
         return defeatedEnemies_;
     }
+
     /// @brief 戦闘の進み方（戦闘中・撃破の演出・クリア・やられた）。
     GameFlowState GetState() const
     {
@@ -110,6 +116,7 @@ public:
     {
         defeatedEnemies_ = count;
     }
+
 private:
     GameWorld& world_;
     CombatFlowController combatFlow_;

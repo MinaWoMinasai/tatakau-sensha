@@ -28,7 +28,7 @@ using namespace detail;
 
 void GameplayRenderer::Draw()
 {
-    myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+    world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
 }
 
 void GameplayRenderer::DrawPostEffect3D()
@@ -46,11 +46,9 @@ void GameplayRenderer::DrawPostEffect3D()
     ExpEnemy::SetShapeNeonRenderMode(world_.visuals->expEnemyNeonRenderMode);
     if (world_.resources.skybox_) {
     }
-    myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
-    const bool useGridPost =
-        world_.visuals->enableNeonGridPostEffect && world_.performanceMonitor->IsPostProfileCategoryEnabled("Grid");
-    const bool useStagePost =
-        world_.visuals->enableStagePostEffect && world_.performanceMonitor->IsPostProfileCategoryEnabled("Stage");
+    world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
+    const bool useGridPost = world_.visuals->enableNeonGridPostEffect && world_.performanceMonitor->IsPostProfileCategoryEnabled("Grid");
+    const bool useStagePost = world_.visuals->enableStagePostEffect && world_.performanceMonitor->IsPostProfileCategoryEnabled("Stage");
     const bool useBulletTrailPost =
         world_.visuals->enableBulletTrailPostEffect && world_.performanceMonitor->IsPostProfileCategoryEnabled("BulletTrail");
     const bool usePlayerPost = world_.visuals->enablePlayerPostEffect && world_.performanceMonitor->IsPostProfileCategoryEnabled("Player");
@@ -79,7 +77,7 @@ void GameplayRenderer::DrawPostEffect3D()
     const bool surfaceBlocks = surface.enabled && surface.blocksEnabled;
     if (surface.enabled && world_.resources.stage_) {
         profile("Stage Surfaces", true, [&]() {
-            myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNone);
+            world_.resources.object3dCommon->PreDraw(myEngine::kNone);
             const auto center = world_.resourceNeonRenderer->GetFloorVisibilityCenter();
             const auto lightPosition = world_.resources.player_ ? world_.resources.player_->GetWorldPosition() : center;
             const auto floors = world_.resources.stage_->DrawSurfaceFloor(surface, center, 38.0f, 24.0f, lightPosition);
@@ -89,7 +87,7 @@ void GameplayRenderer::DrawPostEffect3D()
             diagnostics.SetCounter("Stage surface floor draws", floors);
             diagnostics.SetCounter("Stage surface block draws", blocks);
             diagnostics.SetCounter("Stage surface triangles", floors * 2u + world_.resources.stage_->GetSurfaceTriangles());
-            myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
         });
     }
     world_.bossPresentation->DrawNeonBossVisual();
@@ -98,10 +96,10 @@ void GameplayRenderer::DrawPostEffect3D()
 
     if (world_.visuals->expEnemyNeonRenderMode == 3) {
         profile("Exp Fill", true, [&]() {
-            myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
             world_.resourceNeonRenderer->DrawExpEnemyNeonFillModels();
             world_.resourceNeonRenderer->DrawExpEnemyNeonDepthLines();
-            myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
         });
     }
 
@@ -114,20 +112,19 @@ void GameplayRenderer::DrawPostEffect3D()
             }
             world_.stageNeonRenderer->DrawNeonGridPass(false);
             world_.resources.neonGridPostEffect_->EndCaptureAdditiveOnly();
-            myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
         });
     } else {
         profile("Grid Draw", false, [&]() {
             world_.stageNeonRenderer->DrawNeonGridPass(false);
-            myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
         });
     }
-    if (world_.visuals->fillActorNeonBodies &&
-        (world_.visuals->playerNeonRenderMode == 1 || world_.visuals->bossNeonRenderMode == 1)) {
+    if (world_.visuals->fillActorNeonBodies && (world_.visuals->playerNeonRenderMode == 1 || world_.visuals->bossNeonRenderMode == 1)) {
         profile("Actor Bodies", true, [&]() {
             // Bloomをかけた線の上に黒い光沢の球を描き、その上にもう一度リングを描く。
             world_.actorNeonRenderer->DrawActorNeonBodyFillPass(true, ActorNeonRenderer::BodySet::RoundActors);
-            myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
         });
     }
     world_.performanceMonitor->AddPostProfileEntry("Actor Neon Fill", 0.0f, false);
@@ -153,12 +150,12 @@ void GameplayRenderer::DrawPostEffect3D()
                 world_.resources.neonGridPostEffect_->BeginCaptureWithCurrentDepth(surface.enabled);
                 world_.stageNeonRenderer->DrawStageBlockNeonPass();
                 world_.resources.neonGridPostEffect_->EndCaptureAdditiveOnly();
-                myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+                world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
             });
         } else {
             profile("Stage Block Neon", false, [&]() {
                 world_.stageNeonRenderer->DrawStageBlockNeonPass();
-                myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+                world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
             });
         }
     } else {
@@ -166,14 +163,11 @@ void GameplayRenderer::DrawPostEffect3D()
     }
 
     {
-        myEngine::Matrix4x4 vp = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
-                                     ? world_.resources.debugCamera->GetViewProjectionMatrix()
-                                     : world_.resources.camera->GetViewProjectionMatrix();
+        myEngine::Matrix4x4 vp = world_.resources.GetViewProjectionMatrix();
         const bool hasTrailContent = world_.resources.bulletManager_->GetBulletCount() != 0 ||
                                      world_.resources.bulletManager_->HasDrawableTrails();
         // どちらのキャプチャ分岐よりも前に、このフレーム用の不変な先端バッチを1つ用意する。
-        const auto view = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera() ? world_.resources.debugCamera->GetViewMatrix()
-                                                                                      : world_.resources.camera->GetViewMatrix();
+        const auto view = world_.resources.GetViewMatrix();
         const auto cameraWorld = myEngine::Inverse(view);
         const myEngine::Vector3 forward{cameraWorld.m[2][0], cameraWorld.m[2][1], cameraWorld.m[2][2]};
         world_.resources.neonProjectileRenderer_->BeginFrame(world_.resources.bulletManager_->GetBulletPtrs(), forward);
@@ -186,16 +180,16 @@ void GameplayRenderer::DrawPostEffect3D()
                 }
                 world_.resources.bulletManager_->DrawTrails(vp);
                 world_.resources.neonProjectileRenderer_->Draw(vp);
-                myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+                world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
                 world_.resources.bulletManager_->Draw();
                 world_.resources.bulletTrailPostEffect_->EndCaptureAdditiveOnly();
-                myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+                world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
             });
         } else {
             profile("Trail Draw", false, [&]() {
                 world_.resources.bulletManager_->DrawTrails(vp);
                 world_.resources.neonProjectileRenderer_->Draw(vp);
-                myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+                world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
             });
         }
     }
@@ -207,7 +201,7 @@ void GameplayRenderer::DrawPostEffect3D()
         profile("Shared Glow", true, [&]() {
             const myEngine::Vector3 currentCameraPos = world_.resourceNeonRenderer->GetFloorVisibilityCenter();
             world_.resources.sharedObjectBloomPostEffect_->BeginCapture();
-            myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
             if (useStagePost && !surfaceBlocks) {
                 world_.resources.stage_->DrawVisible(currentCameraPos, 38.0f, 24.0f, world_.visuals->showStageNormalBlockBodies);
             }
@@ -224,32 +218,30 @@ void GameplayRenderer::DrawPostEffect3D()
                                                                     world_.visuals->expEnemyPostVisibleHalfHeight);
             }
             world_.resources.sharedObjectBloomPostEffect_->EndCaptureBloomOnly();
-            myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
         });
     } else {
         world_.performanceMonitor->AddPostProfileEntry("Shared Glow", 0.0f, false);
     }
 
     if (world_.developerView->showCollisionDebug) {
-        myEngine::Matrix4x4 vp = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
-                                     ? world_.resources.debugCamera->GetViewProjectionMatrix()
-                                     : world_.resources.camera->GetViewProjectionMatrix();
+        myEngine::Matrix4x4 vp = world_.resources.GetViewProjectionMatrix();
         profile("Collision", true, [&]() {
             world_.resources.collisionDebugRingManager_->DrawAll(vp);
         });
     }
 
-    const bool hasDrawableParticles = myEngine::ParticleManager::GetInstance()->HasDrawableParticles();
+    const bool hasDrawableParticles = world_.resources.particles->HasDrawableParticles();
     if (world_.visuals->enableParticlePostEffect && hasDrawableParticles) {
         profile("Particle Glow", true, [&]() {
             world_.resources.particlePostEffect_->BeginCaptureWithCurrentDepth(surface.enabled);
-            myEngine::ParticleManager::GetInstance()->Draw();
+            world_.resources.particles->Draw();
             world_.resources.particlePostEffect_->EndCaptureAdditiveOnly();
-            myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+            world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
         });
     } else {
         profile("Particles", hasDrawableParticles, [&]() {
-            myEngine::ParticleManager::GetInstance()->Draw();
+            world_.resources.particles->Draw();
         });
     }
     auto& diagnostics = myEngine::RuntimeProfiler::Get();
@@ -259,7 +251,7 @@ void GameplayRenderer::DrawPostEffect3D()
         diagnostics.SetCounter("Bullets: player", static_cast<double>(counts.player));
         diagnostics.SetCounter("Bullets: enemy", static_cast<double>(counts.enemy + counts.hostileExpEnemy));
         diagnostics.SetCounter("Enemies", static_cast<double>(world_.resources.enemyManager_->GetEnemyCount()));
-        diagnostics.SetCounter("Particle count", myEngine::ParticleManager::GetInstance()->GetActiveCount());
+        diagnostics.SetCounter("Particle count", world_.resources.particles->GetActiveCount());
         diagnostics.SetCounter("Trails (drawable)", static_cast<double>(trails.drawableInstances));
         diagnostics.SetCounter("Trail vertices", static_cast<double>(trails.generatedVertices));
         diagnostics.SetCounter("Trail draw calls", trails.drawCalls);
@@ -274,12 +266,12 @@ void GameplayRenderer::DrawAfterPostEffect3D()
         return;
     }
     world_.gameplayHud->DrawGameTextBloom();
-    if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() && world_.combatFlow->GetState() == GameFlowState::BossDefeatSequence &&
-        world_.visuals->enableEnemyPostEffect && world_.visuals->bossNeonRenderMode == 0) {
+    if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() &&
+        world_.combatFlow->GetState() == GameFlowState::BossDefeatSequence && world_.visuals->enableEnemyPostEffect &&
+        world_.visuals->bossNeonRenderMode == 0) {
         myEngine::BloomParam savedBossParam = world_.resources.enemyPostEffect_->GetParam();
         myEngine::BloomParam defeatParam = savedBossParam;
-        const float progress =
-            world_.combatFlow->GetBossDefeatProgress();
+        const float progress = world_.combatFlow->GetBossDefeatProgress();
         defeatParam.dissolveThreshold = progress;
         defeatParam.dissolveEdgeWidth = 0.075f;
         defeatParam.dissolveEdgeColor = {1.0f, 0.22f, 0.08f};
@@ -288,10 +280,10 @@ void GameplayRenderer::DrawAfterPostEffect3D()
         defeatParam.intensity = savedBossParam.intensity * 0.70f;
         world_.resources.enemyPostEffect_->SetParam(defeatParam);
         world_.resources.enemyPostEffect_->BeginCapture();
-        myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+        world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
         world_.resources.enemy_->DrawBodyOnly();
         world_.resources.enemyPostEffect_->EndCaptureToBackBuffer();
-        myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+        world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
         world_.resources.enemyPostEffect_->SetParam(savedBossParam);
     }
 
@@ -315,10 +307,10 @@ void GameplayRenderer::DrawAfterPostEffect3D()
     world_.resources.playerPostEffect_->SetParam(slowParam);
 
     world_.resources.playerPostEffect_->BeginCapture();
-    myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+    world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
     world_.resources.player_->DrawBodyOnly();
     world_.resources.playerPostEffect_->EndCaptureToBackBuffer();
-    myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+    world_.resources.object3dCommon->PreDraw(myEngine::kNormal);
 
     world_.resources.playerPostEffect_->SetParam(savedParam);
 }

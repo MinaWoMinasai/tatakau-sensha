@@ -10,10 +10,12 @@ public:
     {
         return values_;
     }
+
     const T* operator->() const
     {
         return &values_;
     }
+
     T& Edit()
     {
         return values_;

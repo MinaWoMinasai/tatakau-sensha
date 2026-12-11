@@ -23,6 +23,7 @@ public:
 
     /// @brief ボスの頭を画面の上へ向けて置くか。
     void SetUpright(bool upright, float scale);
+
 private:
     GameWorld& world_;
     // 演出は戦闘の状態を持たない。Enemyのスナップショットは衝突解決の後で使う。

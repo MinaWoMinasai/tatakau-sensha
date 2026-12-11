@@ -503,6 +503,7 @@ public:
     {
         weapons_.RestoreHeat(snapshot);
     }
+
     /// @brief 熱の設定だけを替える（今の熱は保つ）。
     void SetHeatConfig(const PlayerHeat::Config& config)
     {

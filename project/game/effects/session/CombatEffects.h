@@ -34,11 +34,13 @@ public:
     {
         return deathPostPulse_;
     }
+
     /// @brief ネオンの粒子。
     const std::vector<NeonTriangleParticle>& GetParticles() const
     {
         return neonTriangleParticles_;
     }
+
 private:
     GameWorld& world_;
     /// @brief 倒れたばかりの敵の場所と種類の色。倒した瞬間の白さで、破片や輪が白くならないようにする。

@@ -29,7 +29,8 @@ using namespace detail;
 
 void SessionBootstrap::Initialize()
 {
-    myEngine::StartupTrace::Scope scope(world_.titleDemoController->IsTitleDemo() ? "GameScene.Initialize.Demo" : "GameScene.Initialize.Play");
+    myEngine::StartupTrace::Scope scope(world_.titleDemoController->IsTitleDemo() ? "GameScene.Initialize.Demo"
+                                                                                  : "GameScene.Initialize.Play");
     while (!InitializeStep()) {
     }
 }
@@ -51,7 +52,8 @@ myEngine::InitializationTask SessionBootstrap::Build()
 {
     myEngine::StartupTrace::Mark(world_.titleDemoController->IsTitleDemo() ? "demo.initialize_begin" : "gameplay.initialize_begin");
 
-
+    world_.EditResources().object3dCommon = myEngine::Object3dCommon::GetInstance();
+    world_.EditResources().particles = myEngine::ParticleManager::GetInstance();
     world_.EditResources().input_ = myEngine::Input::GetInstance();
     world_.screenEffects.LoadConfig("resources/configs/screenEffects.json");
 
@@ -72,8 +74,8 @@ myEngine::InitializationTask SessionBootstrap::Build()
     world_.resources.camera->SetLens(lens);
     world_.resources.camera->SetTranslate(myEngine::Vector3(17.0f, 21.0f, arenacamera::CameraZ() * 1.45f));
 
-    myEngine::Object3dCommon::GetInstance()->SetDefaultCamera(world_.resources.camera.get());
-    myEngine::Object3dCommon::GetInstance()->SetDebugDefaultCamera(world_.resources.debugCamera.get());
+    world_.resources.object3dCommon->SetDefaultCamera(world_.resources.camera.get());
+    world_.resources.object3dCommon->SetDebugDefaultCamera(world_.resources.debugCamera.get());
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
     if (!world_.titleDemoController->IsTitleDemo()) {
         world_.EditResources().neonSkinnedPreview_ = std::make_unique<NeonSkinnedPreview>();
@@ -85,8 +87,8 @@ myEngine::InitializationTask SessionBootstrap::Build()
     {
         myEngine::StartupTrace::Mark("GameScene.ObjectPostEffects");
         world_.EditResources().playerPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
-        world_.resources.playerPostEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
-                                                       myEngine::Object3dCommon::GetInstance()->GetSrvManager(), nullptr, 0.5f);
+        world_.resources.playerPostEffect_->Initialize(world_.resources.object3dCommon->GetDxCommon(),
+                                                       world_.resources.object3dCommon->GetSrvManager(), nullptr, 0.5f);
         {
             myEngine::BloomParam& playerPost = world_.resources.playerPostEffect_->GetParam();
             playerPost.threshold = 0.0f;
@@ -101,8 +103,8 @@ myEngine::InitializationTask SessionBootstrap::Build()
 
         co_await std::suspend_always{};
         world_.EditResources().enemyPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
-        world_.resources.enemyPostEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
-                                                      myEngine::Object3dCommon::GetInstance()->GetSrvManager(), nullptr, 0.5f);
+        world_.resources.enemyPostEffect_->Initialize(world_.resources.object3dCommon->GetDxCommon(),
+                                                      world_.resources.object3dCommon->GetSrvManager(), nullptr, 0.5f);
         {
             myEngine::BloomParam& enemyPost = world_.resources.enemyPostEffect_->GetParam();
             enemyPost.intensity = 1.2f;
@@ -117,8 +119,8 @@ myEngine::InitializationTask SessionBootstrap::Build()
 
         co_await std::suspend_always{};
         world_.EditResources().expEnemyPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
-        world_.resources.expEnemyPostEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
-                                                         myEngine::Object3dCommon::GetInstance()->GetSrvManager(), nullptr, 0.5f);
+        world_.resources.expEnemyPostEffect_->Initialize(world_.resources.object3dCommon->GetDxCommon(),
+                                                         world_.resources.object3dCommon->GetSrvManager(), nullptr, 0.5f);
         {
             myEngine::BloomParam& expEnemyPost = world_.resources.expEnemyPostEffect_->GetParam();
             expEnemyPost.intensity = 1.0f;
@@ -134,8 +136,8 @@ myEngine::InitializationTask SessionBootstrap::Build()
 
         co_await std::suspend_always{};
         world_.EditResources().stagePostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
-        world_.resources.stagePostEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
-                                                      myEngine::Object3dCommon::GetInstance()->GetSrvManager(), nullptr, 0.5f);
+        world_.resources.stagePostEffect_->Initialize(world_.resources.object3dCommon->GetDxCommon(),
+                                                      world_.resources.object3dCommon->GetSrvManager(), nullptr, 0.5f);
         {
             myEngine::BloomParam& stagePost = world_.resources.stagePostEffect_->GetParam();
             stagePost.threshold = 0.0f;
@@ -151,8 +153,8 @@ myEngine::InitializationTask SessionBootstrap::Build()
 
         co_await std::suspend_always{};
         world_.EditResources().neonGridPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
-        world_.resources.neonGridPostEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
-                                                         myEngine::Object3dCommon::GetInstance()->GetSrvManager(), nullptr, 1.0f);
+        world_.resources.neonGridPostEffect_->Initialize(world_.resources.object3dCommon->GetDxCommon(),
+                                                         world_.resources.object3dCommon->GetSrvManager(), nullptr, 1.0f);
         {
             myEngine::BloomParam& gridPost = world_.resources.neonGridPostEffect_->GetParam();
             gridPost.threshold = 0.0f;
@@ -166,8 +168,8 @@ myEngine::InitializationTask SessionBootstrap::Build()
 
         co_await std::suspend_always{};
         world_.EditResources().bulletTrailPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
-        world_.resources.bulletTrailPostEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
-                                                            myEngine::Object3dCommon::GetInstance()->GetSrvManager(), nullptr, 0.5f,
+        world_.resources.bulletTrailPostEffect_->Initialize(world_.resources.object3dCommon->GetDxCommon(),
+                                                            world_.resources.object3dCommon->GetSrvManager(), nullptr, 0.5f,
                                                             1.0f // Quality/OFFは弾の芯をフル解像度で保ち、Legacyは元のサイズのままにする。
         );
         {
@@ -185,8 +187,8 @@ myEngine::InitializationTask SessionBootstrap::Build()
 
         co_await std::suspend_always{};
         world_.EditResources().particlePostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
-        world_.resources.particlePostEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
-                                                         myEngine::Object3dCommon::GetInstance()->GetSrvManager(), nullptr, 1.0f);
+        world_.resources.particlePostEffect_->Initialize(world_.resources.object3dCommon->GetDxCommon(),
+                                                         world_.resources.object3dCommon->GetSrvManager(), nullptr, 1.0f);
         {
             myEngine::BloomParam& particlePost = world_.resources.particlePostEffect_->GetParam();
             particlePost.threshold = 0.0f;
@@ -202,7 +204,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
         co_await std::suspend_always{};
         world_.EditResources().sharedObjectBloomPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
         world_.resources.sharedObjectBloomPostEffect_->Initialize(
-            myEngine::Object3dCommon::GetInstance()->GetDxCommon(), myEngine::Object3dCommon::GetInstance()->GetSrvManager(), nullptr, 0.5f,
+            world_.resources.object3dCommon->GetDxCommon(), world_.resources.object3dCommon->GetSrvManager(), nullptr, 0.5f,
             1.0f // Quality/Lightでは細いモデルのエミッターを残し、Legacyは元のキャプチャのままにする。
         );
         {
@@ -249,8 +251,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
         co_await std::suspend_always{};
         // 弾マネージャの生成
         world_.EditResources().bulletManager_ = std::make_unique<BulletManager>();
-        world_.resources.bulletManager_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
-                                                    myEngine::Object3dCommon::GetInstance());
+        world_.resources.bulletManager_->Initialize(world_.resources.object3dCommon->GetDxCommon(), world_.resources.object3dCommon);
 
         LevelData levelData;
         const bool hasLevelData = world_.levelRuntime->LoadLevelFile(levelData);
@@ -318,13 +319,12 @@ myEngine::InitializationTask SessionBootstrap::Build()
         // 衝突マネージャの生成
         world_.EditResources().collisionManager_ = std::make_unique<CollisionManager>();
         world_.EditResources().collisionDebugRingManager_ = std::make_unique<myEngine::RingManager>();
-        world_.resources.collisionDebugRingManager_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
+        world_.resources.collisionDebugRingManager_->Initialize(world_.resources.object3dCommon->GetDxCommon(),
                                                                 "resources/gradationLine.png");
         world_.EditResources().neonGridRenderer_ = std::make_unique<myEngine::NeonGridRenderer>();
-        world_.resources.neonGridRenderer_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
-                                                       "resources/white512x512.png");
+        world_.resources.neonGridRenderer_->Initialize(world_.resources.object3dCommon->GetDxCommon(), "resources/white512x512.png");
         world_.EditResources().neonProjectileRenderer_ = std::make_unique<NeonProjectileRenderer>();
-        world_.resources.neonProjectileRenderer_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon());
+        world_.resources.neonProjectileRenderer_->Initialize(world_.resources.object3dCommon->GetDxCommon());
         world_.gameplaySettings->LoadGameVisualConfig();
 
         co_await std::suspend_always{};
@@ -343,7 +343,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
     }
     // ランごとのネオン管の見た目（計画書 p9 の H1）は、無限の場が毎フレーム決める。ほかのランでは既定値（今まで通り）。
     world_.runLook.Edit() = {};
-    myEngine::ParticleManager::GetInstance()->SetNeonTriangleEffectMode(
+    world_.resources.particles->SetNeonTriangleEffectMode(
         static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(world_.visuals->neonTriangleEffectMode));
     {
         myEngine::StartupTrace::Mark("GameScene.SurvivorRun");

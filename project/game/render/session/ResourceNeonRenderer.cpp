@@ -286,8 +286,8 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
                     center, world_.visuals->expEnemyNeonTriangleRadius * scalePulse, expEnemy->GetVisualRotation(), glowWidth, glowColor,
                     cameraRight, cameraUp, cameraForward, glow);
             } else if (expEnemy->GetType() == ExpEnemyType::Pentagon) {
-                queueBillboardPolygon(center, 5, world_.visuals->expEnemyNeonPentagonRadius * scalePulse, expEnemy->GetVisualRotation(), glowWidth,
-                                      glowColor, true, &glow);
+                queueBillboardPolygon(center, 5, world_.visuals->expEnemyNeonPentagonRadius * scalePulse, expEnemy->GetVisualRotation(),
+                                      glowWidth, glowColor, true, &glow);
             } else {
                 world_.resources.neonGridRenderer_->QueueBillboardContourRectangle(
                     center, {world_.visuals->expEnemyNeonSquareSize * scalePulse, world_.visuals->expEnemyNeonSquareSize * scalePulse},
@@ -321,8 +321,8 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
             }
         } else if (expEnemy->GetType() == ExpEnemyType::Triangle) {
             world_.resources.neonGridRenderer_->QueueBillboardContourTriangle(
-                center, world_.visuals->expEnemyNeonTriangleRadius * scalePulse, expEnemy->GetVisualRotation(),
-                enemyLineWidth, color, cameraRight, cameraUp, cameraForward, enemyStyle);
+                center, world_.visuals->expEnemyNeonTriangleRadius * scalePulse, expEnemy->GetVisualRotation(), enemyLineWidth, color,
+                cameraRight, cameraUp, cameraForward, enemyStyle);
         } else if (expEnemy->GetType() == ExpEnemyType::Pentagon) {
             queueBillboardPolygon(center, 5, world_.visuals->expEnemyNeonPentagonRadius * scalePulse, expEnemy->GetVisualRotation(),
                                   enemyLineWidth, color, true, &enemyStyle);
@@ -332,8 +332,7 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
                                   expEnemy->GetShooterMuzzleFlashRatio());
         } else {
             world_.resources.neonGridRenderer_->QueueBillboardContourRectangle(
-                center,
-                {world_.visuals->expEnemyNeonSquareSize * scalePulse, world_.visuals->expEnemyNeonSquareSize * scalePulse},
+                center, {world_.visuals->expEnemyNeonSquareSize * scalePulse, world_.visuals->expEnemyNeonSquareSize * scalePulse},
                 expEnemy->GetVisualRotation(), enemyLineWidth, color, cameraRight, cameraUp, cameraForward, enemyStyle);
         }
         if (expEnemy->GetWarpDissolve() > 0.0f) {
@@ -376,22 +375,17 @@ void ResourceNeonRenderer::DrawExpEnemyNeonDepthLines()
         return;
     }
 
-    myEngine::Matrix4x4 viewMatrix = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
-                                         ? world_.resources.debugCamera->GetViewMatrix()
-                                         : world_.resources.camera->GetViewMatrix();
+    myEngine::Matrix4x4 viewMatrix = world_.resources.GetViewMatrix();
     myEngine::Matrix4x4 cameraWorld = myEngine::Inverse(viewMatrix);
     myEngine::Vector3 cameraRight = myEngine::Normalize({cameraWorld.m[0][0], cameraWorld.m[0][1], cameraWorld.m[0][2]});
     myEngine::Vector3 cameraUp = myEngine::Normalize({cameraWorld.m[1][0], cameraWorld.m[1][1], cameraWorld.m[1][2]});
     myEngine::Vector3 cameraForward = myEngine::Normalize({cameraWorld.m[2][0], cameraWorld.m[2][1], cameraWorld.m[2][2]});
 
     world_.resources.neonGridRenderer_->BeginFrame();
-    world_.resources.neonGridRenderer_->SetLineStyle(world_.visuals->neonLineSoftEdgeRatio,
-                                                     world_.visuals->neonLineCoreIntensity);
+    world_.resources.neonGridRenderer_->SetLineStyle(world_.visuals->neonLineSoftEdgeRatio, world_.visuals->neonLineCoreIntensity);
     QueueExpEnemyNeonShapes(cameraRight, cameraUp, cameraForward);
 
-    myEngine::Matrix4x4 vp = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
-                                 ? world_.resources.debugCamera->GetViewProjectionMatrix()
-                                 : world_.resources.camera->GetViewProjectionMatrix();
+    myEngine::Matrix4x4 vp = world_.resources.GetViewProjectionMatrix();
     world_.resources.neonGridRenderer_->DrawAll(vp);
 }
 
@@ -402,7 +396,7 @@ myEngine::Vector3 ResourceNeonRenderer::GetFloorVisibilityCenter() const
         return world_.combatFramePipeline->GetStageBaseCamera();
     }
 #endif
-    return GetActiveCameraPosition(world_.resources.camera.get(), world_.resources.debugCamera.get());
+    return world_.resources.GetEyePosition();
 }
 
 bool ResourceNeonRenderer::IsNearCamera2D(const myEngine::Vector3& worldPos, float halfWidth, float halfHeight, float margin) const

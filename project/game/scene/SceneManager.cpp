@@ -44,7 +44,9 @@ std::unique_ptr<IScene> SceneManager::CreateScene(const std::string& sceneName)
 {
     auto scene = sceneFactory_->CreateScene(sceneName);
     if (scene) {
-        scene->SetSceneLookup([this](std::string_view name) { return ContainsScene(name); });
+        scene->SetSceneLookup([this](std::string_view name) {
+            return ContainsScene(name);
+        });
     }
     return scene;
 }

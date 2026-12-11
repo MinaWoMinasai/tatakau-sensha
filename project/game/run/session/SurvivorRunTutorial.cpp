@@ -10,7 +10,8 @@ namespace gameplay {
 void SurvivorRunController::StartTutorialIfNeeded()
 {
     const bool requested = GameStartSession::ConsumeTutorialRequest();
-    if (!config_.heroes.single || !LevelUpScreenOn() || test_.mode != AutoTest::None || test_.speedTest || world_.titleDemoController->IsTitleDemo() || !requested) {
+    if (!config_.heroes.single || !LevelUpScreenOn() || test_.mode != AutoTest::None || test_.speedTest ||
+        world_.titleDemoController->IsTitleDemo() || !requested) {
         return;
     }
     tutorial_.Start();

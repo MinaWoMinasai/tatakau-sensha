@@ -4,6 +4,10 @@
 namespace gameplay {
 /// @brief 1回のプレイが使う、自機・敵・場・描画の資源。GameWorld が持ち、ほかへは読み取り専用の参照で配る。
 struct WorldResources {
+    // エンジンの共通の部品（始めに SessionBootstrap が入れる。持ち主はエンジン）。
+    myEngine::Object3dCommon* object3dCommon = nullptr;
+    myEngine::ParticleManager* particles = nullptr;
+
     std::unique_ptr<myEngine::DebugCamera> debugCamera;
     std::unique_ptr<myEngine::Camera> camera;
 
@@ -46,5 +50,32 @@ struct WorldResources {
     std::unique_ptr<myEngine::ObjectPostEffect> expEnemyPostEffect_;
     std::unique_ptr<myEngine::ObjectPostEffect> sharedObjectBloomPostEffect_;
     std::unique_ptr<myEngine::ObjectPostEffect> stagePostEffect_;
+
+    /// @brief 今の画面を、デバッグカメラから見ているか。
+    bool UsesDebugCamera() const
+    {
+        return object3dCommon->GetIsDebugCamera();
+    }
+
+    // 今の画面を見ているカメラ（通常かデバッグ）の行列と位置。
+    myEngine::Matrix4x4 GetViewMatrix() const
+    {
+        return UsesDebugCamera() ? debugCamera->GetViewMatrix() : camera->GetViewMatrix();
+    }
+
+    myEngine::Matrix4x4 GetProjectionMatrix() const
+    {
+        return UsesDebugCamera() ? debugCamera->GetProjectionMatrix() : camera->GetProjectionMatrix();
+    }
+
+    myEngine::Matrix4x4 GetViewProjectionMatrix() const
+    {
+        return UsesDebugCamera() ? debugCamera->GetViewProjectionMatrix() : camera->GetViewProjectionMatrix();
+    }
+
+    myEngine::Vector3 GetEyePosition() const
+    {
+        return UsesDebugCamera() ? debugCamera->GetEyePosition() : camera->GetTranslate();
+    }
 };
 } // namespace gameplay
