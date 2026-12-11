@@ -47,9 +47,9 @@ IScene::ScreenEffectState GameplayQueries::GetScreenEffectState() const
     state.suppressPostEffectDebugUi = world_.runLook->hideDevWindows;
     state.suppressOutlines = true;
     state.suppressTemporal = !world_.runLook->temporal;
-    state.active = world_.combat.screenEffectDirector_.IsActive();
+    state.active = world_.screenEffects.IsActive();
     if (state.active) {
-        world_.combat.screenEffectDirector_.ApplyTo(state.param);
+        world_.screenEffects.ApplyTo(state.param);
     }
     return state;
 }
@@ -71,7 +71,7 @@ IScene::DeveloperShowcaseState GameplayQueries::GetDeveloperShowcaseState()
         state.bloomRadius = world_.resources.neonSkinnedPreview_->GetShowcaseBloomRadius();
         state.bloomGain = world_.resources.neonSkinnedPreview_->GetShowcaseBloomGain();
         state.toneMappingMode = world_.resources.neonSkinnedPreview_->GetShowcaseToneMappingMode();
-    } else if (!world_.demo.titleDemo_) {
+    } else if (!world_.titleDemoController->IsTitleDemo()) {
         state.renderDebugOverride = world_.developerView->developerStageSurfaceDebugView;
         state.ssaoOverride = world_.developerView->developerStageSurfaceSSAO;
         state.ssrOverride = world_.developerView->developerStageSurfaceSSR;
@@ -86,8 +86,8 @@ IScene::DeveloperShowcaseState GameplayQueries::GetDeveloperShowcaseState()
 void GameplayQueries::RecordDeveloperPostParameters(const myEngine::BloomParam& param)
 {
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    world_.presentation.developerCompositeParams_ = param;
-    world_.presentation.developerCompositeParamsAvailable_ = true;
+    developerCompositeParams_ = param;
+    developerCompositeParamsAvailable_ = true;
 #else
     (void)param;
 #endif
@@ -99,10 +99,10 @@ void GameplayQueries::RecordDeveloperFrame(myEngine::DirectXCommon& dx)
     if (world_.resources.neonSkinnedPreview_) {
         world_.resources.neonSkinnedPreview_->RecordShowcaseCapture(dx);
     }
-    if (world_.presentation.developerGameCapture_.HasRequest()) {
-        world_.presentation.developerGameCapture_.SetFrameMetadata(MakeDeveloperGameCaptureMetadata(dx));
+    if (developerGameCapture_.HasRequest()) {
+        developerGameCapture_.SetFrameMetadata(MakeDeveloperGameCaptureMetadata(dx));
     }
-    world_.presentation.developerGameCapture_.Record(dx);
+    developerGameCapture_.Record(dx);
 #else
     (void)dx;
 #endif
@@ -114,7 +114,7 @@ nlohmann::json GameplayQueries::MakeDeveloperGameCaptureMetadata(myEngine::Direc
     auto vector = [](const myEngine::Vector3& value) {
         return nlohmann::json::array({value.x, value.y, value.z});
     };
-    const auto& post = world_.presentation.developerCompositeParams_;
+    const auto& post = developerCompositeParams_;
     const bool surfaceTrail = world_.visuals->stageSurface.enabled;
     const auto counts = world_.resources.bulletManager_->GetBulletCounts();
     nlohmann::json metadata = {
@@ -129,7 +129,7 @@ nlohmann::json GameplayQueries::MakeDeveloperGameCaptureMetadata(myEngine::Direc
              : "Live gameplay captures; moving scenes are not a fixed-pose A/B."},
         {"bloomOverrideMode", world_.developerView->developerBloomComparisonMode},
         {"toneMappingOverride", world_.developerView->developerToneMappingMode},
-        {"globalPostAvailable", world_.presentation.developerCompositeParamsAvailable_},
+        {"globalPostAvailable", developerCompositeParamsAvailable_},
         {"globalPost",
          {{"mode", post.bloomMode},
           {"threshold", post.threshold},
@@ -164,7 +164,7 @@ nlohmann::json GameplayQueries::MakeDeveloperGameCaptureMetadata(myEngine::Direc
           {"particlesCountIsCpuOnly", true},
           {"particlesGpuUpdate", myEngine::ParticleManager::GetInstance()->IsUseGpuUpdate()},
           {"particlesDrawReady", myEngine::ParticleManager::GetInstance()->HasDrawableParticles()},
-          {"neonTriangles", world_.presentation.neonTriangleParticles_.size()}}},
+          {"neonTriangles", world_.combatEffects->GetParticles().size()}}},
         {"camera",
          {{"debug", myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()},
           {"gamePosition", vector(world_.resources.camera->GetTranslate())},
@@ -254,13 +254,13 @@ nlohmann::json GameplayQueries::MakeDeveloperGameCaptureMetadata(myEngine::Direc
 
 std::string GameplayQueries::GetNextSceneName() const
 {
-    return world_.combat.nextSceneName_;
+    return world_.combatFlow->GetNextSceneName();
 }
 
 /// @brief 終了済みであるか判定する。
 bool GameplayQueries::IsFinished() const
 {
-    return world_.combat.finished_;
+    return world_.combatFlow->IsFinished();
 }
 
 /// @brief BallOBJ形式を返す。
@@ -283,9 +283,9 @@ float GameplayQueries::GetFinalDeltaTime() const
     }
     const float choiceScale = world_.survivorRunController->GetTimeScale();
     if (choiceScale < 1.0f) {
-        return world_.combat.finalDeltaTime / choiceScale;
+        return world_.combatFramePipeline->GetDeltaTime() / choiceScale;
     }
-    return world_.combat.finalDeltaTime;
+    return world_.combatFramePipeline->GetDeltaTime();
 }
 
 /// @brief 後処理ガウシアン強度を返す。
@@ -294,7 +294,7 @@ float GameplayQueries::GetPostGaussianIntensity() const
     if (IsNeonShowcaseActive()) {
         return 0.0f;
     }
-    return world_.presentation.sceneFadeBlurIntensity_;
+    return world_.combatFramePipeline->GetSceneBlur();
 }
 
 /// @brief 後処理演出パルスを返す。
@@ -303,7 +303,7 @@ PostEffectPulse GameplayQueries::GetPostEffectPulse() const
     if (IsNeonShowcaseActive()) {
         return {};
     }
-    return world_.presentation.deathPostPulse_;
+    return world_.combatEffects->GetPostPulse();
 }
 
 bool GameplayQueries::IsNeonShowcaseActive() const
@@ -318,7 +318,7 @@ bool GameplayQueries::IsNeonShowcaseActive() const
 /// @brief ラン以外、またはランでライバルが有効な場合true。死亡判定は別に必要。
 bool GameplayQueries::IsRunRivalActive() const
 {
-    return world_.run.rivalActive_;
+    return world_.survivorRunController->IsRivalActive();
 }
 
 } // namespace gameplay

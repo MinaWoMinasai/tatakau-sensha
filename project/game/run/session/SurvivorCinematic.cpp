@@ -70,7 +70,7 @@ void SurvivorCinematic::StartRivalDefeat(const myEngine::Vector3& position)
 SurvivorCinematic::Event SurvivorCinematic::Update(float dt, const Frame& frame, std::mt19937& random)
 {
     const auto& player = *world_.resources.player_;
-    const GameFlowState state = world_.combat.combatFlow_.GetState();
+    const GameFlowState state = world_.combatFlow->GetState();
     // 自機が倒れたら、結果画面が出るまで自機へ寄る。結果画面では演出を終える。
     if (state == GameFlowState::GameOver && !frame.resultVisible && GetMode() != Mode::PlayerDown) {
         ChangePhase(MakePlayerDownPhase());

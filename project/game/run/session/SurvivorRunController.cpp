@@ -63,7 +63,7 @@ myEngine::InitializationTask SurvivorRunController::BuildInitialization()
     ReadTestEnvironment();
     elites_.Reset(config_.elites);
     // 音：タイトルの見本では鳴らさない。自動確認は音量0で鳴らして回数だけ数える。
-    if (!world_.demo.titleDemo_) {
+    if (!world_.titleDemoController->IsTitleDemo()) {
         audio_.Initialize(config_.audio, test_.mode != AutoTest::None);
     }
     SelectStartHero();
@@ -73,7 +73,7 @@ myEngine::InitializationTask SurvivorRunController::BuildInitialization()
     ApplyStageSettings(0);
     // 出撃の前に、拠点の画面で持っていく武器を選ぶ。タイトルの見本と、四隅・fps の自動確認では出さない。
     // 機体の遊び方では、拠点で機体を選ぶ・解放する（K6）。
-    if (!world_.demo.titleDemo_ && test_.mode != AutoTest::Tour && test_.mode != AutoTest::Perf) {
+    if (!world_.titleDemoController->IsTitleDemo() && test_.mode != AutoTest::Tour && test_.mode != AutoTest::Perf) {
         OpenBaseScreen();
         StartTutorialIfNeeded();
     }
@@ -90,7 +90,7 @@ void SurvivorRunController::ReadSettings()
     if (!survivor::LoadSpawnConfig(ConfigPath(), config_, error)) {
         OutputDebugStringA(("[Survivor] " + error + "\n").c_str());
     }
-    if (world_.demo.titleDemo_) {
+    if (world_.titleDemoController->IsTitleDemo()) {
         const auto& demo = config_.titleDemo;
         config_.growth.enabled = true;
         config_.growth.points = {{0.0f, demo.interval, demo.count, demo.maxAlive}};
@@ -112,7 +112,7 @@ void SurvivorRunController::ReadSettings()
         }
         heroStartFromEnv_ = true;
     }
-    world_.presentation.heroUltimateRatio_ = -1.0f;
+    world_.actorNeonRenderer->SetUltimateGauge(-1.0f, 1.0f);
     // ステージ1の宿敵は出さず、exitOpenSeconds 耐えたら出口を開く（計画書 p3 の G3）。
     config_.rival.enabled = false;
     tankcontent::Catalog content = tankcontent::DefaultCatalog();
@@ -146,8 +146,6 @@ myEngine::InitializationTask SurvivorRunController::PrepareArena()
     world_.resources.player_->ConfigureSurvivorResources(config_.heat, shield);
     world_.resources.player_->SetShiftDashEnabled(false);
     world_.resources.player_->SetRightClickDashEnabled(false);
-    world_.presentation.playerStaminaRatio_ = 1.0f;
-    world_.presentation.playerStaminaExhausted_ = false;
     world_.resources.camera->SetTranslate({kPlayerStart.x, kPlayerStart.y, world_.resources.camera->GetTranslate().z});
     world_.resources.camera->Update();
 }
@@ -234,7 +232,7 @@ myEngine::InitializationTask SurvivorRunController::CreateUi()
     lootText_->SetPosition({24.0f, 48.0f});
     co_await std::suspend_always{};
     // タイトルの見本では持ち物の画面を開かないので、作らない。
-    if (!world_.demo.titleDemo_) {
+    if (!world_.titleDemoController->IsTitleDemo()) {
         itemScreen_.Initialize(ScreenIconPaths());
     }
     co_await std::suspend_always{};
@@ -280,7 +278,7 @@ myEngine::InitializationTask SurvivorRunController::ConnectDamageNumbers()
     co_await std::suspend_always{};
     focusLostSeen_ = world_.resources.input_->GetFocusLostCount();
     // 強化の画面（計画書 p9 の L1）は板が多いので、使う設定のときだけ作る。
-    if (LevelUpScreenOn() && !world_.demo.titleDemo_) {
+    if (LevelUpScreenOn() && !world_.titleDemoController->IsTitleDemo()) {
         levelUpScreen_.Initialize();
     }
     lastHpLost_ = world_.resources.player_->GetSurvivorHpLost();
@@ -316,7 +314,7 @@ void SurvivorRunController::ReadTestEnvironment()
 {
     wchar_t automatic[8]{};
     const DWORD length = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_AUTOTEST", automatic, 8);
-    if (!world_.demo.titleDemo_ && length > 0) {
+    if (!world_.titleDemoController->IsTitleDemo() && length > 0) {
         const std::wstring mode(automatic);
         test_.mode = mode == L"tour"   ? AutoTest::Tour
                     : mode == L"perf" ? AutoTest::Perf
@@ -325,7 +323,7 @@ void SurvivorRunController::ReadTestEnvironment()
     }
     // 速さの確認（MYENGINE_SURVIVOR_SPEED_TEST=1、auto なら20秒で書き出して終わる）。
     wchar_t speedTest[8]{};
-    if (!world_.demo.titleDemo_ && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_SPEED_TEST", speedTest, 8) > 0) {
+    if (!world_.titleDemoController->IsTitleDemo() && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_SPEED_TEST", speedTest, 8) > 0) {
         test_.speedTest = true;
         test_.speedTestAutoQuit = std::wstring(speedTest) == L"auto";
     }
@@ -381,7 +379,7 @@ void SurvivorRunController::SelectStartHero()
         config_.heroes.start = heroSave_.selected;
     }
     // タイトルの機体を選ぶ画面で選んだ機体（計画書 p16 の A3）。はじめての説明は、説明の文が合う start の機体で行う。
-    if (!heroStartFromEnv_ && !world_.demo.titleDemo_ && config_.heroes.single && !GameStartSession::IsTutorialRequested() && !GameStartSession::GetHeroKey().empty()) {
+    if (!heroStartFromEnv_ && !world_.titleDemoController->IsTitleDemo() && config_.heroes.single && !GameStartSession::IsTutorialRequested() && !GameStartSession::GetHeroKey().empty()) {
         config_.heroes.start = GameStartSession::GetHeroKey();
     }
     StartHero();
@@ -392,7 +390,7 @@ void SurvivorRunController::Update(float dt)
     myEngine::RuntimeProfiler::CpuScope scope("Survivor Update");
     // 自動で撃つのは、戦っている間に機体の入力を読むとき（UpdateHeroInput）だけ入れる。ショップ・持ち物・ポーズでは撃たない。
     world_.resources.player_->SetAutoFire(false);
-    if (world_.combat.phase_ != Phase::kMain) {
+    if (world_.combatFlow->GetPhase() != Phase::kMain) {
         // 始まりのフェードインの間も、今の見た目と自機の形にしておく（計画書 p11 の B3 の5。前は既定の見た目と前の自機が約1秒出ていた）。
         UpdateNeonLook(0.0f);
         UpdateTankLook(0.0f);
@@ -402,7 +400,7 @@ void SurvivorRunController::Update(float dt)
         UpdateTourAutoTest(dt);
         return;
     }
-    if (world_.demo.titleDemo_) {
+    if (world_.titleDemoController->IsTitleDemo()) {
         UpdateTitleDemoBot(dt);
     } else {
         UpdateTuningPanel();
@@ -415,11 +413,11 @@ void SurvivorRunController::Update(float dt)
     ReportMenuFlow();
     UpdateScreens(dt);
     // 区画の時計・湧き方・欠片は、3択を止めずに開いている間のスローに合わせて遅くし、選ぶ画面の間と調整パネルで止めた間は止める。
-    if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing && !cleared_) {
+    if (world_.combatFlow->GetState() == GameFlowState::Playing && !cleared_) {
         UpdateLevelUpMoment(dt);
     }
     const float gameDt = IsPaused() ? 0.0f : dt * GetTimeScale();
-    if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing && !cleared_) {
+    if (world_.combatFlow->GetState() == GameFlowState::Playing && !cleared_) {
         UpdatePlay(dt, gameDt);
     }
     UpdateOverlays(dt);
@@ -460,7 +458,7 @@ void SurvivorRunController::UpdateCinematic(float dt)
 
 void SurvivorRunController::UpdateScreens(float dt)
 {
-    if (world_.demo.titleDemo_) {
+    if (world_.titleDemoController->IsTitleDemo()) {
         // タイトルの後ろでは、入力を読まない。
     } else if (pauseOpen_) {
         UpdatePause(dt);
@@ -470,7 +468,7 @@ void SurvivorRunController::UpdateScreens(float dt)
         UpdateLevelUpScreen(dt);
     } else if (restRoomOpen_ || heroLevelUpOpen_) {
         UpdateScreenInput();
-    } else if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing && !cleared_) {
+    } else if (world_.combatFlow->GetState() == GameFlowState::Playing && !cleared_) {
         // 出撃前の拠点の画面。E（機体の遊び方では Tab。E は技）で持ち物の画面を開け閉めする。開いている間は、武器の操作を受け付けない。
         if (baseScreenOpen_) {
             UpdateScreenInput();
@@ -490,7 +488,7 @@ void SurvivorRunController::UpdateScreens(float dt)
         }
     }
     // 区画が終わったり倒れたりしたら、持ち物の画面は閉じる。
-    if (inventoryOpen_ && (world_.combat.combatFlow_.GetState() != GameFlowState::Playing || cleared_)) {
+    if (inventoryOpen_ && (world_.combatFlow->GetState() != GameFlowState::Playing || cleared_)) {
         CloseInventory();
     }
 }
@@ -519,7 +517,7 @@ void SurvivorRunController::UpdatePlay(float dt, float gameDt)
             UpdateSpeedTest(gameDt);
         } else if (!guiding) {
             UpdateSpawns(gameDt);
-            if (!world_.demo.titleDemo_) {
+            if (!world_.titleDemoController->IsTitleDemo()) {
                 UpdateTimeline();
             }
         }
@@ -601,12 +599,12 @@ bool SurvivorRunController::UpdateResult(float dt)
         AppendPlayLog(cleared_ ? "clear" : "dead");
         AwardHeroPoints();
         WriteRunLog();
-        RefreshResult(world_.combat.resultSelection_);
+        RefreshResult(world_.combatFlow->GetResultSelection());
     }
     if (UsesResultScreen()) {
         UpdateResultScreen(dt);
     } else if (test_.mode == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_R)) {
-        world_.combat.resultSelection_ = 0;
+        world_.combatFlow->SelectResult(0);
         world_.combatFlow->ConfirmResultSelection();
         return true;
     }
@@ -698,7 +696,7 @@ void SurvivorRunController::UpdateCompactHud(float dt)
     state.expRatio = level_ >= config_.maxLevel
                          ? 1.0f
                          : static_cast<float>(exp_) / static_cast<float>((std::max)(1, config_.ExpToNextLevel(level_)));
-    state.ultimateRatio = world_.presentation.heroUltimateRatio_;
+    state.ultimateRatio = world_.actorNeonRenderer->GetUltimateRatio();
     state.highlightUltimate = tutorial_.WantsUltimateHighlight();
     if (IsRivalActive()) {
         const auto& rival = *world_.resources.enemy_;
@@ -728,7 +726,7 @@ void SurvivorRunController::UpdatePlayerNumbers(float dt)
 void SurvivorRunController::ShowHeal(int amount, const std::string& text)
 {
     if (!HurtNumbers()) {
-        world_.combatFlow->SetEventCallout(text, 0.7f);
+        world_.gameplayHud->ShowCallout(text, 0.7f);
         return;
     }
     playerNumbers_.Spawn(SurvivorPlayerNumbers::Kind::Heal, amount,
@@ -891,7 +889,7 @@ void SurvivorRunController::ApplyTuningResult(const survivor::TuningPanelResult&
 
 void SurvivorRunController::OnEnemyDefeated(const myEngine::Vector3& position)
 {
-    world_.combat.screenEffectDirector_.TriggerEnemyDefeat(world_.gameplayQueries->WorldToScreenUv(position), 1.0f);
+    world_.screenEffects.TriggerEnemyDefeat(world_.gameplayQueries->WorldToScreenUv(position), 1.0f);
 }
 
 void SurvivorRunController::QueueWorldVisuals()
@@ -978,7 +976,7 @@ void SurvivorRunController::DrawUi()
         resultMenu_->Draw();
         return;
     }
-    if (world_.combat.combatFlow_.GetState() != GameFlowState::Playing || !hudText_) {
+    if (world_.combatFlow->GetState() != GameFlowState::Playing || !hudText_) {
         // 自機が倒れた演出の間も、上下の黒い帯は描く。
         cinematic_.Draw();
         return;

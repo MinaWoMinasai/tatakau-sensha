@@ -135,7 +135,7 @@ void GameplayRenderer::DrawPostEffect3D()
     profile("Base Objects", true, [&]() {
         world_.resources.player_->Draw(world_.visuals->playerNeonRenderMode == 0);
         if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() &&
-            world_.combat.combatFlow_.GetState() != GameFlowState::BossDefeatSequence) {
+            world_.combatFlow->GetState() != GameFlowState::BossDefeatSequence) {
             world_.resources.enemy_->Draw(world_.visuals->bossNeonRenderMode == 0);
         }
         world_.resources.enemyManager_->Draw(true);
@@ -201,7 +201,7 @@ void GameplayRenderer::DrawPostEffect3D()
     }
 
     const bool useSharedObjectBloom =
-        useStagePost || (usePlayerPost && !(world_.presentation.slowMotionPostActive_ && world_.visuals->keepPlayerColorDuringSlow)) ||
+        useStagePost || (usePlayerPost && !(world_.combatFramePipeline->IsSlowMotion() && world_.visuals->keepPlayerColorDuringSlow)) ||
         useEnemyPost || useExpEnemyPost;
     if (useSharedObjectBloom) {
         profile("Shared Glow", true, [&]() {
@@ -212,11 +212,11 @@ void GameplayRenderer::DrawPostEffect3D()
                 world_.resources.stage_->DrawVisible(currentCameraPos, 38.0f, 24.0f, world_.visuals->showStageNormalBlockBodies);
             }
             if (usePlayerPost && world_.visuals->playerNeonRenderMode == 0 &&
-                !(world_.presentation.slowMotionPostActive_ && world_.visuals->keepPlayerColorDuringSlow)) {
+                !(world_.combatFramePipeline->IsSlowMotion() && world_.visuals->keepPlayerColorDuringSlow)) {
                 world_.resources.player_->DrawBodyOnly();
             }
             if (useEnemyPost && !world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() &&
-                world_.visuals->bossNeonRenderMode == 0 && world_.combat.combatFlow_.GetState() != GameFlowState::BossDefeatSequence) {
+                world_.visuals->bossNeonRenderMode == 0 && world_.combatFlow->GetState() != GameFlowState::BossDefeatSequence) {
                 world_.resources.enemy_->DrawBodyOnly();
             }
             if (useExpEnemyPost) {
@@ -274,14 +274,12 @@ void GameplayRenderer::DrawAfterPostEffect3D()
         return;
     }
     world_.gameplayHud->DrawGameTextBloom();
-    if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() && world_.combat.combatFlow_.GetState() == GameFlowState::BossDefeatSequence &&
+    if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() && world_.combatFlow->GetState() == GameFlowState::BossDefeatSequence &&
         world_.visuals->enableEnemyPostEffect && world_.visuals->bossNeonRenderMode == 0) {
         myEngine::BloomParam savedBossParam = world_.resources.enemyPostEffect_->GetParam();
         myEngine::BloomParam defeatParam = savedBossParam;
         const float progress =
-            world_.combat.combatFlow_.GetBossDefeatDuration() > 0.0f
-                ? (std::clamp)(1.0f - world_.combat.combatFlow_.GetTimer() / world_.combat.combatFlow_.GetBossDefeatDuration(), 0.0f, 1.0f)
-                : 1.0f;
+            world_.combatFlow->GetBossDefeatProgress();
         defeatParam.dissolveThreshold = progress;
         defeatParam.dissolveEdgeWidth = 0.075f;
         defeatParam.dissolveEdgeColor = {1.0f, 0.22f, 0.08f};
@@ -298,8 +296,8 @@ void GameplayRenderer::DrawAfterPostEffect3D()
     }
 
     if (!world_.visuals->enablePlayerPostEffect || world_.visuals->playerNeonRenderMode != 0 ||
-        !world_.presentation.slowMotionPostActive_ || !world_.visuals->keepPlayerColorDuringSlow ||
-        world_.combat.combatFlow_.GetState() != GameFlowState::Playing) {
+        !world_.combatFramePipeline->IsSlowMotion() || !world_.visuals->keepPlayerColorDuringSlow ||
+        world_.combatFlow->GetState() != GameFlowState::Playing) {
         return;
     }
 

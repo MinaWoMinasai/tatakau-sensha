@@ -149,10 +149,10 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
     const bool queueExpEnemyNeonInGridPass =
         world_.visuals->expEnemyNeonRenderMode == 1 || world_.visuals->expEnemyNeonRenderMode == 2;
     const bool queueActorBillboards = world_.visuals->playerNeonRenderMode == 1 || world_.visuals->bossNeonRenderMode == 1 ||
-                                      !world_.presentation.playerNeonAfterimages_.empty();
+                                      !world_.playerAttackEffects->GetAfterimages().empty();
     if (world_.visuals->showNeonTriangleDemo || queueExpEnemyNeonInGridPass || queueActorBillboards ||
-        !world_.presentation.playerMines_.empty() || !world_.presentation.playerMineExplosions_.empty() ||
-        !world_.presentation.neonTriangleParticles_.empty()) {
+        !world_.playerAttackEffects->GetMines().empty() || !world_.playerAttackEffects->GetMineExplosions().empty() ||
+        !world_.combatEffects->GetParticles().empty()) {
         myEngine::Matrix4x4 viewMatrix = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
                                              ? world_.resources.debugCamera->GetViewMatrix()
                                              : world_.resources.camera->GetViewMatrix();
@@ -171,7 +171,7 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
         if (world_.visuals->showNeonTriangleDemo) {
             world_.resources.neonGridRenderer_->QueueBillboardTriangle(
                 world_.visuals->neonTriangleDemoCenter, world_.visuals->neonTriangleDemoRadius,
-                world_.validation.neonTriangleDemoRotation_, world_.visuals->neonTriangleDemoLineWidth,
+                world_.combatFramePipeline->GetTriangleDemoRotation(), world_.visuals->neonTriangleDemoLineWidth,
                 world_.visuals->neonTriangleDemoColor, cameraRight, cameraUp, cameraForward);
         }
     }
@@ -271,7 +271,7 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
             if (damage) {
                 pulse = world_.visuals->stageDamageBlockPulseMin +
                         (world_.visuals->stageDamageBlockPulseMax - world_.visuals->stageDamageBlockPulseMin) *
-                            (.5f + .5f * std::sin(world_.presentation.stageDamageBlockPulseTime_ *
+                            (.5f + .5f * std::sin(world_.combatFramePipeline->GetDamageBlockPulseTime() *
                                                   world_.visuals->stageDamageBlockPulseSpeed));
             }
             color.x *= surface.blockEmission * pulse;
@@ -393,7 +393,7 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
             blockNeonColor.y *= world_.runLook->walls;
             blockNeonColor.z *= world_.runLook->walls;
             if (isDamageBlock) {
-                const float wave = 0.5f + 0.5f * std::sin(world_.presentation.stageDamageBlockPulseTime_ *
+                const float wave = 0.5f + 0.5f * std::sin(world_.combatFramePipeline->GetDamageBlockPulseTime() *
                                                           world_.visuals->stageDamageBlockPulseSpeed);
                 const float pulse = world_.visuals->stageDamageBlockPulseMin +
                                     (world_.visuals->stageDamageBlockPulseMax - world_.visuals->stageDamageBlockPulseMin) * wave;

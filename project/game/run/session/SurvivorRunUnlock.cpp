@@ -26,7 +26,7 @@ void SurvivorRunController::LoadHeroSaveFile()
     // 自動確認は毎回新しいセーブから始める（MYENGINE_SURVIVOR_KEEP_SAVE=1 なら前の回を読む）。タイトルの見本はセーブを読まない。
     wchar_t keep[4]{};
     const bool keepSave = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_KEEP_SAVE", keep, 4) > 0 && keep[0] == L'1';
-    const bool fresh = world_.demo.titleDemo_ || (test_.mode != AutoTest::None && !keepSave);
+    const bool fresh = world_.titleDemoController->IsTitleDemo() || (test_.mode != AutoTest::None && !keepSave);
     if (fresh || survivor::LoadHeroSave(HeroSavePath(), heroSave_, heroSaveError_)) {
         return;
     }
@@ -41,13 +41,13 @@ void SurvivorRunController::LoadHeroSaveFile()
 void SurvivorRunController::SaveHeroSaveFile()
 {
     // 画面の出入りの確認では、遊んでいる人のセーブを書き換えない。
-    if (world_.demo.titleDemo_ || menuflow::IsActive()) {
+    if (world_.titleDemoController->IsTitleDemo() || menuflow::IsActive()) {
         return;
     }
     std::string error;
     if (!survivor::SaveHeroSave(HeroSavePath(), heroSave_, error)) {
         heroSaveError_ = error;
-        world_.combatFlow->SetEventCallout(error, 1.6f);
+        world_.gameplayHud->ShowCallout(error, 1.6f);
     }
 }
 
@@ -101,7 +101,7 @@ bool SurvivorRunController::UnlockHeroCard()
     heroSave_.points -= hero.unlockCost;
     heroSave_.unlocked.push_back(hero.key);
     SaveHeroSaveFile();
-    world_.combatFlow->SetEventCallout("解放した：" + hero.name, 1.4f);
+    world_.gameplayHud->ShowCallout("解放した：" + hero.name, 1.4f);
     // 解放した機体を選ぶ（札の並びが変わるので、選び直す）。
     const std::vector<int> after = HeroCardOrder();
     const auto position = std::find(after.begin(), after.end(), index);
@@ -111,7 +111,7 @@ bool SurvivorRunController::UnlockHeroCard()
 
 void SurvivorRunController::AwardHeroPoints()
 {
-    if (heroAwarded_ || world_.demo.titleDemo_) {
+    if (heroAwarded_ || world_.titleDemoController->IsTitleDemo()) {
         return;
     }
     heroAwarded_ = true;

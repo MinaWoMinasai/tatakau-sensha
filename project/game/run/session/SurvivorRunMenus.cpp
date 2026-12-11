@@ -15,8 +15,8 @@ using namespace survivorrun;
 
 bool SurvivorRunController::CanOpenPause() const
 {
-    return test_.mode == AutoTest::None && !test_.speedTest && !world_.demo.titleDemo_ &&
-           world_.combat.combatFlow_.GetState() == GameFlowState::Playing && !cleared_ && !IsPaused() && !world_.resources.player_->IsDead();
+    return test_.mode == AutoTest::None && !test_.speedTest && !world_.titleDemoController->IsTitleDemo() &&
+           world_.combatFlow->GetState() == GameFlowState::Playing && !cleared_ && !IsPaused() && !world_.resources.player_->IsDead();
 }
 
 void SurvivorRunController::OpenPause()
@@ -198,7 +198,7 @@ void SurvivorRunController::QueueResultScreen()
     float x = 76.8f;
     menuKit_.Icon("pv_square", x + 21.0f, kStatY, 52.0f, menucolor::kGold);
     x += 54.0f;
-    x += menuKit_.Text(std::to_string(world_.combat.defeatedEnemies_), 38.0f, x, kStatY, 0.0f, menucolor::kInk, true) + 52.0f;
+    x += menuKit_.Text(std::to_string(world_.combatFlow->GetDefeatedEnemies()), 38.0f, x, kStatY, 0.0f, menucolor::kInk, true) + 52.0f;
     x += menuKit_.Text("Lv " + std::to_string(level_), 38.0f, x, kStatY, 0.0f, menucolor::kInk, true) + 52.0f;
     if (!clear) {
         // 四角・三角・五角・ボス（六角）。弾や地雷など、形の無い物は点。
@@ -223,7 +223,7 @@ void SurvivorRunController::LeaveRun(int selection)
 {
     // 途中でやめた回も、遊んだ記録に残す（結果の画面まで行った回は、もう書いてある）。
     AppendPlayLog("quit");
-    world_.combat.resultSelection_ = selection;
+    world_.combatFlow->SelectResult(selection);
     world_.combatFlow->ConfirmResultSelection();
 }
 
@@ -247,13 +247,13 @@ void SurvivorRunController::UpdateTitleDemoBot(float dt)
 
 void SurvivorRunController::ReportMenuFlow()
 {
-    if (!menuflow::IsActive() || world_.demo.titleDemo_) {
+    if (!menuflow::IsActive() || world_.titleDemoController->IsTitleDemo()) {
         return;
     }
     const bool pad = world_.resources.input_->IsGamepadActive();
     const std::string device = pad ? "p" : "k";
     std::string shot;
-    if (world_.run.tankRunCapturePath_.empty() && menuflow::TakeShot(shot)) {
+    if (world_.runCapture->IsIdle() && menuflow::TakeShot(shot)) {
         RequestCapture(shot);
     }
     // 確認用の命令：倒れる・クリア・時間を進める・持ち物を増やす。
@@ -283,7 +283,7 @@ void SurvivorRunController::ReportMenuFlow()
         SetPerkTier(1, 1);
         SetPerkTier(2, 3);
         heroSkillTiers_[0] = 2;
-        world_.combat.defeatedEnemies_ = 1207;
+        world_.combatFlow->SetDefeatedEnemies(1207);
         level_ = 14;
     }
     // 目標：説明の輪・欠片・いちばん近い敵。
@@ -315,7 +315,7 @@ void SurvivorRunController::ReportMenuFlow()
         menuflow::SetScreen("result", std::to_string(resultList_.GetSelected()) + device);
     } else if (tutorial_.IsActive()) {
         menuflow::SetScreen("tutorial" + std::to_string(tutorial_.GetStepIndex()), std::to_string(tutorial_.GetStepProgress()) + device);
-    } else if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing && !cleared_) {
+    } else if (world_.combatFlow->GetState() == GameFlowState::Playing && !cleared_) {
         menuflow::SetScreen("play", device);
     } else {
         menuflow::SetScreen("dying");

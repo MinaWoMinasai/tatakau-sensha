@@ -32,144 +32,144 @@ void GameplaySettings::LoadBalanceEditorFromJson(const nlohmann::json& balanceJs
         return;
     }
 
-    world_.resources.balanceEditor_.defaultRandomSpawnEnabled =
-        ReadCustomBool(balanceJson, "defaultRandomSpawnEnabled", world_.resources.balanceEditor_.defaultRandomSpawnEnabled);
+    balanceEditor_.defaultRandomSpawnEnabled =
+        ReadCustomBool(balanceJson, "defaultRandomSpawnEnabled", balanceEditor_.defaultRandomSpawnEnabled);
     if (balanceJson.contains("player") && balanceJson["player"].is_object()) {
         const nlohmann::json& playerJson = balanceJson["player"];
-        world_.resources.balanceEditor_.playerMaxHp = ReadCustomInt(playerJson, "maxHp", world_.resources.balanceEditor_.playerMaxHp);
-        world_.resources.balanceEditor_.playerReloadSpeed =
-            ReadCustomFloat(playerJson, "reloadSpeed", world_.resources.balanceEditor_.playerReloadSpeed);
-        world_.resources.balanceEditor_.playerBulletDamage =
-            ReadCustomFloat(playerJson, "bulletDamage", world_.resources.balanceEditor_.playerBulletDamage);
-        world_.resources.balanceEditor_.playerBulletSpeed =
-            ReadCustomFloat(playerJson, "bulletSpeed", world_.resources.balanceEditor_.playerBulletSpeed);
-        world_.resources.balanceEditor_.playerMoveSpeed =
-            ReadCustomFloat(playerJson, "moveSpeed", world_.resources.balanceEditor_.playerMoveSpeed);
-        world_.resources.balanceEditor_.playerStaminaRecovery =
-            ReadCustomFloat(playerJson, "staminaRecovery", world_.resources.balanceEditor_.playerStaminaRecovery);
-        world_.resources.balanceEditor_.playerMaxStamina =
-            ReadCustomFloat(playerJson, "maxStamina", world_.resources.balanceEditor_.playerMaxStamina);
-        world_.resources.balanceEditor_.playerMinReloadSpeed =
-            ReadCustomFloat(playerJson, "minReloadSpeed", world_.resources.balanceEditor_.playerMinReloadSpeed);
-        world_.resources.balanceEditor_.playerBodyDamage =
-            ReadCustomInt(playerJson, "bodyDamage", world_.resources.balanceEditor_.playerBodyDamage);
-        world_.resources.balanceEditor_.healToFull = ReadCustomBool(playerJson, "healToFull", world_.resources.balanceEditor_.healToFull);
+        balanceEditor_.playerMaxHp = ReadCustomInt(playerJson, "maxHp", balanceEditor_.playerMaxHp);
+        balanceEditor_.playerReloadSpeed =
+            ReadCustomFloat(playerJson, "reloadSpeed", balanceEditor_.playerReloadSpeed);
+        balanceEditor_.playerBulletDamage =
+            ReadCustomFloat(playerJson, "bulletDamage", balanceEditor_.playerBulletDamage);
+        balanceEditor_.playerBulletSpeed =
+            ReadCustomFloat(playerJson, "bulletSpeed", balanceEditor_.playerBulletSpeed);
+        balanceEditor_.playerMoveSpeed =
+            ReadCustomFloat(playerJson, "moveSpeed", balanceEditor_.playerMoveSpeed);
+        balanceEditor_.playerStaminaRecovery =
+            ReadCustomFloat(playerJson, "staminaRecovery", balanceEditor_.playerStaminaRecovery);
+        balanceEditor_.playerMaxStamina =
+            ReadCustomFloat(playerJson, "maxStamina", balanceEditor_.playerMaxStamina);
+        balanceEditor_.playerMinReloadSpeed =
+            ReadCustomFloat(playerJson, "minReloadSpeed", balanceEditor_.playerMinReloadSpeed);
+        balanceEditor_.playerBodyDamage =
+            ReadCustomInt(playerJson, "bodyDamage", balanceEditor_.playerBodyDamage);
+        balanceEditor_.healToFull = ReadCustomBool(playerJson, "healToFull", balanceEditor_.healToFull);
     }
     if (balanceJson.contains("damage") && balanceJson["damage"].is_object()) {
         const nlohmann::json& damageJson = balanceJson["damage"];
-        world_.resources.balanceEditor_.damageBlock = ReadCustomInt(damageJson, "damageBlock", world_.resources.balanceEditor_.damageBlock);
-        world_.resources.balanceEditor_.bossContact = ReadCustomInt(damageJson, "bossContact", world_.resources.balanceEditor_.bossContact);
-        world_.resources.balanceEditor_.expEnemyContact =
-            ReadCustomInt(damageJson, "expEnemyContact", world_.resources.balanceEditor_.expEnemyContact);
-        world_.resources.balanceEditor_.shooterContact =
-            ReadCustomInt(damageJson, "shooterContact", world_.resources.balanceEditor_.shooterContact);
-        world_.resources.balanceEditor_.shooterBullet =
-            ReadCustomInt(damageJson, "shooterBullet", world_.resources.balanceEditor_.shooterBullet);
-        world_.resources.balanceEditor_.shooterDetectionRadius =
-            ReadCustomFloat(damageJson, "shooterDetectionRadius", world_.resources.balanceEditor_.shooterDetectionRadius);
-        world_.resources.balanceEditor_.shooterTurnSpeed =
-            ReadCustomFloat(damageJson, "shooterTurnSpeed", world_.resources.balanceEditor_.shooterTurnSpeed);
-        world_.resources.balanceEditor_.shooterFireInterval =
-            ReadCustomFloat(damageJson, "shooterFireInterval", world_.resources.balanceEditor_.shooterFireInterval);
-        world_.resources.balanceEditor_.shooterBulletSpeed =
-            ReadCustomFloat(damageJson, "shooterBulletSpeed", world_.resources.balanceEditor_.shooterBulletSpeed);
+        balanceEditor_.damageBlock = ReadCustomInt(damageJson, "damageBlock", balanceEditor_.damageBlock);
+        balanceEditor_.bossContact = ReadCustomInt(damageJson, "bossContact", balanceEditor_.bossContact);
+        balanceEditor_.expEnemyContact =
+            ReadCustomInt(damageJson, "expEnemyContact", balanceEditor_.expEnemyContact);
+        balanceEditor_.shooterContact =
+            ReadCustomInt(damageJson, "shooterContact", balanceEditor_.shooterContact);
+        balanceEditor_.shooterBullet =
+            ReadCustomInt(damageJson, "shooterBullet", balanceEditor_.shooterBullet);
+        balanceEditor_.shooterDetectionRadius =
+            ReadCustomFloat(damageJson, "shooterDetectionRadius", balanceEditor_.shooterDetectionRadius);
+        balanceEditor_.shooterTurnSpeed =
+            ReadCustomFloat(damageJson, "shooterTurnSpeed", balanceEditor_.shooterTurnSpeed);
+        balanceEditor_.shooterFireInterval =
+            ReadCustomFloat(damageJson, "shooterFireInterval", balanceEditor_.shooterFireInterval);
+        balanceEditor_.shooterBulletSpeed =
+            ReadCustomFloat(damageJson, "shooterBulletSpeed", balanceEditor_.shooterBulletSpeed);
     }
     if (balanceJson.contains("bossAttackDefault") && balanceJson["bossAttackDefault"].is_object()) {
         const nlohmann::json& attackJson = balanceJson["bossAttackDefault"];
-        world_.resources.balanceEditor_.bossBulletSpeed =
-            ReadCustomFloat(attackJson, "bulletSpeed", world_.resources.balanceEditor_.bossBulletSpeed);
-        world_.resources.balanceEditor_.bossBulletCount =
-            ReadCustomInt(attackJson, "bulletCount", world_.resources.balanceEditor_.bossBulletCount);
-        world_.resources.balanceEditor_.bossSpreadAngleDeg =
-            ReadCustomFloat(attackJson, "spreadAngleDeg", world_.resources.balanceEditor_.bossSpreadAngleDeg);
-        world_.resources.balanceEditor_.bossCooldown =
-            ReadCustomFloat(attackJson, "cooldown", world_.resources.balanceEditor_.bossCooldown);
-        world_.resources.balanceEditor_.bossBulletDamage =
-            ReadCustomInt(attackJson, "damage", world_.resources.balanceEditor_.bossBulletDamage);
-        world_.resources.balanceEditor_.bossBulletHp =
-            ReadCustomFloat(attackJson, "bulletHp", world_.resources.balanceEditor_.bossBulletHp);
-        world_.resources.balanceEditor_.bossBulletPenetration =
-            ReadCustomFloat(attackJson, "bulletPenetration", world_.resources.balanceEditor_.bossBulletPenetration);
-        world_.resources.balanceEditor_.bossRandomSpread =
-            ReadCustomBool(attackJson, "randomSpread", world_.resources.balanceEditor_.bossRandomSpread);
-        world_.resources.balanceEditor_.bossAttackPattern =
-            (std::clamp)(ReadCustomInt(attackJson, "pattern", world_.resources.balanceEditor_.bossAttackPattern), 0, 3);
+        balanceEditor_.bossBulletSpeed =
+            ReadCustomFloat(attackJson, "bulletSpeed", balanceEditor_.bossBulletSpeed);
+        balanceEditor_.bossBulletCount =
+            ReadCustomInt(attackJson, "bulletCount", balanceEditor_.bossBulletCount);
+        balanceEditor_.bossSpreadAngleDeg =
+            ReadCustomFloat(attackJson, "spreadAngleDeg", balanceEditor_.bossSpreadAngleDeg);
+        balanceEditor_.bossCooldown =
+            ReadCustomFloat(attackJson, "cooldown", balanceEditor_.bossCooldown);
+        balanceEditor_.bossBulletDamage =
+            ReadCustomInt(attackJson, "damage", balanceEditor_.bossBulletDamage);
+        balanceEditor_.bossBulletHp =
+            ReadCustomFloat(attackJson, "bulletHp", balanceEditor_.bossBulletHp);
+        balanceEditor_.bossBulletPenetration =
+            ReadCustomFloat(attackJson, "bulletPenetration", balanceEditor_.bossBulletPenetration);
+        balanceEditor_.bossRandomSpread =
+            ReadCustomBool(attackJson, "randomSpread", balanceEditor_.bossRandomSpread);
+        balanceEditor_.bossAttackPattern =
+            (std::clamp)(ReadCustomInt(attackJson, "pattern", balanceEditor_.bossAttackPattern), 0, 3);
     }
     if (balanceJson.contains("enemySystem") && balanceJson["enemySystem"].is_object()) {
         const nlohmann::json& enemySystemJson = balanceJson["enemySystem"];
-        world_.resources.balanceEditor_.expEnemyHostileToBoss =
-            ReadCustomBool(enemySystemJson, "expEnemyHostileToBoss", world_.resources.balanceEditor_.expEnemyHostileToBoss);
-        world_.resources.balanceEditor_.bossExpEnemyDamage =
-            ReadCustomInt(enemySystemJson, "bossExpEnemyDamage", world_.resources.balanceEditor_.bossExpEnemyDamage);
-        world_.resources.balanceEditor_.bossHealOnExpEnemyKill =
-            ReadCustomInt(enemySystemJson, "bossHealOnExpEnemyKill", world_.resources.balanceEditor_.bossHealOnExpEnemyKill);
-        world_.resources.balanceEditor_.bossKillsPerLevel =
-            ReadCustomInt(enemySystemJson, "bossKillsPerLevel", world_.resources.balanceEditor_.bossKillsPerLevel);
-        world_.resources.balanceEditor_.bossMaxHpGainPerLevel =
-            ReadCustomInt(enemySystemJson, "bossMaxHpGainPerLevel", world_.resources.balanceEditor_.bossMaxHpGainPerLevel);
-        world_.resources.balanceEditor_.bossDamageGainPerLevel =
-            ReadCustomInt(enemySystemJson, "bossDamageGainPerLevel", world_.resources.balanceEditor_.bossDamageGainPerLevel);
-        world_.resources.balanceEditor_.bossLevelingModeEnabled =
-            ReadCustomBool(enemySystemJson, "bossLevelingModeEnabled", world_.resources.balanceEditor_.bossLevelingModeEnabled);
-        world_.resources.balanceEditor_.bossLevelingEnterDistance =
-            ReadCustomFloat(enemySystemJson, "bossLevelingEnterDistance", world_.resources.balanceEditor_.bossLevelingEnterDistance);
-        world_.resources.balanceEditor_.bossLevelingExitDistance =
-            ReadCustomFloat(enemySystemJson, "bossLevelingExitDistance", world_.resources.balanceEditor_.bossLevelingExitDistance);
-        world_.resources.balanceEditor_.bossLevelingSearchRadius =
-            ReadCustomFloat(enemySystemJson, "bossLevelingSearchRadius", world_.resources.balanceEditor_.bossLevelingSearchRadius);
-        world_.resources.balanceEditor_.bossAimTurnHalfSeconds =
-            ReadCustomFloat(enemySystemJson, "bossAimTurnHalfSeconds", world_.resources.balanceEditor_.bossAimTurnHalfSeconds);
+        balanceEditor_.expEnemyHostileToBoss =
+            ReadCustomBool(enemySystemJson, "expEnemyHostileToBoss", balanceEditor_.expEnemyHostileToBoss);
+        balanceEditor_.bossExpEnemyDamage =
+            ReadCustomInt(enemySystemJson, "bossExpEnemyDamage", balanceEditor_.bossExpEnemyDamage);
+        balanceEditor_.bossHealOnExpEnemyKill =
+            ReadCustomInt(enemySystemJson, "bossHealOnExpEnemyKill", balanceEditor_.bossHealOnExpEnemyKill);
+        balanceEditor_.bossKillsPerLevel =
+            ReadCustomInt(enemySystemJson, "bossKillsPerLevel", balanceEditor_.bossKillsPerLevel);
+        balanceEditor_.bossMaxHpGainPerLevel =
+            ReadCustomInt(enemySystemJson, "bossMaxHpGainPerLevel", balanceEditor_.bossMaxHpGainPerLevel);
+        balanceEditor_.bossDamageGainPerLevel =
+            ReadCustomInt(enemySystemJson, "bossDamageGainPerLevel", balanceEditor_.bossDamageGainPerLevel);
+        balanceEditor_.bossLevelingModeEnabled =
+            ReadCustomBool(enemySystemJson, "bossLevelingModeEnabled", balanceEditor_.bossLevelingModeEnabled);
+        balanceEditor_.bossLevelingEnterDistance =
+            ReadCustomFloat(enemySystemJson, "bossLevelingEnterDistance", balanceEditor_.bossLevelingEnterDistance);
+        balanceEditor_.bossLevelingExitDistance =
+            ReadCustomFloat(enemySystemJson, "bossLevelingExitDistance", balanceEditor_.bossLevelingExitDistance);
+        balanceEditor_.bossLevelingSearchRadius =
+            ReadCustomFloat(enemySystemJson, "bossLevelingSearchRadius", balanceEditor_.bossLevelingSearchRadius);
+        balanceEditor_.bossAimTurnHalfSeconds =
+            ReadCustomFloat(enemySystemJson, "bossAimTurnHalfSeconds", balanceEditor_.bossAimTurnHalfSeconds);
     }
-    world_.resources.balanceEditor_.initialized = true;
+    balanceEditor_.initialized = true;
 }
 
 nlohmann::json GameplaySettings::BuildBalanceJsonFromEditor() const
 {
     nlohmann::json balance = nlohmann::json::object();
-    balance["defaultRandomSpawnEnabled"] = world_.resources.balanceEditor_.defaultRandomSpawnEnabled;
-    balance["player"] = {{"maxHp", (std::max)(1, world_.resources.balanceEditor_.playerMaxHp)},
-                         {"reloadSpeed", (std::max)(0.05f, world_.resources.balanceEditor_.playerReloadSpeed)},
-                         {"minReloadSpeed", (std::max)(0.05f, world_.resources.balanceEditor_.playerMinReloadSpeed)},
-                         {"bulletDamage", (std::max)(0.1f, world_.resources.balanceEditor_.playerBulletDamage)},
-                         {"bulletSpeed", (std::max)(0.01f, world_.resources.balanceEditor_.playerBulletSpeed)},
-                         {"moveSpeed", (std::max)(0.01f, world_.resources.balanceEditor_.playerMoveSpeed)},
-                         {"staminaRecovery", (std::max)(0.0f, world_.resources.balanceEditor_.playerStaminaRecovery)},
-                         {"maxStamina", (std::max)(0.0f, world_.resources.balanceEditor_.playerMaxStamina)},
-                         {"bodyDamage", (std::max)(1, world_.resources.balanceEditor_.playerBodyDamage)},
-                         {"healToFull", world_.resources.balanceEditor_.healToFull}};
-    balance["damage"] = {{"damageBlock", (std::max)(1, world_.resources.balanceEditor_.damageBlock)},
-                         {"bossContact", (std::max)(1, world_.resources.balanceEditor_.bossContact)},
-                         {"expEnemyContact", (std::max)(1, world_.resources.balanceEditor_.expEnemyContact)},
-                         {"shooterContact", (std::max)(1, world_.resources.balanceEditor_.shooterContact)},
-                         {"shooterBullet", (std::max)(1, world_.resources.balanceEditor_.shooterBullet)},
-                         {"shooterDetectionRadius", (std::max)(1.0f, world_.resources.balanceEditor_.shooterDetectionRadius)},
-                         {"shooterTurnSpeed", (std::max)(0.1f, world_.resources.balanceEditor_.shooterTurnSpeed)},
-                         {"shooterFireInterval", (std::max)(0.1f, world_.resources.balanceEditor_.shooterFireInterval)},
-                         {"shooterBulletSpeed", (std::max)(0.01f, world_.resources.balanceEditor_.shooterBulletSpeed)}};
-    balance["bossAttackDefault"] = {{"bulletSpeed", (std::max)(0.01f, world_.resources.balanceEditor_.bossBulletSpeed)},
-                                    {"bulletCount", (std::max)(1, world_.resources.balanceEditor_.bossBulletCount)},
-                                    {"spreadAngleDeg", (std::clamp)(world_.resources.balanceEditor_.bossSpreadAngleDeg, 0.0f, 360.0f)},
-                                    {"cooldown", (std::max)(0.05f, world_.resources.balanceEditor_.bossCooldown)},
-                                    {"damage", (std::max)(1, world_.resources.balanceEditor_.bossBulletDamage)},
-                                    {"bulletHp", (std::max)(0.0f, world_.resources.balanceEditor_.bossBulletHp)},
-                                    {"bulletPenetration", (std::max)(0.0f, world_.resources.balanceEditor_.bossBulletPenetration)},
-                                    {"randomSpread", world_.resources.balanceEditor_.bossRandomSpread},
-                                    {"pattern", (std::clamp)(world_.resources.balanceEditor_.bossAttackPattern, 0, 3)}};
-    balance["enemySystem"] = {{"expEnemyHostileToBoss", world_.resources.balanceEditor_.expEnemyHostileToBoss},
-                              {"bossExpEnemyDamage", (std::max)(1, world_.resources.balanceEditor_.bossExpEnemyDamage)},
-                              {"bossHealOnExpEnemyKill", (std::max)(0, world_.resources.balanceEditor_.bossHealOnExpEnemyKill)},
-                              {"bossKillsPerLevel", (std::max)(1, world_.resources.balanceEditor_.bossKillsPerLevel)},
-                              {"bossMaxHpGainPerLevel", (std::max)(0, world_.resources.balanceEditor_.bossMaxHpGainPerLevel)},
-                              {"bossDamageGainPerLevel", (std::max)(0, world_.resources.balanceEditor_.bossDamageGainPerLevel)},
-                              {"bossLevelingModeEnabled", world_.resources.balanceEditor_.bossLevelingModeEnabled},
-                              {"bossLevelingEnterDistance", (std::max)(1.0f, world_.resources.balanceEditor_.bossLevelingEnterDistance)},
-                              {"bossLevelingExitDistance", (std::clamp)(world_.resources.balanceEditor_.bossLevelingExitDistance, 0.5f,
-                                                                        world_.resources.balanceEditor_.bossLevelingEnterDistance)},
-                              {"bossLevelingSearchRadius", (std::max)(1.0f, world_.resources.balanceEditor_.bossLevelingSearchRadius)},
-                              {"bossAimTurnHalfSeconds", (std::max)(0.05f, world_.resources.balanceEditor_.bossAimTurnHalfSeconds)}};
-    if (world_.resources.currentLevelData_.balance.is_object() && world_.resources.currentLevelData_.balance.contains("notes") &&
-        world_.resources.currentLevelData_.balance["notes"].is_string()) {
-        balance["notes"] = world_.resources.currentLevelData_.balance["notes"];
+    balance["defaultRandomSpawnEnabled"] = balanceEditor_.defaultRandomSpawnEnabled;
+    balance["player"] = {{"maxHp", (std::max)(1, balanceEditor_.playerMaxHp)},
+                         {"reloadSpeed", (std::max)(0.05f, balanceEditor_.playerReloadSpeed)},
+                         {"minReloadSpeed", (std::max)(0.05f, balanceEditor_.playerMinReloadSpeed)},
+                         {"bulletDamage", (std::max)(0.1f, balanceEditor_.playerBulletDamage)},
+                         {"bulletSpeed", (std::max)(0.01f, balanceEditor_.playerBulletSpeed)},
+                         {"moveSpeed", (std::max)(0.01f, balanceEditor_.playerMoveSpeed)},
+                         {"staminaRecovery", (std::max)(0.0f, balanceEditor_.playerStaminaRecovery)},
+                         {"maxStamina", (std::max)(0.0f, balanceEditor_.playerMaxStamina)},
+                         {"bodyDamage", (std::max)(1, balanceEditor_.playerBodyDamage)},
+                         {"healToFull", balanceEditor_.healToFull}};
+    balance["damage"] = {{"damageBlock", (std::max)(1, balanceEditor_.damageBlock)},
+                         {"bossContact", (std::max)(1, balanceEditor_.bossContact)},
+                         {"expEnemyContact", (std::max)(1, balanceEditor_.expEnemyContact)},
+                         {"shooterContact", (std::max)(1, balanceEditor_.shooterContact)},
+                         {"shooterBullet", (std::max)(1, balanceEditor_.shooterBullet)},
+                         {"shooterDetectionRadius", (std::max)(1.0f, balanceEditor_.shooterDetectionRadius)},
+                         {"shooterTurnSpeed", (std::max)(0.1f, balanceEditor_.shooterTurnSpeed)},
+                         {"shooterFireInterval", (std::max)(0.1f, balanceEditor_.shooterFireInterval)},
+                         {"shooterBulletSpeed", (std::max)(0.01f, balanceEditor_.shooterBulletSpeed)}};
+    balance["bossAttackDefault"] = {{"bulletSpeed", (std::max)(0.01f, balanceEditor_.bossBulletSpeed)},
+                                    {"bulletCount", (std::max)(1, balanceEditor_.bossBulletCount)},
+                                    {"spreadAngleDeg", (std::clamp)(balanceEditor_.bossSpreadAngleDeg, 0.0f, 360.0f)},
+                                    {"cooldown", (std::max)(0.05f, balanceEditor_.bossCooldown)},
+                                    {"damage", (std::max)(1, balanceEditor_.bossBulletDamage)},
+                                    {"bulletHp", (std::max)(0.0f, balanceEditor_.bossBulletHp)},
+                                    {"bulletPenetration", (std::max)(0.0f, balanceEditor_.bossBulletPenetration)},
+                                    {"randomSpread", balanceEditor_.bossRandomSpread},
+                                    {"pattern", (std::clamp)(balanceEditor_.bossAttackPattern, 0, 3)}};
+    balance["enemySystem"] = {{"expEnemyHostileToBoss", balanceEditor_.expEnemyHostileToBoss},
+                              {"bossExpEnemyDamage", (std::max)(1, balanceEditor_.bossExpEnemyDamage)},
+                              {"bossHealOnExpEnemyKill", (std::max)(0, balanceEditor_.bossHealOnExpEnemyKill)},
+                              {"bossKillsPerLevel", (std::max)(1, balanceEditor_.bossKillsPerLevel)},
+                              {"bossMaxHpGainPerLevel", (std::max)(0, balanceEditor_.bossMaxHpGainPerLevel)},
+                              {"bossDamageGainPerLevel", (std::max)(0, balanceEditor_.bossDamageGainPerLevel)},
+                              {"bossLevelingModeEnabled", balanceEditor_.bossLevelingModeEnabled},
+                              {"bossLevelingEnterDistance", (std::max)(1.0f, balanceEditor_.bossLevelingEnterDistance)},
+                              {"bossLevelingExitDistance", (std::clamp)(balanceEditor_.bossLevelingExitDistance, 0.5f,
+                                                                        balanceEditor_.bossLevelingEnterDistance)},
+                              {"bossLevelingSearchRadius", (std::max)(1.0f, balanceEditor_.bossLevelingSearchRadius)},
+                              {"bossAimTurnHalfSeconds", (std::max)(0.05f, balanceEditor_.bossAimTurnHalfSeconds)}};
+    if (world_.levelRuntime->GetLevelData().balance.is_object() && world_.levelRuntime->GetLevelData().balance.contains("notes") &&
+        world_.levelRuntime->GetLevelData().balance["notes"].is_string()) {
+        balance["notes"] = world_.levelRuntime->GetLevelData().balance["notes"];
     } else {
         balance["notes"] = "Level Editor の Balance Lab で調整した値。";
     }
@@ -186,7 +186,7 @@ bool GameplaySettings::SaveBalanceEditorToLevelFile(const std::string& filePath)
                 in >> levelJson;
             }
             catch (const std::exception& e) {
-                world_.resources.balanceEditor_.statusMessage = std::string("Failed to parse level JSON: ") + e.what();
+                balanceEditor_.statusMessage = std::string("Failed to parse level JSON: ") + e.what();
                 return false;
             }
         }
@@ -198,12 +198,12 @@ bool GameplaySettings::SaveBalanceEditorToLevelFile(const std::string& filePath)
     levelJson["balance"] = BuildBalanceJsonFromEditor();
     std::ofstream out(filePath);
     if (!out.is_open()) {
-        world_.resources.balanceEditor_.statusMessage = "Failed to open level JSON for writing.";
+        balanceEditor_.statusMessage = "Failed to open level JSON for writing.";
         return false;
     }
     out << levelJson.dump(2) << std::endl;
-    world_.resources.currentLevelData_.balance = levelJson["balance"];
-    world_.resources.balanceEditor_.statusMessage = "Saved balance to " + filePath;
+    world_.levelRuntime->SetBalance(levelJson["balance"]);
+    balanceEditor_.statusMessage = "Saved balance to " + filePath;
     return true;
 }
 
@@ -351,7 +351,7 @@ bool GameplaySettings::LoadGamePostEffectConfig(const std::string& filePath)
 {
     std::ifstream file(filePath);
     if (!file.is_open()) {
-        world_.presentation.postEffectConfigStatus_ = "ポスト設定ファイルが見つからないため、初期値を使用します。";
+        postEffectConfigStatus_ = "ポスト設定ファイルが見つからないため、初期値を使用します。";
         return false;
     }
 
@@ -360,12 +360,12 @@ bool GameplaySettings::LoadGamePostEffectConfig(const std::string& filePath)
         file >> configJson;
     }
     catch (...) {
-        world_.presentation.postEffectConfigStatus_ = "ポスト設定JSONの読み込みに失敗しました。";
+        postEffectConfigStatus_ = "ポスト設定JSONの読み込みに失敗しました。";
         return false;
     }
 
     ApplyGamePostEffectConfig(configJson);
-    world_.presentation.postEffectConfigStatus_ = "ポスト設定を読み込みました: " + filePath;
+    postEffectConfigStatus_ = "ポスト設定を読み込みました: " + filePath;
     return true;
 }
 
@@ -723,7 +723,7 @@ bool GameplaySettings::LoadGameVisualConfig(const std::string& filePath)
 {
     std::ifstream file(filePath);
     if (!file.is_open()) {
-        world_.presentation.visualConfigStatus_ = "見た目設定ファイルが見つからないため、初期値を使用します。";
+        visualConfigStatus_ = "見た目設定ファイルが見つからないため、初期値を使用します。";
         return false;
     }
 
@@ -732,12 +732,12 @@ bool GameplaySettings::LoadGameVisualConfig(const std::string& filePath)
         file >> configJson;
     }
     catch (...) {
-        world_.presentation.visualConfigStatus_ = "見た目設定JSONの読み込みに失敗しました。";
+        visualConfigStatus_ = "見た目設定JSONの読み込みに失敗しました。";
         return false;
     }
 
     ApplyGameVisualConfig(configJson);
-    world_.presentation.visualConfigStatus_ = "見た目設定を読み込みました: " + filePath;
+    visualConfigStatus_ = "見た目設定を読み込みました: " + filePath;
     return true;
 }
 

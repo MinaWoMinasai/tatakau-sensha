@@ -123,28 +123,29 @@ void GameplayEditor::DrawBulletStatusDebugOverlay()
 void GameplayEditor::DrawLevelEditorBalanceLab(bool embedded)
 {
 #ifdef USE_IMGUI
-    if (!world_.resources.balanceEditor_.initialized && world_.resources.currentLevelData_.balance.is_object()) {
-        world_.gameplaySettings->LoadBalanceEditorFromJson(world_.resources.currentLevelData_.balance);
+    auto& balance = world_.gameplaySettings->EditBalance();
+    if (!balance.initialized && world_.levelRuntime->GetLevelData().balance.is_object()) {
+        world_.gameplaySettings->LoadBalanceEditorFromJson(world_.levelRuntime->GetLevelData().balance);
     }
 
     if (!embedded) {
         ImGui::Begin("レベルバランス調整ラボ");
     }
     ImGui::Text("実行中のバランスを調整し、必要なら level_test.json に保存します。");
-    ImGui::Checkbox("通常ランダムスポーン有効", &world_.resources.balanceEditor_.defaultRandomSpawnEnabled);
+    ImGui::Checkbox("通常ランダムスポーン有効", &balance.defaultRandomSpawnEnabled);
     ImGui::Separator();
 
     if (ImGui::CollapsingHeader("プレイヤー", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::DragInt("最大HP", &world_.resources.balanceEditor_.playerMaxHp, 10.0f, 1, 9999);
-        ImGui::DragFloat("リロード速度 基礎値", &world_.resources.balanceEditor_.playerReloadSpeed, 0.05f, 0.05f, 60.0f);
-        ImGui::DragFloat("リロード最小値", &world_.resources.balanceEditor_.playerMinReloadSpeed, 0.05f, 0.05f, 60.0f);
-        ImGui::DragFloat("弾ダメージ 基礎値", &world_.resources.balanceEditor_.playerBulletDamage, 0.1f, 0.1f, 999.0f);
-        ImGui::DragFloat("弾速 基礎値", &world_.resources.balanceEditor_.playerBulletSpeed, 0.01f, 0.01f, 5.0f);
-        ImGui::DragFloat("移動速度 基礎値", &world_.resources.balanceEditor_.playerMoveSpeed, 0.005f, 0.01f, 5.0f);
-        ImGui::DragFloat("自然回復 基礎値", &world_.resources.balanceEditor_.playerStaminaRecovery, 0.01f, 0.0f, 20.0f);
-        ImGui::DragFloat("最大スタミナ 基礎値", &world_.resources.balanceEditor_.playerMaxStamina, 0.1f, 0.0f, 20.0f);
-        ImGui::DragInt("体当たりダメージ", &world_.resources.balanceEditor_.playerBodyDamage, 1.0f, 1, 999);
-        ImGui::Checkbox("適用時に全回復", &world_.resources.balanceEditor_.healToFull);
+        ImGui::DragInt("最大HP", &balance.playerMaxHp, 10.0f, 1, 9999);
+        ImGui::DragFloat("リロード速度 基礎値", &balance.playerReloadSpeed, 0.05f, 0.05f, 60.0f);
+        ImGui::DragFloat("リロード最小値", &balance.playerMinReloadSpeed, 0.05f, 0.05f, 60.0f);
+        ImGui::DragFloat("弾ダメージ 基礎値", &balance.playerBulletDamage, 0.1f, 0.1f, 999.0f);
+        ImGui::DragFloat("弾速 基礎値", &balance.playerBulletSpeed, 0.01f, 0.01f, 5.0f);
+        ImGui::DragFloat("移動速度 基礎値", &balance.playerMoveSpeed, 0.005f, 0.01f, 5.0f);
+        ImGui::DragFloat("自然回復 基礎値", &balance.playerStaminaRecovery, 0.01f, 0.0f, 20.0f);
+        ImGui::DragFloat("最大スタミナ 基礎値", &balance.playerMaxStamina, 0.1f, 0.0f, 20.0f);
+        ImGui::DragInt("体当たりダメージ", &balance.playerBodyDamage, 1.0f, 1, 999);
+        ImGui::Checkbox("適用時に全回復", &balance.healToFull);
         if (world_.resources.player_) {
             ImGui::Text("現在HP: %d / %d", world_.resources.player_->GetHp(), world_.resources.player_->GetMaxHp());
             const Player::PlayerStats& stats = world_.resources.player_->GetStats();
@@ -154,28 +155,28 @@ void GameplayEditor::DrawLevelEditorBalanceLab(bool embedded)
     }
 
     if (ImGui::CollapsingHeader("接触/被弾ダメージ", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::DragInt("ダメージブロック", &world_.resources.balanceEditor_.damageBlock, 1.0f, 1, 999);
-        ImGui::DragInt("ボス接触", &world_.resources.balanceEditor_.bossContact, 1.0f, 1, 999);
-        ImGui::DragInt("経験値敵接触", &world_.resources.balanceEditor_.expEnemyContact, 1.0f, 1, 999);
-        ImGui::DragInt("射撃敵接触", &world_.resources.balanceEditor_.shooterContact, 1.0f, 1, 999);
-        ImGui::DragInt("射撃敵の弾", &world_.resources.balanceEditor_.shooterBullet, 1.0f, 1, 999);
-        ImGui::DragFloat("射撃敵の探知半径", &world_.resources.balanceEditor_.shooterDetectionRadius, 0.25f, 1.0f, 100.0f);
-        ImGui::DragFloat("射撃敵の砲塔旋回速度", &world_.resources.balanceEditor_.shooterTurnSpeed, 0.1f, 0.1f, 30.0f);
-        ImGui::DragFloat("射撃敵の発射間隔", &world_.resources.balanceEditor_.shooterFireInterval, 0.05f, 0.1f, 10.0f);
-        ImGui::DragFloat("射撃敵の弾速", &world_.resources.balanceEditor_.shooterBulletSpeed, 0.01f, 0.01f, 2.0f);
+        ImGui::DragInt("ダメージブロック", &balance.damageBlock, 1.0f, 1, 999);
+        ImGui::DragInt("ボス接触", &balance.bossContact, 1.0f, 1, 999);
+        ImGui::DragInt("経験値敵接触", &balance.expEnemyContact, 1.0f, 1, 999);
+        ImGui::DragInt("射撃敵接触", &balance.shooterContact, 1.0f, 1, 999);
+        ImGui::DragInt("射撃敵の弾", &balance.shooterBullet, 1.0f, 1, 999);
+        ImGui::DragFloat("射撃敵の探知半径", &balance.shooterDetectionRadius, 0.25f, 1.0f, 100.0f);
+        ImGui::DragFloat("射撃敵の砲塔旋回速度", &balance.shooterTurnSpeed, 0.1f, 0.1f, 30.0f);
+        ImGui::DragFloat("射撃敵の発射間隔", &balance.shooterFireInterval, 0.05f, 0.1f, 10.0f);
+        ImGui::DragFloat("射撃敵の弾速", &balance.shooterBulletSpeed, 0.01f, 0.01f, 2.0f);
     }
 
     if (ImGui::CollapsingHeader("ボス通常攻撃", ImGuiTreeNodeFlags_DefaultOpen)) {
         const char* patternNames[] = {"拡散", "リング", "狙撃", "交互射撃"};
-        ImGui::Combo("攻撃パターン", &world_.resources.balanceEditor_.bossAttackPattern, patternNames, IM_ARRAYSIZE(patternNames));
-        ImGui::DragFloat("弾速", &world_.resources.balanceEditor_.bossBulletSpeed, 0.01f, 0.01f, 2.0f);
-        ImGui::DragInt("弾数", &world_.resources.balanceEditor_.bossBulletCount, 1.0f, 1, 64);
-        ImGui::DragFloat("拡散角度", &world_.resources.balanceEditor_.bossSpreadAngleDeg, 1.0f, 0.0f, 360.0f);
-        ImGui::DragFloat("クールタイム", &world_.resources.balanceEditor_.bossCooldown, 0.01f, 0.05f, 5.0f);
-        ImGui::DragInt("弾ダメージ", &world_.resources.balanceEditor_.bossBulletDamage, 1.0f, 1, 999);
-        ImGui::DragFloat("弾HP (0=ダメージ値)", &world_.resources.balanceEditor_.bossBulletHp, 0.1f, 0.0f, 999.0f);
-        ImGui::DragFloat("弾貫通力 (0=ダメージ値)", &world_.resources.balanceEditor_.bossBulletPenetration, 0.1f, 0.0f, 999.0f);
-        ImGui::Checkbox("ランダム拡散", &world_.resources.balanceEditor_.bossRandomSpread);
+        ImGui::Combo("攻撃パターン", &balance.bossAttackPattern, patternNames, IM_ARRAYSIZE(patternNames));
+        ImGui::DragFloat("弾速", &balance.bossBulletSpeed, 0.01f, 0.01f, 2.0f);
+        ImGui::DragInt("弾数", &balance.bossBulletCount, 1.0f, 1, 64);
+        ImGui::DragFloat("拡散角度", &balance.bossSpreadAngleDeg, 1.0f, 0.0f, 360.0f);
+        ImGui::DragFloat("クールタイム", &balance.bossCooldown, 0.01f, 0.05f, 5.0f);
+        ImGui::DragInt("弾ダメージ", &balance.bossBulletDamage, 1.0f, 1, 999);
+        ImGui::DragFloat("弾HP (0=ダメージ値)", &balance.bossBulletHp, 0.1f, 0.0f, 999.0f);
+        ImGui::DragFloat("弾貫通力 (0=ダメージ値)", &balance.bossBulletPenetration, 0.1f, 0.0f, 999.0f);
+        ImGui::Checkbox("ランダム拡散", &balance.bossRandomSpread);
         if (world_.resources.enemy_) {
             ImGui::Text("ボスレベル: %d", world_.resources.enemy_->GetLevel());
             ImGui::Text("ボス経験値: %u", world_.resources.enemy_->GetEnemyExp());
@@ -183,17 +184,17 @@ void GameplayEditor::DrawLevelEditorBalanceLab(bool embedded)
     }
 
     if (ImGui::CollapsingHeader("敵RPG / 陣営", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::Checkbox("経験値敵をボスと敵対させる", &world_.resources.balanceEditor_.expEnemyHostileToBoss);
-        ImGui::DragInt("ボスから経験値敵へのダメージ", &world_.resources.balanceEditor_.bossExpEnemyDamage, 1.0f, 1, 999);
-        ImGui::DragInt("ボスが経験値敵撃破で回復", &world_.resources.balanceEditor_.bossHealOnExpEnemyKill, 1.0f, 0, 999);
-        ImGui::DragInt("ボスの必要撃破数/レベル", &world_.resources.balanceEditor_.bossKillsPerLevel, 1.0f, 1, 99);
-        ImGui::DragInt("ボス最大HP増加/レベル", &world_.resources.balanceEditor_.bossMaxHpGainPerLevel, 1.0f, 0, 999);
-        ImGui::DragInt("ボス攻撃力増加/レベル", &world_.resources.balanceEditor_.bossDamageGainPerLevel, 1.0f, 0, 99);
-        ImGui::Checkbox("ボスのレベリング狩りモード", &world_.resources.balanceEditor_.bossLevelingModeEnabled);
-        ImGui::DragFloat("狩り開始 プレイヤー距離", &world_.resources.balanceEditor_.bossLevelingEnterDistance, 0.5f, 1.0f, 120.0f);
-        ImGui::DragFloat("狩り終了 プレイヤー距離", &world_.resources.balanceEditor_.bossLevelingExitDistance, 0.5f, 0.5f, 120.0f);
-        ImGui::DragFloat("狩り探索半径", &world_.resources.balanceEditor_.bossLevelingSearchRadius, 1.0f, 1.0f, 200.0f);
-        ImGui::DragFloat("180度旋回にかかる秒数", &world_.resources.balanceEditor_.bossAimTurnHalfSeconds, 0.05f, 0.05f, 5.0f);
+        ImGui::Checkbox("経験値敵をボスと敵対させる", &balance.expEnemyHostileToBoss);
+        ImGui::DragInt("ボスから経験値敵へのダメージ", &balance.bossExpEnemyDamage, 1.0f, 1, 999);
+        ImGui::DragInt("ボスが経験値敵撃破で回復", &balance.bossHealOnExpEnemyKill, 1.0f, 0, 999);
+        ImGui::DragInt("ボスの必要撃破数/レベル", &balance.bossKillsPerLevel, 1.0f, 1, 99);
+        ImGui::DragInt("ボス最大HP増加/レベル", &balance.bossMaxHpGainPerLevel, 1.0f, 0, 999);
+        ImGui::DragInt("ボス攻撃力増加/レベル", &balance.bossDamageGainPerLevel, 1.0f, 0, 99);
+        ImGui::Checkbox("ボスのレベリング狩りモード", &balance.bossLevelingModeEnabled);
+        ImGui::DragFloat("狩り開始 プレイヤー距離", &balance.bossLevelingEnterDistance, 0.5f, 1.0f, 120.0f);
+        ImGui::DragFloat("狩り終了 プレイヤー距離", &balance.bossLevelingExitDistance, 0.5f, 0.5f, 120.0f);
+        ImGui::DragFloat("狩り探索半径", &balance.bossLevelingSearchRadius, 1.0f, 1.0f, 200.0f);
+        ImGui::DragFloat("180度旋回にかかる秒数", &balance.bossAimTurnHalfSeconds, 0.05f, 0.05f, 5.0f);
         if (world_.resources.enemy_) {
             ImGui::Text("現在のボスモード: %s", world_.resources.enemy_->IsLevelingModeActive() ? "レベリング狩り" : "プレイヤー圧力");
         }
@@ -202,10 +203,10 @@ void GameplayEditor::DrawLevelEditorBalanceLab(bool embedded)
 
     ImGui::Separator();
     if (ImGui::Button("実行中ゲームへ適用")) {
-        world_.resources.currentLevelData_.balance = world_.gameplaySettings->BuildBalanceJsonFromEditor();
-        world_.resources.enemyManager_->SetDefaultRandomSpawnEnabled(world_.resources.balanceEditor_.defaultRandomSpawnEnabled);
-        world_.levelRuntime->ApplyLevelBalance(world_.resources.currentLevelData_.balance);
-        world_.resources.balanceEditor_.statusMessage = "Applied balance to running game.";
+        world_.levelRuntime->SetBalance(world_.gameplaySettings->BuildBalanceJsonFromEditor());
+        world_.resources.enemyManager_->SetDefaultRandomSpawnEnabled(balance.defaultRandomSpawnEnabled);
+        world_.levelRuntime->ApplyLevelBalance(world_.levelRuntime->GetLevelData().balance);
+        balance.statusMessage = "Applied balance to running game.";
     }
     ImGui::SameLine();
     if (ImGui::Button("level_test.jsonへ保存")) {
@@ -215,14 +216,14 @@ void GameplayEditor::DrawLevelEditorBalanceLab(bool embedded)
         LevelData levelData;
         if (world_.levelRuntime->LoadLevelFile(levelData)) {
             world_.gameplaySettings->LoadBalanceEditorFromJson(levelData.balance);
-            world_.resources.balanceEditor_.statusMessage = "Reloaded balance editor values from JSON.";
+            balance.statusMessage = "Reloaded balance editor values from JSON.";
         } else {
-            world_.resources.balanceEditor_.statusMessage = "Failed to reload level JSON.";
+            balance.statusMessage = "Failed to reload level JSON.";
         }
     }
 
-    if (!world_.resources.balanceEditor_.statusMessage.empty()) {
-        ImGui::TextWrapped("%s", world_.resources.balanceEditor_.statusMessage.c_str());
+    if (!balance.statusMessage.empty()) {
+        ImGui::TextWrapped("%s", balance.statusMessage.c_str());
     }
     if (!embedded) {
         ImGui::End();
@@ -273,7 +274,7 @@ void GameplayEditor::ApplyLevelObject(const LevelObject& levelObject, bool allow
         visual.object->SetModel(levelObject.prefab);
         visual.object->SetTransform(levelObject.transform);
         visual.object->Update();
-        world_.resources.levelItems_.push_back(std::move(visual));
+        world_.levelRuntime->AddLevelVisual(std::move(visual));
         return;
     }
 
@@ -317,21 +318,16 @@ void GameplayEditor::UpdateLevelBossPhases()
 
     // HP比が閾値以下になった未発動の段階を配列順で適用する。同じ更新で複数段階が成立し得る。
     const float hpRate = static_cast<float>(world_.resources.enemy_->GetHp()) / static_cast<float>(world_.resources.enemy_->GetMaxHp());
-    for (RuntimeBossPhase& runtimePhase : world_.resources.levelBossPhases_) {
-        if (runtimePhase.activated || hpRate > runtimePhase.phase.startHpRate) {
-            continue;
-        }
-
-        runtimePhase.activated = true;
-        world_.combat.screenEffectDirector_.TriggerBossPhaseChange();
-        world_.combatFlow->SetEventCallout(GetBossPhaseDisplayName(runtimePhase.phase), 1.10f);
+    for (const LevelBossPhase& phase : world_.levelRuntime->TakeReachedBossPhases(hpRate)) {
+        world_.screenEffects.TriggerBossPhaseChange();
+        world_.gameplayHud->ShowCallout(GetBossPhaseDisplayName(phase), 1.10f);
         world_.cameraShake.StartAtLeast(0.30f, 0.45f);
-        std::cerr << "[Level Editor] Activate boss phase: " << runtimePhase.phase.name << std::endl;
-        if (!runtimePhase.phase.message.empty()) {
-            std::cerr << "[Level Editor] " << runtimePhase.phase.message << std::endl;
+        std::cerr << "[Level Editor] Activate boss phase: " << phase.name << std::endl;
+        if (!phase.message.empty()) {
+            std::cerr << "[Level Editor] " << phase.message << std::endl;
         }
-        ApplyBossPhaseTuning(runtimePhase.phase);
-        for (const LevelObject& object : runtimePhase.phase.objects) {
+        ApplyBossPhaseTuning(phase);
+        for (const LevelObject& object : phase.objects) {
             ApplyLevelObject(object, true);
         }
     }
@@ -393,13 +389,13 @@ void GameplayEditor::QueueLevelEditorPreview()
         return;
     }
 
-    for (const LevelObject& object : world_.resources.currentLevelData_.objects) {
+    for (const LevelObject& object : world_.levelRuntime->GetLevelData().objects) {
         QueueLevelObjectPreview(object, {0.45f, 0.95f, 1.0f, 0.65f});
     }
-    for (const LevelSpawnArea& spawnArea : world_.resources.currentLevelData_.spawnAreas) {
+    for (const LevelSpawnArea& spawnArea : world_.levelRuntime->GetLevelData().spawnAreas) {
         QueueLevelSpawnAreaPreview(spawnArea, {1.0f, 0.85f, 0.2f, 0.70f});
     }
-    for (const RuntimeBossPhase& runtimePhase : world_.resources.levelBossPhases_) {
+    for (const RuntimeBossPhase& runtimePhase : world_.levelRuntime->GetBossPhases()) {
         const myEngine::Vector4 color =
             runtimePhase.activated ? myEngine::Vector4{1.0f, 0.25f, 0.25f, 0.85f} : myEngine::Vector4{0.85f, 0.35f, 1.0f, 0.45f};
         for (const LevelObject& object : runtimePhase.phase.objects) {

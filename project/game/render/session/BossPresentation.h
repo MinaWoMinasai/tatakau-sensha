@@ -18,7 +18,15 @@ public:
     /// @brief ネオン表示のボスを描画する。
     void DrawNeonBossVisual();
 
+    /// @brief 3D のボスを作る（重いモデルを読む。履帯戦車の形で描くときは作らない）。
+    void CreateModel();
+
+    /// @brief ボスの頭を画面の上へ向けて置くか。
+    void SetUpright(bool upright, float scale);
 private:
     GameWorld& world_;
+    // 演出は戦闘の状態を持たない。Enemyのスナップショットは衝突解決の後で使う。
+    std::unique_ptr<NeonBossVisual> neonBossVisual_;
+    BossVisualBridge bossVisualBridge_;
 };
 } // namespace gameplay

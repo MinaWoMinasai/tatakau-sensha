@@ -176,7 +176,7 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
     const Player::NeonBodyLayout playerBody =
         world_.resources.player_ ? world_.resources.player_->GetNeonBodyLayout() : Player::NeonBodyLayout{};
 
-    for (const PlayerNeonAfterimage& afterimage : world_.presentation.playerNeonAfterimages_) {
+    for (const PlayerNeonAfterimage& afterimage : world_.playerAttackEffects->GetAfterimages()) {
         const float lifeRatio =
             (std::clamp)(afterimage.life / (std::max)(0.001f, world_.visuals->playerAfterimageLifetime), 0.0f, 1.0f);
         myEngine::Vector4 color = world_.visuals->playerGridColor;
@@ -234,7 +234,7 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
                                 hpRatio < 0.3f ? 0.75f : 0.0f);
             // 機体の遊び方（Q のゲージを出している間）：残りに応じて緑 → 黄 → 赤へ変える（計画書 p4 の K5）。
             // 機体の遊び方でも同じ（Q のゲージを出しているのは機体のときだけ）。
-            if (world_.presentation.heroUltimateRatio_ >= 0.0f) {
+            if (heroUltimateRatio_ >= 0.0f) {
                 const myEngine::Vector4 green{0.45f, 1.9f, 0.7f, 1.0f}, yellow{1.9f, 1.6f, 0.35f, 1.0f}, red{1.9f, 0.3f, 0.22f, 1.0f};
                 hpColor = hpRatio > 0.5f ? lerpColor(yellow, green, (hpRatio - 0.5f) * 2.0f)
                                          : lerpColor(red, yellow, (std::max)(0.0f, hpRatio - 0.15f) / 0.35f);
@@ -252,16 +252,14 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
                 queueSegmentedArc(radius * 1.82f, 0.0f, 2.05f, 12, world_.resources.player_->GetShield() / shieldMax,
                                   {0.55f, 1.35f, 1.95f, 1.0f}, radius * 0.13f);
             }
-            // スタミナはシールドと同じ場所に、細い黄緑の弧として出す（尽きて張れない間は赤）。
-            if (world_.runLook->playerStaminaArcs && world_.presentation.playerStaminaRatio_ >= 0.0f) {
-                const myEngine::Vector4 staminaColor = world_.presentation.playerStaminaExhausted_ ? myEngine::Vector4{1.9f, 0.3f, 0.25f, 1.0f}
-                                                                                                    : myEngine::Vector4{0.85f, 1.8f, 0.55f, 1.0f};
-                queueSegmentedArc(radius * 1.82f, 0.0f, 2.05f, 12, world_.presentation.playerStaminaRatio_, staminaColor, radius * 0.13f);
+            // スタミナはシールドと同じ場所に、細い黄緑の弧として出す。
+            if (world_.runLook->playerStaminaArcs) {
+                queueSegmentedArc(radius * 1.82f, 0.0f, 2.05f, 12, 1.0f, {0.85f, 1.8f, 0.55f, 1.0f}, radius * 0.13f);
             }
             // 機体の Q のゲージの弧（計画書 p4 の K0。満タンで金色に脈打つ）。
-            const float ultimate = world_.presentation.heroUltimateRatio_;
+            const float ultimate = heroUltimateRatio_;
             if (ultimate >= 0.0f && world_.runLook->playerUltimateArc) {
-                const float glow = ultimate >= 1.0f ? world_.presentation.heroUltimateGlow_ : 0.75f;
+                const float glow = ultimate >= 1.0f ? heroUltimateGlow_ : 0.75f;
                 const myEngine::Vector4 lit{2.2f * glow, 1.6f * glow, 0.35f * glow, 1.0f};
                 queueSegmentedArc(radius * 1.82f, 3.14159265f, 2.05f, 16, ultimate, lit, radius * (ultimate >= 1.0f ? 0.18f : 0.13f));
             }

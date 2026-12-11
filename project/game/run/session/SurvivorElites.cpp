@@ -61,7 +61,7 @@ void SurvivorElites::Spawn(const Numbers& numbers, size_t index)
     // 初めて出たときだけ、何が来たかを知らせる。
     if (!announced_[index]) {
         announced_[index] = true;
-        world_.combatFlow->SetEventCallout(body.name, 1.2f);
+        world_.gameplayHud->ShowCallout(body.name, 1.2f);
     }
     ++stats_.spawned[index];
 }

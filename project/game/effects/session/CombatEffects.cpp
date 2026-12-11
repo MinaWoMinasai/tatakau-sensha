@@ -35,14 +35,14 @@ void CombatEffects::TriggerDeathPostPulse(const myEngine::Vector3& worldPosition
     }
 
     const myEngine::Vector2 screen = world_.gameplayHud->WorldToScreen(worldPosition);
-    world_.presentation.deathPostPulse_.center = {(std::clamp)(screen.x / static_cast<float>(myEngine::WinApp::kClientWidth), 0.0f, 1.0f),
+    deathPostPulse_.center = {(std::clamp)(screen.x / static_cast<float>(myEngine::WinApp::kClientWidth), 0.0f, 1.0f),
                                                   (std::clamp)(screen.y / static_cast<float>(myEngine::WinApp::kClientHeight), 0.0f, 1.0f)};
-    world_.presentation.deathPostPulseScale_ = (std::clamp)(strength, 0.5f, 1.6f);
-    world_.presentation.deathPostPulseTimer_ = world_.visuals->deathPostPulseDuration;
+    deathPostPulseScale_ = (std::clamp)(strength, 0.5f, 1.6f);
+    deathPostPulseTimer_ = world_.visuals->deathPostPulseDuration;
     UpdateDeathPostPulse(0.0f);
 
     // ゆれの倍率が0なら、カメラのゆれには触れない（今のゆれの残り時間を延ばさない。計画書 p11 の B4）。
-    const float shake = 0.65f * world_.presentation.deathPostPulseScale_ * (std::max)(0.0f, shakeScale);
+    const float shake = 0.65f * deathPostPulseScale_ * (std::max)(0.0f, shakeScale);
     if (shake <= 0.0f) {
         return;
     }
@@ -51,24 +51,24 @@ void CombatEffects::TriggerDeathPostPulse(const myEngine::Vector3& worldPosition
 
 void CombatEffects::UpdateDeathPostPulse(float deltaTime)
 {
-    if (world_.presentation.deathPostPulseTimer_ <= 0.0f || !world_.visuals->enableDeathPostPulse) {
-        world_.presentation.deathPostPulseTimer_ = 0.0f;
-        world_.presentation.deathPostPulse_ = {};
+    if (deathPostPulseTimer_ <= 0.0f || !world_.visuals->enableDeathPostPulse) {
+        deathPostPulseTimer_ = 0.0f;
+        deathPostPulse_ = {};
         return;
     }
 
-    world_.presentation.deathPostPulseTimer_ = (std::max)(0.0f, world_.presentation.deathPostPulseTimer_ - deltaTime);
-    const float age = 1.0f - world_.presentation.deathPostPulseTimer_ / (std::max)(0.001f, world_.visuals->deathPostPulseDuration);
+    deathPostPulseTimer_ = (std::max)(0.0f, deathPostPulseTimer_ - deltaTime);
+    const float age = 1.0f - deathPostPulseTimer_ / (std::max)(0.001f, world_.visuals->deathPostPulseDuration);
     const float impactEnvelope = std::sin(age * myEngine::pi) * (1.0f - age * 0.35f);
     const float flashEnvelope = (1.0f - age) * (1.0f - age);
-    world_.presentation.deathPostPulse_.radius = 0.025f + age * world_.visuals->deathPostShockwaveMaxRadius;
-    world_.presentation.deathPostPulse_.width = world_.visuals->deathPostShockwaveWidth;
-    world_.presentation.deathPostPulse_.strength =
-        world_.visuals->deathPostShockwaveStrength * world_.presentation.deathPostPulseScale_ * impactEnvelope;
-    world_.presentation.deathPostPulse_.bloomBoost =
-        world_.visuals->deathPostBloomBoost * world_.presentation.deathPostPulseScale_ * flashEnvelope;
-    world_.presentation.deathPostPulse_.chromAbAmount =
-        world_.visuals->deathPostChromAbAmount * world_.presentation.deathPostPulseScale_ * impactEnvelope;
+    deathPostPulse_.radius = 0.025f + age * world_.visuals->deathPostShockwaveMaxRadius;
+    deathPostPulse_.width = world_.visuals->deathPostShockwaveWidth;
+    deathPostPulse_.strength =
+        world_.visuals->deathPostShockwaveStrength * deathPostPulseScale_ * impactEnvelope;
+    deathPostPulse_.bloomBoost =
+        world_.visuals->deathPostBloomBoost * deathPostPulseScale_ * flashEnvelope;
+    deathPostPulse_.chromAbAmount =
+        world_.visuals->deathPostChromAbAmount * deathPostPulseScale_ * impactEnvelope;
 }
 
 float CombatEffects::BirthShare(const myEngine::Vector3& position) const
@@ -103,7 +103,7 @@ void CombatEffects::SpawnBrokenTube(const ExpEnemy& enemy)
         flash.life = flash.maxLife = 0.08f;
         flash.birth = share;
         flash.color = color;
-        world_.presentation.neonTriangleParticles_.push_back(flash);
+        neonTriangleParticles_.push_back(flash);
     }
     if (!look.effectEdges) {
         return;
@@ -148,7 +148,7 @@ void CombatEffects::SpawnBrokenTube(const ExpEnemy& enemy)
         particle.shape = myEngine::NeonParticleShape::Sliver;
         particle.edge = true;
         particle.color = color;
-        world_.presentation.neonTriangleParticles_.push_back(particle);
+        neonTriangleParticles_.push_back(particle);
     }
 }
 
@@ -171,7 +171,7 @@ void CombatEffects::UpdateNeonTriangleParticles(float deltaTime)
                 continue;
             }
             // 一度に出ている数の上限（まとめて倒したときに重くならないように）。輪はいつも出す。
-            if (event.shape != myEngine::NeonParticleShape::Ring && world_.presentation.neonTriangleParticles_.size() >= 220) {
+            if (event.shape != myEngine::NeonParticleShape::Ring && neonTriangleParticles_.size() >= 220) {
                 continue;
             }
             const bool spark = event.shape == myEngine::NeonParticleShape::Spark || event.shape == myEngine::NeonParticleShape::Triangle;
@@ -243,7 +243,7 @@ void CombatEffects::UpdateNeonTriangleParticles(float deltaTime)
                 flash.endRadius = 1.5f;
                 flash.life = flash.maxLife = 0.10f;
                 flash.color.w = 0.2f;
-                world_.presentation.neonTriangleParticles_.push_back(flash);
+                neonTriangleParticles_.push_back(flash);
             }
             if (particle.shape == myEngine::NeonParticleShape::Ring) {
                 particle.endRadius *= look.effectRing;
@@ -255,14 +255,14 @@ void CombatEffects::UpdateNeonTriangleParticles(float deltaTime)
                     flash.radius = particle.radius * 2.2f;
                     flash.endRadius = particle.radius * 4.2f;
                     flash.life = flash.maxLife = 0.08f;
-                    world_.presentation.neonTriangleParticles_.push_back(flash);
+                    neonTriangleParticles_.push_back(flash);
                 }
             }
         }
-        world_.presentation.neonTriangleParticles_.push_back(particle);
+        neonTriangleParticles_.push_back(particle);
     }
 
-    for (NeonTriangleParticle& particle : world_.presentation.neonTriangleParticles_) {
+    for (NeonTriangleParticle& particle : neonTriangleParticles_) {
         particle.life -= deltaTime;
         const float drag = particle.edge                                                 ? world_.runLook->edgeDrag
                            : particle.shape == myEngine::NeonParticleShape::Triangle ? 2.52573f
@@ -275,12 +275,12 @@ void CombatEffects::UpdateNeonTriangleParticles(float deltaTime)
         }
     }
 
-    world_.presentation.neonTriangleParticles_.erase(std::remove_if(world_.presentation.neonTriangleParticles_.begin(),
-                                                                    world_.presentation.neonTriangleParticles_.end(),
+    neonTriangleParticles_.erase(std::remove_if(neonTriangleParticles_.begin(),
+                                                                    neonTriangleParticles_.end(),
                                                                     [](const NeonTriangleParticle& particle) {
                                                                         return particle.life <= 0.0f;
                                                                     }),
-                                                     world_.presentation.neonTriangleParticles_.end());
+                                                     neonTriangleParticles_.end());
 }
 
 void CombatEffects::QueueNeonTriangleParticles(const myEngine::Vector3& cameraRight, const myEngine::Vector3& cameraUp,
@@ -293,7 +293,7 @@ void CombatEffects::QueueNeonTriangleParticles(const myEngine::Vector3& cameraRi
     const auto& tubeLook = world_.runLook.Get();
     if (tubeLook.tubeEffects) {
         // 破片は1本の線（割れた管）、火花は短い線、輪は1本の管。自機のまわりは薄くする。
-        for (const NeonTriangleParticle& particle : world_.presentation.neonTriangleParticles_) {
+        for (const NeonTriangleParticle& particle : neonTriangleParticles_) {
             const float age = std::clamp(1.0f - particle.life / particle.maxLife, 0.0f, 1.0f);
             const float endRadius = particle.endRadius >= 0.0f ? particle.endRadius : particle.radius * 0.6f;
             const float radius = particle.radius + (endRadius - particle.radius) * age;
@@ -370,7 +370,7 @@ void CombatEffects::QueueNeonTriangleParticles(const myEngine::Vector3& cameraRi
         }
         return;
     }
-    for (const NeonTriangleParticle& particle : world_.presentation.neonTriangleParticles_) {
+    for (const NeonTriangleParticle& particle : neonTriangleParticles_) {
         if (particle.shape != myEngine::NeonParticleShape::Triangle) {
             const float age = std::clamp(1.0f - particle.life / particle.maxLife, 0.0f, 1.0f);
             const float radius = particle.radius + (particle.endRadius - particle.radius) * age;

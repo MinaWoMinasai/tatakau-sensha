@@ -29,6 +29,16 @@ public:
     /// @note 衝突処理の途中から呼ばれる。粒子の入れ物へ足すだけにする。
     void SpawnBrokenTube(const ExpEnemy& enemy);
 
+    /// @brief 撃破・爆発の、画面の脈打ち。
+    const PostEffectPulse& GetPostPulse() const
+    {
+        return deathPostPulse_;
+    }
+    /// @brief ネオンの粒子。
+    const std::vector<NeonTriangleParticle>& GetParticles() const
+    {
+        return neonTriangleParticles_;
+    }
 private:
     GameWorld& world_;
     /// @brief 倒れたばかりの敵の場所と種類の色。倒した瞬間の白さで、破片や輪が白くならないようにする。
@@ -45,5 +55,9 @@ private:
     /// @brief 破片と火花を割合で間引くときの端数（計画書 p10 の16章の M3）。
     float tubeSparkCarry_ = 0.0f;
     float tubeDebrisCarry_ = 0.0f;
+    PostEffectPulse deathPostPulse_{};
+    float deathPostPulseTimer_ = 0.0f;
+    float deathPostPulseScale_ = 1.0f;
+    std::vector<NeonTriangleParticle> neonTriangleParticles_;
 };
 } // namespace gameplay

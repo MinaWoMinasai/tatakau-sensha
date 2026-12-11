@@ -637,12 +637,7 @@
   <ItemGroup>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="game\session\state\TitleDemoState.h" />
-    <ClInclude Include="game\session\state\RunSessionState.h" />
     <ClInclude Include="game\session\state\WorldResources.h" />
-    <ClInclude Include="game\session\state\CombatUiState.h" />
-    <ClInclude Include="game\session\state\NeonPresentationState.h" />
-    <ClInclude Include="game\session\state\ValidationState.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="game\player\combat\PlayerWeapons.cpp" />

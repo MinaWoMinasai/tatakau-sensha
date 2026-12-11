@@ -34,9 +34,9 @@ void CombatFlow::UpdateGameplayEventEffects()
 
     // HPは各攻撃/衝突で適用済み。前回からの純減分を演出と累積表示へ使い、ここではHPを減らさない。
     const int playerHp = world_.resources.player_->GetHp();
-    if (world_.combat.previousPlayerHp_ >= 0 && playerHp < world_.combat.previousPlayerHp_) {
-        const int damage = world_.combat.previousPlayerHp_ - playerHp;
-        world_.combat.damageTaken_ += damage;
+    if (previousPlayerHp_ >= 0 && playerHp < previousPlayerHp_) {
+        const int damage = previousPlayerHp_ - playerHp;
+        damageTaken_ += damage;
         const myEngine::Vector3 hitDelta = world_.resources.player_->GetWorldPosition() - world_.resources.enemy_->GetWorldPosition();
         myEngine::Vector2 hitDirection{hitDelta.x, hitDelta.y};
         const float length = std::sqrt(hitDirection.x * hitDirection.x + hitDirection.y * hitDirection.y);
@@ -44,36 +44,36 @@ void CombatFlow::UpdateGameplayEventEffects()
             hitDirection.x /= length;
             hitDirection.y /= length;
         }
-        world_.combat.screenEffectDirector_.TriggerPlayerDamage(hitDirection);
+        world_.screenEffects.TriggerPlayerDamage(hitDirection);
         world_.resources.input_->Vibrate(0.55f, 0.75f, 0.18f);
-        world_.cameraShake.StartAtLeast(world_.combat.screenEffectDirector_.GetConfig().cameraShakeDuration, world_.combat.screenEffectDirector_.GetConfig().cameraShakeStrength * world_.runLook->hurtShake);
+        world_.cameraShake.StartAtLeast(world_.screenEffects.GetConfig().cameraShakeDuration, world_.screenEffects.GetConfig().cameraShakeStrength * world_.runLook->hurtShake);
         // 無限の場（計画書 p9 の H3）では、文字の代わりに自機の上の赤い数字で出す。
         if (world_.runLook->hurtText) {
-            SetEventCallout("ダメージ", 0.42f);
+            world_.gameplayHud->ShowCallout("ダメージ", 0.42f);
         }
     }
-    world_.combat.previousPlayerHp_ = playerHp;
+    previousPlayerHp_ = playerHp;
 
     const float hpRatio = world_.resources.player_->GetMaxHp() > 0
                               ? static_cast<float>(playerHp) / static_cast<float>(world_.resources.player_->GetMaxHp())
                               : 0.0f;
-    world_.combat.screenEffectDirector_.SetLowHpRatio(hpRatio);
+    world_.screenEffects.SetLowHpRatio(hpRatio);
 
     const bool dashing = world_.resources.player_->IsDashing();
-    if (dashing && !world_.combat.previousDashing_) {
-        world_.combat.screenEffectDirector_.TriggerDash(
+    if (dashing && !previousDashing_) {
+        world_.screenEffects.TriggerDash(
             world_.gameplayQueries->WorldToScreenUv(world_.resources.player_->GetWorldPosition()));
     }
-    world_.combat.previousDashing_ = dashing;
+    previousDashing_ = dashing;
 
     // 育つ戦車の試作の宿敵は、倒しても結果画面へ移らず、出口を開いて区画を続ける。
-    if (world_.gameplayQueries->IsRunRivalActive() && world_.resources.enemy_->IsDead() && !world_.combat.bossDefeatHandled_ && !world_.resources.player_->IsDead()) {
-        world_.combat.bossDefeatHandled_ = true;
+    if (world_.gameplayQueries->IsRunRivalActive() && world_.resources.enemy_->IsDead() && !bossDefeatHandled_ && !world_.resources.player_->IsDead()) {
+        bossDefeatHandled_ = true;
         world_.survivorRunController->OnRivalDefeated();
     }
     const auto outcome = SelectCombatDeathOutcome(
-        {world_.resources.player_->IsDead(), world_.combat.playerDeathHandled_, world_.gameplayQueries->IsRunRivalActive(),
-         world_.resources.enemy_->IsDead(), world_.combat.bossDefeatHandled_});
+        {world_.resources.player_->IsDead(), playerDeathHandled_, world_.gameplayQueries->IsRunRivalActive(),
+         world_.resources.enemy_->IsDead(), bossDefeatHandled_});
     if (outcome == CombatDeathOutcome::PlayerDeath) {
         BeginGameOver();
     } else if (outcome == CombatDeathOutcome::BossDefeat) {
@@ -84,39 +84,35 @@ void CombatFlow::UpdateGameplayEventEffects()
 void CombatFlow::BeginBossDefeatSequence()
 {
     // 撃破演出の状態へ移り、次回Updateの戦闘分岐を止める。敵や弾の実体をここでは削除しない。
-    world_.combat.bossDefeatHandled_ = true;
-    world_.combat.combatFlow_.BeginBossDefeat(world_.combat.screenEffectDirector_.GetConfig().dissolveSpeed,
-                                              world_.combat.screenEffectDirector_.GetConfig().bossDefeatImpactDelay, 0.0f);
-    if (world_.combat.flowBannerText_) {
-        world_.combat.flowBannerText_->SetText("ボス撃破");
-    }
+    bossDefeatHandled_ = true;
+    combatFlow_.BeginBossDefeat(world_.screenEffects.GetConfig().dissolveSpeed,
+                                              world_.screenEffects.GetConfig().bossDefeatImpactDelay, 0.0f);
+    world_.gameplayHud->SetFlowBanner("ボス撃破");
     const myEngine::Vector2 center = world_.gameplayQueries->WorldToScreenUv(world_.resources.enemy_->GetWorldPosition());
-    world_.combat.screenEffectDirector_.TriggerBossDefeat(center);
+    world_.screenEffects.TriggerBossDefeat(center);
     world_.resources.input_->Vibrate(0.9f, 0.6f, 0.7f);
-    world_.cameraShake.Start(world_.combat.screenEffectDirector_.GetConfig().cameraShakeDuration * 4.5f,
-                             world_.combat.screenEffectDirector_.GetConfig().cameraShakeStrength * 2.75f);
-    SetEventCallout("ボス撃破", 1.35f);
+    world_.cameraShake.Start(world_.screenEffects.GetConfig().cameraShakeDuration * 4.5f,
+                             world_.screenEffects.GetConfig().cameraShakeStrength * 2.75f);
+    world_.gameplayHud->ShowCallout("ボス撃破", 1.35f);
 }
 
 void CombatFlow::BeginGameOver()
 {
     // 死亡済みの自機に対する進行・結果状態を設定する。戦闘の消去ではなく、以後の更新を止める入口。
-    world_.combat.playerDeathHandled_ = true;
-    world_.combat.combatFlow_.BeginGameOver(world_.combat.screenEffectDirector_.GetConfig().gameOverDuration);
-    if (world_.combat.flowBannerText_) {
-        world_.combat.flowBannerText_->SetText("撃破された");
-    }
-    world_.combat.screenEffectDirector_.TriggerGameOver();
+    playerDeathHandled_ = true;
+    combatFlow_.BeginGameOver(world_.screenEffects.GetConfig().gameOverDuration);
+    world_.gameplayHud->SetFlowBanner("撃破された");
+    world_.screenEffects.TriggerGameOver();
     world_.combatEffects->TriggerDeathPostPulse(world_.resources.player_->GetWorldPosition(), 1.10f);
     world_.cameraShake.Start(0.42f, 0.75f);
-    SetEventCallout("戦闘不能", 0.85f);
+    world_.gameplayHud->ShowCallout("戦闘不能", 0.85f);
     UpdateResultText();
 }
 
 void CombatFlow::UpdateGameFlow(float baseDeltaTime)
 {
     const auto events =
-        world_.combat.combatFlow_.Update(baseDeltaTime, false);
+        combatFlow_.Update(baseDeltaTime, false);
     if (events.bossImpact) {
         world_.combatEffects->TriggerDeathPostPulse(world_.resources.enemy_->GetWorldPosition(), 1.55f);
     }
@@ -130,11 +126,11 @@ void CombatFlow::UpdateGameFlow(float baseDeltaTime)
         return;
     }
 
-    if (world_.demo.titleDemo_) {
+    if (world_.titleDemoController->IsTitleDemo()) {
         return;
     }
-    if (world_.combat.combatFlow_.GetState() != GameFlowState::StageClear &&
-        world_.combat.combatFlow_.GetState() != GameFlowState::GameOver) {
+    if (combatFlow_.GetState() != GameFlowState::StageClear &&
+        combatFlow_.GetState() != GameFlowState::GameOver) {
         return;
     }
     // 1台だけの版は、結果の画面が入力を受ける（計画書 p11 の R4）。
@@ -149,7 +145,7 @@ void CombatFlow::UpdateGameFlow(float baseDeltaTime)
         world_.resources.input_->IsTrigger(world_.resources.input_->GetKey()[DIK_S], world_.resources.input_->GetPreKey()[DIK_S]) ||
         world_.resources.input_->IsTrigger(world_.resources.input_->GetKey()[DIK_DOWN], world_.resources.input_->GetPreKey()[DIK_DOWN]);
     if (up || down) {
-        world_.combat.resultSelection_ = 1 - world_.combat.resultSelection_;
+        resultSelection_ = 1 - resultSelection_;
         UpdateResultText();
     }
 
@@ -166,43 +162,80 @@ void CombatFlow::UpdateGameFlow(float baseDeltaTime)
 
 void CombatFlow::EnterResultState(bool stageClear)
 {
-    world_.combat.combatFlow_.EnterResult(stageClear);
-    if (world_.combat.flowBannerText_) {
-        world_.combat.flowBannerText_->SetText(stageClear ? "区画クリア" : "撃破された");
-    }
-    world_.combat.resultSelection_ = 0;
+    combatFlow_.EnterResult(stageClear);
+    world_.gameplayHud->SetFlowBanner(stageClear ? "区画クリア" : "撃破された");
+    resultSelection_ = 0;
     UpdateResultText();
 }
 
 void CombatFlow::ConfirmResultSelection()
 {
-    if (world_.combat.phase_ != Phase::kMain) {
+    if (phase_ != Phase::kMain) {
         return;
     }
-    if (world_.combat.resultSelection_ == 0) {
-        world_.combat.nextSceneName_ = "TANK_SURVIVOR";
+    if (resultSelection_ == 0) {
+        nextSceneName_ = "TANK_SURVIVOR";
     } else {
-        world_.combat.nextSceneName_ = "TITLE";
+        nextSceneName_ = "TITLE";
     }
-    world_.combat.fade_->Start(Fade::Status::FadeOut, 0.65f);
-    world_.combat.phase_ = Phase::kFadeOut;
+    fade_->Start(Fade::Status::FadeOut, 0.65f);
+    phase_ = Phase::kFadeOut;
 }
 
 void CombatFlow::UpdateResultText()
 {
     // 育つ戦車の試作は、自分の結果画面（生き延びた時間・レベル・形態・部品）を出す。
-    world_.survivorRunController->RefreshResult(world_.combat.resultSelection_);
+    world_.survivorRunController->RefreshResult(resultSelection_);
 }
 
-void CombatFlow::SetEventCallout(const std::string& text, float duration)
+void CombatFlow::UpdateFade()
 {
-    if (world_.combat.eventCalloutText_) {
-        world_.combat.eventCalloutText_->SetText(text);
-        auto style = world_.combat.eventCalloutText_->GetStyle();
-        style.color =
-            (text == "ダメージ" || text == "戦闘不能") ? myEngine::Vector4{1, 0.23f, 0.16f, 1} : myEngine::Vector4{0.68f, 1, 0.88f, 1};
-        world_.combat.eventCalloutText_->SetStyle(style);
+    switch (phase_) {
+    case Phase::kFadeIn:
+        fade_->Update();
+
+        if (fade_->IsFinished()) {
+            phase_ = Phase::kMain;
+        }
+        break;
+    case Phase::kMain:
+        break;
+    case Phase::kFadeOut:
+        fade_->Update();
+        if (fade_->IsFinished()) {
+            finished_ = true;
+        }
+        break;
     }
-    world_.combat.eventCalloutTimer_ = (std::max)(0.0f, duration);
 }
+
+void CombatFlow::StartFadeIn()
+{
+    fade_ = std::make_unique<Fade>();
+    fade_->Initialize();
+    fade_->Start(Fade::Status::FadeIn, 1.0f);
+}
+
+void CombatFlow::DrawFade()
+{
+    fade_->Draw();
+}
+
+void CombatFlow::WatchPlayerHpFrom(int hp)
+{
+    previousPlayerHp_ = hp;
+}
+
+float CombatFlow::GetBossDefeatProgress() const
+{
+    const float duration = combatFlow_.GetBossDefeatDuration();
+    return duration > 0.0f ? (std::clamp)(1.0f - combatFlow_.GetTimer() / duration, 0.0f, 1.0f) : 1.0f;
+}
+
+bool CombatFlow::IsResultShown() const
+{
+    const GameFlowState state = combatFlow_.GetState();
+    return state == GameFlowState::StageClear || (state == GameFlowState::GameOver && combatFlow_.GetTimer() <= 0.0f);
+}
+
 } // namespace gameplay

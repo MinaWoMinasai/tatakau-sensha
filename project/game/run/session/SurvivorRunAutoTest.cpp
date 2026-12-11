@@ -39,10 +39,15 @@ float SurvivorRunController::MeasureAimRoundTripError() const
     return myEngine::Length(myEngine::Vector3{back.x - target.x, back.y - target.y, 0.0f});
 }
 
+bool SurvivorRunController::CanCapture() const
+{
+    return world_.runCapture->IsIdle();
+}
+
 void SurvivorRunController::RequestCapture(const std::string& name)
 {
     if (CanCapture()) {
-        world_.run.tankRunCapturePath_ = std::string(kAutoTestDirectory) + "/" + name + ".png";
+        world_.runCapture->RequestFile(std::string(kAutoTestDirectory) + "/" + name + ".png");
     }
 }
 

@@ -11,7 +11,7 @@ SurvivorRunController::AudioCounters SurvivorRunController::ReadAudioCounters() 
     AudioCounters counters;
     counters.shots = player.GetPrimaryAttackCount() + static_cast<uint32_t>(player.GetSpecialCombatStats().railShots);
     counters.hits = damageNumbers_.GetSpawnedCount();
-    counters.kills = world_.combat.defeatedEnemies_;
+    counters.kills = world_.combatFlow->GetDefeatedEnemies();
     counters.blasts = world_.resources.bulletManager_->GetShooterStats().impactBlasts;
     counters.hp = player.GetHp();
     counters.mines = elites_.GetStats().mineExplosions;
@@ -29,7 +29,7 @@ SurvivorRunController::AudioCounters SurvivorRunController::ReadAudioCounters() 
 
 void SurvivorRunController::UpdateAudio(float dt)
 {
-    if (world_.demo.titleDemo_) {
+    if (world_.titleDemoController->IsTitleDemo()) {
         return;
     }
     const AudioCounters now = ReadAudioCounters();

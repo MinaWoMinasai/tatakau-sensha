@@ -29,7 +29,7 @@ using namespace detail;
 
 void SessionBootstrap::Initialize()
 {
-    myEngine::StartupTrace::Scope scope(world_.demo.titleDemo_ ? "GameScene.Initialize.Demo" : "GameScene.Initialize.Play");
+    myEngine::StartupTrace::Scope scope(world_.titleDemoController->IsTitleDemo() ? "GameScene.Initialize.Demo" : "GameScene.Initialize.Play");
     while (!InitializeStep()) {
     }
 }
@@ -49,21 +49,21 @@ bool SessionBootstrap::InitializeStep()
 
 myEngine::InitializationTask SessionBootstrap::Build()
 {
-    myEngine::StartupTrace::Mark(world_.demo.titleDemo_ ? "demo.initialize_begin" : "gameplay.initialize_begin");
+    myEngine::StartupTrace::Mark(world_.titleDemoController->IsTitleDemo() ? "demo.initialize_begin" : "gameplay.initialize_begin");
 
 
-    world_.resources.input_ = myEngine::Input::GetInstance();
-    world_.combat.screenEffectDirector_.LoadConfig("resources/configs/screenEffects.json");
+    world_.EditResources().input_ = myEngine::Input::GetInstance();
+    world_.screenEffects.LoadConfig("resources/configs/screenEffects.json");
 
-    world_.resources.debugCamera = std::make_unique<myEngine::DebugCamera>();
+    world_.EditResources().debugCamera = std::make_unique<myEngine::DebugCamera>();
 
-    world_.resources.camera = std::make_unique<myEngine::Camera>();
+    world_.EditResources().camera = std::make_unique<myEngine::Camera>();
     {
         // 再現可能なBloomの比較キャプチャ（シナリオの同じフレームで、1回の実行につき1つの表示）。
         char view[8]{};
         const DWORD length = GetEnvironmentVariableA("MYENGINE_BLOOM_VIEW", view, sizeof(view));
         if (length > 0 && length < sizeof(view) && view[0] >= '0' && view[0] <= '7' && view[1] == '\0') {
-            world_.presentation.bloomView_ = view[0] - '0';
+            world_.combatFramePipeline->SetBloomView(view[0] - '0');
         }
     }
 
@@ -75,8 +75,8 @@ myEngine::InitializationTask SessionBootstrap::Build()
     myEngine::Object3dCommon::GetInstance()->SetDefaultCamera(world_.resources.camera.get());
     myEngine::Object3dCommon::GetInstance()->SetDebugDefaultCamera(world_.resources.debugCamera.get());
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    if (!world_.demo.titleDemo_) {
-        world_.resources.neonSkinnedPreview_ = std::make_unique<NeonSkinnedPreview>();
+    if (!world_.titleDemoController->IsTitleDemo()) {
+        world_.EditResources().neonSkinnedPreview_ = std::make_unique<NeonSkinnedPreview>();
         world_.resources.neonSkinnedPreview_->Initialize(world_.resources.camera.get(), world_.resources.debugCamera.get());
     }
 #endif
@@ -84,7 +84,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
     co_await std::suspend_always{};
     {
         myEngine::StartupTrace::Mark("GameScene.ObjectPostEffects");
-        world_.resources.playerPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
+        world_.EditResources().playerPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
         world_.resources.playerPostEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
                                                        myEngine::Object3dCommon::GetInstance()->GetSrvManager(), nullptr, 0.5f);
         {
@@ -100,7 +100,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
         }
 
         co_await std::suspend_always{};
-        world_.resources.enemyPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
+        world_.EditResources().enemyPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
         world_.resources.enemyPostEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
                                                       myEngine::Object3dCommon::GetInstance()->GetSrvManager(), nullptr, 0.5f);
         {
@@ -116,7 +116,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
         }
 
         co_await std::suspend_always{};
-        world_.resources.expEnemyPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
+        world_.EditResources().expEnemyPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
         world_.resources.expEnemyPostEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
                                                          myEngine::Object3dCommon::GetInstance()->GetSrvManager(), nullptr, 0.5f);
         {
@@ -133,7 +133,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
         }
 
         co_await std::suspend_always{};
-        world_.resources.stagePostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
+        world_.EditResources().stagePostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
         world_.resources.stagePostEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
                                                       myEngine::Object3dCommon::GetInstance()->GetSrvManager(), nullptr, 0.5f);
         {
@@ -150,7 +150,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
         }
 
         co_await std::suspend_always{};
-        world_.resources.neonGridPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
+        world_.EditResources().neonGridPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
         world_.resources.neonGridPostEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
                                                          myEngine::Object3dCommon::GetInstance()->GetSrvManager(), nullptr, 1.0f);
         {
@@ -165,7 +165,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
         }
 
         co_await std::suspend_always{};
-        world_.resources.bulletTrailPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
+        world_.EditResources().bulletTrailPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
         world_.resources.bulletTrailPostEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
                                                             myEngine::Object3dCommon::GetInstance()->GetSrvManager(), nullptr, 0.5f,
                                                             1.0f // Quality/OFFは弾の芯をフル解像度で保ち、Legacyは元のサイズのままにする。
@@ -184,7 +184,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
         }
 
         co_await std::suspend_always{};
-        world_.resources.particlePostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
+        world_.EditResources().particlePostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
         world_.resources.particlePostEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
                                                          myEngine::Object3dCommon::GetInstance()->GetSrvManager(), nullptr, 1.0f);
         {
@@ -200,7 +200,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
         }
 
         co_await std::suspend_always{};
-        world_.resources.sharedObjectBloomPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
+        world_.EditResources().sharedObjectBloomPostEffect_ = std::make_unique<myEngine::ObjectPostEffect>();
         world_.resources.sharedObjectBloomPostEffect_->Initialize(
             myEngine::Object3dCommon::GetInstance()->GetDxCommon(), myEngine::Object3dCommon::GetInstance()->GetSrvManager(), nullptr, 0.5f,
             1.0f // Quality/Lightでは細いモデルのエミッターを残し、Legacyは元のキャプチャのままにする。
@@ -221,15 +221,15 @@ myEngine::InitializationTask SessionBootstrap::Build()
     co_await std::suspend_always{};
     {
         myEngine::StartupTrace::Mark("GameScene.WorldAndActors");
-        world_.resources.enemyObject_ = std::make_unique<myEngine::Object3d>();
+        world_.EditResources().enemyObject_ = std::make_unique<myEngine::Object3d>();
         world_.resources.enemyObject_->Initialize();
 
-        world_.resources.playerObject_ = std::make_unique<myEngine::Object3d>();
+        world_.EditResources().playerObject_ = std::make_unique<myEngine::Object3d>();
         world_.resources.playerObject_->Initialize();
 
         co_await std::suspend_always{};
         myEngine::TextureManager::GetInstance()->LoadTexture("resources/skybox.dds");
-        world_.resources.skybox_ = std::make_unique<myEngine::Skybox>();
+        world_.EditResources().skybox_ = std::make_unique<myEngine::Skybox>();
         world_.resources.skybox_->Initialize("resources/skybox.dds");
         const uint32_t skyboxTextureIndex = myEngine::TextureManager::GetInstance()->GetSrvIndex("resources/skybox.dds");
 
@@ -242,13 +242,13 @@ myEngine::InitializationTask SessionBootstrap::Build()
         world_.resources.playerObject_->SetColor(myEngine::Vector4(0.48f, 0.86f, 0.22f, 1.0f));
 
         co_await std::suspend_always{};
-        world_.resources.stage_ = std::make_unique<Stage>();
+        world_.EditResources().stage_ = std::make_unique<Stage>();
         // 壁はここでは作らない。どの場のマップを使うかは後で決まるので、SurvivorRunController が1回だけ作る。
         world_.resources.stage_->LoadDefaultMap();
 
         co_await std::suspend_always{};
         // 弾マネージャの生成
-        world_.resources.bulletManager_ = std::make_unique<BulletManager>();
+        world_.EditResources().bulletManager_ = std::make_unique<BulletManager>();
         world_.resources.bulletManager_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
                                                     myEngine::Object3dCommon::GetInstance());
 
@@ -268,13 +268,13 @@ myEngine::InitializationTask SessionBootstrap::Build()
         }
 
         co_await std::suspend_always{};
-        world_.resources.player_ = std::make_unique<Player>();
+        world_.EditResources().player_ = std::make_unique<Player>();
         world_.resources.player_->Initialize(world_.resources.playerObject_.get(), playerSpawnPosition);
         world_.resources.player_->SetAttackControllerBulletManager(world_.resources.bulletManager_.get());
 
         co_await std::suspend_always{};
         // 敵キャラの生成
-        world_.resources.enemy_ = std::make_unique<Enemy>();
+        world_.EditResources().enemy_ = std::make_unique<Enemy>();
         // 敵キャラの初期化
         world_.resources.enemy_->SetPlayer(world_.resources.player_.get());
         myEngine::Vector3 bossSpawnPosition = myEngine::Vector3(20.0f, 20.0f, 0.0f);
@@ -294,7 +294,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
 
         co_await std::suspend_always{};
         // 経験値敵マネージャの生成
-        world_.resources.enemyManager_ = std::make_unique<EnemyManager>();
+        world_.EditResources().enemyManager_ = std::make_unique<EnemyManager>();
         world_.resources.enemyManager_->Initialize(world_.resources.player_.get(), world_.resources.bulletManager_.get(),
                                                    world_.resources.enemy_.get());
         world_.resources.enemy_->SetEnemyManager(world_.resources.enemyManager_.get());
@@ -304,7 +304,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
             }
         });
         ExpEnemy::SetPlayerDefeatCallback([this](const myEngine::Vector3& position) {
-            ++world_.combat.defeatedEnemies_;
+            world_.combatFlow->CountEnemyDefeat();
             world_.survivorRunController->OnEnemyDefeated(position);
         });
         if (hasLevelData) {
@@ -316,50 +316,28 @@ myEngine::InitializationTask SessionBootstrap::Build()
     {
         myEngine::StartupTrace::Mark("GameScene.PresentationAndUi");
         // 衝突マネージャの生成
-        world_.resources.collisionManager_ = std::make_unique<CollisionManager>();
-        world_.resources.collisionDebugRingManager_ = std::make_unique<myEngine::RingManager>();
+        world_.EditResources().collisionManager_ = std::make_unique<CollisionManager>();
+        world_.EditResources().collisionDebugRingManager_ = std::make_unique<myEngine::RingManager>();
         world_.resources.collisionDebugRingManager_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
                                                                 "resources/gradationLine.png");
-        world_.resources.neonGridRenderer_ = std::make_unique<myEngine::NeonGridRenderer>();
+        world_.EditResources().neonGridRenderer_ = std::make_unique<myEngine::NeonGridRenderer>();
         world_.resources.neonGridRenderer_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
                                                        "resources/white512x512.png");
-        world_.resources.neonProjectileRenderer_ = std::make_unique<NeonProjectileRenderer>();
+        world_.EditResources().neonProjectileRenderer_ = std::make_unique<NeonProjectileRenderer>();
         world_.resources.neonProjectileRenderer_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon());
         world_.gameplaySettings->LoadGameVisualConfig();
 
         co_await std::suspend_always{};
-        world_.combat.fade_ = std::make_unique<Fade>();
-        world_.combat.fade_->Initialize();
-        world_.combat.fade_->Start(Fade::Status::FadeIn, 1.0f);
-        world_.presentation.sceneFadeBlurTimer_ = world_.presentation.sceneFadeBlurDuration_;
-        world_.presentation.sceneFadeBlurIntensity_ = 1.0f;
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-        myEngine::TextStyle fpsStyle{};
-        fpsStyle.fontFamily = "Meiryo";
-        fpsStyle.fontSize = 24.0f;
-        fpsStyle.color = {0.70f, 1.0f, 0.78f, 1.0f};
-        fpsStyle.outlineColor = {0.0f, 0.0f, 0.0f, 0.88f};
-        fpsStyle.outlineThickness = 2.0f;
-        fpsStyle.padding = 5.0f;
-
-        myEngine::TextStyle profileStyle = fpsStyle;
-        profileStyle.fontSize = 18.0f;
-        profileStyle.color = {0.75f, 0.95f, 1.0f, 1.0f};
-        profileStyle.outlineThickness = 2.0f;
-        world_.combat.postProfileText_ = std::make_unique<myEngine::TextLabel>();
-        world_.combat.postProfileText_->Initialize(myEngine::SpriteCommon::GetInstance(), "Post Profile  F8:hide  F9:mode", profileStyle);
-        world_.combat.postProfileText_->SetPosition({16.0f, 46.0f});
-#endif // !defined(NDEBUG)
+        world_.combatFlow->StartFadeIn();
+        world_.combatFramePipeline->StartSceneBlur();
 
         co_await std::suspend_always{};
+        world_.gameplayHud->InitializePostProfileText();
         world_.gameplayHud->InitializeFollowHpBarBatch();
         co_await std::suspend_always{};
         world_.gameplayHud->InitializeCombatTextUi();
         co_await std::suspend_always{};
-        world_.combat.gameTextNeonEffect_ = std::make_unique<NeonTextEffect>();
-        world_.combat.gameTextNeonEffect_->Initialize(myEngine::Object3dCommon::GetInstance()->GetDxCommon(),
-                                                      myEngine::Object3dCommon::GetInstance()->GetSrvManager());
+        world_.gameplayHud->InitializeGameTextNeon();
         world_.gameplayHud->ApplyGameTextAppearance();
         co_await std::suspend_always{};
     }
@@ -375,17 +353,16 @@ myEngine::InitializationTask SessionBootstrap::Build()
         }
     }
     co_await std::suspend_always{};
-    world_.combat.previousPlayerHp_ = world_.resources.player_ ? world_.resources.player_->GetHp() : 0;
+    world_.combatFlow->WatchPlayerHpFrom(world_.resources.player_ ? world_.resources.player_->GetHp() : 0);
     co_await std::suspend_always{};
-    if (world_.demo.titleDemo_) {
+    if (world_.titleDemoController->IsTitleDemo()) {
         world_.titleDemoController->InitializeTitleDemo();
     }
     // 無限の場で宿敵を赤い履帯戦車で描くときは、3D のボスを作らない（計画書 p12 の E1。重いモデルも読まない）。
     const bool bossTank = world_.survivorRunController->BossTankLook();
-    if (!world_.demo.titleDemo_ && !bossTank) {
-        world_.resources.neonBossVisual_ = std::make_unique<NeonBossVisual>();
-        world_.resources.neonBossVisual_->Initialize(world_.resources.camera.get(), world_.resources.debugCamera.get());
+    if (!world_.titleDemoController->IsTitleDemo() && !bossTank) {
+        world_.bossPresentation->CreateModel();
     }
-    myEngine::StartupTrace::Mark(world_.demo.titleDemo_ ? "demo.initialize_ready" : "gameplay.initialize_ready");
+    myEngine::StartupTrace::Mark(world_.titleDemoController->IsTitleDemo() ? "demo.initialize_ready" : "gameplay.initialize_ready");
 }
 } // namespace gameplay

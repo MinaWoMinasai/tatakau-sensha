@@ -70,7 +70,7 @@ void SurvivorRunController::StartNextStage()
     // 機体の移動の速さは戻す（Q のゲージは持ち越す）。
     player.SetSurvivorMoveScale(1.0f);
     const std::string name = (IsBossStage() ? std::string("ボスの波") : "波 " + std::to_string(stage_ + 1));
-    world_.combatFlow->SetEventCallout(name, 1.6f);
+    world_.gameplayHud->ShowCallout(name, 1.6f);
     // 波の終わりで閉じたレベルアップの3択を、選べる回数が残っていれば開き直す。
     if (heroPendingLevelUps_ > 0) {
         OpenHeroLevelUp();

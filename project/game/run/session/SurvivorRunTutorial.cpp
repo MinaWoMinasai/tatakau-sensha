@@ -10,7 +10,7 @@ namespace gameplay {
 void SurvivorRunController::StartTutorialIfNeeded()
 {
     const bool requested = GameStartSession::ConsumeTutorialRequest();
-    if (!config_.heroes.single || !LevelUpScreenOn() || test_.mode != AutoTest::None || test_.speedTest || world_.demo.titleDemo_ || !requested) {
+    if (!config_.heroes.single || !LevelUpScreenOn() || test_.mode != AutoTest::None || test_.speedTest || world_.titleDemoController->IsTitleDemo() || !requested) {
         return;
     }
     tutorial_.Start();
@@ -70,7 +70,7 @@ void SurvivorRunController::StartMainRun()
     ResetGrowth();
     exp_ = 0;
     SetUltimateRatio(0.1f);
-    world_.combat.defeatedEnemies_ = 0;
+    world_.combatFlow->SetDefeatedEnemies(0);
     playLogHitsBase_ = world_.resources.player_->GetSurvivorHits();
     world_.resources.player_->HealRunPlayer(world_.resources.player_->GetMaxHp());
 }

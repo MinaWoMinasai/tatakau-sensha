@@ -14,7 +14,7 @@ using namespace survivorrun;
 void SurvivorRunController::AddExperience(int amount)
 {
     // タイトルの後ろの見本では、レベルを上げない（選ぶ画面が開くため）。
-    if (amount <= 0 || world_.demo.titleDemo_) {
+    if (amount <= 0 || world_.titleDemoController->IsTitleDemo()) {
         return;
     }
     expCollected_ += amount;
@@ -40,7 +40,7 @@ void SurvivorRunController::AddExperience(int amount)
         if (gained > 0) {
             heroPendingLevelUps_ += gained;
             if (!LevelUpEffectOn()) {
-                world_.combatFlow->SetEventCallout("レベル " + std::to_string(level_), 0.8f);
+                world_.gameplayHud->ShowCallout("レベル " + std::to_string(level_), 0.8f);
             }
             if (!heroLevelUpOpen_) {
                 RequestHeroLevelUp();

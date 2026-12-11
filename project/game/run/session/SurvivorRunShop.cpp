@@ -398,7 +398,7 @@ void SurvivorRunController::ChooseHeroLevelUp(size_t index)
     heroLevelUpLog_.push_back(std::to_string(level_ - heroPendingLevelUps_ + 1) + ":" + OfferName(offer));
     // 演出を使う遊び方では、選んだ札が自機へ吸い込まれるので、名前の文字は出さない（計画書 p9 の L2）。
     if (!LevelUpEffectOn()) {
-        world_.combatFlow->SetEventCallout(OfferName(offer), 0.9f);
+        world_.gameplayHud->ShowCallout(OfferName(offer), 0.9f);
     }
     ApplyOffer(offer);
     heroPendingLevelUps_ = (std::max)(0, heroPendingLevelUps_ - 1);
@@ -427,7 +427,7 @@ bool SurvivorRunController::BuyOffer(size_t index)
     const ShopOffer offer = shopOffers_[index];
     const int price = OfferPrice(offer);
     if (bag_.money < price) {
-        world_.combatFlow->SetEventCallout("レベルポイントが足りない", 0.8f);
+        world_.gameplayHud->ShowCallout("レベルポイントが足りない", 0.8f);
         return false;
     }
     shopLog_.push_back(std::to_string(stage_ + 1) + ":" + OfferName(offer) + ":" + std::to_string(price));
@@ -435,7 +435,7 @@ bool SurvivorRunController::BuyOffer(size_t index)
     shopSpent_ += price;
     shopOffers_.erase(shopOffers_.begin() + static_cast<std::ptrdiff_t>(index));
     ApplyOffer(offer);
-    world_.combatFlow->SetEventCallout("買った：" + shopLog_.back().substr(shopLog_.back().find(':') + 1), 0.9f);
+    world_.gameplayHud->ShowCallout("買った：" + shopLog_.back().substr(shopLog_.back().find(':') + 1), 0.9f);
     return true;
 }
 

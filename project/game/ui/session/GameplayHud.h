@@ -41,7 +41,46 @@ public:
     /// @brief ゲーム文字ブルームを描画する。
     void DrawGameTextBloom();
 
+    /// @brief 性能の見出し（開発用）を作る。
+    void InitializePostProfileText();
+
+    /// @brief 光る文字の効果を作る。
+    void InitializeGameTextNeon();
+
+    /// @brief 画面の上に、出来事の見出しを duration 秒出す。
+    void ShowCallout(const std::string& text, float duration);
+
+    /// @brief 出来事の見出しの残り時間を進める。
+    void UpdateCallout(float dt);
+
+    /// @brief 撃破・結果のときに真ん中へ出す見出しを決める。
+    void SetFlowBanner(const std::string& text);
+
+    /// @brief ブルームの見比べ・切り替えの説明を、画面の下に短く出す。
+    void ShowBloomCaption(const std::string& text);
+
+    /// @brief ブルームの説明の残り時間を進める。
+    void UpdateBloomCaption(float dt);
 private:
     GameWorld& world_;
+    float bloomViewLabelTimer_ = 0.0f;
+    std::unique_ptr<myEngine::TextLabel> postProfileText_;
+    std::unique_ptr<myEngine::TextLabel> flowBannerText_;
+    // Bloom比較用の見出し（演出確認用）。
+    std::unique_ptr<myEngine::TextLabel> bloomViewText_;
+    std::unique_ptr<myEngine::TextLabel> eventCalloutText_;
+    float eventCalloutTimer_ = 0.0f;
+    std::unique_ptr<NeonTextEffect> gameTextNeonEffect_;
+    std::array<std::vector<myEngine::VertexData>, 4> hpBarBackgroundVertices_;
+    std::array<std::vector<myEngine::VertexData>, 4> hpBarFillVertices_;
+    std::vector<myEngine::VertexData> staminaBarFillVertices_;
+    std::array<std::vector<myEngine::VertexData>, 4> hpBarOutlineVertices_;
+    std::unordered_map<const void*, HpBarVisibility> hpBarVisibility_;
+    std::array<HpBarMaterialBuffer, 13> hpBarMaterials_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> hpBarVertexResource_;
+    D3D12_VERTEX_BUFFER_VIEW hpBarVertexBufferView_{};
+    myEngine::VertexData* hpBarVertexData_ = nullptr;
+    Microsoft::WRL::ComPtr<ID3D12Resource> hpBarTransformResource_;
+    myEngine::TransformationMatrixWithShadow* hpBarTransformData_ = nullptr;
 };
 } // namespace gameplay

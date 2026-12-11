@@ -29,10 +29,101 @@ public:
     /// @brief 結果文字を更新する。
     void UpdateResultText();
 
-    /// @brief 画面に一時的に出すイベントの見出しを設定する。
-    void SetEventCallout(const std::string& text, float duration);
+    /// @brief 画面の明転・暗転のどこか。
+    Phase GetPhase() const
+    {
+        return phase_;
+    }
+    /// @brief 暗転が終わり、次の場面へ移ってよいか。
+    bool IsFinished() const
+    {
+        return finished_;
+    }
+    /// @brief 次の場面の名前。
+    const std::string& GetNextSceneName() const
+    {
+        return nextSceneName_;
+    }
+    /// @brief 結果の画面で選んでいる項目（0：もう1回、1：タイトル）。
+    int GetResultSelection() const
+    {
+        return resultSelection_;
+    }
+    /// @brief 受けたダメージの合計。
+    int GetDamageTaken() const
+    {
+        return damageTaken_;
+    }
+    /// @brief 倒した敵の数。
+    int GetDefeatedEnemies() const
+    {
+        return defeatedEnemies_;
+    }
+    /// @brief 戦闘の進み方（戦闘中・撃破の演出・クリア・やられた）。
+    GameFlowState GetState() const
+    {
+        return combatFlow_.GetState();
+    }
 
+    /// @brief 結果を出してよいか（クリアした、またはやられた演出が終わった）。
+    bool IsResultShown() const;
+
+    /// @brief ボス撃破の演出の進み（0〜1）。
+    float GetBossDefeatProgress() const;
+
+    /// @brief 画面の明転を始める。
+    void StartFadeIn();
+
+    /// @brief 明転を待たずに始める（タイトルの見本）。
+    void SkipFadeIn()
+    {
+        phase_ = Phase::kMain;
+    }
+
+    /// @brief 明転・暗転を進める。
+    void UpdateFade();
+
+    void DrawFade();
+
+    /// @brief ダメージの見張りを、この HP から始める。
+    void WatchPlayerHpFrom(int hp);
+
+    /// @brief ボスが出た。次に倒れたら、撃破として扱う。
+    void WaitForBossDefeat()
+    {
+        bossDefeatHandled_ = false;
+    }
+
+    /// @brief 結果の画面の選ぶ項目を決める。
+    void SelectResult(int selection)
+    {
+        resultSelection_ = selection;
+    }
+
+    void CountEnemyDefeat()
+    {
+        ++defeatedEnemies_;
+    }
+
+    /// @brief 倒した敵の数を決める（説明が終わって数え直すとき・画面の確認）。
+    void SetDefeatedEnemies(int count)
+    {
+        defeatedEnemies_ = count;
+    }
 private:
     GameWorld& world_;
+    CombatFlowController combatFlow_;
+    std::unique_ptr<Fade> fade_ = nullptr;
+    Phase phase_ = Phase::kFadeIn;
+    // 終了フラグ
+    bool finished_ = false;
+    std::string nextSceneName_ = "TITLE";
+    int resultSelection_ = 0;
+    int damageTaken_ = 0;
+    int defeatedEnemies_ = 0;
+    int previousPlayerHp_ = -1;
+    bool previousDashing_ = false;
+    bool bossDefeatHandled_ = false;
+    bool playerDeathHandled_ = false;
 };
 } // namespace gameplay

@@ -43,7 +43,7 @@ bool SurvivorRunController::UpdateAbilityDemo()
     const ability::AbilityBehavior& behavior = scene.ultimate ? UltimateBehavior() : PrimaryBehavior();
     if (demo.waiting) {
         // 写真を書き終えてから、敵を並べ直して次の技を待つ。
-        if (!world_.run.tankRunCapturePath_.empty()) {
+        if (!world_.runCapture->IsIdle()) {
             return true;
         }
         world_.resources.enemyManager_->ClearRunActors();

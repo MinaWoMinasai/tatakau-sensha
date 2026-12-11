@@ -265,7 +265,7 @@ void SurvivorRunController::UpdateTimeline()
             continue;
         }
         ++midBossKills_;
-        world_.combatFlow->SetEventCallout("中ボスを倒した", 1.4f);
+        world_.gameplayHud->ShowCallout("中ボスを倒した", 1.4f);
         if (config_.heroes.levelUps && it->second > 0) {
             heroPendingLevelUps_ += it->second;
             if (!heroLevelUpOpen_) {
@@ -328,11 +328,11 @@ void SurvivorRunController::RunTimelineEvent(const survivor::SpawnConfig::Timeli
                 enemy->SetExpValue(static_cast<uint32_t>(event.exp));
             }
             midBosses_.push_back({enemy->GetCollisionId(), event.rewards});
-            world_.combat.screenEffectDirector_.TriggerBossEntry();
+            world_.screenEffects.TriggerBossEntry();
         }
     }
     if (!event.text.empty()) {
-        world_.combatFlow->SetEventCallout(event.text, 1.4f);
+        world_.gameplayHud->ShowCallout(event.text, 1.4f);
     }
 }
 
@@ -422,7 +422,7 @@ void SurvivorRunController::UpdateSpeedTest(float dt)
     text << "（" << base << "×" << std::setprecision(2) << scale << (pad ? " G" : "") << "）";
     json << ",\"playerBase\":" << base << ",\"playerScale\":" << scale << ",\"gamepad\":" << (pad ? "true" : "false") << "}";
     test_.speedTestLog += json.str();
-    world_.combatFlow->SetEventCallout(text.str(), 1.2f);
+    world_.gameplayHud->ShowCallout(text.str(), 1.2f);
     std::ofstream(std::string(kAutoTestDirectory) + "/speed_test.json") << "[" << test_.speedTestLog << "]\n";
     test_.speedTestMoved.fill(0.0f);
     test_.speedTestTimer = 0.0f;
@@ -609,7 +609,7 @@ void SurvivorRunController::UpdateThreat()
             text += "　─　包囲が来る";
             nextRing_ = elapsed_ + 3.0f;
         }
-        world_.combatFlow->SetEventCallout(text, 1.2f);
+        world_.gameplayHud->ShowCallout(text, 1.2f);
     }
     // 包囲の輪も lead 秒前に予告する（輪の中心は、湧く時刻の自機の位置）。
     if (config_.threat.ringCount > 0 && threatStage_ >= config_.threat.ringFromStage && elapsed_ >= nextRing_ - config_.telegraph.lead) {
@@ -640,7 +640,7 @@ void SurvivorRunController::SpawnRing(int count)
     }
     if (placed > 0) {
         ++ringsSpawned_;
-        world_.combatFlow->SetEventCallout("包囲", 0.8f);
+        world_.gameplayHud->ShowCallout("包囲", 0.8f);
     }
 }
 
@@ -659,11 +659,6 @@ void SurvivorRunController::UpdateMoveDirection(float dt)
     hasLastPlayerPosition_ = true;
 }
 
-bool SurvivorRunController::IsRivalActive() const
-{
-    return rivalSpawned_ && !rivalDefeated_;
-}
-
 void SurvivorRunController::SpawnRival()
 {
     // 出口の候補のうち、自機から最も遠いところに出す。
@@ -680,18 +675,16 @@ void SurvivorRunController::SpawnRival()
     rivalSpawned_ = true;
     rivalSpawnedAt_ = elapsed_;
     auto& rival = *world_.resources.enemy_;
-    world_.run.rivalActive_ = true;
+    rivalActive_ = true;
     rival.ResetRunEncounter(position, (std::max)(1, config_.rival.hp));
     rival.EnableRival(true);
     auto progress = rival.GetEnemyProgressConfig();
     progress.levelingModeEnabled = false;
     rival.SetEnemyProgressConfig(progress);
-    world_.combat.bossDefeatHandled_ = false;
-    world_.combat.screenEffectDirector_.TriggerBossEntry();
+    world_.combatFlow->WaitForBossDefeat();
+    world_.screenEffects.TriggerBossEntry();
     // 試作では、立体の宿敵の頭を常に画面の上へ向け、少し大きく置く（照準へ頭を向けると横に寝て見えるため）。
-    if (world_.resources.neonBossVisual_) {
-        world_.resources.neonBossVisual_->SetUpright(true, 1.5f);
-    }
+    world_.bossPresentation->SetUpright(true, 1.5f);
     // 登場の演出：ゲームを止め、カメラを宿敵へ寄せる（UpdateCinematic）。
     cinematic_.StartRivalIntro();
 }
@@ -706,13 +699,13 @@ void SurvivorRunController::OnRivalDefeated()
     auto& rival = *world_.resources.enemy_;
     const myEngine::Vector3 position = rival.GetWorldPosition();
     rival.SetRunEncounterEnabled(false);
-    world_.run.rivalActive_ = false;
+    rivalActive_ = false;
     rivalDefeated_ = true;
     rivalDefeatedAt_ = elapsed_;
     cinematic_.StartRivalDefeat(position);
     world_.combatEffects->TriggerDeathPostPulse(position, 1.55f);
     world_.cameraShake.Start(0.5f, 0.9f);
-    world_.combatFlow->SetEventCallout("宿敵を撃破", 1.4f);
+    world_.gameplayHud->ShowCallout("宿敵を撃破", 1.4f);
 }
 
 void SurvivorRunController::FinishRivalDefeat()

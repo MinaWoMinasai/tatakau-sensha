@@ -64,8 +64,8 @@ void HeroAbilityCore::UpdateHeroAbilities(float dt)
     if (ultimateCharge_ >= Hero().ultimateCharge) {
         ultimatePulse_ += dt;
     }
-    heroWorld_.presentation.heroUltimateRatio_ = (std::clamp)(ultimateCharge_ / Hero().ultimateCharge, 0.0f, 1.0f);
-    heroWorld_.presentation.heroUltimateGlow_ = 0.75f + 0.25f * std::sin(ultimatePulse_ * 8.0f);
+    heroWorld_.actorNeonRenderer->SetUltimateGauge((std::clamp)(ultimateCharge_ / Hero().ultimateCharge, 0.0f, 1.0f),
+                                                   0.75f + 0.25f * std::sin(ultimatePulse_ * 8.0f));
 }
 
 void HeroAbilityCore::AddUltimateCharge(float amount)
@@ -203,7 +203,7 @@ void HeroAbilityCore::UpdateHeroPerks(float dt)
 
 void HeroAbilityCore::ShowHeroRevived()
 {
-    heroWorld_.combatFlow->SetEventCallout("予備の動力で立ち直った", 1.5f);
+    heroWorld_.gameplayHud->ShowCallout("予備の動力で立ち直った", 1.5f);
 }
 
 int HeroAbilityCore::TriggerShockwave(const myEngine::Vector3& origin, float radius, float damage, float strength, bool clearBullets)

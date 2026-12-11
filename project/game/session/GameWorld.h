@@ -4,12 +4,7 @@
 #include "game/render/settings/NeonVisualSettings.h"
 #include "game/render/settings/RunNeonLook.h"
 #include "game/session/EditableValues.h"
-#include "game/session/state/TitleDemoState.h"
-#include "game/session/state/RunSessionState.h"
 #include "game/session/state/WorldResources.h"
-#include "game/session/state/CombatUiState.h"
-#include "game/session/state/NeonPresentationState.h"
-#include "game/session/state/ValidationState.h"
 
 namespace gameplay {
 class PerformanceMonitor;
@@ -33,7 +28,7 @@ class RunCapture;
 class RunVisualSettings;
 class BossPresentation;
 
-/// @brief 1回のプレイが所有する共有資源と実行状態。処理は各担当クラスが行う。
+/// @brief 1回のプレイの部品をつなぐ。状態は各担当クラスが持ち、ほかのクラスは関数を通して読む。
 struct GameWorld {
     /// @brief 全担当を同じワールドへ接続する。
     GameWorld();
@@ -41,12 +36,20 @@ struct GameWorld {
     ~GameWorld();
     GameWorld(const GameWorld&) = delete;
     GameWorld& operator=(const GameWorld&) = delete;
-    TitleDemoState demo;
-    RunSessionState run;
-    WorldResources resources;
-    CombatUiState combat;
-    NeonPresentationState presentation;
-    ValidationState validation;
+
+private:
+    // 各担当クラスより先に作り、後に壊す。
+    WorldResources resources_;
+
+public:
+    /// @brief 自機・敵・場・描画の資源。中身は使えるが、差し替えはできない。
+    const WorldResources& resources = resources_;
+    /// @brief 資源を作って入れる。使うのは、始めに1度だけ作る SessionBootstrap だけ。
+    WorldResources& EditResources()
+    {
+        return resources_;
+    }
+
     /// @brief 見た目の設定（設定ファイルとデバッグ画面が書き換える）。
     EditableValues<NeonVisualSettings> visuals;
     /// @brief ランごとのネオン管の見た目（SurvivorNeonLook が毎フレーム書き換える）。
@@ -54,26 +57,28 @@ struct GameWorld {
     /// @brief 開発用の表示の切り替え。
     EditableValues<DeveloperView> developerView;
     CameraShake cameraShake;
+    /// @brief 画面の演出（被弾・ダッシュ・撃破の、減速と色とゆがみ）。
+    ScreenEffectDirector screenEffects;
 
-    std::unique_ptr<PerformanceMonitor> performanceMonitor;
-    std::unique_ptr<SessionBootstrap> sessionBootstrap;
-    std::unique_ptr<CombatFramePipeline> combatFramePipeline;
-    std::unique_ptr<CombatFlow> combatFlow;
-    std::unique_ptr<GameplayQueries> gameplayQueries;
-    std::unique_ptr<GameplayRenderer> gameplayRenderer;
-    std::unique_ptr<CombatEffects> combatEffects;
-    std::unique_ptr<StageNeonRenderer> stageNeonRenderer;
-    std::unique_ptr<PlayerAttackEffects> playerAttackEffects;
-    std::unique_ptr<ActorNeonRenderer> actorNeonRenderer;
-    std::unique_ptr<ResourceNeonRenderer> resourceNeonRenderer;
-    std::unique_ptr<LevelRuntime> levelRuntime;
-    std::unique_ptr<GameplaySettings> gameplaySettings;
-    std::unique_ptr<GameplayHud> gameplayHud;
-    std::unique_ptr<GameplayEditor> gameplayEditor;
-    std::unique_ptr<TitleDemoController> titleDemoController;
-    std::unique_ptr<SurvivorRunController> survivorRunController;
-    std::unique_ptr<RunCapture> runCapture;
-    std::unique_ptr<RunVisualSettings> runVisualSettings;
-    std::unique_ptr<BossPresentation> bossPresentation;
+    const std::unique_ptr<PerformanceMonitor> performanceMonitor;
+    const std::unique_ptr<SessionBootstrap> sessionBootstrap;
+    const std::unique_ptr<CombatFramePipeline> combatFramePipeline;
+    const std::unique_ptr<CombatFlow> combatFlow;
+    const std::unique_ptr<GameplayQueries> gameplayQueries;
+    const std::unique_ptr<GameplayRenderer> gameplayRenderer;
+    const std::unique_ptr<CombatEffects> combatEffects;
+    const std::unique_ptr<StageNeonRenderer> stageNeonRenderer;
+    const std::unique_ptr<PlayerAttackEffects> playerAttackEffects;
+    const std::unique_ptr<ActorNeonRenderer> actorNeonRenderer;
+    const std::unique_ptr<ResourceNeonRenderer> resourceNeonRenderer;
+    const std::unique_ptr<LevelRuntime> levelRuntime;
+    const std::unique_ptr<GameplaySettings> gameplaySettings;
+    const std::unique_ptr<GameplayHud> gameplayHud;
+    const std::unique_ptr<GameplayEditor> gameplayEditor;
+    const std::unique_ptr<TitleDemoController> titleDemoController;
+    const std::unique_ptr<SurvivorRunController> survivorRunController;
+    const std::unique_ptr<RunCapture> runCapture;
+    const std::unique_ptr<RunVisualSettings> runVisualSettings;
+    const std::unique_ptr<BossPresentation> bossPresentation;
 };
 } // namespace gameplay

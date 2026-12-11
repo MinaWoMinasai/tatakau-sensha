@@ -43,7 +43,25 @@ public:
     /// @brief 性能調整編集画面へのレベルファイルを保存する。
     bool SaveBalanceEditorToLevelFile(const std::string& filePath);
 
+    /// @brief ポスト設定の、最後の読み書きの結果。
+    const std::string& GetPostEffectStatus() const
+    {
+        return postEffectConfigStatus_;
+    }
+    /// @brief 見た目設定の、最後の読み書きの結果。
+    const std::string& GetVisualStatus() const
+    {
+        return visualConfigStatus_;
+    }
+    /// @brief 調整画面で編集する値。
+    BalanceEditorState& EditBalance()
+    {
+        return balanceEditor_;
+    }
 private:
     GameWorld& world_;
+    BalanceEditorState balanceEditor_;
+    std::string postEffectConfigStatus_;
+    std::string visualConfigStatus_;
 };
 } // namespace gameplay

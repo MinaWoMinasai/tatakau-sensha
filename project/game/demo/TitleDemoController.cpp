@@ -6,45 +6,45 @@ namespace gameplay {
 
 void TitleDemoController::InitializeTitleDemo()
 {
-    if (!world_.demo.titleDemo_) {
+    if (!titleDemo_) {
         return;
     }
     // 無限の場の見本：自機は倒れない。動きは SurvivorRunController が決める（計画書 p11 の R1）。
     world_.resources.player_->SetDebugNoDamage(true);
-    world_.combat.phase_ = Phase::kMain;
+    world_.combatFlow->SkipFadeIn();
 }
 
 void TitleDemoController::RequestTitleDemoCapture(const std::string& name)
 {
-    if (!world_.demo.titleDemo_ || !world_.run.tankRunCapturePath_.empty()) {
+    if (!titleDemo_ || !world_.runCapture->IsIdle()) {
         return;
     }
     std::filesystem::create_directories("generated/title_demo");
-    world_.run.tankRunCapturePath_ = "generated/title_demo/" + name + ".png";
+    world_.runCapture->RequestFile("generated/title_demo/" + name + ".png");
 }
 
 void TitleDemoController::CopyTitleDemoCapture()
 {
-    if (world_.demo.titleDemo_) {
+    if (titleDemo_) {
         world_.runCapture->Copy();
     }
 }
 
 void TitleDemoController::FlushTitleDemoCapture()
 {
-    if (world_.demo.titleDemo_) {
+    if (titleDemo_) {
         world_.runCapture->Finish();
     }
 }
 
 void TitleDemoController::EnableTitleDemo()
 {
-    world_.demo.titleDemo_ = true;
+    titleDemo_ = true;
 }
 
 bool TitleDemoController::IsTitleDemo() const
 {
-    return world_.demo.titleDemo_;
+    return titleDemo_;
 }
 
 } // namespace gameplay

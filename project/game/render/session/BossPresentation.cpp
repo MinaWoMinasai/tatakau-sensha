@@ -9,7 +9,7 @@
 namespace gameplay {
 void BossPresentation::UpdateNeonBossVisual(float deltaTime)
 {
-    if (!world_.resources.neonBossVisual_ || !world_.resources.enemy_) {
+    if (!neonBossVisual_ || !world_.resources.enemy_) {
         return;
     }
     myEngine::RuntimeProfiler::CpuScope scope("Neon Boss Update");
@@ -33,25 +33,24 @@ void BossPresentation::UpdateNeonBossVisual(float deltaTime)
     bridgeInput.rivalEnabled = rival.enabled;
     bridgeInput.rivalPhaseTwo = rival.phase2;
     bridgeInput.rivalPhase = rival.phase;
-    const auto decision = world_.resources.bossVisualBridge_.Update(bridgeInput, deltaTime);
+    const auto decision = bossVisualBridge_.Update(bridgeInput, deltaTime);
     // Resetはこの戦闘の最初の表示Updateより前のまま。橋渡し役は
     // 観測できる値を対応付けて演出の履歴を持つだけで、戦闘は扱わない。
     if (decision.resetEncounter) {
-        world_.resources.neonBossVisual_->ResetEncounter();
+        neonBossVisual_->ResetEncounter();
     }
     input.phaseTwo = decision.phaseTwo;
     input.action = decision.action;
-    world_.resources.neonBossVisual_->SetEnabled(world_.resources.neonBossVisualEnabled_);
     {
         myEngine::RuntimeProfiler::CpuScope modelScope("Neon Boss Model Update");
-        world_.resources.neonBossVisual_->Update(input, deltaTime);
+        neonBossVisual_->Update(input, deltaTime);
     }
 }
 
 bool BossPresentation::UseNeonBossVisual() const
 {
-    return world_.resources.neonBossVisualEnabled_ && world_.resources.neonBossVisual_ && world_.gameplayQueries->IsRunRivalActive() &&
-           (world_.resources.neonBossVisual_->HasResources() || world_.resources.neonBossVisual_->IsFinished());
+    return neonBossVisual_ && world_.gameplayQueries->IsRunRivalActive() &&
+           (neonBossVisual_->HasResources() || neonBossVisual_->IsFinished());
 }
 
 bool BossPresentation::UsesBossTank() const
@@ -64,8 +63,22 @@ void BossPresentation::DrawNeonBossVisual()
     if (!UseNeonBossVisual()) {
         return;
     }
-    if (world_.resources.neonBossVisual_) {
-        world_.resources.neonBossVisual_->Draw();
+    if (neonBossVisual_) {
+        neonBossVisual_->Draw();
     }
 }
+
+void BossPresentation::CreateModel()
+{
+    neonBossVisual_ = std::make_unique<NeonBossVisual>();
+    neonBossVisual_->Initialize(world_.resources.camera.get(), world_.resources.debugCamera.get());
+}
+
+void BossPresentation::SetUpright(bool upright, float scale)
+{
+    if (neonBossVisual_) {
+        neonBossVisual_->SetUpright(upright, scale);
+    }
+}
+
 } // namespace gameplay

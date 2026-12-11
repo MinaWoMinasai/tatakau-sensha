@@ -29,30 +29,30 @@ using namespace detail;
 
 void PlayerAttackEffects::UpdatePlayerNeonAfterimages(float deltaTime)
 {
-    for (PlayerNeonAfterimage& afterimage : world_.presentation.playerNeonAfterimages_) {
+    for (PlayerNeonAfterimage& afterimage : playerNeonAfterimages_) {
         afterimage.life -= deltaTime;
     }
-    world_.presentation.playerNeonAfterimages_.erase(std::remove_if(world_.presentation.playerNeonAfterimages_.begin(),
-                                                                    world_.presentation.playerNeonAfterimages_.end(),
+    playerNeonAfterimages_.erase(std::remove_if(playerNeonAfterimages_.begin(),
+                                                                    playerNeonAfterimages_.end(),
                                                                     [](const PlayerNeonAfterimage& afterimage) {
                                                                         return afterimage.life <= 0.0f;
                                                                     }),
-                                                     world_.presentation.playerNeonAfterimages_.end());
+                                                     playerNeonAfterimages_.end());
 
     if (!world_.resources.player_ || world_.resources.player_->IsDead() || !world_.resources.player_->IsDashing()) {
-        world_.presentation.playerAfterimageSpawnTimer_ = 0.0f;
+        playerAfterimageSpawnTimer_ = 0.0f;
         return;
     }
 
-    world_.presentation.playerAfterimageSpawnTimer_ -= deltaTime;
-    if (world_.presentation.playerAfterimageSpawnTimer_ <= 0.0f) {
+    playerAfterimageSpawnTimer_ -= deltaTime;
+    if (playerAfterimageSpawnTimer_ <= 0.0f) {
         myEngine::Vector3 direction = world_.resources.player_->GetDirection();
         if (myEngine::Length(direction) < 0.001f) {
             direction = {0.0f, -1.0f, 0.0f};
         }
-        world_.presentation.playerNeonAfterimages_.push_back(
+        playerNeonAfterimages_.push_back(
             {world_.resources.player_->GetWorldPosition(), myEngine::Normalize(direction), world_.visuals->playerAfterimageLifetime});
-        world_.presentation.playerAfterimageSpawnTimer_ = world_.visuals->playerAfterimageInterval;
+        playerAfterimageSpawnTimer_ = world_.visuals->playerAfterimageInterval;
     }
 }
 
@@ -67,24 +67,24 @@ void PlayerAttackEffects::SpawnPlayerMine(const Player::MineDropEvent& event)
     mine.damage = event.damage;
     mine.rotation = myEngine::Rand(0.0f, 6.28318530718f);
     mine.color = event.color;
-    world_.presentation.playerMines_.push_back(mine);
+    playerMines_.push_back(mine);
     myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(mine.position, {0.0f, 1.0f, 0.0f}, mine.color, 5);
 }
 
 void PlayerAttackEffects::UpdatePlayerMines(float deltaTime)
 {
-    for (PlayerMineExplosion& explosion : world_.presentation.playerMineExplosions_) {
+    for (PlayerMineExplosion& explosion : playerMineExplosions_) {
         explosion.life -= deltaTime;
     }
-    world_.presentation.playerMineExplosions_.erase(std::remove_if(world_.presentation.playerMineExplosions_.begin(),
-                                                                   world_.presentation.playerMineExplosions_.end(),
+    playerMineExplosions_.erase(std::remove_if(playerMineExplosions_.begin(),
+                                                                   playerMineExplosions_.end(),
                                                                    [](const PlayerMineExplosion& explosion) {
                                                                        return explosion.life <= 0.0f;
                                                                    }),
-                                                    world_.presentation.playerMineExplosions_.end());
+                                                    playerMineExplosions_.end());
 
-    for (size_t i = 0; i < world_.presentation.playerMines_.size();) {
-        PlayerMine& mine = world_.presentation.playerMines_[i];
+    for (size_t i = 0; i < playerMines_.size();) {
+        PlayerMine& mine = playerMines_[i];
         mine.fuse -= deltaTime;
         mine.life -= deltaTime;
         mine.rotation += deltaTime * 2.4f;
@@ -119,13 +119,13 @@ void PlayerAttackEffects::UpdatePlayerMines(float deltaTime)
 
 void PlayerAttackEffects::DetonatePlayerMine(size_t index)
 {
-    if (index >= world_.presentation.playerMines_.size()) {
+    if (index >= playerMines_.size()) {
         return;
     }
 
     // 元の地雷を写してから範囲ダメージを適用し、最後にその要素を削除する。
     // 距離はZを含み、地形による遮蔽は調べない。正面装甲などの適用条件は対象の関数へ任せる。
-    const PlayerMine mine = world_.presentation.playerMines_[index];
+    const PlayerMine mine = playerMines_[index];
     if (world_.resources.enemy_ && (world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead()) &&
         myEngine::Length(world_.resources.enemy_->GetWorldPosition() - mine.position) <=
             mine.radius + world_.resources.enemy_->GetRadius()) {
@@ -141,8 +141,8 @@ void PlayerAttackEffects::DetonatePlayerMine(size_t index)
     }
 
     myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(mine.position, {0.0f, 1.0f, 0.0f}, mine.color, 18);
-    world_.presentation.playerMineExplosions_.push_back({mine.position, mine.radius, 0.30f, 0.30f, mine.color});
-    world_.presentation.playerMines_.erase(world_.presentation.playerMines_.begin() + static_cast<std::ptrdiff_t>(index));
+    playerMineExplosions_.push_back({mine.position, mine.radius, 0.30f, 0.30f, mine.color});
+    playerMines_.erase(playerMines_.begin() + static_cast<std::ptrdiff_t>(index));
 }
 
 void PlayerAttackEffects::QueuePlayerMines(const myEngine::Vector3& cameraRight, const myEngine::Vector3& cameraUp,
@@ -163,7 +163,7 @@ void PlayerAttackEffects::QueuePlayerMines(const myEngine::Vector3& cameraRight,
         }
     };
 
-    for (const PlayerMineExplosion& explosion : world_.presentation.playerMineExplosions_) {
+    for (const PlayerMineExplosion& explosion : playerMineExplosions_) {
         const float t = explosion.maxLife > 0.0f ? (std::clamp)(explosion.life / explosion.maxLife, 0.0f, 1.0f) : 0.0f;
         myEngine::Vector4 color = explosion.color;
         color.w *= t;
@@ -178,7 +178,7 @@ void PlayerAttackEffects::QueuePlayerMines(const myEngine::Vector3& cameraRight,
         queueCircle(explosion.position, explosion.radius * (0.55f + (1.0f - t) * 0.25f), 0.045f, coreColor);
     }
 
-    for (const PlayerMine& mine : world_.presentation.playerMines_) {
+    for (const PlayerMine& mine : playerMines_) {
         const float lifeRatio = mine.maxLife > 0.0f ? (std::clamp)(mine.life / mine.maxLife, 0.0f, 1.0f) : 0.0f;
         const float armed = mine.fuse <= 0.0f ? 1.0f : 0.45f;
         myEngine::Vector4 color = mine.color;
@@ -199,27 +199,27 @@ void PlayerAttackEffects::QueuePlayerMines(const myEngine::Vector3& cameraRight,
 void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
 {
     // ageは基準時間で進む経過秒。既存フラッシュの期限切れ分を消去してから、このフレームのイベントを追加する。
-    for (auto& flash : world_.run.buildCombatFlashes_) {
+    for (auto& flash : buildCombatFlashes_) {
         flash.age += dt;
     }
-    std::erase_if(world_.run.buildCombatFlashes_, [](const auto& flash) {
+    std::erase_if(buildCombatFlashes_, [](const auto& flash) {
         return flash.age > .30f;
     });
-    for (auto& flash : world_.run.specialCombatFlashes_) {
+    for (auto& flash : specialCombatFlashes_) {
         flash.age += dt;
     }
-    std::erase_if(world_.run.specialCombatFlashes_, [](const auto& flash) {
+    std::erase_if(specialCombatFlashes_, [](const auto& flash) {
         return flash.age > .24f;
     });
-    world_.run.specialProjectileVisuals_.clear();
+    specialProjectileVisuals_.clear();
     if (!world_.resources.player_ || !world_.resources.bulletManager_) {
         return;
     }
     // 3つのConsumeは各待ち行列を取り出して空にする。表示枠が64件に達してもイベントは消費する。
     // 攻撃結果は適用済みで、ここではHPへ再適用しない。
     for (const auto& event : world_.resources.bulletManager_->ConsumeBuildEvents()) {
-        if (world_.run.buildCombatFlashes_.size() < 64) {
-            world_.run.buildCombatFlashes_.push_back({event, 0});
+        if (buildCombatFlashes_.size() < 64) {
+            buildCombatFlashes_.push_back({event, 0});
         }
     }
     for (const auto& event : world_.resources.player_->ConsumeSpecialCombatEvents()) {
@@ -235,8 +235,8 @@ void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
             }
             world_.cameraShake.StartAtLeast(0.10f, 0.09f);
         }
-        if (world_.run.specialCombatFlashes_.size() < 64) {
-            world_.run.specialCombatFlashes_.push_back({event, 0, end});
+        if (specialCombatFlashes_.size() < 64) {
+            specialCombatFlashes_.push_back({event, 0, end});
         }
     }
     for (const auto& hit : world_.resources.bulletManager_->ConsumeSpecialImpacts()) {
@@ -244,15 +244,9 @@ void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
         event.kind = hit.bulletCut ? Player::SpecialEventKind::Parry : Player::SpecialEventKind::LinkHit;
         event.origin = hit.position;
         event.direction = hit.direction;
-        if (world_.run.specialCombatFlashes_.size() < 64) {
-            world_.run.specialCombatFlashes_.push_back({event, 0, hit.position});
+        if (specialCombatFlashes_.size() < 64) {
+            specialCombatFlashes_.push_back({event, 0, hit.position});
         }
-    }
-    // 名前はRatioだが、取得値は蓄積秒。現在の最大1秒を前提に音の段階を判定する。
-    const float charge = world_.resources.player_->GetRailChargeRatio();
-    world_.run.railChargeAudioAge_ += dt;
-    if (charge > 0 && world_.run.railChargeAudioAge_ > .30f && !world_.survivorRunController->IsPaused()) {
-        world_.run.railChargeAudioAge_ = 0;
     }
     // 借用弾はこの走査で位置・方向・半径を値へ写す。後の描画へ弾ポインターを持ち越さない。
     if (world_.resources.bulletManager_->GetBulletCount() > 0) {
@@ -262,7 +256,7 @@ void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
             }
             auto direction = bullet->GetMove();
             direction = myEngine::NormalizeOr(direction, myEngine::Vector3{1, 0, 0});
-            world_.run.specialProjectileVisuals_.push_back(
+            specialProjectileVisuals_.push_back(
                 {bullet->GetWorldPosition(), direction, bullet->GetRadius(), bullet->GetSpecialKind()});
         }
     }
@@ -274,10 +268,10 @@ void PlayerAttackEffects::QueueSpecialCombatPresentation()
         return;
     }
     tankspecialfx::Charge(*world_.resources.neonGridRenderer_, world_.resources.player_->GetRailChargeMuzzle(),
-                          world_.resources.player_->GetRailChargeRatio(), world_.combat.playTime_);
+                          world_.resources.player_->GetRailChargeRatio(), world_.combatFramePipeline->GetPlayTime());
     for (const auto& mark : world_.resources.bulletManager_->GetMarkVisuals()) {
         for (int i = 0; i < mark.stacks; ++i) {
-            const float angle = world_.combat.playTime_ * 1.6f + static_cast<float>(i) * 1.5707963f;
+            const float angle = world_.combatFramePipeline->GetPlayTime() * 1.6f + static_cast<float>(i) * 1.5707963f;
             const auto p = mark.position + myEngine::Vector3{std::cos(angle) * 1.3f, std::sin(angle) * 1.3f, .04f};
             tankspecialfx::Ring(*world_.resources.neonGridRenderer_, p, .13f, .04f, {1.4f, .45f, .9f, .7f});
         }
@@ -285,12 +279,12 @@ void PlayerAttackEffects::QueueSpecialCombatPresentation()
     if (world_.resources.player_->GetEmpRatio() > 0) {
         const auto center = world_.resources.player_->GetWorldPosition();
         for (int i = 0; i < 3; ++i) {
-            const float a = world_.combat.playTime_ * 7 + i * 2.0944f;
+            const float a = world_.combatFramePipeline->GetPlayTime() * 7 + i * 2.0944f;
             const myEngine::Vector3 d{std::cos(a), std::sin(a), 0};
             world_.resources.neonGridRenderer_->QueueLine(center + d * 1.6f, center + d * 1.85f, .035f, {.7f, .4f, 1.5f, .32f});
         }
     }
-    for (const auto& visual : world_.run.specialProjectileVisuals_) {
+    for (const auto& visual : specialProjectileVisuals_) {
         if (visual.kind == Bullet::SpecialKind::Rail) {
             world_.resources.neonGridRenderer_->QueueLine(visual.position - visual.direction * 3.5f, visual.position, .15f,
                                                           {.6f, 1.6f, 2.1f, .65f});
@@ -298,7 +292,7 @@ void PlayerAttackEffects::QueueSpecialCombatPresentation()
                                                           {1.8f, 2.0f, 2.2f, .9f});
         }
     }
-    for (const auto& flash : world_.run.specialCombatFlashes_) {
+    for (const auto& flash : specialCombatFlashes_) {
         const auto& event = flash.event;
         if (event.kind == Player::SpecialEventKind::RailShot) {
             const float alpha = 1 - flash.age / .24f;
@@ -310,7 +304,7 @@ void PlayerAttackEffects::QueueSpecialCombatPresentation()
                                    event.kind == Player::SpecialEventKind::LinkHit ? .6f : 1.0f, false);
         }
     }
-    for (const auto& flash : world_.run.buildCombatFlashes_) {
+    for (const auto& flash : buildCombatFlashes_) {
         const auto& e = flash.event;
         const float alpha = (1 - flash.age / .30f);
         if (e.kind == BulletManager::BuildEventKind::Chain) {

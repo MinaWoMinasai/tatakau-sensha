@@ -28,6 +28,19 @@ public:
     /// @brief 宿敵（ボス）を、自機と同じ履帯戦車の形で大きく赤く描く（計画書 p12 の E1）。出ていないときは何もしない。
     void DrawBossTank(const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth, bool overlay = false);
 
+    /// @brief 自機のまわりに出す、必殺技のゲージの割合（負なら出さない）。
+    float GetUltimateRatio() const
+    {
+        return heroUltimateRatio_;
+    }
+    /// @brief 必殺技のゲージを決める。
+    /// @param ratio 溜まった割合（負なら出さない）。
+    /// @param glow 満タンの間の明るさ。
+    void SetUltimateGauge(float ratio, float glow)
+    {
+        heroUltimateRatio_ = ratio;
+        heroUltimateGlow_ = glow;
+    }
 private:
     /// @brief 履帯戦車1台の描き方（位置・大きさ・色・車体と砲身の向き・履帯・砲身の並び）。
     struct TankDraw {
@@ -47,5 +60,9 @@ private:
     void DrawTank(const TankDraw& tank, const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth, bool overlay);
 
     GameWorld& world_;
+    // 機体の Q のゲージの表示（計画書 p4 の K0。負なら出さない）。
+    float heroUltimateRatio_ = -1.0f;
+    // Q のゲージが満タンの間の明るさ（脈打つ。進行側が毎フレーム決める）。
+    float heroUltimateGlow_ = 1.0f;
 };
 } // namespace gameplay

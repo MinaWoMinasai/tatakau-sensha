@@ -25,19 +25,10 @@ public:
 #if defined(USE_IMGUI) && !defined(NDEBUG)
     /// @brief 性能の記録を操作するImGuiの画面を表示する。
     void DrawPerformanceCaptureImGui();
-#endif
-
-#if defined(USE_IMGUI) && !defined(NDEBUG)
     /// @brief 性能計測を開始する。
     void StartPerformanceCapture();
-#endif
-
-#if defined(USE_IMGUI) && !defined(NDEBUG)
     /// @brief 性能フレームを記録する。
     void CapturePerformanceFrame();
-#endif
-
-#if defined(USE_IMGUI) && !defined(NDEBUG)
     /// @brief 性能計測ファイルを書き込む。
     bool WritePerformanceCaptureFiles();
 #endif
@@ -50,5 +41,21 @@ public:
 
 private:
     GameWorld& world_;
+    std::array<PostProfileEntry, 16> postProfileEntries_;
+    size_t postProfileEntryCount_ = 0;
+    std::array<float, 16> postProfileAccumulatedMs_{};
+    std::array<float, 16> postProfileAverageMs_{};
+    int postProfileAccumulatedFrames_ = 0;
+    IScene::RenderProfile renderProfile_{};
+#if defined(USE_IMGUI) && !defined(NDEBUG)
+    int performanceCaptureFrameCount_ = 30;
+    std::array<char, 128> performanceCaptureLabel_{};
+    bool performanceCaptureActive_ = false;
+    bool performanceCaptureSkipCurrentFrame_ = false;
+    PerformanceCaptureConditions performanceCaptureConditions_{};
+    std::vector<PerformanceCaptureFrame> performanceCaptureFrames_;
+    std::string performanceCaptureLastCsvPath_;
+    std::string performanceCaptureStatus_;
+#endif
 };
 } // namespace gameplay

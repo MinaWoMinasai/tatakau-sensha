@@ -1007,21 +1007,6 @@
     <ClInclude Include="game\session\EditableValues.h">
       <Filter>game\session</Filter>
     </ClInclude>
-    <ClInclude Include="game\session\state\CombatUiState.h">
-      <Filter>game\session\state</Filter>
-    </ClInclude>
-    <ClInclude Include="game\session\state\NeonPresentationState.h">
-      <Filter>game\session\state</Filter>
-    </ClInclude>
-    <ClInclude Include="game\session\state\RunSessionState.h">
-      <Filter>game\session\state</Filter>
-    </ClInclude>
-    <ClInclude Include="game\session\state\TitleDemoState.h">
-      <Filter>game\session\state</Filter>
-    </ClInclude>
-    <ClInclude Include="game\session\state\ValidationState.h">
-      <Filter>game\session\state</Filter>
-    </ClInclude>
     <ClInclude Include="game\session\state\WorldResources.h">
       <Filter>game\session\state</Filter>
     </ClInclude>

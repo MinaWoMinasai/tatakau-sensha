@@ -68,7 +68,7 @@ void SurvivorRunController::FinishWave()
     shopRerolls_ = 0;
     RollShop();
     OpenRestRoom();
-    world_.combatFlow->SetEventCallout("波 " + std::to_string(stage_ + 1) + " をしのいだ", 1.4f);
+    world_.gameplayHud->ShowCallout("波 " + std::to_string(stage_ + 1) + " をしのいだ", 1.4f);
 }
 
 SurvivorRunController::HeroScore SurvivorRunController::ComputeHeroScore() const
@@ -95,7 +95,7 @@ bool SurvivorRunController::RepairHero()
     player.HealRunPlayer(config_.health.repairHeal);
     ++repairs_;
     repairSpent_ += config_.health.repairCost;
-    world_.combatFlow->SetEventCallout("修理した", 0.8f);
+    world_.gameplayHud->ShowCallout("修理した", 0.8f);
     return true;
 }
 

@@ -168,9 +168,6 @@ struct PerformanceCaptureConditions {
     bool trailAutoFireEnabled = false;
     bool d3d12DebugLayerEnabled = false;
 };
-#endif
-
-#if defined(USE_IMGUI) && !defined(NDEBUG)
 /// @brief 性能記録の1フレームの計測値とゲーム状態を保持する。
 struct PerformanceCaptureFrame {
     uint32_t frameIndex = 0;

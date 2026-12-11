@@ -30,8 +30,8 @@ void GameplayEditor::DrawGameplayDebugUi()
     if (ImGui::BeginTabBar("GameDebugTabs")) {
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
         const ImGuiTabItemFlags previewTabFlags =
-            world_.resources.selectNeonSkinnedPreviewTab_ ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
-        world_.resources.selectNeonSkinnedPreviewTab_ = false;
+            selectNeonSkinnedPreviewTab_ ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
+        selectNeonSkinnedPreviewTab_ = false;
         if (world_.resources.neonSkinnedPreview_ && ImGui::BeginTabItem("Neon Preview", nullptr, previewTabFlags)) {
             world_.resources.neonSkinnedPreview_->DrawImGui();
             ImGui::EndTabItem();
@@ -82,7 +82,7 @@ void GameplayEditor::DrawGameplayDebugUi()
 void GameplayEditor::DrawOverviewTab()
 {
     ImGui::Text("FPS: %.2f", ImGui::GetIO().Framerate);
-    ImGui::Text("デルタタイム: %.8f", world_.combat.finalDeltaTime * 60.0f);
+    ImGui::Text("デルタタイム: %.8f", world_.combatFramePipeline->GetDeltaTime() * 60.0f);
     ImGui::Text("経験値敵の数: %zu", world_.resources.enemyManager_ ? world_.resources.enemyManager_->GetEnemyCount() : 0);
     ImGui::Text("弾軌跡インスタンス数: %zu",
                 world_.resources.bulletManager_ ? world_.resources.bulletManager_->GetTrailInstanceCount() : 0);
@@ -98,9 +98,9 @@ void GameplayEditor::DrawOverviewTab()
     ImGui::Checkbox("弾HP/貫通力テーブルを表示", &world_.developerView.Edit().showBulletStatusDebugTable);
     ImGui::DragInt("弾ラベル最大数", &world_.developerView.Edit().bulletStatusDebugMaxLabels, 1.0f, 1, 200);
     ImGui::Checkbox("ポスト負荷表示を表示 (F8)", &world_.developerView.Edit().showPostProfileOverlay);
-    bool gameplayOutlines = world_.combat.screenEffectDirector_.IsOutlineEnabled();
+    bool gameplayOutlines = world_.screenEffects.IsOutlineEnabled();
     if (ImGui::Checkbox("ゲーム用 Depth Based Outline", &gameplayOutlines)) {
-        world_.combat.screenEffectDirector_.SetOutlineEnabled(gameplayOutlines);
+        world_.screenEffects.SetOutlineEnabled(gameplayOutlines);
     }
     ImGui::Text("F12: このコンソールを表示/非表示");
 }
@@ -108,18 +108,14 @@ void GameplayEditor::DrawOverviewTab()
 void GameplayEditor::DrawLookTab()
 {
     if (ImGui::Button("見た目設定を保存")) {
-        if (world_.gameplaySettings->SaveGameVisualConfig()) {
-            world_.presentation.visualConfigStatus_ = "見た目設定を保存しました: resources/configs/gameVisuals.json";
-        } else {
-            world_.presentation.visualConfigStatus_ = "見た目設定の保存に失敗しました。";
-        }
+        world_.gameplaySettings->SaveGameVisualConfig();
     }
     ImGui::SameLine();
     if (ImGui::Button("見た目設定を再読み込み")) {
         world_.gameplaySettings->LoadGameVisualConfig();
     }
-    if (!world_.presentation.visualConfigStatus_.empty()) {
-        ImGui::TextWrapped("%s", world_.presentation.visualConfigStatus_.c_str());
+    if (!world_.gameplaySettings->GetVisualStatus().empty()) {
+        ImGui::TextWrapped("%s", world_.gameplaySettings->GetVisualStatus().c_str());
     }
     ImGui::Separator();
     DrawGameTextLook();
@@ -355,18 +351,14 @@ void GameplayEditor::DrawPostTab()
     DrawBloomComparison();
 #endif
     if (ImGui::Button("ポスト設定を保存")) {
-        if (world_.gameplaySettings->SaveGamePostEffectConfig()) {
-            world_.presentation.postEffectConfigStatus_ = "ポスト設定を保存しました: resources/configs/gamePostEffects.json";
-        } else {
-            world_.presentation.postEffectConfigStatus_ = "ポスト設定の保存に失敗しました。";
-        }
+        world_.gameplaySettings->SaveGamePostEffectConfig();
     }
     ImGui::SameLine();
     if (ImGui::Button("ポスト設定を再読み込み")) {
         world_.gameplaySettings->LoadGamePostEffectConfig();
     }
-    if (!world_.presentation.postEffectConfigStatus_.empty()) {
-        ImGui::TextWrapped("%s", world_.presentation.postEffectConfigStatus_.c_str());
+    if (!world_.gameplaySettings->GetPostEffectStatus().empty()) {
+        ImGui::TextWrapped("%s", world_.gameplaySettings->GetPostEffectStatus().c_str());
     }
     ImGui::Separator();
     if (ImGui::Button("全ポスト有効")) {
@@ -435,26 +427,26 @@ void GameplayEditor::DrawBloomComparison()
     ImGui::EndDisabled();
     ImGui::TextWrapped(
         "Developer-only temporary comparison. OFF/Legacy/Quality/Light affects local object and global Bloom; source cores, camera and gameplay remain unchanged. Text glow uses its own display-safe additive route after tone mapping. Engine setting restores the normal configuration.");
-    ImGui::BeginDisabled(world_.presentation.developerGameCapture_.IsBusy() || world_.gameplayQueries->IsNeonShowcaseActive() ||
+    ImGui::BeginDisabled(world_.gameplayQueries->GetDeveloperCapture().IsBusy() || world_.gameplayQueries->IsNeonShowcaseActive() ||
                          myEngine::RuntimeProfiler::Get().IsCaptureActive());
-    ImGui::InputText("Game capture label", world_.presentation.developerGameCaptureLabel_,
-                     sizeof(world_.presentation.developerGameCaptureLabel_));
+    ImGui::InputText("Game capture label", developerGameCaptureLabel_,
+                     sizeof(developerGameCaptureLabel_));
     if (ImGui::Button("Save game clean PNG + metadata")) {
-        if (world_.presentation.developerGameCaptureDirectory_.empty()) {
-            world_.presentation.developerGameCaptureDirectory_ =
+        if (developerGameCaptureDirectory_.empty()) {
+            developerGameCaptureDirectory_ =
                 "generated/neon_bloom_presentation/game_" + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(
                                                                                std::chrono::system_clock::now().time_since_epoch())
                                                                                .count());
         }
         char name[96]{};
-        std::snprintf(name, sizeof(name), "%03u_%s", world_.presentation.developerGameCaptureNumber_++,
-                      world_.presentation.developerGameCaptureLabel_);
-        world_.presentation.developerGameCapture_.Request(world_.presentation.developerGameCaptureDirectory_, name, {});
+        std::snprintf(name, sizeof(name), "%03u_%s", developerGameCaptureNumber_++,
+                      developerGameCaptureLabel_);
+        world_.gameplayQueries->RequestDeveloperCapture(developerGameCaptureDirectory_, name);
     }
     ImGui::EndDisabled();
-    ImGui::TextWrapped("%s", world_.presentation.developerGameCapture_.GetStatus().c_str());
-    if (!world_.presentation.developerGameCaptureDirectory_.empty()) {
-        ImGui::TextWrapped("Game captures: %s", world_.presentation.developerGameCaptureDirectory_.c_str());
+    ImGui::TextWrapped("%s", world_.gameplayQueries->GetDeveloperCapture().GetStatus().c_str());
+    if (!developerGameCaptureDirectory_.empty()) {
+        ImGui::TextWrapped("Game captures: %s", developerGameCaptureDirectory_.c_str());
     }
     ImGui::TextWrapped(
         "Manual comparison: freeze once, keep camera/tone/appearance unchanged, and capture OFF/Legacy/Quality individually. Unfrozen captures are labelled live gameplay, not identical-frame A/B. Sharp projectile capture is full-resolution in Quality/OFF; Legacy intentionally retains its old half-resolution source.");
@@ -510,7 +502,7 @@ void GameplayEditor::DrawDeathPulsePost()
 void GameplayEditor::DrawSlowMotionPost()
 {
     if (ImGui::CollapsingHeader("スローモーション")) {
-        ImGui::Text("スロー中: %s", world_.presentation.slowMotionPostActive_ ? "はい" : "いいえ");
+        ImGui::Text("スロー中: %s", world_.combatFramePipeline->IsSlowMotion() ? "はい" : "いいえ");
         ImGui::Checkbox("スロー中もプレイヤー色を維持", &world_.visuals.Edit().keepPlayerColorDuringSlow);
         ImGui::DragFloat("スロー時 プレイヤー色収差", &world_.visuals.Edit().slowPlayerChromAbAmount, 0.001f, 0.0f, 0.2f);
         ImGui::DragFloat("スロー時 プレイヤー歪み", &world_.visuals.Edit().slowPlayerDistortionAmount, 0.001f, 0.0f, 0.2f);

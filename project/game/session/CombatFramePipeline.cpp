@@ -65,10 +65,8 @@ void CombatFramePipeline::Update()
 #endif
     world_.runCapture->Finish();
     world_.survivorRunController->Update(baseDeltaTime);
-    world_.combat.screenEffectDirector_.Update(baseDeltaTime);
-    if (world_.combat.eventCalloutTimer_ > 0.0f) {
-        world_.combat.eventCalloutTimer_ = (std::max)(0.0f, world_.combat.eventCalloutTimer_ - baseDeltaTime);
-    }
+    world_.screenEffects.Update(baseDeltaTime);
+    world_.gameplayHud->UpdateCallout(baseDeltaTime);
 
     UpdateTimeScale(baseDeltaTime);
     UpdatePresentationTimers(baseDeltaTime);
@@ -81,7 +79,7 @@ void CombatFramePipeline::Update()
     UpdateBackground(baseDeltaTime);
 
     // 戦闘本体はプレイ中・フェード完了後・ランメニューが閉じている場合にだけ進める。
-    if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing && world_.combat.phase_ == Phase::kMain &&
+    if (world_.combatFlow->GetState() == GameFlowState::Playing && world_.combatFlow->GetPhase() == Phase::kMain &&
         !world_.survivorRunController->IsPaused()) {
         UpdateBattle(baseDeltaTime);
     } else {
@@ -91,34 +89,31 @@ void CombatFramePipeline::Update()
     UpdateParticles(baseDeltaTime);
     // 死亡演出・通貨回収の終了条件を見て結果画面へ移る。戦闘の時間倍率には合わせない。
     world_.combatFlow->UpdateGameFlow(baseDeltaTime);
-    UpdateFade();
+    world_.combatFlow->UpdateFade();
 }
 
 bool CombatFramePipeline::UpdateBloomComparison()
 {
     // 演出確認用: 実際のゲームでピラミッドBloomを比較する（[B]で表示切替、[Shift+B]で戻る、[V]で停止）。
     // 開発ビルドだけで使う。Releaseでプレイ中に押しても、画面が変わったりゲームが止まったりしないようにする。
-    if (myEngine::kDeveloperTools && !world_.demo.titleDemo_ && world_.resources.input_) {
+    if (myEngine::kDeveloperTools && !world_.titleDemoController->IsTitleDemo() && world_.resources.input_) {
         const bool shift = world_.resources.input_->GetKey()[DIK_LSHIFT] || world_.resources.input_->GetKey()[DIK_RSHIFT];
         bool changed = false;
         if (world_.resources.input_->IsKeyTriggered(DIK_B)) {
-            world_.presentation.bloomView_ = (world_.presentation.bloomView_ + (shift ? 7 : 1)) % 8;
+            bloomView_ = (bloomView_ + (shift ? 7 : 1)) % 8;
             changed = true;
         }
         if (world_.resources.input_->IsKeyTriggered(DIK_V)) {
-            world_.presentation.bloomViewFreeze_ = !world_.presentation.bloomViewFreeze_;
+            bloomViewFreeze_ = !bloomViewFreeze_;
             changed = true;
         }
         if (changed) {
-            world_.presentation.bloomViewLabelTimer_ = 2.5f;
-            if (world_.combat.bloomViewText_) {
-                world_.combat.bloomViewText_->SetText(
-                    std::string(BloomViewCaption(world_.presentation.bloomView_)) +
-                    (world_.presentation.bloomViewFreeze_ ? "   ■ 一時停止中 [V]で再開" : "   [B]切替  [V]一時停止"));
-            }
+            world_.gameplayHud->ShowBloomCaption(
+                    std::string(BloomViewCaption(bloomView_)) +
+                    (bloomViewFreeze_ ? "   ■ 一時停止中 [V]で再開" : "   [B]切替  [V]一時停止"));
         }
-        world_.presentation.bloomViewLabelTimer_ = (std::max)(0.0f, world_.presentation.bloomViewLabelTimer_ - myEngine::kFixedStepSeconds);
-        if (world_.presentation.bloomViewFreeze_) {
+        world_.gameplayHud->UpdateBloomCaption(myEngine::kFixedStepSeconds);
+        if (bloomViewFreeze_) {
             return true; // フレームを止める: 同じ状態のまま描画は続くので、同じ瞬間で表示を比べられる。
         }
     }
@@ -128,23 +123,20 @@ bool CombatFramePipeline::UpdateBloomComparison()
 void CombatFramePipeline::UpdateBloomCaption()
 {
     // F12 のブルームの切り替え（Application が受ける）を、ゲーム中は画面の下に短く出す。
-    if (!world_.demo.titleDemo_ && PresentationToggles::GetBloomSerial() != world_.presentation.bloomToggleSeen_) {
-        world_.presentation.bloomToggleSeen_ = PresentationToggles::GetBloomSerial();
-        if (world_.combat.bloomViewText_) {
-            world_.combat.bloomViewText_->SetText(PresentationToggles::IsBloomOff() ? "ブルーム：オフ（すべて）   [F12]で戻す"
+    if (!world_.titleDemoController->IsTitleDemo() && PresentationToggles::GetBloomSerial() != bloomToggleSeen_) {
+        bloomToggleSeen_ = PresentationToggles::GetBloomSerial();
+        world_.gameplayHud->ShowBloomCaption(PresentationToggles::IsBloomOff() ? "ブルーム：オフ（すべて）   [F12]で戻す"
                                                                                 : "ブルーム：オン   [F12]で切る");
-            world_.presentation.bloomViewLabelTimer_ = 2.5f;
-        }
     }
     if (!myEngine::kDeveloperTools) {
-        world_.presentation.bloomViewLabelTimer_ = (std::max)(0.0f, world_.presentation.bloomViewLabelTimer_ - myEngine::kFixedStepSeconds);
+        world_.gameplayHud->UpdateBloomCaption(myEngine::kFixedStepSeconds);
     }
 }
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
 bool CombatFramePipeline::UpdateFrozenDeveloperView(float baseDeltaTime)
 {
-    world_.presentation.developerGameCapture_.Resolve(*myEngine::Object3dCommon::GetInstance()->GetDxCommon());
+    world_.gameplayQueries->ResolveDeveloperCapture(*myEngine::Object3dCommon::GetInstance()->GetDxCommon());
     if (world_.gameplayQueries->IsNeonShowcaseActive()) {
         // ゲームプレイ、追従カメラ、メニューの状態を止める。Showcaseのカメラとアニメーションは独立したまま。
 #ifdef USE_IMGUI
@@ -157,7 +149,7 @@ bool CombatFramePipeline::UpdateFrozenDeveloperView(float baseDeltaTime)
         world_.resources.neonSkinnedPreview_->Update(world_.gameplayQueries->IsNeonShowcaseActive() ? baseDeltaTime : 0.0f);
         return true;
     }
-    if (world_.developerView->developerBloomFreeze && !world_.demo.titleDemo_) {
+    if (world_.developerView->developerBloomFreeze && !world_.titleDemoController->IsTitleDemo()) {
 #ifdef USE_IMGUI
         if (world_.resources.input_->IsKeyTriggered(DIK_F12)) {
             world_.developerView.Edit().showGameDebugConsole = !world_.developerView->showGameDebugConsole;
@@ -188,51 +180,51 @@ bool CombatFramePipeline::UpdateFrozenDeveloperView(float baseDeltaTime)
 
 void CombatFramePipeline::UpdateTimeScale(float baseDeltaTime)
 {
-    const float requestedTimeScale = world_.combat.screenEffectDirector_.GetTimeScaleMultiplier();
-    if (requestedTimeScale < world_.combat.timeScale_) {
-        world_.combat.timeScale_ = requestedTimeScale;
+    const float requestedTimeScale = world_.screenEffects.GetTimeScaleMultiplier();
+    if (requestedTimeScale < timeScale_) {
+        timeScale_ = requestedTimeScale;
     } else {
         // 固定ステップ1回ごとに残りの12%ずつ戻す。ステップは実時間に合わせて回るので、戻る速さはFPSによらない。
-        world_.combat.timeScale_ += (1.0f - world_.combat.timeScale_) * 0.12f;
+        timeScale_ += (1.0f - timeScale_) * 0.12f;
     }
 
     // 戦闘へ渡す時間は基準時間に演出の時間倍率を掛ける。
-    world_.combat.finalDeltaTime = baseDeltaTime * world_.combat.timeScale_;
+    finalDeltaTime_ = baseDeltaTime * timeScale_;
     // 育つ戦車の試作で3択を開いている間は、さらにスローにする（演出の減速とは掛け合わせる）。
-    world_.combat.finalDeltaTime *= world_.survivorRunController->GetTimeScale();
+    finalDeltaTime_ *= world_.survivorRunController->GetTimeScale();
     // 時間倍率が基準時間の95%を超えたら基準時間へ戻す。
-    if (world_.combat.finalDeltaTime * myEngine::kFixedStepsPerSecond > 0.95f) {
-        world_.combat.finalDeltaTime = baseDeltaTime;
+    if (finalDeltaTime_ * myEngine::kFixedStepsPerSecond > 0.95f) {
+        finalDeltaTime_ = baseDeltaTime;
     }
-    world_.presentation.slowMotionPostActive_ = world_.combat.finalDeltaTime < baseDeltaTime * 0.98f;
+    slowMotionPostActive_ = finalDeltaTime_ < baseDeltaTime * 0.98f;
 
     // メニュー・結果表示中は戦闘用の時間を0にする。演出用の基準時間は保つ。
     if (world_.survivorRunController->IsPaused() ||
-        world_.combat.combatFlow_.GetState() == GameFlowState::StageClear ||
-        world_.combat.combatFlow_.GetState() == GameFlowState::GameOver) {
-        world_.combat.finalDeltaTime = 0.0f;
+        world_.combatFlow->GetState() == GameFlowState::StageClear ||
+        world_.combatFlow->GetState() == GameFlowState::GameOver) {
+        finalDeltaTime_ = 0.0f;
     }
 }
 
 void CombatFramePipeline::UpdatePresentationTimers(float baseDeltaTime)
 {
-    world_.validation.neonTriangleDemoRotation_ += world_.visuals->neonTriangleDemoRotateSpeed * baseDeltaTime;
-    world_.presentation.stageDamageBlockPulseTime_ += baseDeltaTime;
+    neonTriangleDemoRotation_ += world_.visuals->neonTriangleDemoRotateSpeed * baseDeltaTime;
+    stageDamageBlockPulseTime_ += baseDeltaTime;
     ExpEnemy::SetShapeNeonRenderMode(world_.visuals->expEnemyNeonRenderMode);
 
-    if (world_.presentation.sceneFadeBlurTimer_ > 0.0f) {
-        world_.presentation.sceneFadeBlurTimer_ -= baseDeltaTime;
-        float t = (std::clamp)(world_.presentation.sceneFadeBlurTimer_ / world_.presentation.sceneFadeBlurDuration_, 0.0f, 1.0f);
-        world_.presentation.sceneFadeBlurIntensity_ = t * t;
+    if (sceneFadeBlurTimer_ > 0.0f) {
+        sceneFadeBlurTimer_ -= baseDeltaTime;
+        float t = (std::clamp)(sceneFadeBlurTimer_ / sceneFadeBlurDuration_, 0.0f, 1.0f);
+        sceneFadeBlurIntensity_ = t * t;
     } else {
-        world_.presentation.sceneFadeBlurIntensity_ = 0.0f;
+        sceneFadeBlurIntensity_ = 0.0f;
     }
 }
 
 #if defined(USE_IMGUI) && !defined(NDEBUG)
 bool CombatFramePipeline::UpdateDeveloperUi(float baseDeltaTime)
 {
-    if (!world_.demo.titleDemo_) {
+    if (!world_.titleDemoController->IsTitleDemo()) {
         world_.gameplayEditor->DrawGameplayDebugUi();
     }
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
@@ -243,26 +235,26 @@ bool CombatFramePipeline::UpdateDeveloperUi(float baseDeltaTime)
     }
 #endif
 
-    if (!world_.demo.titleDemo_ && world_.resources.input_->IsTrigger(world_.resources.input_->GetKey()[DIK_F7], world_.resources.input_->GetPreKey()[DIK_F7])) {
+    if (!world_.titleDemoController->IsTitleDemo() && world_.resources.input_->IsTrigger(world_.resources.input_->GetKey()[DIK_F7], world_.resources.input_->GetPreKey()[DIK_F7])) {
         world_.developerView.Edit().showCollisionDebug = !world_.developerView->showCollisionDebug;
     }
-    if (!world_.demo.titleDemo_ &&
+    if (!world_.titleDemoController->IsTitleDemo() &&
         world_.resources.input_->IsTrigger(world_.resources.input_->GetKey()[DIK_F8], world_.resources.input_->GetPreKey()[DIK_F8])) {
         world_.developerView.Edit().showPostProfileOverlay = !world_.developerView->showPostProfileOverlay;
     }
-    if (!world_.demo.titleDemo_ &&
+    if (!world_.titleDemoController->IsTitleDemo() &&
         world_.resources.input_->IsTrigger(world_.resources.input_->GetKey()[DIK_F9], world_.resources.input_->GetPreKey()[DIK_F9])) {
         world_.developerView.Edit().postProfileMode = (world_.developerView->postProfileMode + 1) % 8;
     }
-    if (!world_.demo.titleDemo_ &&
+    if (!world_.titleDemoController->IsTitleDemo() &&
         world_.resources.input_->IsTrigger(world_.resources.input_->GetKey()[DIK_F10], world_.resources.input_->GetPreKey()[DIK_F10])) {
         world_.runCapture->Request("manual");
     }
-    if (!world_.demo.titleDemo_ &&
+    if (!world_.titleDemoController->IsTitleDemo() &&
         world_.resources.input_->IsTrigger(world_.resources.input_->GetKey()[DIK_F11], world_.resources.input_->GetPreKey()[DIK_F11])) {
         world_.developerView.Edit().showLevelEditorPreview = !world_.developerView->showLevelEditorPreview;
     }
-    if (!world_.demo.titleDemo_ &&
+    if (!world_.titleDemoController->IsTitleDemo() &&
         world_.resources.input_->IsTrigger(world_.resources.input_->GetKey()[DIK_F12], world_.resources.input_->GetPreKey()[DIK_F12])) {
         world_.developerView.Edit().showGameDebugConsole = !world_.developerView->showGameDebugConsole;
     }
@@ -274,11 +266,11 @@ bool CombatFramePipeline::UpdateDeveloperUi(float baseDeltaTime)
 void CombatFramePipeline::RestoreStageTilt()
 {
     // 通常の追従やボスのカメラが保存する前に、最後の比較用の視点を元に戻す。
-    if (world_.presentation.developerStageTiltApplied_) {
-        world_.resources.camera->SetTranslate(world_.presentation.developerStageBaseCamera_);
-        world_.resources.camera->SetRotate(world_.presentation.developerStageBaseRotation_);
+    if (developerStageTiltApplied_) {
+        world_.resources.camera->SetTranslate(developerStageBaseCamera_);
+        world_.resources.camera->SetRotate(developerStageBaseRotation_);
         world_.resources.player_->SetFloorAimEnabled(false);
-        world_.presentation.developerStageTiltApplied_ = false;
+        developerStageTiltApplied_ = false;
     }
 }
 #endif
@@ -326,7 +318,7 @@ void CombatFramePipeline::FollowPlayerWithCamera(float baseDeltaTime)
     };
     myEngine::Vector3 targetCameraPos = clampTarget({playerPos.x, playerPos.y, kCameraZ});
     // タイトルの後ろ：題と項目は左なので、戦車は右寄りに、少し近くで映す（計画書 p11 の R1）。
-    if (world_.demo.titleDemo_) {
+    if (world_.titleDemoController->IsTitleDemo()) {
         constexpr float kNear = 0.9f, kShift = 0.17f * 2.0f;
         targetCameraPos = {playerPos.x - arenacamera::HalfViewHeight() * arenacamera::kAspect * kNear * kShift, playerPos.y, kCameraZ * kNear};
     }
@@ -343,20 +335,20 @@ void CombatFramePipeline::FollowPlayerWithCamera(float baseDeltaTime)
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
 void CombatFramePipeline::ApplyStageTilt()
 {
-    if (world_.developerView->developerStageTilt && !world_.demo.titleDemo_ && !myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()) {
-        world_.presentation.developerStageBaseCamera_ = world_.resources.camera->GetTranslate();
-        world_.presentation.developerStageBaseRotation_ = world_.resources.camera->GetRotate();
+    if (world_.developerView->developerStageTilt && !world_.titleDemoController->IsTitleDemo() && !myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()) {
+        developerStageBaseCamera_ = world_.resources.camera->GetTranslate();
+        developerStageBaseRotation_ = world_.resources.camera->GetRotate();
         const float angle = (std::clamp)(world_.developerView->developerStageTiltDegrees, 5.0f, 28.0f) * 3.14159265f / 180.0f;
-        const float distance = std::abs(world_.presentation.developerStageBaseCamera_.z);
-        auto eye = world_.presentation.developerStageBaseCamera_;
+        const float distance = std::abs(developerStageBaseCamera_.z);
+        auto eye = developerStageBaseCamera_;
         eye.y += std::sin(angle) * distance;
         eye.z = -std::cos(angle) * distance;
-        auto rotation = world_.presentation.developerStageBaseRotation_;
+        auto rotation = developerStageBaseRotation_;
         rotation.x = angle;
         world_.resources.camera->SetTranslate(eye);
         world_.resources.camera->SetRotate(rotation);
         world_.resources.player_->SetFloorAimEnabled(true); // 既存のビューポートに合わせて拡縮したXYのレイと平面による照準。
-        world_.presentation.developerStageTiltApplied_ = true;
+        developerStageTiltApplied_ = true;
     }
 }
 #endif
@@ -375,10 +367,10 @@ void CombatFramePipeline::UpdateBackground(float baseDeltaTime)
 
 void CombatFramePipeline::UpdateBattle(float baseDeltaTime)
 {
-    if (world_.combat.phase_ == Phase::kMain) {
-        world_.combat.playTime_ += baseDeltaTime;
+    if (world_.combatFlow->GetPhase() == Phase::kMain) {
+        playTime_ += baseDeltaTime;
         // プレイヤーが操作している間は、ゲームパッドのボタンで次フレームの戦闘（射撃/ダッシュ）を行う。
-        if (!world_.demo.titleDemo_) {
+        if (!world_.titleDemoController->IsTitleDemo()) {
             world_.resources.input_->RequestGamepadGameplayContext();
         }
     }
@@ -406,7 +398,7 @@ void CombatFramePipeline::UpdateBattleActors(float baseDeltaTime)
     {
         myEngine::RuntimeProfiler::CpuScope scope("Player Update");
         world_.resources.player_->Update(world_.resources.camera.get(), *world_.resources.stage_, world_.resources.bulletManager_.get(),
-                                         world_.combat.finalDeltaTime);
+                                         finalDeltaTime_);
     }
     // 自機が予約した爆発をここで登録する。
     for (const Player::MineDropEvent& event : world_.resources.player_->ConsumeMineDropEvents()) {
@@ -420,15 +412,15 @@ void CombatFramePipeline::UpdateBattleActors(float baseDeltaTime)
     {
         myEngine::RuntimeProfiler::CpuScope scope("Enemy AI Update");
         if (world_.gameplayQueries->IsRunRivalActive()) {
-            world_.resources.enemy_->Update(world_.combat.finalDeltaTime);
+            world_.resources.enemy_->Update(finalDeltaTime_);
         }
-        world_.resources.enemyManager_->Update(*world_.resources.stage_, world_.combat.finalDeltaTime);
+        world_.resources.enemyManager_->Update(*world_.resources.stage_, finalDeltaTime_);
     }
 
     // 敵AIが発射した弾も含めて移動・壁衝突を処理する。この更新内で死亡弾の実体も削除する。
     {
         myEngine::RuntimeProfiler::CpuScope scope("Bullets / Trails / Wall Collision");
-        world_.resources.bulletManager_->Update(*world_.resources.stage_, world_.combat.finalDeltaTime);
+        world_.resources.bulletManager_->Update(*world_.resources.stage_, finalDeltaTime_);
     }
 }
 
@@ -456,17 +448,17 @@ void CombatFramePipeline::UpdateBattleCollisions()
     } else {
         world_.resources.collisionDebugRingManager_->Clear();
     }
-    world_.resources.collisionDebugRingManager_->Update(world_.combat.finalDeltaTime);
+    world_.resources.collisionDebugRingManager_->Update(finalDeltaTime_);
 }
 
 void CombatFramePipeline::UpdateOutsideBattle(float baseDeltaTime)
 {
     // 戦闘本体を呼ばないフレームでも、撃破・死亡演出は基準時間で進める。
     world_.resources.collisionDebugRingManager_->Clear();
-    if (world_.combat.combatFlow_.GetState() == GameFlowState::BossDefeatSequence && world_.resources.enemy_) {
+    if (world_.combatFlow->GetState() == GameFlowState::BossDefeatSequence && world_.resources.enemy_) {
         world_.resources.enemy_->UpdateDefeatPresentation(baseDeltaTime);
     }
-    if (world_.combat.combatFlow_.GetState() == GameFlowState::GameOver && world_.resources.player_) {
+    if (world_.combatFlow->GetState() == GameFlowState::GameOver && world_.resources.player_) {
         world_.resources.player_->UpdateDefeatPresentation(baseDeltaTime);
     }
 }
@@ -475,21 +467,21 @@ void CombatFramePipeline::UpdateCombatPresentation(float baseDeltaTime)
 {
     // すべての攻撃と衝突の後で最終的なHPとフェーズを読む。死亡演出は独立して続く。
     const float bossPresentationDeltaTime =
-        world_.resources.enemy_->IsDead() ? baseDeltaTime : (world_.combat.combatFlow_.GetState() == GameFlowState::Playing &&
+        world_.resources.enemy_->IsDead() ? baseDeltaTime : (world_.combatFlow->GetState() == GameFlowState::Playing &&
                                            !world_.survivorRunController->IsPaused()
-                                       ? world_.combat.finalDeltaTime
+                                       ? finalDeltaTime_
                                        : 0.0f);
     world_.bossPresentation->UpdateNeonBossVisual(bossPresentationDeltaTime);
     // 戦闘停止中も、残っている演出を進め、未消費の特殊戦闘イベントを受け取る。
     world_.playerAttackEffects->UpdateSpecialCombatPresentation(baseDeltaTime);
-    world_.resources.playerPostEffect_->Update(world_.combat.finalDeltaTime);
-    world_.resources.enemyPostEffect_->Update(world_.combat.finalDeltaTime);
-    world_.resources.expEnemyPostEffect_->Update(world_.combat.finalDeltaTime);
-    world_.resources.stagePostEffect_->Update(world_.combat.finalDeltaTime);
-    world_.resources.neonGridPostEffect_->Update(world_.combat.finalDeltaTime);
-    world_.resources.bulletTrailPostEffect_->Update(world_.combat.finalDeltaTime);
-    world_.resources.particlePostEffect_->Update(world_.combat.finalDeltaTime);
-    world_.resources.sharedObjectBloomPostEffect_->Update(world_.combat.finalDeltaTime);
+    world_.resources.playerPostEffect_->Update(finalDeltaTime_);
+    world_.resources.enemyPostEffect_->Update(finalDeltaTime_);
+    world_.resources.expEnemyPostEffect_->Update(finalDeltaTime_);
+    world_.resources.stagePostEffect_->Update(finalDeltaTime_);
+    world_.resources.neonGridPostEffect_->Update(finalDeltaTime_);
+    world_.resources.bulletTrailPostEffect_->Update(finalDeltaTime_);
+    world_.resources.particlePostEffect_->Update(finalDeltaTime_);
+    world_.resources.sharedObjectBloomPostEffect_->Update(finalDeltaTime_);
     world_.performanceMonitor->UpdatePostProfileText();
 }
 
@@ -502,8 +494,8 @@ void CombatFramePipeline::UpdateParticles(float baseDeltaTime)
 #endif
     world_.combatEffects->UpdateDeathPostPulse(baseDeltaTime);
     const float particleDeltaTime =
-        world_.combat.combatFlow_.GetState() == GameFlowState::Playing
-            ? world_.combat.finalDeltaTime
+        world_.combatFlow->GetState() == GameFlowState::Playing
+            ? finalDeltaTime_
             : baseDeltaTime;
     {
         myEngine::RuntimeProfiler::CpuScope scope("Particles Update");
@@ -512,27 +504,6 @@ void CombatFramePipeline::UpdateParticles(float baseDeltaTime)
     }
     for (const myEngine::ParticleManager::ScreenPulseEvent& event : myEngine::ParticleManager::GetInstance()->ConsumeScreenPulseEvents()) {
         world_.combatEffects->TriggerDeathPostPulse(event.position, event.strength, event.shake);
-    }
-}
-
-void CombatFramePipeline::UpdateFade()
-{
-    switch (world_.combat.phase_) {
-    case Phase::kFadeIn:
-        world_.combat.fade_->Update();
-
-        if (world_.combat.fade_->IsFinished()) {
-            world_.combat.phase_ = Phase::kMain;
-        }
-        break;
-    case Phase::kMain:
-        break;
-    case Phase::kFadeOut:
-        world_.combat.fade_->Update();
-        if (world_.combat.fade_->IsFinished()) {
-            world_.combat.finished_ = true;
-        }
-        break;
     }
 }
 } // namespace gameplay

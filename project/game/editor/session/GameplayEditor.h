@@ -85,5 +85,11 @@ private:
     void DrawToolsTab();
 
     GameWorld& world_;
+#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
+    unsigned developerGameCaptureNumber_ = 0;
+    std::string developerGameCaptureDirectory_;
+    char developerGameCaptureLabel_[64] = "game_bloom";
+    bool selectNeonSkinnedPreviewTab_ = false;
+#endif
 };
 } // namespace gameplay

@@ -45,8 +45,27 @@ public:
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
     /// @brief 開発者用キャプチャのメタデータを作る。
     nlohmann::json MakeDeveloperGameCaptureMetadata(myEngine::DirectXCommon& dx) const;
+    /// @brief 開発用の、説明付きの画面の保存を頼む。
+    void RequestDeveloperCapture(const std::string& directory, const std::string& name)
+    {
+        developerGameCapture_.Request(directory, name, {});
+    }
+    /// @brief 写し終えた画面を書き出す。
+    void ResolveDeveloperCapture(myEngine::DirectXCommon& dx)
+    {
+        developerGameCapture_.Resolve(dx);
+    }
+    const NeonShowcaseCapture& GetDeveloperCapture() const
+    {
+        return developerGameCapture_;
+    }
 #endif
 private:
     GameWorld& world_;
+#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
+    NeonShowcaseCapture developerGameCapture_;
+    myEngine::BloomParam developerCompositeParams_{};
+    bool developerCompositeParamsAvailable_ = false;
+#endif
 };
 } // namespace gameplay

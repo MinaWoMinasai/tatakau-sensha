@@ -111,6 +111,11 @@ public:
     /// @brief 結果画面の文字を作り直す。CombatFlow::UpdateResultText から呼ぶ。
     /// @param selection 0 なら「もう1回」、1 なら「タイトルへ」を選んでいる。
     void RefreshResult(int selection);
+    /// @brief 宿敵が戦っているか。
+    bool IsRivalActive() const
+    {
+        return rivalActive_;
+    }
 
 private:
     // BuildInitialization の段（並びの順に呼ぶ）。
@@ -183,8 +188,6 @@ private:
     void ReleasePendingWaves();
     /// @brief 宿敵を、自機から最も遠い出口の候補の位置に出す。
     void SpawnRival();
-    /// @brief 宿敵が戦っているか。
-    bool IsRivalActive() const;
     /// @brief 撃破の演出を終えた宿敵を片付け、欠片と宝箱を落として出口を開く。
     void FinishRivalDefeat();
     /// @brief 演出を進め、見せ終えたら宿敵との戦いを始める・撃破を片付ける。dt は基準時間。
@@ -278,13 +281,12 @@ private:
     /// @brief 画面の保存を要求する（描画で写し、次の更新で書き出す）。
     void RequestCapture(const std::string& name);
     /// @brief 前に頼んだ画面の保存が終わっていて、次を頼めるか。
-    bool CanCapture() const
-    {
-        return world_.run.tankRunCapturePath_.empty();
-    }
+    bool CanCapture() const;
 
     GameWorld& world_;
     survivor::SpawnConfig config_;
+    /// @brief 宿敵（ボス）が戦っているか。
+    bool rivalActive_ = false;
     std::mt19937 random_{1};
     float elapsed_ = 0.0f;
     float spawnBudget_ = 0.0f;

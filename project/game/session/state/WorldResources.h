@@ -2,30 +2,20 @@
 #include "game/session/GameplayTypes.h"
 
 namespace gameplay {
-/// @brief WorldResourcesに属する資源と実行状態を保持する。
+/// @brief 1回のプレイが使う、自機・敵・場・描画の資源。GameWorld が持ち、ほかへは読み取り専用の参照で配る。
 struct WorldResources {
     std::unique_ptr<myEngine::DebugCamera> debugCamera;
-
     std::unique_ptr<myEngine::Camera> camera;
-
-    // 演出は戦闘の状態を持たない。Enemyのスナップショットは衝突解決の後で使う。
-    std::unique_ptr<NeonBossVisual> neonBossVisual_;
-
-    BossVisualBridge bossVisualBridge_;
-
-    bool neonBossVisualEnabled_ = true;
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
     std::unique_ptr<NeonSkinnedPreview> neonSkinnedPreview_;
-    bool selectNeonSkinnedPreviewTab_ = false;
 #endif
 
     std::unique_ptr<myEngine::Object3d> enemyObject_;
-
     std::unique_ptr<myEngine::Object3d> playerObject_;
 
     // 入力
-    myEngine::Input* input_;
+    myEngine::Input* input_ = nullptr;
 
     // プレイヤー
     std::unique_ptr<Player> player_;
@@ -44,37 +34,17 @@ struct WorldResources {
 
     // 衝突マネージャ
     std::unique_ptr<CollisionManager> collisionManager_;
-
     std::unique_ptr<myEngine::RingManager> collisionDebugRingManager_;
-
     std::unique_ptr<myEngine::NeonGridRenderer> neonGridRenderer_;
-
     std::unique_ptr<NeonProjectileRenderer> neonProjectileRenderer_;
-
     std::unique_ptr<myEngine::Skybox> skybox_;
-
     std::unique_ptr<myEngine::ObjectPostEffect> neonGridPostEffect_;
-
     std::unique_ptr<myEngine::ObjectPostEffect> bulletTrailPostEffect_;
-
     std::unique_ptr<myEngine::ObjectPostEffect> particlePostEffect_;
-
     std::unique_ptr<myEngine::ObjectPostEffect> playerPostEffect_;
-
     std::unique_ptr<myEngine::ObjectPostEffect> enemyPostEffect_;
-
     std::unique_ptr<myEngine::ObjectPostEffect> expEnemyPostEffect_;
-
     std::unique_ptr<myEngine::ObjectPostEffect> sharedObjectBloomPostEffect_;
-
     std::unique_ptr<myEngine::ObjectPostEffect> stagePostEffect_;
-
-    LevelData currentLevelData_;
-
-    BalanceEditorState balanceEditor_;
-
-    std::vector<LevelVisualObject> levelItems_;
-
-    std::vector<RuntimeBossPhase> levelBossPhases_;
 };
 } // namespace gameplay

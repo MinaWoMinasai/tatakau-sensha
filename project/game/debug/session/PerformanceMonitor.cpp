@@ -30,7 +30,7 @@ using namespace detail;
 
 void PerformanceMonitor::SetRenderProfile(const IScene::RenderProfile& profile)
 {
-    world_.presentation.renderProfile_ = profile;
+    renderProfile_ = profile;
 #if defined(USE_IMGUI) && !defined(NDEBUG)
     CapturePerformanceFrame();
 #endif
@@ -38,41 +38,41 @@ void PerformanceMonitor::SetRenderProfile(const IScene::RenderProfile& profile)
 
 void PerformanceMonitor::ResetPostProfileEntries()
 {
-    world_.presentation.postProfileEntryCount_ = 0;
+    postProfileEntryCount_ = 0;
 }
 
 void PerformanceMonitor::AddPostProfileEntry(const char* name, float ms, bool active)
 {
-    if (world_.presentation.postProfileEntryCount_ >= world_.presentation.postProfileEntries_.size()) {
+    if (postProfileEntryCount_ >= postProfileEntries_.size()) {
         return;
     }
-    world_.presentation.postProfileEntries_[world_.presentation.postProfileEntryCount_] = {name, ms, active};
-    world_.presentation.postProfileAccumulatedMs_[world_.presentation.postProfileEntryCount_] += ms;
-    ++world_.presentation.postProfileEntryCount_;
+    postProfileEntries_[postProfileEntryCount_] = {name, ms, active};
+    postProfileAccumulatedMs_[postProfileEntryCount_] += ms;
+    ++postProfileEntryCount_;
 }
 
 void PerformanceMonitor::UpdatePostProfileText()
 {
 #ifdef USE_IMGUI
-    ++world_.presentation.postProfileAccumulatedFrames_;
-    if (world_.presentation.postProfileAccumulatedFrames_ < 15) {
+    ++postProfileAccumulatedFrames_;
+    if (postProfileAccumulatedFrames_ < 15) {
         return;
     }
 
     char text[768]{};
     int offset = std::snprintf(text, sizeof(text), "MyEngine  PostProfile F8 hide F9 mode | %s", GetPostProfileModeName());
-    const int frames = (std::max)(1, world_.presentation.postProfileAccumulatedFrames_);
-    for (size_t i = 0; i < world_.presentation.postProfileEntryCount_ && offset > 0 && offset < static_cast<int>(sizeof(text)); ++i) {
-        const float avgMs = world_.presentation.postProfileAccumulatedMs_[i] / static_cast<float>(frames);
-        world_.presentation.postProfileAverageMs_[i] = avgMs;
+    const int frames = (std::max)(1, postProfileAccumulatedFrames_);
+    for (size_t i = 0; i < postProfileEntryCount_ && offset > 0 && offset < static_cast<int>(sizeof(text)); ++i) {
+        const float avgMs = postProfileAccumulatedMs_[i] / static_cast<float>(frames);
+        postProfileAverageMs_[i] = avgMs;
         offset += std::snprintf(text + offset, sizeof(text) - static_cast<size_t>(offset), " | %s%s %.2fms",
-                                world_.presentation.postProfileEntries_[i].active ? "" : "(off) ",
-                                world_.presentation.postProfileEntries_[i].name, avgMs);
+                                postProfileEntries_[i].active ? "" : "(off) ",
+                                postProfileEntries_[i].name, avgMs);
     }
 
     SetWindowTextA(myEngine::WinApp::GetInstance()->GetHwnd(), text);
-    world_.presentation.postProfileAccumulatedMs_.fill(0.0f);
-    world_.presentation.postProfileAccumulatedFrames_ = 0;
+    postProfileAccumulatedMs_.fill(0.0f);
+    postProfileAccumulatedFrames_ = 0;
 #endif // USE_IMGUI
 }
 
@@ -81,19 +81,19 @@ void PerformanceMonitor::DrawPerformanceBreakdownImGui()
 #ifdef USE_IMGUI
     const float fps = (std::max)(1.0f, ImGui::GetIO().Framerate);
     const float frameMs =
-        world_.presentation.renderProfile_.frameTotalMs > 0.0f ? world_.presentation.renderProfile_.frameTotalMs : 1000.0f / fps;
+        renderProfile_.frameTotalMs > 0.0f ? renderProfile_.frameTotalMs : 1000.0f / fps;
     auto fpsGainIfRemoved = [frameMs, fps](float ms) -> float {
         if (ms <= 0.0f || ms >= frameMs - 0.01f) {
             return 0.0f;
         }
         return 1000.0f / (frameMs - ms) - fps;
     };
-    const float measuredTopLevelMs = world_.presentation.renderProfile_.messagePumpMs +
-                                     world_.presentation.renderProfile_.inputImGuiBeginMs +
-                                     world_.presentation.renderProfile_.engineUpdateMs + world_.presentation.renderProfile_.sceneUpdateMs +
-                                     world_.presentation.renderProfile_.imguiBuildMs + world_.presentation.renderProfile_.drawSetupMs +
-                                     world_.presentation.renderProfile_.drawRecordMs + world_.presentation.renderProfile_.imguiDrawMs +
-                                     world_.presentation.renderProfile_.postDrawMs;
+    const float measuredTopLevelMs = renderProfile_.messagePumpMs +
+                                     renderProfile_.inputImGuiBeginMs +
+                                     renderProfile_.engineUpdateMs + renderProfile_.sceneUpdateMs +
+                                     renderProfile_.imguiBuildMs + renderProfile_.drawSetupMs +
+                                     renderProfile_.drawRecordMs + renderProfile_.imguiDrawMs +
+                                     renderProfile_.postDrawMs;
     const float unmeasuredMs = (std::max)(0.0f, frameMs - measuredTopLevelMs);
 
     ImGui::Text("現在FPS %.2f / 計測フレーム %.3fms", fps, frameMs);
@@ -135,31 +135,31 @@ void PerformanceMonitor::DrawPerformanceBreakdownImGui()
             row("内訳", name, active ? "ON" : "OFF", ms);
         };
 
-        totalRow("Windows Message", world_.presentation.renderProfile_.messagePumpMs);
-        totalRow("Input + ImGui Begin", world_.presentation.renderProfile_.inputImGuiBeginMs);
-        totalRow("Engine Common Update", world_.presentation.renderProfile_.engineUpdateMs);
-        totalRow("Scene Update / UI構築", world_.presentation.renderProfile_.sceneUpdateMs);
-        totalRow("ImGui Build", world_.presentation.renderProfile_.imguiBuildMs);
-        totalRow("Draw Setup", world_.presentation.renderProfile_.drawSetupMs);
-        totalRow("Draw Command Record", world_.presentation.renderProfile_.drawRecordMs);
-        totalRow("ImGui Draw Command", world_.presentation.renderProfile_.imguiDrawMs);
-        totalRow("Submit / Present / Wait", world_.presentation.renderProfile_.postDrawMs);
+        totalRow("Windows Message", renderProfile_.messagePumpMs);
+        totalRow("Input + ImGui Begin", renderProfile_.inputImGuiBeginMs);
+        totalRow("Engine Common Update", renderProfile_.engineUpdateMs);
+        totalRow("Scene Update / UI構築", renderProfile_.sceneUpdateMs);
+        totalRow("ImGui Build", renderProfile_.imguiBuildMs);
+        totalRow("Draw Setup", renderProfile_.drawSetupMs);
+        totalRow("Draw Command Record", renderProfile_.drawRecordMs);
+        totalRow("ImGui Draw Command", renderProfile_.imguiDrawMs);
+        totalRow("Submit / Present / Wait", renderProfile_.postDrawMs);
         row("合計", "未計測・計測誤差", "-", unmeasuredMs);
 
-        detailRow("  Scene PostEffect3D", true, world_.presentation.renderProfile_.scenePostMs);
-        detailRow("  Global Bloom/Post", true, world_.presentation.renderProfile_.globalBloomMs);
-        detailRow("  After Object Post", world_.presentation.renderProfile_.afterPostMs > 0.0f,
-                  world_.presentation.renderProfile_.afterPostMs);
-        detailRow("  Sprite Pass", true, world_.presentation.renderProfile_.spriteMs);
-        detailRow("  CommandList Close", true, world_.presentation.renderProfile_.submitCloseMs);
-        detailRow("  ExecuteCommandLists", true, world_.presentation.renderProfile_.submitExecuteMs);
-        detailRow("  Present", true, world_.presentation.renderProfile_.presentMs);
-        detailRow("  GPU Fence Wait", true, world_.presentation.renderProfile_.fenceWaitMs);
-        detailRow("  FPS固定待ち", world_.presentation.renderProfile_.fpsLimitMs > 0.01f, world_.presentation.renderProfile_.fpsLimitMs);
-        detailRow("  Allocator/List Reset", true, world_.presentation.renderProfile_.submitResetMs);
-        for (size_t i = 0; i < world_.presentation.postProfileEntryCount_; ++i) {
-            detailRow(world_.presentation.postProfileEntries_[i].name, world_.presentation.postProfileEntries_[i].active,
-                      world_.presentation.postProfileAverageMs_[i]);
+        detailRow("  Scene PostEffect3D", true, renderProfile_.scenePostMs);
+        detailRow("  Global Bloom/Post", true, renderProfile_.globalBloomMs);
+        detailRow("  After Object Post", renderProfile_.afterPostMs > 0.0f,
+                  renderProfile_.afterPostMs);
+        detailRow("  Sprite Pass", true, renderProfile_.spriteMs);
+        detailRow("  CommandList Close", true, renderProfile_.submitCloseMs);
+        detailRow("  ExecuteCommandLists", true, renderProfile_.submitExecuteMs);
+        detailRow("  Present", true, renderProfile_.presentMs);
+        detailRow("  GPU Fence Wait", true, renderProfile_.fenceWaitMs);
+        detailRow("  FPS固定待ち", renderProfile_.fpsLimitMs > 0.01f, renderProfile_.fpsLimitMs);
+        detailRow("  Allocator/List Reset", true, renderProfile_.submitResetMs);
+        for (size_t i = 0; i < postProfileEntryCount_; ++i) {
+            detailRow(postProfileEntries_[i].name, postProfileEntries_[i].active,
+                      postProfileAverageMs_[i]);
         }
         ImGui::EndTable();
     }
@@ -174,27 +174,27 @@ void PerformanceMonitor::DrawPerformanceCaptureImGui()
     if (ImGui::Checkbox("Trailテスト: 自動射撃", &trailAutoFire) && world_.resources.player_) {
         world_.resources.player_->SetDebugAutoFireEnabled(trailAutoFire);
     }
-    if (!world_.presentation.performanceCaptureActive_) {
-        ImGui::InputText("計測名", world_.presentation.performanceCaptureLabel_.data(),
-                         world_.presentation.performanceCaptureLabel_.size());
-        ImGui::InputInt("計測フレーム数", &world_.presentation.performanceCaptureFrameCount_);
-        world_.presentation.performanceCaptureFrameCount_ = (std::clamp)(world_.presentation.performanceCaptureFrameCount_, 5, 300);
+    if (!performanceCaptureActive_) {
+        ImGui::InputText("計測名", performanceCaptureLabel_.data(),
+                         performanceCaptureLabel_.size());
+        ImGui::InputInt("計測フレーム数", &performanceCaptureFrameCount_);
+        performanceCaptureFrameCount_ = (std::clamp)(performanceCaptureFrameCount_, 5, 300);
         if (ImGui::Button("計測開始")) {
             StartPerformanceCapture();
         }
     } else {
-        ImGui::Text("計測フレーム数: %d", world_.presentation.performanceCaptureFrameCount_);
-        ImGui::Text("計測中: %zu / %d frames", world_.presentation.performanceCaptureFrames_.size(),
-                    world_.presentation.performanceCaptureFrameCount_);
-        ImGui::ProgressBar(static_cast<float>(world_.presentation.performanceCaptureFrames_.size()) /
-                               static_cast<float>((std::max)(1, world_.presentation.performanceCaptureFrameCount_)),
+        ImGui::Text("計測フレーム数: %d", performanceCaptureFrameCount_);
+        ImGui::Text("計測中: %zu / %d frames", performanceCaptureFrames_.size(),
+                    performanceCaptureFrameCount_);
+        ImGui::ProgressBar(static_cast<float>(performanceCaptureFrames_.size()) /
+                               static_cast<float>((std::max)(1, performanceCaptureFrameCount_)),
                            ImVec2(-1.0f, 0.0f));
     }
-    if (!world_.presentation.performanceCaptureLastCsvPath_.empty()) {
-        ImGui::TextWrapped("前回保存: %s", world_.presentation.performanceCaptureLastCsvPath_.c_str());
+    if (!performanceCaptureLastCsvPath_.empty()) {
+        ImGui::TextWrapped("前回保存: %s", performanceCaptureLastCsvPath_.c_str());
     }
-    if (!world_.presentation.performanceCaptureStatus_.empty()) {
-        ImGui::TextWrapped("%s", world_.presentation.performanceCaptureStatus_.c_str());
+    if (!performanceCaptureStatus_.empty()) {
+        ImGui::TextWrapped("%s", performanceCaptureStatus_.c_str());
     }
 }
 #endif
@@ -202,53 +202,53 @@ void PerformanceMonitor::DrawPerformanceCaptureImGui()
 #if defined(USE_IMGUI) && !defined(NDEBUG)
 void PerformanceMonitor::StartPerformanceCapture()
 {
-    world_.presentation.performanceCaptureFrameCount_ = (std::clamp)(world_.presentation.performanceCaptureFrameCount_, 5, 300);
-    world_.presentation.performanceCaptureConditions_ = {};
-    world_.presentation.performanceCaptureConditions_.label = world_.presentation.performanceCaptureLabel_.data();
-    world_.presentation.performanceCaptureConditions_.postProfileMode = world_.developerView->postProfileMode;
-    world_.presentation.performanceCaptureConditions_.postProfileModeName = GetPostProfileModeName();
-    world_.presentation.performanceCaptureConditions_.gridPostEnabled =
+    performanceCaptureFrameCount_ = (std::clamp)(performanceCaptureFrameCount_, 5, 300);
+    performanceCaptureConditions_ = {};
+    performanceCaptureConditions_.label = performanceCaptureLabel_.data();
+    performanceCaptureConditions_.postProfileMode = world_.developerView->postProfileMode;
+    performanceCaptureConditions_.postProfileModeName = GetPostProfileModeName();
+    performanceCaptureConditions_.gridPostEnabled =
         world_.visuals->enableNeonGridPostEffect && IsPostProfileCategoryEnabled("Grid");
-    world_.presentation.performanceCaptureConditions_.stagePostEnabled =
+    performanceCaptureConditions_.stagePostEnabled =
         world_.visuals->enableStagePostEffect && IsPostProfileCategoryEnabled("Stage");
-    world_.presentation.performanceCaptureConditions_.bulletTrailPostEnabled =
+    performanceCaptureConditions_.bulletTrailPostEnabled =
         world_.visuals->enableBulletTrailPostEffect && IsPostProfileCategoryEnabled("BulletTrail");
-    world_.presentation.performanceCaptureConditions_.playerPostEnabled =
+    performanceCaptureConditions_.playerPostEnabled =
         world_.visuals->enablePlayerPostEffect && IsPostProfileCategoryEnabled("Player");
-    world_.presentation.performanceCaptureConditions_.enemyPostEnabled =
+    performanceCaptureConditions_.enemyPostEnabled =
         world_.visuals->enableEnemyPostEffect && IsPostProfileCategoryEnabled("Enemy");
-    world_.presentation.performanceCaptureConditions_.expEnemyPostEnabled =
+    performanceCaptureConditions_.expEnemyPostEnabled =
         world_.visuals->enableExpEnemyPostEffect && IsPostProfileCategoryEnabled("ExpEnemy");
-    world_.presentation.performanceCaptureConditions_.d3d12DebugLayerEnabled =
+    performanceCaptureConditions_.d3d12DebugLayerEnabled =
         myEngine::Object3dCommon::GetInstance()->GetDxCommon()->IsD3D12DebugLayerEnabled();
     if (world_.resources.player_) {
-        world_.presentation.performanceCaptureConditions_.trailAutoFireEnabled = world_.resources.player_->IsDebugAutoFireEnabled();
+        performanceCaptureConditions_.trailAutoFireEnabled = world_.resources.player_->IsDebugAutoFireEnabled();
     }
-    world_.presentation.performanceCaptureFrames_.clear();
-    world_.presentation.performanceCaptureFrames_.reserve(static_cast<size_t>(world_.presentation.performanceCaptureFrameCount_));
-    world_.presentation.performanceCaptureStatus_.clear();
-    world_.presentation.performanceCaptureSkipCurrentFrame_ = true;
-    world_.presentation.performanceCaptureActive_ = true;
+    performanceCaptureFrames_.clear();
+    performanceCaptureFrames_.reserve(static_cast<size_t>(performanceCaptureFrameCount_));
+    performanceCaptureStatus_.clear();
+    performanceCaptureSkipCurrentFrame_ = true;
+    performanceCaptureActive_ = true;
 }
 #endif
 
 #if defined(USE_IMGUI) && !defined(NDEBUG)
 void PerformanceMonitor::CapturePerformanceFrame()
 {
-    if (!world_.presentation.performanceCaptureActive_) {
+    if (!performanceCaptureActive_) {
         return;
     }
-    if (world_.presentation.performanceCaptureSkipCurrentFrame_) {
-        world_.presentation.performanceCaptureSkipCurrentFrame_ = false;
+    if (performanceCaptureSkipCurrentFrame_) {
+        performanceCaptureSkipCurrentFrame_ = false;
         return;
     }
 
     PerformanceCaptureFrame frame{};
-    frame.frameIndex = static_cast<uint32_t>(world_.presentation.performanceCaptureFrames_.size() + 1);
+    frame.frameIndex = static_cast<uint32_t>(performanceCaptureFrames_.size() + 1);
     frame.fps = ImGui::GetIO().Framerate;
-    frame.render = world_.presentation.renderProfile_;
-    frame.postEntryCount = (std::min)(world_.presentation.postProfileEntryCount_, frame.postEntries.size());
-    std::copy_n(world_.presentation.postProfileEntries_.begin(), frame.postEntryCount, frame.postEntries.begin());
+    frame.render = renderProfile_;
+    frame.postEntryCount = (std::min)(postProfileEntryCount_, frame.postEntries.size());
+    std::copy_n(postProfileEntries_.begin(), frame.postEntryCount, frame.postEntries.begin());
     frame.enemyCount =
         world_.resources.enemy_ && (world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead()) ? 1 : 0;
     frame.expEnemyCount = world_.resources.enemyManager_ ? world_.resources.enemyManager_->GetEnemyCount() : 0;
@@ -261,16 +261,16 @@ void PerformanceMonitor::CapturePerformanceFrame()
         frame.bulletTrailCount = world_.resources.bulletManager_->GetTrailInstanceCount();
         frame.trailDrawStats = world_.resources.bulletManager_->GetTrailDrawStats();
     }
-    frame.playerMineCount = world_.presentation.playerMines_.size();
-    frame.neonTriangleParticleCount = world_.presentation.neonTriangleParticles_.size();
-    world_.presentation.performanceCaptureFrames_.push_back(frame);
+    frame.playerMineCount = world_.playerAttackEffects->GetMines().size();
+    frame.neonTriangleParticleCount = world_.combatEffects->GetParticles().size();
+    performanceCaptureFrames_.push_back(frame);
 
-    if (world_.presentation.performanceCaptureFrames_.size() >= static_cast<size_t>(world_.presentation.performanceCaptureFrameCount_)) {
-        world_.presentation.performanceCaptureActive_ = false;
+    if (performanceCaptureFrames_.size() >= static_cast<size_t>(performanceCaptureFrameCount_)) {
+        performanceCaptureActive_ = false;
         if (WritePerformanceCaptureFiles()) {
-            world_.presentation.performanceCaptureStatus_ = "CSVとSummaryを保存しました。";
-        } else if (world_.presentation.performanceCaptureStatus_.empty()) {
-            world_.presentation.performanceCaptureStatus_ = "パフォーマンス計測結果の保存に失敗しました。";
+            performanceCaptureStatus_ = "CSVとSummaryを保存しました。";
+        } else if (performanceCaptureStatus_.empty()) {
+            performanceCaptureStatus_ = "パフォーマンス計測結果の保存に失敗しました。";
         }
     }
 }
@@ -279,7 +279,7 @@ void PerformanceMonitor::CapturePerformanceFrame()
 #if defined(USE_IMGUI) && !defined(NDEBUG)
 bool PerformanceMonitor::WritePerformanceCaptureFiles()
 {
-    if (world_.presentation.performanceCaptureFrames_.empty()) {
+    if (performanceCaptureFrames_.empty()) {
         return false;
     }
 
@@ -287,7 +287,7 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
     std::error_code directoryError;
     std::filesystem::create_directories(outputDirectory, directoryError);
     if (directoryError) {
-        world_.presentation.performanceCaptureStatus_ = "logs/performanceフォルダを作成できませんでした。";
+        performanceCaptureStatus_ = "logs/performanceフォルダを作成できませんでした。";
         return false;
     }
 
@@ -318,7 +318,7 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
         }
         return result;
     };
-    const std::string safeLabel = makeSafeFileComponent(world_.presentation.performanceCaptureConditions_.label);
+    const std::string safeLabel = makeSafeFileComponent(performanceCaptureConditions_.label);
     std::string baseName = "performance_" + timestamp.str();
     if (!safeLabel.empty()) {
         baseName += "_" + safeLabel;
@@ -332,8 +332,8 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
     }
 
     std::vector<const char*> postNames;
-    postNames.reserve(world_.presentation.postProfileEntries_.size());
-    for (const PerformanceCaptureFrame& frame : world_.presentation.performanceCaptureFrames_) {
+    postNames.reserve(postProfileEntries_.size());
+    for (const PerformanceCaptureFrame& frame : performanceCaptureFrames_) {
         for (size_t i = 0; i < frame.postEntryCount; ++i) {
             const char* name = frame.postEntries[i].name;
             const bool exists = std::any_of(postNames.begin(), postNames.end(), [name](const char* current) {
@@ -383,7 +383,7 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
 
     std::ofstream csv(csvPath);
     if (!csv.is_open()) {
-        world_.presentation.performanceCaptureStatus_ = "CSVファイルを開けませんでした。";
+        performanceCaptureStatus_ = "CSVファイルを開けませんでした。";
         return false;
     }
     csv << "frame,fps,frame_total_ms,windows_message_ms,input_imgui_begin_ms,engine_common_update_ms,"
@@ -407,10 +407,10 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
     }
     csv << '\n' << std::fixed << std::setprecision(4);
 
-    for (const PerformanceCaptureFrame& frame : world_.presentation.performanceCaptureFrames_) {
+    for (const PerformanceCaptureFrame& frame : performanceCaptureFrames_) {
         const auto& r = frame.render;
         const auto& trail = frame.trailDrawStats;
-        const auto& conditions = world_.presentation.performanceCaptureConditions_;
+        const auto& conditions = performanceCaptureConditions_;
         csv << frame.frameIndex << ',' << frame.fps << ',' << r.frameTotalMs << ',' << r.messagePumpMs << ',' << r.inputImGuiBeginMs << ','
             << r.engineUpdateMs << ',' << r.sceneUpdateMs << ',' << r.imguiBuildMs << ',' << r.drawSetupMs << ',' << r.drawRecordMs << ','
             << r.imguiDrawMs << ',' << r.postDrawMs << ',' << r.scenePostMs << ',' << r.globalBloomMs << ',' << r.afterPostMs << ','
@@ -434,22 +434,22 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
     }
     csv.close();
     if (!csv) {
-        world_.presentation.performanceCaptureStatus_ = "CSVファイルの書き込みに失敗しました。";
+        performanceCaptureStatus_ = "CSVファイルの書き込みに失敗しました。";
         return false;
     }
 
     std::ofstream summary(summaryPath);
     if (!summary.is_open()) {
-        world_.presentation.performanceCaptureStatus_ = "Summaryファイルを開けませんでした。";
+        performanceCaptureStatus_ = "Summaryファイルを開けませんでした。";
         return false;
     }
-    const auto& conditions = world_.presentation.performanceCaptureConditions_;
+    const auto& conditions = performanceCaptureConditions_;
     auto boolText = [](bool value) {
         return value ? "true" : "false";
     };
     summary << "=== Performance Capture Summary ===\n\n"
             << "Capture Label: " << conditions.label << "\n"
-            << "Frames: " << world_.presentation.performanceCaptureFrames_.size() << "\n\n"
+            << "Frames: " << performanceCaptureFrames_.size() << "\n\n"
             << "=== Capture Conditions ===\n\n"
             << "Post Profile Mode: " << conditions.postProfileModeName << " (" << conditions.postProfileMode << ")\n\n"
             << "Grid Post Enabled: " << boolText(conditions.gridPostEnabled) << "\n"
@@ -465,7 +465,7 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
         double total = 0.0;
         double minimum = (std::numeric_limits<double>::max)();
         double maximum = (std::numeric_limits<double>::lowest)();
-        for (const PerformanceCaptureFrame& frame : world_.presentation.performanceCaptureFrames_) {
+        for (const PerformanceCaptureFrame& frame : performanceCaptureFrames_) {
             const double value = static_cast<double>(getter(frame));
             total += value;
             minimum = (std::min)(minimum, value);
@@ -473,7 +473,7 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
         }
         summary << "\n"
                 << label << "\nAverage: " << std::fixed << std::setprecision(3)
-                << total / static_cast<double>(world_.presentation.performanceCaptureFrames_.size()) << unit << "\nMin: " << minimum << unit
+                << total / static_cast<double>(performanceCaptureFrames_.size()) << unit << "\nMin: " << minimum << unit
                 << "\nMax: " << maximum << unit << "\n";
     };
 
@@ -604,12 +604,12 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
         return (std::max)(0.0f, f.trailDrawStats.drawCpuMs - f.trailDrawStats.vertexBuildCpuMs - f.trailDrawStats.drawCommandCpuMs);
     });
     const size_t trailCapacityHitFrames =
-        static_cast<size_t>(std::count_if(world_.presentation.performanceCaptureFrames_.begin(),
-                                          world_.presentation.performanceCaptureFrames_.end(), [](const PerformanceCaptureFrame& frame) {
+        static_cast<size_t>(std::count_if(performanceCaptureFrames_.begin(),
+                                          performanceCaptureFrames_.end(), [](const PerformanceCaptureFrame& frame) {
                                               return frame.trailDrawStats.capacityHit;
                                           }));
     summary << "\nTrail Capacity Hit Frames\nCount: " << trailCapacityHitFrames << " / "
-            << world_.presentation.performanceCaptureFrames_.size() << "\n";
+            << performanceCaptureFrames_.size() << "\n";
     writeStats("Player Mine Count", "", [](const auto& f) {
         return f.playerMineCount;
     });
@@ -624,11 +624,11 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
     }
     summary.close();
     if (!summary) {
-        world_.presentation.performanceCaptureStatus_ = "Summaryファイルの書き込みに失敗しました。";
+        performanceCaptureStatus_ = "Summaryファイルの書き込みに失敗しました。";
         return false;
     }
 
-    world_.presentation.performanceCaptureLastCsvPath_ = csvPath.generic_string();
+    performanceCaptureLastCsvPath_ = csvPath.generic_string();
     return true;
 }
 #endif

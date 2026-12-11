@@ -58,8 +58,8 @@ void LevelRuntime::ReloadLevelData(bool resetSpawnPositions)
 
 void LevelRuntime::ClearAppliedLevelData()
 {
-    world_.resources.levelItems_.clear();
-    world_.resources.levelBossPhases_.clear();
+    levelItems_.clear();
+    levelBossPhases_.clear();
     if (world_.resources.stage_) {
         world_.resources.stage_->ClearLevelObstacles();
     }
@@ -73,7 +73,7 @@ void LevelRuntime::ClearAppliedLevelData()
 
 void LevelRuntime::ApplyLevelData(const LevelData& levelData)
 {
-    world_.resources.currentLevelData_ = levelData;
+    currentLevelData_ = levelData;
     if (levelData.balance.is_object()) {
         const bool randomSpawnEnabled = ReadCustomBool(levelData.balance, "defaultRandomSpawnEnabled", true);
         world_.resources.enemyManager_->SetDefaultRandomSpawnEnabled(randomSpawnEnabled);
@@ -87,10 +87,10 @@ void LevelRuntime::ApplyLevelData(const LevelData& levelData)
     for (const LevelSpawnArea& spawnArea : levelData.spawnAreas) {
         world_.gameplayEditor->AddLevelSpawnArea(spawnArea);
     }
-    world_.resources.levelBossPhases_.clear();
-    world_.resources.levelBossPhases_.reserve(levelData.bossPhases.size());
+    levelBossPhases_.clear();
+    levelBossPhases_.reserve(levelData.bossPhases.size());
     for (const LevelBossPhase& phase : levelData.bossPhases) {
-        world_.resources.levelBossPhases_.push_back({phase, false});
+        levelBossPhases_.push_back({phase, false});
     }
 }
 
@@ -201,13 +201,13 @@ bool LevelRuntime::AddLevelItem(const LevelObject& levelObject)
     visual.object->SetTransform(levelObject.transform);
     visual.object->SetColor({0.35f, 1.0f, 0.75f, 1.0f});
     visual.object->Update();
-    world_.resources.levelItems_.push_back(std::move(visual));
+    levelItems_.push_back(std::move(visual));
     return true;
 }
 
 void LevelRuntime::UpdateLevelItems()
 {
-    for (LevelVisualObject& item : world_.resources.levelItems_) {
+    for (LevelVisualObject& item : levelItems_) {
         if (item.object) {
             item.object->Update();
         }
@@ -216,10 +216,23 @@ void LevelRuntime::UpdateLevelItems()
 
 void LevelRuntime::DrawLevelItems()
 {
-    for (LevelVisualObject& item : world_.resources.levelItems_) {
+    for (LevelVisualObject& item : levelItems_) {
         if (item.object) {
             item.object->Draw();
         }
     }
 }
+
+std::vector<LevelBossPhase> LevelRuntime::TakeReachedBossPhases(float hpRate)
+{
+    std::vector<LevelBossPhase> reached;
+    for (RuntimeBossPhase& phase : levelBossPhases_) {
+        if (!phase.activated && hpRate <= phase.phase.startHpRate) {
+            phase.activated = true;
+            reached.push_back(phase.phase);
+        }
+    }
+    return reached;
+}
+
 } // namespace gameplay

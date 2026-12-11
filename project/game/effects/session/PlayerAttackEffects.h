@@ -33,7 +33,29 @@ public:
     /// @brief 特殊戦闘の演出を描画待ちに積む。
     void QueueSpecialCombatPresentation();
 
+    /// @brief 自機の残像。
+    const std::vector<PlayerNeonAfterimage>& GetAfterimages() const
+    {
+        return playerNeonAfterimages_;
+    }
+    /// @brief 自機の地雷。
+    const std::vector<PlayerMine>& GetMines() const
+    {
+        return playerMines_;
+    }
+    /// @brief 自機の地雷の爆発。
+    const std::vector<PlayerMineExplosion>& GetMineExplosions() const
+    {
+        return playerMineExplosions_;
+    }
 private:
     GameWorld& world_;
+    float playerAfterimageSpawnTimer_ = 0.0f;
+    std::vector<PlayerNeonAfterimage> playerNeonAfterimages_;
+    std::vector<PlayerMine> playerMines_;
+    std::vector<PlayerMineExplosion> playerMineExplosions_;
+    std::vector<SpecialCombatFlash> specialCombatFlashes_;
+    std::vector<BuildCombatFlash> buildCombatFlashes_;
+    std::vector<SpecialProjectileVisual> specialProjectileVisuals_;
 };
 } // namespace gameplay

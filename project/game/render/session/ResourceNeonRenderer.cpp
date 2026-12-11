@@ -398,8 +398,8 @@ void ResourceNeonRenderer::DrawExpEnemyNeonDepthLines()
 myEngine::Vector3 ResourceNeonRenderer::GetFloorVisibilityCenter() const
 {
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    if (world_.presentation.developerStageTiltApplied_) {
-        return world_.presentation.developerStageBaseCamera_;
+    if (world_.combatFramePipeline->IsStageTilted()) {
+        return world_.combatFramePipeline->GetStageBaseCamera();
     }
 #endif
     return GetActiveCameraPosition(world_.resources.camera.get(), world_.resources.debugCamera.get());

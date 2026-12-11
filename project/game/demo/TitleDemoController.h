@@ -28,5 +28,7 @@ public:
 
 private:
     GameWorld& world_;
+    /// @brief このプレイがタイトルの見本か。
+    bool titleDemo_ = false;
 };
 } // namespace gameplay

@@ -31,7 +31,34 @@ public:
     /// @brief レベル項目を描画する。
     void DrawLevelItems();
 
+    /// @brief 今の場のデータ。
+    const LevelData& GetLevelData() const
+    {
+        return currentLevelData_;
+    }
+    /// @brief ボスの段階と、もう始まったか。
+    const std::vector<RuntimeBossPhase>& GetBossPhases() const
+    {
+        return levelBossPhases_;
+    }
+    /// @brief 場に置く飾りの物体を足す。
+    void AddLevelVisual(LevelVisualObject visual)
+    {
+        levelItems_.push_back(std::move(visual));
+    }
+
+    /// @brief HP の割合が届いた、まだ始まっていない段階を、始まったことにして返す。
+    std::vector<LevelBossPhase> TakeReachedBossPhases(float hpRate);
+
+    /// @brief 調整した値を、今の場のデータに入れる（ゲームへ効かせるのは ApplyLevelBalance）。
+    void SetBalance(const nlohmann::json& balance)
+    {
+        currentLevelData_.balance = balance;
+    }
 private:
     GameWorld& world_;
+    LevelData currentLevelData_;
+    std::vector<LevelVisualObject> levelItems_;
+    std::vector<RuntimeBossPhase> levelBossPhases_;
 };
 } // namespace gameplay

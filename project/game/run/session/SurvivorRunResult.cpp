@@ -20,8 +20,7 @@ bool SurvivorRunController::UsesResultScreen() const
 
 bool SurvivorRunController::IsResultVisible() const
 {
-    const auto& flow = world_.combat.combatFlow_;
-    return flow.GetState() == GameFlowState::StageClear || (flow.GetState() == GameFlowState::GameOver && flow.GetTimer() <= 0.0f);
+    return world_.combatFlow->IsResultShown();
 }
 
 void SurvivorRunController::RefreshResult(int selection)
@@ -42,7 +41,7 @@ void SurvivorRunController::RefreshResult(int selection)
          << "進んだ所　　　" << (IsBossStage() ? std::string("ボスの波") : "波 " + std::to_string(stage_ + 1) + "/" + std::to_string(config_.waves.count))
          << (score.boss ? "　ボス撃破" : "") << "　　時間 " << Clock(elapsed_) << "\n"
          << (cleared_ ? std::string() : "死因　　　　　" + (player.GetSurvivorLastHit().empty() ? std::string("不明") : player.GetSurvivorLastHit()) + "\n")
-         << "撃破　　　　　" << world_.combat.defeatedEnemies_ << "　　受けたダメージ " << player.GetSurvivorDamageTaken() << "　　修理 " << repairs_ << " 回\n"
+         << "撃破　　　　　" << world_.combatFlow->GetDefeatedEnemies() << "　　受けたダメージ " << player.GetSurvivorDamageTaken() << "　　修理 " << repairs_ << " 回\n"
          << "強化の段　　　主武器 " << UpgradeTier(0) << "・Q " << UpgradeTier(survivor::kUltimateTarget) << "\n"
          << "パーク　　　　" << [&] {
                 std::string names;
@@ -81,7 +80,7 @@ void SurvivorRunController::SampleFps()
 
 void SurvivorRunController::WriteRunLog()
 {
-    if (!myEngine::kDeveloperTools || world_.demo.titleDemo_) {
+    if (!myEngine::kDeveloperTools || world_.titleDemoController->IsTitleDemo()) {
         return;
     }
     // 自分で遊んだ回を後で見比べるための記録。自動確認では同じ名前に上書きする。
@@ -113,7 +112,7 @@ void SurvivorRunController::WriteRunLog()
     }
     std::ofstream output(directory + "/run_" + name + ".json");
     output << "{\"cleared\":" << (cleared_ ? "true" : "false") << ",\"seconds\":" << elapsed_ << ",\"level\":" << level_
-           << ",\"kills\":" << world_.combat.defeatedEnemies_ << ",\"damageTaken\":" << world_.combat.damageTaken_
+           << ",\"kills\":" << world_.combatFlow->GetDefeatedEnemies() << ",\"damageTaken\":" << world_.combatFlow->GetDamageTaken()
            << ",\"primary\":\"" << formKey_ << "\",\"threatStage\":" << threatStage_ << ",\"rings\":" << ringsSpawned_
            << ",\"rivalSpawnedAt\":" << rivalSpawnedAt_ << ",\"rivalDefeatedAt\":" << rivalDefeatedAt_
            << ",\"stage\":" << stage_ + 1 << ",\"money\":" << bag_.money << ",\"levelTimes\":[";
@@ -135,7 +134,7 @@ void SurvivorRunController::WriteRunLog()
            << ",\"deathCause\":\"" << (player.IsDead() ? player.GetSurvivorLastHit() : std::string()) << "\",\"ultimates\":" << GetUltimateUses()
            << ",\"pointsEarned\":" << pointsEarned_ << ",\"score\":" << score.total << ",\"repairs\":" << repairs_
            << ",\"damageBy\":{\"shockwave\":" << GetShockwaveDamage() << ",\"ultimateShots\":" << UltimateBehavior().GetShots() << ",\"primaryShots\":" << player.GetPrimaryAttackCount() << "}"
-           << ",\"bossAt\":" << (score.boss ? rivalDefeatedAt_ : -1.0f) << ",\"kills\":" << world_.combat.defeatedEnemies_
+           << ",\"bossAt\":" << (score.boss ? rivalDefeatedAt_ : -1.0f) << ",\"kills\":" << world_.combatFlow->GetDefeatedEnemies()
            << ",\"repairSpent\":" << repairSpent_ << ",\"shopSpent\":" << shopSpent_ << ",\"tiers\":[" << upgradeTiers_[0] << "," << upgradeTiers_[1] << "],\"bought\":[";
     for (size_t i = 0; i < shopLog_.size(); ++i) {
         output << (i ? "," : "") << "\"" << shopLog_[i] << "\"";

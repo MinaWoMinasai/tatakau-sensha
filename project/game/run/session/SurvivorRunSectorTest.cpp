@@ -769,13 +769,13 @@ void SurvivorRunController::WriteSectorResult()
         << ",\"homingTurns\":" << test_.homingTurns << ",\"elites\":{\"erratic\":" << elites_.GetStats().erratic << ",\"healers\":" << elites_.GetStats().spawned[0] << ",\"warpers\":" << elites_.GetStats().spawned[1]
         << ",\"layers\":" << elites_.GetStats().spawned[2] << ",\"heals\":" << elites_.GetStats().heals << ",\"healedHp\":" << elites_.GetStats().healedHp << ",\"warps\":" << elites_.GetStats().warps
         << ",\"minesLaid\":" << elites_.GetStats().minesLaid << ",\"mineExplosions\":" << elites_.GetStats().mineExplosions << ",\"mineHits\":" << elites_.GetStats().mineHits << "}"
-        << ",\"defeated\":" << world_.combat.defeatedEnemies_ << ",\"swarms\":" << swarmsSpawned_ << ",\"fullRun\":" << (test_.fullRun ? "true" : "false")
+        << ",\"defeated\":" << world_.combatFlow->GetDefeatedEnemies() << ",\"swarms\":" << swarmsSpawned_ << ",\"fullRun\":" << (test_.fullRun ? "true" : "false")
         << ",\"stage\":" << stage_ + 1 << ",\"bossDefeated\":" << (IsBossStage() && rivalDefeated_ ? "true" : "false")
         << ",\"bossDefeatedAt\":" << rivalDefeatedAt_
         << ",\"completed\":" << (cleared_ ? "true" : "false") << ",\"cleared\":" << (cleared_ ? "true" : "false")
         << ",\"sectorSeconds\":" << elapsed_ << ",\"exitOpen\":" << "false" << ",\"exit\":[" << exitPosition_.x
         << "," << exitPosition_.y << "],\"maxAliveAfterTwoMinutes\":" << test_.maxAliveAfterTwoMinutes
-        << ",\"resultState\":" << static_cast<int>(world_.combat.combatFlow_.GetState()) << ",\"level\":" << level_
+        << ",\"resultState\":" << static_cast<int>(world_.combatFlow->GetState()) << ",\"level\":" << level_
         << ",\"maxHp\":" << player.GetMaxHp()
         << ",\"expCollected\":" << expCollected_ << ",\"expDropped\":" << expDropped_ << ",\"maxHeat\":" << test_.maxHeat
         << ",\"overheats\":" << player.GetHeat().GetOverheatCount()

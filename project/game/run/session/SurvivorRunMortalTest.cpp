@@ -105,7 +105,7 @@ void SurvivorRunController::UpdateMortalAutoTest(float dt)
         m.samples += (m.samples.empty() ? "" : ",") + ("{\"t\":" + std::to_string(static_cast<int>(std::lround(m.nextSample)))) +
                      ",\"alive\":" + std::to_string(alive.total) + ",\"level\":" + std::to_string(level_) + ",\"hp\":" + std::to_string(player.GetHp()) +
                      ",\"wound\":" + std::to_string(player.GetSurvivorWound()) + ",\"hits\":" + std::to_string(m.hits) +
-                     ",\"damage\":" + std::to_string(m.damage) + ",\"main\":" + std::to_string(UpgradeTier(0)) + ",\"kills\":" + std::to_string(world_.combat.defeatedEnemies_) + "}";
+                     ",\"damage\":" + std::to_string(m.damage) + ",\"main\":" + std::to_string(UpgradeTier(0)) + ",\"kills\":" + std::to_string(world_.combatFlow->GetDefeatedEnemies()) + "}";
         m.nextSample += kSampleSeconds;
     }
     if (rivalSpawned_ && m.levelAtBoss < 0) {
@@ -358,7 +358,7 @@ void SurvivorRunController::FinishMortalTest(const char* outcome, double wall)
                         {"firstHitAt", m.firstHitAt},
                         {"hitsBy", by},
                         {"level", level_},
-                        {"kills", world_.combat.defeatedEnemies_},
+                        {"kills", world_.combatFlow->GetDefeatedEnemies()},
                         {"maxAlive", m.maxAlive},
                         {"maxHp", player.GetMaxHp()},
                         {"healed", player.GetSurvivorHealed()},
@@ -436,7 +436,7 @@ nlohmann::json SurvivorRunController::ShakeRecord() const
 void SurvivorRunController::AppendPlayLog(const char* outcome)
 {
     // 人が遊んだ回だけ：自動確認・説明・タイトルの後ろ・画面の出入りの確認・隠した窓では書かない。
-    if (playLogWritten_ || test_.mode != AutoTest::None || test_.mortalOn || test_.speedTest || world_.demo.titleDemo_ || tutorial_.IsActive() || elapsed_ <= 0.0f) {
+    if (playLogWritten_ || test_.mode != AutoTest::None || test_.mortalOn || test_.speedTest || world_.titleDemoController->IsTitleDemo() || tutorial_.IsActive() || elapsed_ <= 0.0f) {
         return;
     }
     playLogWritten_ = true;
@@ -458,7 +458,7 @@ void SurvivorRunController::AppendPlayLog(const char* outcome)
                               {"outcome", outcome},
                               {"seconds", std::round(elapsed_ * 10.0) / 10.0},
                               {"level", level_},
-                              {"kills", world_.combat.defeatedEnemies_},
+                              {"kills", world_.combatFlow->GetDefeatedEnemies()},
                               {"hits", player.GetSurvivorHits() - playLogHitsBase_},
                               {"killer", dead ? player.GetSurvivorLastHit() : std::string()}};
     line.update(BuildRecord());
