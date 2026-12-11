@@ -3,7 +3,6 @@
 #include "game/weapon/CombatTypes.h"
 #include "RuntimeProfiler.h"
 #include "StartupTrace.h"
-#include "GameStartMode.h"
 #include "game/ui/TankCombatNeonGeometry.h"
 #include "game/effects/TankSpecialNeonGeometry.h"
 #include "CollisionConfig.h"

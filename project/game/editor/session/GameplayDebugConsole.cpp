@@ -537,16 +537,6 @@ void GameplayEditor::DrawToolsTab()
             world_.combat.shotGide->SetPosition(guidePosition);
         }
     }
-    if (world_.resources.ball_) {
-        myEngine::Vector3 ballScale = world_.resources.ball_->GetTransform().scale;
-        myEngine::Vector4 ballColor = world_.resources.ball_->GetColor();
-        if (ImGui::DragFloat3("デバッグ球スケール", &ballScale.x)) {
-            world_.resources.ball_->SetScale(ballScale);
-        }
-        if (ImGui::ColorEdit4("デバッグ球色", &ballColor.x)) {
-            world_.resources.ball_->SetColor(ballColor);
-        }
-    }
 }
 #endif
 } // namespace gameplay

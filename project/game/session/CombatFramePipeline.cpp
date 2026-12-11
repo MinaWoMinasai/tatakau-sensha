@@ -7,7 +7,6 @@
 #include "game/weapon/CombatTypes.h"
 #include "RuntimeProfiler.h"
 #include "StartupTrace.h"
-#include "GameStartMode.h"
 #include "game/ui/TankCombatNeonGeometry.h"
 #include "game/effects/TankSpecialNeonGeometry.h"
 #include "CollisionConfig.h"
@@ -403,14 +402,6 @@ void CombatFramePipeline::UpdateBackground(float baseDeltaTime)
     if (world_.resources.skybox_) {
         world_.resources.skybox_->Update(world_.resources.camera.get(), world_.resources.debugCamera.get());
     }
-
-    world_.combat.direction = myEngine::Normalize(world_.combat.direction);
-    world_.resources.ball_->SetDirectionalLight(world_.combat.direction, world_.combat.insensity);
-    world_.resources.ball_->SetShininess(world_.combat.shininess);
-
-    world_.resources.ballObj_->Update();
-    world_.resources.ball_->Update();
-    world_.resources.groundObj_->Update();
 }
 
 void CombatFramePipeline::UpdateBattle(float baseDeltaTime)

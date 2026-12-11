@@ -35,8 +35,6 @@ void BossPresentation::UpdateNeonBossVisual(float deltaTime)
     bridgeInput.rivalEnabled = rival.enabled;
     bridgeInput.rivalPhaseTwo = rival.phase2;
     bridgeInput.rivalPhase = rival.phase;
-    bridgeInput.prototypeEnabled = world_.resources.enemy_->IsPrototypeCombatEnabled();
-    bridgeInput.prototypePhase = world_.resources.enemy_->GetPrototypeCombatPhase();
     const auto decision = world_.resources.bossVisualBridge_.Update(bridgeInput, deltaTime);
     // Resetはこの戦闘の最初の表示Updateより前のまま。橋渡し役は
     // 観測できる値を対応付けて演出の履歴を持つだけで、戦闘は扱わない。

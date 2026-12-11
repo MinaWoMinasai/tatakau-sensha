@@ -681,7 +681,7 @@ void SurvivorRunController::SpawnRival()
     rivalSpawnedAt_ = elapsed_;
     auto& rival = *world_.resources.enemy_;
     world_.run.rivalActive_ = true;
-    rival.ResetRunEncounter(position, (std::max)(1, config_.rival.hp), 1, true);
+    rival.ResetRunEncounter(position, (std::max)(1, config_.rival.hp));
     rival.EnableRival(true);
     auto progress = rival.GetEnemyProgressConfig();
     progress.levelingModeEnabled = false;

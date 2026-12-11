@@ -10,7 +10,6 @@
 #include "Object3d.h"
 #include "Sprite.h"
 #include "AttackController.h"
-#include "PrototypeBossCombat.h"
 #include "RivalBossCombat.h"
 #include "NeonDepthCombat.h"
 #include "NeonDepthFloor.h"
@@ -19,7 +18,7 @@ class Player;
 class Stage;
 class EnemyManager;
 
-/// @brief ボスのHP・移動・射撃・死亡演出を管理する。通常AI、試作戦闘、ライバルの行動を切り替える。
+/// @brief ボスのHP・移動・射撃・死亡演出を管理する。通常AIとライバルの行動を切り替える。
 /// @note 機体モデル・Player・Stage・各管理クラスは借用し、利用中は呼び出し側で有効に保つ。
 class Enemy : public Collider {
 public:
@@ -298,58 +297,10 @@ public:
     }
 
     /// @brief 通常敵の撃破数を増やして捕食回復・成長を反映する。
-    /// @note 資源争奪中は通常敵からの回復を最大1にし、経験値・レベルは増やさない。遭遇戦無効、または死亡/HP0以下なら何もしない。
+    /// @note 遭遇戦無効、または死亡/HP0以下なら何もしない。
     void RegisterExpEnemyKill(uint32_t expValue);
 
-    using PrototypeAttackType = PrototypeBossCombat::AttackType;
-
-    /// @brief 予備動作で示す攻撃方向・範囲・進行を保持する。
-    struct PrototypeTelegraph {
-        bool active = false;
-        PrototypeAttackType attackType = PrototypeAttackType::AimedSpread;
-        myEngine::Vector3 direction{1.0f, 0.0f, 0.0f};
-        float progress = 0.0f;
-        // GapRingではdirectionを中心とする安全な開口幅、それ以外では危険な扇形の幅（度）。
-        float spreadAngleDeg = 44.0f;
-    };
-
-    /// @brief 試作戦闘の有効状態が変わると攻撃時計をリセットする。有効化時は捕食回復の予算も設定する。
-    void EnablePrototypeCombat(bool enabled);
-
-    /// @brief 試作戦闘有効であるか判定する。
-    bool IsPrototypeCombatEnabled() const
-    {
-        return prototypeCombatEnabled_;
-    }
-
-    /// @brief 試作戦闘の攻撃圧力を0～4に制限して設定する。
-    void SetPrototypePressure(int pressure)
-    {
-        prototypePressure_ = (std::clamp)(pressure, 0, 4);
-    }
-
-    /// @brief 最大HPを1～1000000に制限し、捕食回復予算と現在HPを設定する。
-    /// @note healToFullがfalseなら現在HPを新しい最大HP内に制限する。死亡済みの機体は復活させない。
-    void SetPrototypeMaxHp(int maxHp, bool healToFull = true);
-
-    /// @brief 試作攻撃調整値を設定する。
-    void SetPrototypeAttackTuning(const BossAttackConfig& config)
-    {
-        SetBossAttackConfig(config);
-        prototypeTuningEnabled_ = true;
-    }
-
-    /// @brief 試作戦闘で資源を優先探索する設定を切り替える。探索を有効にする他の条件は変更しない。
-    void SetPrototypeResourceFocus(bool enabled)
-    {
-        prototypeResourceFocus_ = enabled;
-    }
-
-    /// @brief 生存中の有効な試作戦闘で資源優先が有効なら、資源取得による回復・成長を反映する。
-    void RegisterRunResourceClaim();
-    /// @brief 試作戦闘またはライバルの現在の攻撃予告を値で返す。状態は消費しない。
-    PrototypeTelegraph GetPrototypeTelegraph() const;
-    /// @brief ボスの遭遇戦を切り替える。無効化時は移動速度と捕食モード・資源を狙うフラグを解除し、試作攻撃時計をリセットする。
+    /// @brief ボスの遭遇戦を切り替える。無効化時は移動速度と捕食モードを解除する。
     /// @note HP・死亡フラグ・射撃設定・目標座標・ライバルの行動状態は保持する。再開時の初期化はResetRunEncounterを使う。
     void SetRunEncounterEnabled(bool enabled);
 
@@ -365,22 +316,16 @@ public:
         return encounterGeneration_;
     }
 
-    /// @brief 試作ボスの行動時計上の現在段階。描画側は遭遇戦・生存状態と併せて参照する。
-    PrototypeBossCombat::Phase GetPrototypeCombatPhase() const
-    {
-        return prototypeCombat_.GetPhase();
-    }
-
     /// @brief 現在の遭遇戦で発行した射撃要求の回数。単発攻撃が同一更新内でRecoveryへ戻っても観測できる。
     unsigned GetShotsFired() const
     {
         return shotsFired_;
     }
 
-    /// @brief ボスを指定位置・HPの試作遭遇戦として復活させ、移動・死亡演出・成長・通常AI/試作戦闘を初期化する。
+    /// @brief ボスを指定位置・HPの遭遇戦として復活させ、移動・死亡演出・成長・通常AIを初期化する。
     /// @note Initialize後、アクター更新・衝突通知の外で呼ぶ。借用先と射撃設定は保持し、ダメージは初回に保存した基準値へ戻す。
     /// ライバルは無効化し、必要ならEnableRivalで別に初期化する。
-    void ResetRunEncounter(const myEngine::Vector3& position, int hp, int pressure, bool resourceFocus);
+    void ResetRunEncounter(const myEngine::Vector3& position, int hp);
 
     /// @brief ライバルボスの行動状態を表示・検証へ提供する。
     struct RivalCombatStatus {
@@ -522,14 +467,11 @@ private:
     /// @brief 横揺れ・方向の追従・経路上のためらいを更新し、補正した移動方向を返す。
     /// @param deltaTime この処理で進める経過時間（秒）。
     myEngine::Vector3 ApplyHumanLikeSteering(const myEngine::Vector3& desiredDir, bool usingPath, float deltaTime);
-    /// @brief Playerとの距離と捕食設定から移動目標を選び、捕食モード・資源を狙う状態も更新する。
+    /// @brief Playerとの距離と捕食設定から移動目標を選び、捕食モードも更新する。
     myEngine::Vector3 ResolveMoveTargetPosition();
     /// @brief 目標方向へ向けて姿勢を回転する。
     /// @param deltaTime この処理で進める経過時間（秒）。
     void RotateTowardTarget(const myEngine::Vector3& targetPos, float deltaTime);
-    /// @brief 試作戦闘の時計を進め、予告中の停止・旋回と、発射要求からの弾生成を行う。
-    /// @param deltaTime この処理で進める経過時間（秒）。
-    void UpdatePrototypeCombat(float deltaTime);
     /// @brief ライバルの照準・行動時計・速度を更新し、発射要求から弾を生成する。位置はUpdate側で進める。
     /// @param deltaTime この処理で進める経過時間（秒）。
     void UpdateRivalCombat(float deltaTime);
@@ -540,7 +482,7 @@ private:
     myEngine::Vector3 ResolveRivalMove(const myEngine::Vector3& desired, const myEngine::Vector3& towardPlayer, float deltaTime);
     /// @brief 捕食による回復量をHPへ反映する。
     void HealFromFeeding(int amount);
-    /// @brief 捕食レベル・最大HP・接触/射撃ダメージを増やす。試作戦闘ではレベルと最大HPの上限を適用する。
+    /// @brief 捕食レベル・最大HP・接触/射撃ダメージを増やす。レベルは6、最大HPは遭遇戦の始めの1.5倍を上限にする。
     void AdvanceFeedingLevel();
 
     // ワールド変換データ
@@ -613,17 +555,12 @@ private:
     myEngine::Vector3 neonDepthRepositionTarget_{};
     uint64_t neonDepthRepositionKey_ = (std::numeric_limits<uint64_t>::max)();
 
-    bool prototypeCombatEnabled_ = false;
-    bool prototypeTuningEnabled_ = false;
     bool runEncounterEnabled_ = true;
     uint64_t encounterGeneration_ = 0;
     unsigned shotsFired_ = 0;
     bool runEncounterBaselineCaptured_ = false;
     uint32_t runEncounterBaseContactDamage_ = 0;
     uint32_t runEncounterBaseBulletDamage_ = 0;
-    bool prototypeResourceFocus_ = false;
-    bool prototypeResourceTargetActive_ = false;
-    PrototypeBossCombat prototypeCombat_{};
     bool rivalEnabled_ = false;
     RivalBossCombat rivalCombat_{};
     myEngine::Vector3 rivalDashDirection_{0.0f, 1.0f, 0.0f};
@@ -631,9 +568,9 @@ private:
     float rivalPathTimer_ = 0.0f;
     float rivalDashDistance_ = 0.0f;
     float rivalStrafeSign_ = 1.0f;
-    int prototypePressure_ = 0;
-    int prototypeBaseMaxHp_ = 200;
-    int prototypeFeedingHealBudget_ = 100;
+    // 遭遇戦の始めの最大HP（成長の上限の基準）と、捕食で回復できる残りの量。
+    int encounterBaseMaxHp_ = 200;
+    int feedingHealBudget_ = 100;
     int enemyLevel_ = 1;
     int expEnemyKillCount_ = 0;
     uint32_t enemyExp_ = 0;

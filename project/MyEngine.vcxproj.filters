@@ -692,9 +692,6 @@
     <ClInclude Include="game\enemy\actor\NeonDepthFloor.h">
       <Filter>game\enemy\actor</Filter>
     </ClInclude>
-    <ClInclude Include="game\enemy\actor\PrototypeBossCombat.h">
-      <Filter>game\enemy\actor</Filter>
-    </ClInclude>
     <ClInclude Include="game\enemy\actor\RivalBossCombat.h">
       <Filter>game\enemy\actor</Filter>
     </ClInclude>

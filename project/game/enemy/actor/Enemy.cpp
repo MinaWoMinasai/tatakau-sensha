@@ -152,11 +152,6 @@ void Enemy::Initialize(myEngine::Object3d* object, const myEngine::Vector3& posi
     shotsFired_ = 0;
     runEncounterEnabled_ = true;
     runEncounterBaselineCaptured_ = false;
-    prototypeCombatEnabled_ = false;
-    prototypeResourceFocus_ = false;
-    prototypeResourceTargetActive_ = false;
-    prototypeCombat_.Reset();
-    prototypePressure_ = 0;
 
     hpBarFill_ = std::make_unique<myEngine::Object3d>();
     hpBarFill_->Initialize();
@@ -242,12 +237,6 @@ void Enemy::RegisterExpEnemyKill(uint32_t expValue)
         return;
     }
     expEnemyKillCount_++;
-    if (prototypeCombatEnabled_ && prototypeResourceFocus_) {
-        // 資源争奪中の通常敵撃破は、撃破数と最大1の回復だけに使う。
-        // 資源取得による成長はRegisterRunResourceClaimが別に処理する。
-        HealFromFeeding((std::min)(1, enemyProgressConfig_.healOnExpEnemyKill));
-        return;
-    }
     enemyExp_ += expValue;
     HealFromFeeding(enemyProgressConfig_.healOnExpEnemyKill);
     if (expEnemyKillCount_ % enemyProgressConfig_.killsPerLevel == 0) {
@@ -258,87 +247,23 @@ void Enemy::RegisterExpEnemyKill(uint32_t expValue)
 void Enemy::HealFromFeeding(int amount)
 {
     amount = (std::max)(0, (std::min)(amount, maxHP_ - hp_));
-    if (prototypeCombatEnabled_) {
-        amount = (std::min)(amount, prototypeFeedingHealBudget_);
-        prototypeFeedingHealBudget_ -= amount;
-    }
+    amount = (std::min)(amount, feedingHealBudget_);
+    feedingHealBudget_ -= amount;
     hp_ += amount;
 }
 
 void Enemy::AdvanceFeedingLevel()
 {
-    if (prototypeCombatEnabled_ && enemyLevel_ >= 6) {
+    if (enemyLevel_ >= 6) {
         return;
     }
     enemyLevel_++;
-    int hpGain = enemyProgressConfig_.maxHpGainPerLevel;
-    if (prototypeCombatEnabled_) {
-        const int hpLimit = prototypeBaseMaxHp_ + prototypeBaseMaxHp_ / 2;
-        hpGain = (std::max)(0, (std::min)(hpGain, hpLimit - maxHP_));
-    }
+    const int hpLimit = encounterBaseMaxHp_ + encounterBaseMaxHp_ / 2;
+    const int hpGain = (std::max)(0, (std::min)(enemyProgressConfig_.maxHpGainPerLevel, hpLimit - maxHP_));
     maxHP_ += hpGain;
     HealFromFeeding(hpGain);
     SetDamage(GetDamage() + enemyProgressConfig_.damageGainPerLevel);
     bossAttackConfig_.damage += enemyProgressConfig_.damageGainPerLevel;
-}
-
-void Enemy::RegisterRunResourceClaim()
-{
-    if (!runEncounterEnabled_ || !prototypeCombatEnabled_ || !prototypeResourceFocus_ || isDead_ || hp_ <= 0) {
-        return;
-    }
-    HealFromFeeding(enemyProgressConfig_.healOnExpEnemyKill);
-    AdvanceFeedingLevel();
-}
-
-void Enemy::EnablePrototypeCombat(bool enabled)
-{
-    if (enabled && neonDepthEnabled_) {
-        EnableNeonDepthEncounter(false);
-    }
-    if (prototypeCombatEnabled_ == enabled) {
-        return;
-    }
-    prototypeCombatEnabled_ = enabled;
-    prototypeCombat_.Reset();
-    fireTimer_ = fireInterval_;
-    if (enabled) {
-        prototypeBaseMaxHp_ = (std::max)(1, maxHP_);
-        prototypeFeedingHealBudget_ = prototypeBaseMaxHp_ / 2;
-    }
-}
-
-void Enemy::SetPrototypeMaxHp(int maxHp, bool healToFull)
-{
-    prototypeBaseMaxHp_ = (std::clamp)(maxHp, 1, 1000000);
-    maxHP_ = prototypeBaseMaxHp_;
-    prototypeFeedingHealBudget_ = prototypeBaseMaxHp_ / 2;
-    // 最大HPの変更だけでは復活させない。死亡フラグはResetRunEncounterで解除する。
-    hp_ = isDead_ ? 0 : (healToFull ? maxHP_ : (std::clamp)(hp_, 0, maxHP_));
-}
-
-Enemy::PrototypeTelegraph Enemy::GetPrototypeTelegraph() const
-{
-    PrototypeTelegraph result{};
-    if (rivalEnabled_) {
-        const auto status = GetRivalCombatStatus();
-        result.active =
-            status.enabled && (status.phase == RivalBossCombat::Phase::Tracking || status.phase == RivalBossCombat::Phase::Locked);
-        result.attackType =
-            status.pattern == RivalBossCombat::Pattern::Sweep ? PrototypeAttackType::Sweep : PrototypeAttackType::AimedSpread;
-        result.direction = status.direction;
-        result.progress = status.phase == RivalBossCombat::Phase::Locked ? 1.0f : status.progress;
-        result.spreadAngleDeg = RivalBossCombat::WarningHalfAngle(status.pattern) * 2.0f;
-        return result;
-    }
-    result.active = runEncounterEnabled_ && prototypeCombatEnabled_ && !isDead_ && hp_ > 0 &&
-                    prototypeCombat_.GetPhase() == PrototypeBossCombat::Phase::Telegraph;
-    result.attackType = prototypeCombat_.GetAttackType();
-    const float angle = prototypeCombat_.GetAimAngle();
-    result.direction = {std::cos(angle), std::sin(angle), 0.0f};
-    result.progress = prototypeCombat_.GetProgress();
-    result.spreadAngleDeg = prototypeCombat_.GetSpreadAngleDeg();
-    return result;
 }
 
 void Enemy::SetRunEncounterEnabled(bool enabled)
@@ -351,12 +276,10 @@ void Enemy::SetRunEncounterEnabled(bool enabled)
         velocity_ = {};
         impactVelocity_ = {};
         levelingModeActive_ = false;
-        prototypeResourceTargetActive_ = false;
-        prototypeCombat_.Reset();
     }
 }
 
-void Enemy::ResetRunEncounter(const myEngine::Vector3& position, int hp, int pressure, bool resourceFocus)
+void Enemy::ResetRunEncounter(const myEngine::Vector3& position, int hp)
 {
     if (!object_) {
         return;
@@ -384,15 +307,9 @@ void Enemy::ResetRunEncounter(const myEngine::Vector3& position, int hp, int pre
     enemyExp_ = 0;
     SetDamage(runEncounterBaseContactDamage_);
     bossAttackConfig_.damage = runEncounterBaseBulletDamage_;
-    prototypeCombatEnabled_ = true;
-    prototypeResourceFocus_ = resourceFocus;
-    prototypeResourceTargetActive_ = false;
-    prototypeCombat_.Reset();
-    SetPrototypePressure(pressure);
-    SetPrototypeMaxHp(hp, true);
-    EnemyProgressConfig progress = enemyProgressConfig_;
-    progress.levelingModeEnabled = resourceFocus;
-    SetEnemyProgressConfig(progress);
+    encounterBaseMaxHp_ = (std::clamp)(hp, 1, 1000000);
+    maxHP_ = hp_ = encounterBaseMaxHp_;
+    feedingHealBudget_ = encounterBaseMaxHp_ / 2;
     levelingModeActive_ = false;
     currentMoveTargetPosition_ = position;
     velocity_ = dir_ = evadeVec = wanderVec = wallFollowDir_ = {};
@@ -433,7 +350,7 @@ void Enemy::EnableRival(bool enabled)
     impactVelocity_ = {};
     if (enabled) {
         // ライバル戦ではPlayerを狙い続けるため、通常敵への敵対と捕食対象の探索を止める。
-        prototypeResourceFocus_ = prototypeResourceTargetActive_ = levelingModeActive_ = false;
+        levelingModeActive_ = false;
         EnemyProgressConfig progress = enemyProgressConfig_;
         progress.expEnemyHostile = progress.levelingModeEnabled = false;
         SetEnemyProgressConfig(progress);
@@ -589,16 +506,16 @@ void Enemy::UpdateRivalCombat(float deltaTime)
     AttackParam param{};
     param.bulletCount = 1;
     param.randomSpread = false;
-    param.bulletSpeed = prototypeTuningEnabled_ ? (std::clamp)(bossAttackConfig_.bulletSpeed, 0.24f, 0.46f) : 0.32f;
+    param.bulletSpeed = 0.32f;
     if (shot.pattern == RivalBossCombat::Pattern::FanBurst) {
         param.bulletSpeed *= 0.90f;
     }
-    param.damage = prototypeTuningEnabled_ ? bossAttackConfig_.damage : 9u;
+    param.damage = 9u;
     // 見た目と速さだけを変える（計画書 p12 の E1。無限の場では遅くして見やすくする）。
     param.bulletSpeed *= rivalBulletSpeedScale_;
     param.bossBullet = true;
     param.bulletRadius = rivalBulletRadius_;
-    // ライバルの弾には専用の最低耐久度を適用する。通常AI・試作戦闘の弾設定とは別経路。
+    // ライバルの弾には専用の最低耐久度を適用する。通常AIの弾設定とは別経路。
     param.bulletHp = (std::max)(tankspecial::kBossEnemyBulletHp, bossAttackConfig_.bulletHp);
     param.bulletPenetration = 3.0f;
     param.reflect = param.penetrate = param.canClaimRunResource = false;
@@ -650,62 +567,6 @@ void Enemy::FireBossBullet(const myEngine::Vector3& direction, float speed, uint
     attackController_.FireFromMuzzle(GetWorldPosition() + aim * 1.9f, aim, param, BulletOwner::kEnemy);
 }
 
-void Enemy::UpdatePrototypeCombat(float deltaTime)
-{
-    if (!player_ || !bulletManager_ || isDead_ || hp_ <= 0) {
-        return;
-    }
-    myEngine::Vector3 direction = currentMoveTargetPosition_ - GetWorldPosition();
-    if (myEngine::Length(direction) <= 0.001f) {
-        direction = GetAimDirection();
-    }
-    const float targetAngle = std::atan2(direction.y, direction.x);
-    const float hpRatio = static_cast<float>(hp_) / static_cast<float>((std::max)(1, maxHP_));
-    const int effectivePressure = (std::clamp)(prototypePressure_ + (enemyLevel_ - 1) / 2, 0, 4);
-    const auto shot =
-        prototypeCombat_.Step(deltaTime, HasLineOfSightToTarget(currentMoveTargetPosition_), targetAngle, hpRatio, effectivePressure,
-                              levelingModeActive_, prototypeTuningEnabled_ ? bossAttackConfig_.cooldown / 1.10f : 1.0f);
-    if (prototypeCombat_.HoldsPosition()) {
-        // 予告・攻撃中はAI速度を0にし、発射角を固定する。追加のノックバック移動はUpdateで別に反映する。
-        velocity_ = {};
-        worldTransform_.rotate.z = prototypeCombat_.GetAimAngle();
-    }
-    if (!shot.fire) {
-        return;
-    }
-    ++shotsFired_;
-
-    AttackParam param{};
-    param.bulletCount = 1;
-    param.randomSpread = false;
-    param.spreadAngleDeg = 0.0f;
-    param.bulletSpeed = (shot.type == PrototypeAttackType::GapRing ? 0.20f : 0.24f) + 0.01f * shot.pressure;
-    param.damage = static_cast<uint32_t>(6 + shot.pressure);
-    if (prototypeTuningEnabled_) {
-        param.bulletSpeed = bossAttackConfig_.bulletSpeed * (shot.type == PrototypeAttackType::GapRing ? 0.84f : 1.0f);
-        param.damage = bossAttackConfig_.damage;
-    }
-    // 攻撃圧力や調整値で威力を変えても、この経路の耐久度・貫通力は固定値を使う。
-    param.bulletHp = 5.0f;
-    param.bulletPenetration = 3.0f;
-    param.reflect = false;
-    param.penetrate = false;
-    const myEngine::Vector3 baseDirection{std::cos(shot.angleRadians), std::sin(shot.angleRadians), 0.0f};
-    int count = PrototypeBossCombat::GetProjectileCount(shot.type);
-    if (prototypeTuningEnabled_ && shot.type != PrototypeAttackType::Sweep) {
-        count = (std::clamp)(static_cast<int>(std::round(count * bossAttackConfig_.bulletCount / 5.0f)), 1, 64);
-    }
-    for (int i = 0; i < count; ++i) {
-        const myEngine::Vector3 shotDirection = RotateDirection2D(
-            baseDirection, prototypeTuningEnabled_ ? (count == 1 ? 0.0f
-                                                      : shot.type == PrototypeAttackType::GapRing
-                                                          ? 35.0f + 290.0f * static_cast<float>(i) / static_cast<float>(count - 1)
-                                                          : -22.0f + 44.0f * static_cast<float>(i) / static_cast<float>(count - 1))
-                                                   : PrototypeBossCombat::GetProjectileOffsetDeg(shot.type, i));
-        attackController_.FireFromMuzzle(GetWorldPosition() + shotDirection * 1.75f, shotDirection, param, BulletOwner::kEnemy);
-    }
-}
-
 void Enemy::Update(float deltaTime)
 {
     if (!runEncounterEnabled_) {
@@ -731,9 +592,7 @@ void Enemy::Update(float deltaTime)
             UpdateRivalCombat(deltaTime);
         } else {
             Move(deltaTime);
-            if (prototypeCombatEnabled_) {
-                UpdatePrototypeCombat(deltaTime);
-            } else if (HasLineOfSightToTarget(currentMoveTargetPosition_)) {
+            if (HasLineOfSightToTarget(currentMoveTargetPosition_)) {
                 fireTimer_ -= deltaTime;
                 if (fireTimer_ <= 0.0f) {
                     ShotgunFire();
@@ -993,12 +852,6 @@ void Enemy::Move(float deltaTime)
     currentMoveTargetPosition_ = moveTargetPos;
     myEngine::Vector3 toTarget = moveTargetPos - GetWorldPosition();
     toTarget.z = 0.0f;
-    if (prototypeResourceTargetActive_ && myEngine::Length(toTarget) <= 8.0f && HasLineOfSightToTarget(moveTargetPos)) {
-        // 見通しのある資源を8ワールド単位以内で狙う場合はAI移動を止め、資源を通り越して撃たない。
-        velocity_ = {};
-        RotateTowardTarget(moveTargetPos, deltaTime);
-        return;
-    }
     myEngine::Vector3 attackVec =
         myEngine::Length(toTarget) > 0.001f ? myEngine::Normalize(toTarget) * attackPower : myEngine::Vector3{0.0f, 0.0f, 0.0f};
     std::optional<myEngine::Vector3> pathDir = FindPathDirectionToTarget(moveTargetPos);
@@ -1100,7 +953,6 @@ std::optional<myEngine::Vector3> Enemy::FindPathDirectionToPlayer()
 
 myEngine::Vector3 Enemy::ResolveMoveTargetPosition()
 {
-    prototypeResourceTargetActive_ = false;
     if (!player_) {
         levelingModeActive_ = false;
         return GetWorldPosition();
@@ -1126,18 +978,12 @@ myEngine::Vector3 Enemy::ResolveMoveTargetPosition()
         return playerPos;
     }
 
-    const bool resourceFocus = prototypeCombatEnabled_ && prototypeResourceFocus_;
-    ExpEnemy* target =
-        resourceFocus ? enemyManager_->FindNearestRunResource(GetWorldPosition(), enemyProgressConfig_.levelingSearchRadius) : nullptr;
-    if (!target) {
-        target = enemyManager_->FindNearestEnemy(GetWorldPosition(), enemyProgressConfig_.levelingSearchRadius, !resourceFocus);
-    }
+    ExpEnemy* target = enemyManager_->FindNearestEnemy(GetWorldPosition(), enemyProgressConfig_.levelingSearchRadius);
     if (!target) {
         levelingModeActive_ = false;
         return playerPos;
     }
 
-    prototypeResourceTargetActive_ = resourceFocus && target->IsRunResource();
     return target->GetWorldPosition();
 }
 
@@ -1604,7 +1450,7 @@ void Enemy::Die()
     hp_ = 0;
     velocity_ = dir_ = impactVelocity_ = {};
     rivalDashDistance_ = 0.0f;
-    levelingModeActive_ = prototypeResourceTargetActive_ = false;
+    levelingModeActive_ = false;
     isExploding_ = true;
 
     SpawnParticles();

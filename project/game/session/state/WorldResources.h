@@ -36,42 +36,13 @@ struct WorldResources {
     bool neonDepthSavedDebugCamera_ = false;
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
     std::unique_ptr<NeonSkinnedPreview> neonSkinnedPreview_;
     bool selectNeonSkinnedPreviewTab_ = false;
 #endif
 
     std::unique_ptr<myEngine::Object3d> enemyObject_;
 
-    std::unique_ptr<myEngine::Object3d> object3d3;
-
     std::unique_ptr<myEngine::Object3d> playerObject_;
-
-    std::unique_ptr<myEngine::Object3d> ballObj_;
-
-    std::unique_ptr<myEngine::Object3d> ball_;
-
-    std::unique_ptr<myEngine::Object3d> groundObj_;
 
     // 入力
     myEngine::Input* input_;

@@ -82,9 +82,6 @@ public:
     /// @param includeShooters falseではShooterだけでなく全IsCombatThreat対象を除く。資源は検索対象に含む。
     /// @note Updateでその個体を削除した場合、またはClear後は返却ポインターが無効になる。
     ExpEnemy* FindNearestEnemy(const myEngine::Vector3& position, float maxDistance, bool includeShooters = true) const;
-    /// @brief 距離がmaxDistance未満の生存資源から最寄りを借用ポインターで返す。該当なしはnullptr。
-    ExpEnemy* FindNearestRunResource(const myEngine::Vector3& position, float maxDistance) const;
-
     /// @brief 所有個体への借用ポインター一覧を値で返す。死亡済みで削除待ちの個体も含む。
     /// @note 一覧のコピーは所有権を持たない。個体のUpdate削除またはClear後は、その個体へのポインターが無効になる。
     std::vector<ExpEnemy*> GetEnemyPtrs() const;
