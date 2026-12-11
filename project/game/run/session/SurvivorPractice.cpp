@@ -70,7 +70,7 @@ void SurvivorPractice::PlaceEnemy(const myEngine::Vector3& at)
     }
     ExpEnemy* enemy = world_.resources.enemyManager_->GetEnemyPtrs().back();
     if (!moving_) {
-        enemy->SetPlayerChase(0.0f, 0.0f);
+        enemy->GetChase().Set(0.0f, 0.0f);
     }
     enemy->SetHp(immortal_ ? kImmortalHp : hp_);
 }

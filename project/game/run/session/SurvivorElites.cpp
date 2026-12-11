@@ -23,7 +23,7 @@ void SurvivorElites::Reset(const Numbers& numbers)
 void SurvivorElites::MakeErratic(const Numbers& numbers, ExpEnemy& enemy)
 {
     std::uniform_real_distribution<float> phase(0.0f, myEngine::kTwoPi);
-    enemy.SetWobble(numbers.erraticStrength, numbers.erraticFrequency, phase(random_));
+    enemy.GetChase().SetWobble(numbers.erraticStrength, numbers.erraticFrequency, phase(random_));
     enemy.SetBaseColor(kErraticColor);
     ++stats_.erratic;
 }
@@ -59,7 +59,7 @@ void SurvivorElites::Spawn(const Numbers& numbers, size_t index)
     enemy.SetSurvivorRole(unit.GetRole());
     enemy.SetSizeScale(1.25f);
     enemy.SetBaseColor(body.color);
-    enemy.SetPlayerChase(body.chaseAcceleration, body.chaseSpeed);
+    enemy.GetChase().Set(body.chaseAcceleration, body.chaseSpeed);
     // 初めて出たときだけ、何が来たかを知らせる。
     if (!announced_[index]) {
         announced_[index] = true;

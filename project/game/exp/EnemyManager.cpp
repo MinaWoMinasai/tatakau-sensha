@@ -1,4 +1,6 @@
 #include "EnemyManager.h"
+#include "ExpGuardCombat.h"
+#include "game/exp/ExpEnemyObjectPool.h"
 #include "ExpEnemyTypes.h"
 #include "Stage.h"
 #include "Player.h"
@@ -52,14 +54,14 @@ ExpEnemyType PickDefaultType()
 
 EnemyManager::EnemyManager()
 {
-    ExpEnemy::AcquireObjectPool();
+    expenemy::ObjectPool::Shared().AddUser();
 }
 
 EnemyManager::~EnemyManager()
 {
     // 敵の Object3d を置き場へ返してから、置き場を使い終える（最後の利用者なら解放する）。
     enemies_.clear();
-    ExpEnemy::ReleaseObjectPool();
+    expenemy::ObjectPool::Shared().RemoveUser();
 }
 
 void EnemyManager::Initialize(Player* player, BulletManager* bulletManager, Enemy* boss)
@@ -127,7 +129,7 @@ void EnemyManager::UpdateSummonedUnits(Stage& stage)
             if (actor->IsSummonedUnit()) {
                 ++liveSummons;
             }
-            if (actor->GetType() == ExpEnemyType::SummonerCommander && actor->ConsumeSummonRequest()) {
+            if (expenemy::SummonLedger* summons = actor->GetSummons(); summons && summons->Consume()) {
                 commanders.push_back(actor.get());
             }
         }
@@ -140,7 +142,7 @@ void EnemyManager::UpdateSummonedUnits(Stage& stage)
             }
         }
         // 所有者の同時生存数と生成累計を分け、全体の生存召喚数・管理個体数も制限する。
-        const int slots = expguard::SummonSlots(owned, commander->GetSummonTotal());
+        const int slots = expguard::SummonSlots(owned, commander->GetSummons()->GetTotal());
         for (int slot = 0; slot < slots && liveSummons < kMaxSummons && enemies_.size() < kMaxEnemiesForSummon; ++slot) {
             bool spawned = false;
             for (int candidate = 0; candidate < kSummonCandidates; ++candidate) {
@@ -167,7 +169,7 @@ void EnemyManager::UpdateSummonedUnits(Stage& stage)
                 unit->SetAttackControllerBulletManager(bulletManager_);
                 unit->ConfigureSummonedUnit(commander->GetCollisionId());
                 enemies_.push_back(std::move(unit));
-                commander->RecordSummonedUnit();
+                commander->GetSummons()->Record();
                 ++liveSummons;
                 spawned = true;
                 break;

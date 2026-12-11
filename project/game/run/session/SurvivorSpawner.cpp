@@ -111,7 +111,7 @@ int SurvivorSpawner::CountChasers() const
 {
     int count = 0;
     for (const ExpEnemy* enemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
-        if (enemy && !enemy->IsDead() && enemy->IsChasingPlayer()) {
+        if (enemy && !enemy->IsDead() && enemy->GetChase().IsActive()) {
             ++count;
         }
     }
@@ -195,7 +195,7 @@ void SurvivorSpawner::SpawnHeavySquares()
         ExpEnemy* enemy = LastSpawned();
         enemy->SetSizeScale(heavy.scale);
         enemy->SetHp(static_cast<int>(std::lround(static_cast<float>(enemy->GetMaxHp()) * heavy.hpScale)));
-        enemy->SetPlayerChase(heavy.acceleration * EnemySpeedScale(), heavy.maxSpeed * EnemySpeedScale());
+        enemy->GetChase().Set(heavy.acceleration * EnemySpeedScale(), heavy.maxSpeed * EnemySpeedScale());
         ++stats_.heavySquares;
     }
 }
@@ -275,7 +275,7 @@ void SurvivorSpawner::SpawnShapes(float dt, int aliveShapes)
         const bool spawned = SpawnShape(kShapePrefabs[kind], *position, false);
         // 寄ってくる図形（設定の shapes.chase）：形ごとの速さで自機へ寄る。
         if (spawned && config_.shapeChase[kind].second > 0.0f) {
-            LastSpawned()->SetPlayerChase(config_.shapeChase[kind].first * EnemySpeedScale(),
+            LastSpawned()->GetChase().Set(config_.shapeChase[kind].first * EnemySpeedScale(),
                                           config_.shapeChase[kind].second * EnemySpeedScale());
         }
         if (spawned && growth) {
@@ -285,8 +285,8 @@ void SurvivorSpawner::SpawnShapes(float dt, int aliveShapes)
         if (spawned && kind == kPentagonShape && threatStage_ >= lunge.fromStage && chasers < config_.telegraph.maxChasers && chance(random_) < lunge.chance) {
             // 突進する五角：ゆっくり寄り、周期ごとに溜めてから速く迫る。周期は個体ごとにずらす。
             ExpEnemy* enemy = LastSpawned();
-            enemy->SetPlayerChase(lunge.acceleration, lunge.maxSpeed);
-            enemy->SetPlayerLunge(lunge.interval, lunge.windup, lunge.duration, lunge.lungeSpeed, phase(random_));
+            enemy->GetChase().Set(lunge.acceleration, lunge.maxSpeed);
+            enemy->GetChase().SetLunge(lunge.interval, lunge.windup, lunge.duration, lunge.lungeSpeed, phase(random_));
             ++chasers;
             ++stats_.lungePentagons;
         }
@@ -340,7 +340,7 @@ ExpEnemy* SurvivorSpawner::SpawnChaser(const std::string& prefab, const myEngine
         return nullptr;
     }
     ExpEnemy* enemy = LastSpawned();
-    enemy->SetPlayerChase(speed * kChaseAccelerationScale * EnemySpeedScale(), speed * EnemySpeedScale());
+    enemy->GetChase().Set(speed * kChaseAccelerationScale * EnemySpeedScale(), speed * EnemySpeedScale());
     return enemy;
 }
 
@@ -444,7 +444,7 @@ bool SurvivorSpawner::SpawnShape(const char* prefab, const myEngine::Vector3& po
         // 段階が上がるほど速く寄る。加速度は最高速度と同じ割合で上げる。
         const float maxSpeed = config_.swarmMaxSpeed + config_.threat.swarmSpeedPerStage * static_cast<float>(threatStage_ - 1);
         const float acceleration = config_.swarmMaxSpeed > 0.0f ? config_.swarmAcceleration * maxSpeed / config_.swarmMaxSpeed : 0.0f;
-        LastSpawned()->SetPlayerChase(acceleration * EnemySpeedScale(), maxSpeed * EnemySpeedScale());
+        LastSpawned()->GetChase().Set(acceleration * EnemySpeedScale(), maxSpeed * EnemySpeedScale());
     }
     return true;
 }

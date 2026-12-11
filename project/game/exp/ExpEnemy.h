@@ -3,11 +3,14 @@
 #include "FixedTimestep.h"
 #include "Object3d.h"
 #include "AttackController.h"
-#include "ExpEnemyCombatCycle.h"
-#include "ExpEnemyMagazineCycle.h"
-#include "ExpGuardCombat.h"
+#include "game/exp/ExpEnemyBurn.h"
+#include "game/exp/ExpEnemyChase.h"
+#include "game/exp/ExpEnemyStats.h"
+#include "game/exp/ExpEnemyTurret.h"
+#include "game/exp/role/ExpEnemyRole.h"
 #include <functional>
 #include "game/run/TankEnemyCatalog.h"
+#include <memory>
 
 class Player;
 class Stage;
@@ -35,7 +38,8 @@ enum class ExpEnemyType {
     ReflectArmor,
 };
 
-/// @brief 経験値を与える図形・戦闘敵とラン資源の1体分のHP・移動・攻撃・表示を管理し、描画オブジェクトを所有する。
+/// @brief 経験値を与える図形・戦闘敵とラン資源の1体分のHP・移動・表示を管理し、描画オブジェクトを所有する。
+/// @details 動き回って戦う敵の攻撃は役割（expenemy::Role）、動かない砲は expenemy::Turret、図形の寄り方は expenemy::Chase が持つ。
 class ExpEnemy : public Collider {
 public:
     /// @brief 当たり判定で使う種類。ColliderCastで使う。
@@ -46,22 +50,7 @@ public:
     /// @brief 描画用の Object3d を、使い回しの置き場へ返す（置き場が有効な間だけ）。
     ~ExpEnemy() override;
 
-    /// @brief Object3d の使い回しの置き場を使い始める（EnemyManager が作られたとき）。
-    /// @note 敵が湧くたびに GPU の資源を作るのを避ける。置き場は、使う EnemyManager がすべて無くなると空にする。
-    static void AcquireObjectPool();
-    /// @brief 置き場を使い終える。最後の利用者なら、置き場の Object3d を解放する。
-    static void ReleaseObjectPool();
-
-    /// @brief 接触ダメージと射撃・索敵の共通設定を保持する。間隔は秒、弾速は60FPS基準の1フレーム当たりの距離。
-    struct BalanceConfig {
-        uint32_t contactDamage = 12;
-        uint32_t shooterContactDamage = 20;
-        uint32_t shooterBulletDamage = 15;
-        float shooterDetectionRadius = 18.0f;
-        float shooterTurnSpeed = 5.5f;
-        float shooterFireInterval = 1.25f;
-        float shooterBulletSpeed = 0.20f;
-    };
+    using BalanceConfig = expenemy::Balance;
 
     /// @brief 経験値敵がボスを敵対対象に含めるかを指定する。
     struct EnemyInteractionConfig {
@@ -83,7 +72,8 @@ public:
     /// @brief 自機側の攻撃でHPが減ったときに、敵と量を受け取る共有コールバックを設定する（試作のダメージの数字）。資源には呼ばない。
     /// @note 衝突処理の途中から呼ばれるので、受け取る側は控えるだけにする。空の関数で解除する。
     static void SetPlayerDamageCallback(std::function<void(const ExpEnemy&, uint32_t)> callback);
-    /// @brief 会心の命中（計画書 p9 の H2）。当てる側が直前に立て、ダメージの通知の中で IsHitCritical で読める（通知のあとに下ろす）。
+
+    /// @brief 会心の命中。当てる側が直前に立て、ダメージの通知の中で IsHitCritical で読める（通知のあとに下ろす）。
     static void SetNextHitCritical(bool critical)
     {
         nextHitCritical_ = critical;
@@ -92,8 +82,6 @@ public:
     {
         return nextHitCritical_;
     }
-    /// @brief 図形のネオン表示を切り替え、有効なら描画方式1、無効なら方式0にする。
-    static void SetShapeNeonBillboardEnabled(bool enabled);
     /// @brief 図形のネオン描画方式を0〜3に制限して設定する。0以外では通常のモデル描画を省く。
     static void SetShapeNeonRenderMode(int mode);
 
@@ -109,12 +97,6 @@ public:
     void Initialize(const myEngine::Vector3& position, Player* player, ExpEnemyType type = ExpEnemyType::Square);
     /// @brief 制作定義のHP・ダメージ・移動/射撃倍率・報酬・色を制限して適用する。種類と位置は変更しない。
     void ApplyAuthoredDefinition(const tankcontent::Enemy& definition);
-
-    /// @brief 制作定義または召喚個体用の性能が適用されているかを返す。
-    bool HasAuthoredDefinition() const
-    {
-        return hasAuthoredDefinition_;
-    }
 
     /// @brief 寿命・演出を進め、資源、移動戦闘敵、図形/Shooterごとの移動と攻撃を更新する。
     /// @note 生存個体を呼び出す前提。死亡済み個体の除外・実体の削除はEnemyManagerが担当する。
@@ -143,49 +125,23 @@ public:
         return (isRunResource_ ? 1.2f : 0.8f) * sizeScale_;
     }
 
-    /// @brief 図形を自機へ寄せる。加速度と最高速度はワールド単位/秒。0以下で寄らない（既定）。
-    /// @note 図形（Square・Triangle・Pentagon）だけに効く。移動は既存の慣性・地形補正と同じ経路を通る。
-    void SetPlayerChase(float acceleration, float maxSpeed)
-    {
-        chaseAcceleration_ = acceleration;
-        chaseMaxSpeed_ = maxSpeed;
-    }
-
-    /// @brief 燃やす（副武器の火炎放射。計画書 p8 の F3）。燃えている間は 0.5秒ごとに削られる。燃えていれば、時間を延ばし強い方の威力にする。
+    /// @brief 燃やす。燃えている間は決まった間隔で削られる。燃えていれば、時間を延ばし強い方の威力にする。
     void ApplyBurn(float damagePerSecond, float seconds)
     {
-        if (isDead_ || isRunResource_ || damagePerSecond <= 0.0f) {
-            return;
+        if (!isDead_ && !isRunResource_) {
+            burn_.Ignite(damagePerSecond, seconds);
         }
-        if (burnTimer_ <= 0.0f) {
-            burnTick_ = 0.5f;
-        }
-        burnTimer_ = (std::max)(burnTimer_, seconds);
-        burnDamagePerSecond_ = (std::max)(burnDamagePerSecond_, damagePerSecond);
     }
 
-    /// @brief 寄る向きを、自機ではなく決まった向き direction に固定する（速さの確認用。計画書 p7）。加速・最高速度・慣性はそのまま。
-    void SetChaseDirection(const myEngine::Vector3& direction)
+    /// @brief 図形が自機へ寄る動き。図形（Square・Triangle・Pentagon）だけに効く。
+    expenemy::Chase& GetChase()
     {
-        chaseDirection_ = direction;
-        chaseFixedDirection_ = true;
+        return chase_;
     }
 
-    /// @brief 寄ってくる図形に突進を足す。interval 秒ごとに、windup 秒ほぼ止まって溜め、duration 秒だけ最高速度 lungeSpeed で迫る。
-    /// @param phase 周期の始まりをずらす秒（群れが一斉に突進しないように）。SetPlayerChase と一緒に使う。
-    void SetPlayerLunge(float interval, float windup, float duration, float lungeSpeed, float phase)
+    const expenemy::Chase& GetChase() const
     {
-        lungeInterval_ = interval;
-        lungeWindup_ = windup;
-        lungeDuration_ = duration;
-        lungeSpeed_ = lungeSpeed;
-        lungeTimer_ = phase;
-    }
-
-    /// @brief 自機へ寄ってくる図形か。
-    bool IsChasingPlayer() const
-    {
-        return chaseAcceleration_ > 0.0f;
+        return chase_;
     }
 
     /// @brief 特別な敵の役割。動きの中身は SurvivorEliteKinds.cpp の、役割ごとのクラスが持つ。
@@ -222,13 +178,6 @@ public:
     float GetWarpDissolve() const
     {
         return warpDissolve_;
-    }
-    /// @brief 寄ってくる向きを左右へ揺らす。strength は横の強さ（前への強さに対する割合）、frequency は1秒あたりのラジアン。
-    void SetWobble(float strength, float frequency, float phase)
-    {
-        wobbleStrength_ = strength;
-        wobbleFrequency_ = frequency;
-        wobbleTime_ = phase;
     }
     /// @brief 元の色を替える（被弾の光はこの色から戻る）。
     void SetBaseColor(const myEngine::Vector4& color)
@@ -339,123 +288,26 @@ public:
         return !isDead_ && !isRunResource_ && (type_ == ExpEnemyType::Shooter || IsCombatRole());
     }
 
-    /// @brief 種類がCharger〜ReflectArmorの移動戦闘役に含まれるかを返す。
+    /// @brief 動き回って戦う役割を持つかを返す。
     bool IsCombatRole() const
     {
-        return type_ >= ExpEnemyType::Charger && type_ <= ExpEnemyType::ReflectArmor;
+        return role_ != nullptr;
     }
 
-    /// @brief 召喚指揮官またはEMP妨害役であるかを返す。
-    bool IsSupportRole() const
-    {
-        return type_ == ExpEnemyType::SummonerCommander || type_ == ExpEnemyType::EMPJammer;
-    }
+    /// @brief 変位を細分化し、各回のX、Yの順で位置設定と地形補正を行う。
+    /// @return どちらかの軸で0.005を超える補正が生じた場合true。
+    /// @note Z成分の移動は行わない。速く動いている最中に遮られたら、残りを進めない。
+    bool MoveInTerrain(Stage& stage, const myEngine::Vector3& displacement);
 
-    /// @brief 種類に対応する攻撃周期の段階を返す。支援役では予告中がLocked、それ以外はCooldown。
-    ExpEnemyCombatPhase GetCombatPhase() const
-    {
-        return IsSupportRole() ? (supportPulse_.IsWarning() ? ExpEnemyCombatPhase::Locked : ExpEnemyCombatPhase::Cooldown)
-               : type_ == ExpEnemyType::BladeGuard ? bladeCycle_.GetPhase()
-               : type_ == ExpEnemyType::Charger    ? combatCycle_.GetPhase()
-                                                   : magazineCycle_.GetPhase();
-    }
-
-    /// @brief 種類に対応する攻撃予告の0〜1の進行度を返す。
-    float GetAttackTelegraphRatio() const
-    {
-        return IsSupportRole()                     ? supportPulse_.WarningRatio()
-               : type_ == ExpEnemyType::BladeGuard ? bladeCycle_.WarningRatio()
-               : type_ == ExpEnemyType::Charger    ? combatCycle_.GetWarningRatio()
-                                                   : magazineCycle_.GetWarningRatio();
-    }
-
-    /// @brief 種類に対応する周期が照準を固定する段階かを返す。
-    bool IsAttackAimLocked() const
-    {
-        return IsSupportRole()                     ? supportPulse_.IsWarning()
-               : type_ == ExpEnemyType::BladeGuard ? bladeCycle_.IsCommitted()
-               : type_ == ExpEnemyType::Charger    ? combatCycle_.IsAimLocked()
-                                                   : magazineCycle_.IsAimLocked();
-    }
-
-    /// @brief 弾倉を使う移動戦闘役が再装填中かを返す。
-    bool IsReloading() const
-    {
-        return IsCombatRole() && !IsSupportRole() && type_ != ExpEnemyType::Charger && type_ != ExpEnemyType::BladeGuard &&
-               magazineCycle_.IsReloading();
-    }
-
-    /// @brief 弾倉の残り斉射回数を返す。支援役・Charger・BladeGuardでは0。
-    int GetAmmoRemaining() const
-    {
-        return IsSupportRole() || type_ == ExpEnemyType::Charger || type_ == ExpEnemyType::BladeGuard ? 0 : magazineCycle_.GetAmmo();
-    }
-
-    /// @brief 短い移動ダッシュ中、またはChargerの攻撃実行中かを返す。
-    bool IsDashing() const
-    {
-        return dashTimer_ > 0 || (type_ == ExpEnemyType::Charger && combatCycle_.GetPhase() == ExpEnemyCombatPhase::Active);
-    }
-
-    /// @brief 移動戦闘役の射撃を呼び出した回数を返す。通常のShooterと弾の登録成否は集計しない。
-    uint32_t GetCombatShotsFired() const
-    {
-        return combatShotsFired_;
-    }
-
-    /// @brief 移動戦闘役の突進・短いダッシュを開始した回数を返す。
-    uint32_t GetCombatDashCount() const
-    {
-        return combatDashCount_;
-    }
-
-    /// @brief 弾倉の再装填を開始した回数を返す。ResetMagazineで0になる。
-    uint32_t GetCombatReloadCount() const
-    {
-        return magazineCycle_.GetReloadCount();
-    }
-
-    /// @brief 正面盾の減衰または反射装甲の受付が成立した回数を返す。地形との接触回数ではない。
-    uint32_t GetShieldBlockCount() const
-    {
-        return shieldBlockCount_;
-    }
-
-    /// @brief BladeGuardの斬撃を開始した回数を返す。命中回数とは異なる。
-    uint32_t GetBladeSwingCount() const
-    {
-        return bladeCycle_.SwingCount();
-    }
-
-    /// @brief 壁衝撃の受付時間内に、外部衝撃速度を持って地形へ当たった回数を返す。単なる全接触回数ではない。
-    uint32_t GetWallCollisionCount() const
-    {
-        return wallCollisionCount_;
-    }
-
-    /// @brief 生存中のReflectArmorへの正面入射を判定し、成立時に受付回数と装甲の演出を更新する。
+    /// @brief 生存中のReflectArmorへの正面入射を判定し、成立時に装甲の演出を更新する。
     /// @param attackSource 攻撃が来た側のワールド位置。
     /// @return 正面の反射受付が成立した場合true。弾の生成・追加予約は呼び出し側が行う。
     bool TryReflectProjectile(const myEngine::Vector3& attackSource);
 
-    /// @brief 召喚要求の有無を返して保留フラグを消去する。複数の要求を件数として蓄積しない。
-    bool ConsumeSummonRequest()
+    /// @brief 召喚した数の記録を返す。召喚する役割でなければ nullptr。
+    expenemy::SummonLedger* GetSummons()
     {
-        const bool request = summonRequested_;
-        summonRequested_ = false;
-        return request;
-    }
-
-    /// @brief この指揮官から生成した召喚個体の累計を返す。死亡後も減らさない。
-    int GetSummonTotal() const
-    {
-        return summonTotal_;
-    }
-
-    /// @brief 召喚個体の生成累計を1増やす。個体の生成・登録はEnemyManagerが行う。
-    void RecordSummonedUnit()
-    {
-        ++summonTotal_;
+        return role_ ? role_->GetSummons() : nullptr;
     }
 
     /// @brief 指揮官の衝突IDを持つ期限付き召喚個体へ設定し、HP・性能・表示を変更して撃破報酬を0にする。
@@ -503,7 +355,7 @@ public:
     bool TakeDirectionalDamage(uint32_t amount, const myEngine::Vector3& attackSource, bool melee = false);
     /// @brief 方向を正規化して外部衝撃速度へ加算する。位置の移動はUpdateが行う。
     /// @param power 60FPS基準の速度への加算量。正の有限値のみ受け付け、加算量と合成速度に上限0.95を設ける。
-    /// @note 死亡・資源・ほぼ0の方向は対象外。0.16以上で壁衝撃を1秒受け付け、0.30以上でダッシュを中断する。
+    /// @note 死亡・資源・ほぼ0の方向は対象外。0.30以上でダッシュを中断する。
     void ApplyKnockback(const myEngine::Vector3& direction, float power);
     /// @brief 敵側ダメージをHPへ適用し、新たな撃破ならtrueを返す。falseでも非致死ダメージは適用される。
     /// @note 資源の取得通知は行うが、通常敵の撃破通知は呼び出し側が担当する。
@@ -523,13 +375,13 @@ public:
         return type_;
     }
 
-    /// @brief 表示色を返す。
     /// @brief 種類の色（被弾の白さが入らない）。
     const myEngine::Vector4& GetBaseColor() const
     {
         return baseColor_;
     }
 
+    /// @brief 表示色を返す。
     const myEngine::Vector4& GetVisualColor() const
     {
         return visualColor_;
@@ -553,28 +405,20 @@ public:
         return worldTransform_.scale;
     }
 
-    /// @brief シューター予告比率を返す。
+    /// @brief 動かない砲が撃つ前の予告の進みを返す。
     float GetShooterWarningRatio() const
     {
-        return type_ == ExpEnemyType::Shooter ? (std::clamp)(shooterWarningRatio_, 0.0f, 1.0f) : 0.0f;
+        return turret_.GetWarningRatio();
     }
 
-    /// @brief シューター銃口フラッシュ比率を返す。
+    /// @brief 動かない砲が撃った直後の光の残りを返す。
     float GetShooterMuzzleFlashRatio() const
     {
-        return type_ == ExpEnemyType::Shooter && kShooterMuzzleFlashDuration > 0.0f
-                   ? (std::clamp)(shooterMuzzleFlashTimer_ / kShooterMuzzleFlashDuration, 0.0f, 1.0f)
-                   : 0.0f;
+        return turret_.GetMuzzleFlashRatio();
     }
-
-    /// @brief 種類が図形/Shooterまたは移動戦闘役かを返す。描画方式や死亡状態は判定しない。
-    bool IsShapeNeonBillboardTarget() const;
 
     /// @brief 種類がネオン表示対象かを返す。描画方式の有効化は別途確認する。
-    bool IsShapeNeonRenderTarget() const
-    {
-        return IsShapeNeonBillboardTarget();
-    }
+    bool IsShapeNeonRenderTarget() const;
 
 private:
     /// @brief HPを0まで減らし、致死なら死亡フラグ・演出・取得側に応じた報酬を1回処理する。
@@ -587,22 +431,19 @@ private:
     /// @brief 被弾表示の残り秒数を進め、その割合の二乗に応じた拡大と白色への補間を適用する。
     /// @param deltaTime この処理で進める経過時間（秒）。
     void ApplyDamageFeedback(float deltaTime);
-    /// @brief 移動戦闘役の照準・攻撃周期・自律移動・外部衝撃を更新する。進める秒数は0〜0.20へ制限する。
-    /// @param deltaTime この処理で進める経過時間（秒）。
-    void UpdateCombatRole(Stage& stage, float deltaTime);
-    /// @brief 種類に応じた弾倉を満タンへ戻し、周期と再装填回数を初期化する。正の引数だけ既定値へ上書きする。
-    void ResetMagazine(int rounds = 0, float reloadSeconds = 0.0f);
-    /// @brief 変位を細分化し、各回のX、Yの順で位置設定と地形補正を行う。
-    /// @return どちらかの軸で0.005を超える補正が生じた場合true。
-    /// @note Z成分の移動は行わない。壁衝撃の受付条件を満たした接触では回数も更新する。
-    bool MoveCombatActor(Stage& stage, const myEngine::Vector3& displacement);
-    /// @brief 障害物を0.85広げた2単位の格子で次の経由セルを探し、ワールド位置へ戻す。経路なしなら現在位置。
-    myEngine::Vector3 FindCombatWaypoint(Stage& stage, const myEngine::Vector3& target) const;
-    /// @brief origin + direction * distanceまでのXY射線を、最初に触れる有効ブロックのAABBへ切り詰める。
-    /// @note directionが単位ベクトルならdistanceはワールド距離。Z軸の交差は検査しない。
-    myEngine::Vector3 ClipCombatRay(Stage& stage, const myEngine::Vector3& origin, const myEngine::Vector3& direction,
-                                    float distance) const;
-    /// @brief ShieldGuardの正面攻撃を減衰し、減衰が成立したら受付回数と装甲演出を更新してダメージ値を返す。HPは変更しない。
+    /// @brief 燃えている間、決まった間隔で自分を削る。
+    void UpdateBurn(float deltaTime);
+    /// @brief 役割の照準・攻撃・自律移動と、押し返しを進める。進める秒数は0〜0.20へ制限する。
+    void UpdateRole(Stage& stage, float deltaTime);
+    /// @brief 図形と砲の慣性・自機へ寄る動き・押し返しを進める。
+    void UpdateShapeMovement(Stage& stage, float deltaTime);
+    /// @brief 動かない砲を進める。標的がいれば体を向ける。
+    void UpdateTurret(Stage& stage, float deltaTime);
+    /// @brief 当たった物が来た側の位置。弾は進んできた向きから決める。
+    myEngine::Vector3 AttackSourceOf(const Collider& other) const;
+    /// @brief 変換を描画オブジェクトへ渡す。
+    void ApplyTransform();
+    /// @brief 役割の盾で減らした後のダメージを返す。HPは変更しない。
     uint32_t ResolveShieldDamage(uint32_t amount, const myEngine::Vector3& attackSource, bool melee);
 
     static BalanceConfig balanceConfig_;
@@ -612,7 +453,6 @@ private:
     static std::function<void(const ExpEnemy&, uint32_t)> playerExpDropCallback_;
     static std::function<void(const ExpEnemy&, uint32_t)> playerDamageCallback_;
     static inline bool nextHitCritical_ = false;
-    static bool shapeNeonBillboardEnabled_;
     static int shapeNeonRenderMode_;
 
     myEngine::Transform worldTransform_;
@@ -630,8 +470,6 @@ private:
 
     int hp_ = 10;
     int maxHp_ = 10;
-    float bulletCoolTime_ = 0.0f;
-
     // キャラクターの当たり判定サイズ
     static inline const float kWidth = 1.6f;
     static inline const float kHeight = 1.6f;
@@ -642,67 +480,28 @@ private:
 
     uint32_t expValue_ = 10;
     float sizeScale_ = 1.0f;
-    float chaseAcceleration_ = 0.0f;
-    float chaseMaxSpeed_ = 0.0f;
-    myEngine::Vector3 chaseDirection_{};
-    bool chaseFixedDirection_ = false;
     SurvivorRole survivorRole_ = SurvivorRole::None;
     float roleTimer_ = 0.0f;
     float warpDissolve_ = 0.0f;
-    float wobbleStrength_ = 0.0f;
-    float wobbleFrequency_ = 0.0f;
-    float wobbleTime_ = 0.0f;
-    // 突進（SetPlayerLunge）。interval が0なら突進しない（既定）。
-    float lungeInterval_ = 0.0f;
-    float lungeWindup_ = 0.0f;
-    float lungeDuration_ = 0.0f;
-    float lungeSpeed_ = 0.0f;
-    float lungeTimer_ = 0.0f;
-    // 燃えている（計画書 p7 の E5）：残りの秒・毎秒の威力・次に削るまでの秒。
-    float burnTimer_ = 0.0f;
-    float burnDamagePerSecond_ = 0.0f;
-    float burnTick_ = 0.0f;
     ExpEnemyType type_ = ExpEnemyType::Square;
-    bool hasAuthoredDefinition_ = false;
-    uint32_t authoredContactDamage_ = 0, authoredBulletDamage_ = 1;
-    float authoredMoveSpeedScale_ = 1, authoredFireIntervalScale_ = 1;
+    expenemy::AuthoredStats authored_{};
 
-    myEngine::Vector3 velocity_;
-    myEngine::Vector3 combatMoveVelocity_{};
-    bool combatWasDashing_ = false;
+    expenemy::Chase chase_{};
+    expenemy::Burn burn_{};
+    expenemy::Turret turret_{};
+    std::unique_ptr<expenemy::Role> role_; ///< 動き回って戦う敵だけが持つ。
 
-    float decel_ = 3.5f; // 現在の減衰処理では参照していない設定。
+    myEngine::Vector3 velocity_; ///< 60FPSの1ステップあたりの変位。押し返しと図形の移動。
 
     // 最後のUpdateの秒数。接触ノックバックの60FPS基準への換算にも使う。
     float dt_ = myEngine::kFixedStepSeconds;
 
     // 自機本体との接触ダメージだけを抑える残り秒数。弾・直接ダメージには適用しない。
     float invincibleTimer_ = 0.0f;
-    float shootInterval_ = 0.0f;
-    float shooterWarningRatio_ = 0.0f;
-    float shooterMuzzleFlashTimer_ = 0.0f;
-    bool shooterHadVisibleTarget_ = false;
-    static constexpr float kShooterWarningDuration = 0.30f;
     static constexpr float kLargeSizeScale = 1.4f;
-    static constexpr float kShooterMuzzleFlashDuration = 0.08f;
     float damageFeedbackTimer_ = 0.0f;
     float damageFeedbackDuration_ = 0.09f;
-    ExpEnemyCombatCycle combatCycle_{};
-    ExpEnemyMagazineCycle magazineCycle_{};
-    expguard::BladeCycle bladeCycle_{};
-    float shieldFlashTimer_ = 0.0f;
-    uint32_t shieldBlockCount_ = 0;
-    expguard::PulseCycle supportPulse_{};
-    bool summonRequested_ = false;
-    int summonTotal_ = 0;
+
     uint64_t summonerId_ = 0;
-    float summonLifetime_ = 0, supportFlashTimer_ = 0, wallImpactArmedTimer_ = 0;
-    uint32_t reflectionCount_ = 0, empPulseCount_ = 0, wallCollisionCount_ = 0;
-    float combatStagger_ = 0.0f, orbitSign_ = 1.0f;
-    float dashCooldown_ = 0.0f, dashWarningTimer_ = 0.0f, dashTimer_ = 0.0f;
-    myEngine::Vector3 dashDirection_{};
-    uint32_t combatShotsFired_ = 0, combatDashCount_ = 0;
-    myEngine::Vector3 telegraphEnd_{};
-    myEngine::Vector3 combatWaypoint_{};
-    float combatRepathTimer_ = 0.0f;
+    float summonLifetime_ = 0.0f;
 };

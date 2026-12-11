@@ -142,7 +142,7 @@ void SurvivorLookDemo::Place(const std::vector<Target>& targets, bool chase)
         }
         const auto& [acceleration, speed] = run_.config.shapeChase[target.shape];
         ExpEnemy* enemy = resources.enemyManager_->GetEnemyPtrs().back();
-        enemy->SetPlayerChase(chase ? acceleration : 0.0f, chase ? speed : 0.0f);
+        enemy->GetChase().Set(chase ? acceleration : 0.0f, chase ? speed : 0.0f);
         enemy->SetHp(kTargetHp);
         enemy->SetSizeScale(target.scale);
     }

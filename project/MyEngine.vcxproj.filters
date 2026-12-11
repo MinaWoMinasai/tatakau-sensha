@@ -225,6 +225,24 @@
     <ClCompile Include="game\exp\ExpEnemyTypes.cpp">
       <Filter>game\exp</Filter>
     </ClCompile>
+    <ClCompile Include="game\exp\ExpEnemyBurn.cpp">
+      <Filter>game\exp</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\ExpEnemyChase.cpp">
+      <Filter>game\exp</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\ExpEnemyObjectPool.cpp">
+      <Filter>game\exp</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\ExpEnemyStats.cpp">
+      <Filter>game\exp</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\ExpEnemyTerrain.cpp">
+      <Filter>game\exp</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\ExpEnemyTurret.cpp">
+      <Filter>game\exp</Filter>
+    </ClCompile>
     <ClCompile Include="game\flow\CombatFlow.cpp">
       <Filter>game\flow</Filter>
     </ClCompile>
@@ -744,6 +762,24 @@
       <Filter>game\exp</Filter>
     </ClInclude>
     <ClInclude Include="game\exp\ExpEnemyTypes.h">
+      <Filter>game\exp</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\ExpEnemyBurn.h">
+      <Filter>game\exp</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\ExpEnemyChase.h">
+      <Filter>game\exp</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\ExpEnemyObjectPool.h">
+      <Filter>game\exp</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\ExpEnemyStats.h">
+      <Filter>game\exp</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\ExpEnemyTerrain.h">
+      <Filter>game\exp</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\ExpEnemyTurret.h">
       <Filter>game\exp</Filter>
     </ClInclude>
     <ClInclude Include="game\flow\CombatFlow.h">

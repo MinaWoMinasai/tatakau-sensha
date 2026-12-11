@@ -26,7 +26,7 @@ void SurvivorTutorialActions::SpawnTutorialEnemy(size_t shape, const myEngine::V
     }
     const auto& [acceleration, speed] = run_.config.shapeChase[shape];
     ExpEnemy* enemy = run_.world.resources.enemyManager_->GetEnemyPtrs().back();
-    enemy->SetPlayerChase(acceleration * chaseScale, speed * chaseScale);
+    enemy->GetChase().Set(acceleration * chaseScale, speed * chaseScale);
     enemy->SetHp(hp);
 }
 

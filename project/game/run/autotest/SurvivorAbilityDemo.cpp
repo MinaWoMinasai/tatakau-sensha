@@ -52,7 +52,7 @@ void SurvivorAbilityDemo::PlaceEnemies()
         const myEngine::Vector3 at = self + myEngine::Vector3{std::cos(angle) * distance, std::sin(angle) * distance, 0.0f};
         if (run_.spawner.SpawnShape(survivorrun::kShapePrefabs[static_cast<size_t>(i % 3)], at, false)) {
             ExpEnemy* enemy = resources.enemyManager_->GetEnemyPtrs().back();
-            enemy->SetPlayerChase(0.0f, 0.0f);
+            enemy->GetChase().Set(0.0f, 0.0f);
             enemy->SetHp(kTargetHp);
         }
     }

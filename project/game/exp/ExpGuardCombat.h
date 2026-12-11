@@ -1,5 +1,6 @@
 #pragma once
 #include "ExpEnemyCombatCycle.h"
+#include "MathTypes.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>

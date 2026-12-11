@@ -68,8 +68,8 @@ void SurvivorSpeedTest::Restart()
         }
         ExpEnemy* enemy = run_.world.resources.enemyManager_->GetEnemyPtrs().back();
         enemy->SetHp(kTargetHp);
-        enemy->SetPlayerChase(run_.config.shapeChase[i].first, run_.config.shapeChase[i].second);
-        enemy->SetChaseDirection({1.0f, 0.0f, 0.0f});
+        enemy->GetChase().Set(run_.config.shapeChase[i].first, run_.config.shapeChase[i].second);
+        enemy->GetChase().SetFixedDirection({1.0f, 0.0f, 0.0f});
         ids_[i] = enemy->GetCollisionId();
         last_[i] = position;
     }

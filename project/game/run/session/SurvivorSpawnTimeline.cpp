@@ -150,7 +150,7 @@ void SurvivorSpawner::SpawnMidBoss(const TimelineEvent& event)
     }
     ExpEnemy* enemy = LastSpawned();
     enemy->SetSizeScale(event.scale);
-    enemy->SetPlayerChase(event.speed * kMidBossAccelerationScale * EnemySpeedScale(), event.speed * EnemySpeedScale());
+    enemy->GetChase().Set(event.speed * kMidBossAccelerationScale * EnemySpeedScale(), event.speed * EnemySpeedScale());
     if (event.exp > 0) {
         enemy->SetExpValue(static_cast<uint32_t>(event.exp));
     }
