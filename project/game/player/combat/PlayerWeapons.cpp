@@ -5,7 +5,6 @@
 #include "game/weapon/CombatTypes.h"
 #include "Player.h"
 #include "game/player/PlayerMovement.h"
-#include "game/enemy/visual/NeonDepthPlacement.h"
 #include "StartupTrace.h"
 #include "Stage.h"
 #include "game/exp/ExpEnemy.h"

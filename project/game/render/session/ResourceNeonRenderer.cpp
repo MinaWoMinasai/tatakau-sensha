@@ -402,11 +402,7 @@ myEngine::Vector3 ResourceNeonRenderer::GetFloorVisibilityCenter() const
         return world_.presentation.developerStageBaseCamera_;
     }
 #endif
-    // 傾いたカメラの視点は、XY平面上では部屋の外にある。床のカリングは
-    // 表示上の注視点に従い、向きや深度の計算には実際の視点を使う。
-    return world_.resources.neonDepthCameraScoped_
-               ? world_.resources.neonDepthFloorViewCenter_
-               : GetActiveCameraPosition(world_.resources.camera.get(), world_.resources.debugCamera.get());
+    return GetActiveCameraPosition(world_.resources.camera.get(), world_.resources.debugCamera.get());
 }
 
 bool ResourceNeonRenderer::IsNearCamera2D(const myEngine::Vector3& worldPos, float halfWidth, float halfHeight, float margin) const

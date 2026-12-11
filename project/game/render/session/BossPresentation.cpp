@@ -23,8 +23,6 @@ void BossPresentation::UpdateNeonBossVisual(float deltaTime)
     input.alive = !world_.resources.enemy_->IsDead() && input.hp > 0;
     input.encounterActive = world_.gameplayQueries->IsRunRivalActive() && world_.resources.enemy_->IsRunEncounterEnabled();
     input.damageFeedback = world_.resources.enemy_->GetDamageFeedbackRatio();
-    input.depthEncounter = world_.resources.enemy_->IsNeonDepthEncounterEnabled();
-    input.depth = world_.resources.enemy_->GetNeonDepthSnapshot();
     const auto rival = world_.resources.enemy_->GetRivalCombatStatus();
     BossVisualBridgeInput bridgeInput;
     bridgeInput.encounterGeneration = world_.resources.enemy_->GetEncounterGeneration();
@@ -45,17 +43,13 @@ void BossPresentation::UpdateNeonBossVisual(float deltaTime)
     input.action = decision.action;
     world_.resources.neonBossVisual_->SetEnabled(world_.resources.neonBossVisualEnabled_);
     {
-        myEngine::RuntimeProfiler::CpuScope modelScope("Neon Depth Model Update");
+        myEngine::RuntimeProfiler::CpuScope modelScope("Neon Boss Model Update");
         world_.resources.neonBossVisual_->Update(input, deltaTime);
     }
-    world_.depthEncounter->UpdateNeonDepthEffects();
 }
 
 bool BossPresentation::UseNeonBossVisual() const
 {
-    if (world_.resources.enemy_ && world_.resources.enemy_->IsNeonDepthEncounterEnabled()) {
-        return true; // 床のコアがゲームプレイを担当する。旧来の装飾用の戦車は使わない。
-    }
     return world_.resources.neonBossVisualEnabled_ && world_.resources.neonBossVisual_ && world_.gameplayQueries->IsRunRivalActive() &&
            (world_.resources.neonBossVisual_->HasResources() || world_.resources.neonBossVisual_->IsFinished());
 }

@@ -210,19 +210,10 @@
     <ClCompile Include="game\effects\session\PlayerAttackEffects.cpp">
       <Filter>game\effects\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\encounter\DepthEncounter.cpp">
-      <Filter>game\encounter</Filter>
-    </ClCompile>
     <ClCompile Include="game\enemy\actor\Enemy.cpp">
       <Filter>game\enemy\actor</Filter>
     </ClCompile>
-    <ClCompile Include="game\enemy\actor\Enemy.NeonDepth.cpp">
-      <Filter>game\enemy\actor</Filter>
-    </ClCompile>
     <ClCompile Include="game\enemy\visual\NeonBossVisual.cpp">
-      <Filter>game\enemy\visual</Filter>
-    </ClCompile>
-    <ClCompile Include="game\enemy\visual\NeonDepthEffects.cpp">
       <Filter>game\enemy\visual</Filter>
     </ClCompile>
     <ClCompile Include="game\exp\EnemyManager.cpp">
@@ -683,19 +674,7 @@
     <ClInclude Include="game\effects\TankSpecialNeonGeometry.h">
       <Filter>game\effects</Filter>
     </ClInclude>
-    <ClInclude Include="game\encounter\DepthEncounter.h">
-      <Filter>game\encounter</Filter>
-    </ClInclude>
     <ClInclude Include="game\enemy\actor\Enemy.h">
-      <Filter>game\enemy\actor</Filter>
-    </ClInclude>
-    <ClInclude Include="game\enemy\actor\NeonDepthCombat.h">
-      <Filter>game\enemy\actor</Filter>
-    </ClInclude>
-    <ClInclude Include="game\enemy\actor\NeonDepthConfig.h">
-      <Filter>game\enemy\actor</Filter>
-    </ClInclude>
-    <ClInclude Include="game\enemy\actor\NeonDepthFloor.h">
       <Filter>game\enemy\actor</Filter>
     </ClInclude>
     <ClInclude Include="game\enemy\actor\RivalBossCombat.h">
@@ -708,24 +687,6 @@
       <Filter>game\enemy\visual</Filter>
     </ClInclude>
     <ClInclude Include="game\enemy\visual\NeonBossVisualState.h">
-      <Filter>game\enemy\visual</Filter>
-    </ClInclude>
-    <ClInclude Include="game\enemy\visual\NeonDepthAnimations.h">
-      <Filter>game\enemy\visual</Filter>
-    </ClInclude>
-    <ClInclude Include="game\enemy\visual\NeonDepthEffectGeometry.h">
-      <Filter>game\enemy\visual</Filter>
-    </ClInclude>
-    <ClInclude Include="game\enemy\visual\NeonDepthEffects.h">
-      <Filter>game\enemy\visual</Filter>
-    </ClInclude>
-    <ClInclude Include="game\enemy\visual\NeonDepthLifecycle.h">
-      <Filter>game\enemy\visual</Filter>
-    </ClInclude>
-    <ClInclude Include="game\enemy\visual\NeonDepthPlacement.h">
-      <Filter>game\enemy\visual</Filter>
-    </ClInclude>
-    <ClInclude Include="game\enemy\visual\NeonDepthPresentation.h">
       <Filter>game\enemy\visual</Filter>
     </ClInclude>
     <ClInclude Include="game\exp\EnemyManager.h">
@@ -774,6 +735,9 @@
       <Filter>game\player\actor</Filter>
     </ClInclude>
     <ClInclude Include="game\player\actor\BulletManager.h">
+      <Filter>game\player\actor</Filter>
+    </ClInclude>
+    <ClInclude Include="game\player\actor\FloorAim.h">
       <Filter>game\player\actor</Filter>
     </ClInclude>
     <ClInclude Include="game\player\actor\Player.h">

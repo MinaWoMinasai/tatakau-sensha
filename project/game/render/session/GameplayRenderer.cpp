@@ -49,8 +49,6 @@ void GameplayRenderer::DrawPostEffect3D()
     myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
     const bool useGridPost =
         world_.presentation.enableNeonGridPostEffect_ && world_.performanceMonitor->IsPostProfileCategoryEnabled("Grid");
-    const bool depthOverlay = world_.resources.enemy_ && world_.resources.enemy_->IsNeonDepthEncounterEnabled() &&
-                              world_.resources.neonDepthEffects_ && world_.resources.neonDepthEffects_->HasResources();
     const bool useStagePost =
         world_.presentation.enableStagePostEffect_ && world_.performanceMonitor->IsPostProfileCategoryEnabled("Stage");
     const bool useBulletTrailPost =
@@ -107,7 +105,7 @@ void GameplayRenderer::DrawPostEffect3D()
         });
     }
 
-    if (useGridPost && !depthOverlay) {
+    if (useGridPost) {
         profile("Grid Post", true, [&]() {
             if (surface.enabled) {
                 world_.resources.neonGridPostEffect_->BeginCaptureWithCurrentDepth(true);
@@ -118,13 +116,13 @@ void GameplayRenderer::DrawPostEffect3D()
             world_.resources.neonGridPostEffect_->EndCaptureAdditiveOnly();
             myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
         });
-    } else if (!depthOverlay) {
+    } else {
         profile("Grid Draw", false, [&]() {
             world_.stageNeonRenderer->DrawNeonGridPass(false);
             myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
         });
     }
-    if (!depthOverlay && world_.presentation.fillActorNeonBodies_ &&
+    if (world_.presentation.fillActorNeonBodies_ &&
         (world_.presentation.playerNeonRenderMode_ == 1 || world_.presentation.bossNeonRenderMode_ == 1)) {
         profile("Actor Bodies", true, [&]() {
             // Bloomをかけた線の上に黒い光沢の球を描き、その上にもう一度リングを描く。
@@ -132,16 +130,7 @@ void GameplayRenderer::DrawPostEffect3D()
             myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
         });
     }
-    if (depthOverlay && world_.presentation.fillActorNeonBodies_ &&
-        (world_.presentation.playerNeonRenderMode_ == 1 || world_.presentation.bossNeonRenderMode_ == 1 ||
-         world_.presentation.expEnemyNeonRenderMode_ == 1)) {
-        profile("Actor Neon Fill", true, [&]() {
-            world_.actorNeonRenderer->DrawActorNeonBodyFillPass();
-            myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
-        });
-    } else {
-        world_.performanceMonitor->AddPostProfileEntry("Actor Neon Fill", 0.0f, false);
-    }
+    world_.performanceMonitor->AddPostProfileEntry("Actor Neon Fill", 0.0f, false);
 
     profile("Base Objects", true, [&]() {
         world_.resources.player_->Draw(world_.presentation.playerNeonRenderMode_ == 0);
@@ -158,23 +147,6 @@ void GameplayRenderer::DrawPostEffect3D()
         }
     });
     world_.performanceMonitor->AddPostProfileEntry("Stage Glow", 0.0f, useStagePost);
-    if (depthOverlay) {
-        profile("Neon Depth FX Air", true, [&]() {
-            world_.resources.neonDepthEffects_->DrawAir();
-        });
-        profile("Neon Depth FX Floor", true, [&]() {
-            if (surface.enabled) {
-                world_.resources.neonGridPostEffect_->BeginCaptureWithCurrentDepth(true);
-            } else {
-                world_.resources.neonGridPostEffect_->BeginCapture();
-            }
-            world_.resources.neonDepthEffects_->DrawFloor();
-            world_.stageNeonRenderer->DrawNeonGridPass(false);
-            world_.resources.neonGridPostEffect_->EndCaptureAdditiveOnly();
-            myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
-        });
-    }
-
     if (world_.presentation.showStageBlockNeonOutlines_ || world_.presentation.showStageDamageBlockNeonOutlines_) {
         if (useGridPost) {
             profile("Stage Block Neon", true, [&]() {

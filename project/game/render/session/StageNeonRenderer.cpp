@@ -151,9 +151,7 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
         const myEngine::Matrix4x4 vp = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
                                            ? world_.resources.debugCamera->GetViewProjectionMatrix()
                                            : world_.resources.camera->GetViewProjectionMatrix();
-        world_.resources.neonGridRenderer_->DrawRange(0, world_.resources.neonGridRenderer_->GetVertexCount(), vp,
-                                                      world_.resources.neonDepthCameraScoped_ &&
-                                                          !myEngine::Object3dCommon::GetInstance()->GetDxCommon()->HasCurrentDSV());
+        world_.resources.neonGridRenderer_->DrawRange(0, world_.resources.neonGridRenderer_->GetVertexCount(), vp, false);
         world_.actorNeonRenderer->DrawActorNeonBodyFillPass(false, ActorNeonRenderer::BodySet::Enemies);
         foregroundStart = world_.resources.neonGridRenderer_->GetVertexCount();
     }
@@ -191,18 +189,16 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
     myEngine::Matrix4x4 vp = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
                                  ? world_.resources.debugCamera->GetViewProjectionMatrix()
                                  : world_.resources.camera->GetViewProjectionMatrix();
-    const bool noDepth = world_.resources.neonDepthCameraScoped_ && !myEngine::Object3dCommon::GetInstance()->GetDxCommon()->HasCurrentDSV();
-    world_.resources.neonGridRenderer_->DrawRange(foregroundStart, world_.resources.neonGridRenderer_->GetVertexCount() - foregroundStart, vp,
-                                                  noDepth);
+    world_.resources.neonGridRenderer_->DrawRange(foregroundStart, world_.resources.neonGridRenderer_->GetVertexCount() - foregroundStart, vp, false);
     // 履帯戦車の自機：敵の線・破片・演出を描き終えてから、その上に黒い面と線を重ねる（自機が埋もれないように）。
     if (world_.presentation.runNeonLook_.playerTank) {
         const myEngine::Matrix4x4 view = myEngine::Inverse(myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
                                                                ? world_.resources.debugCamera->GetViewMatrix()
                                                                : world_.resources.camera->GetViewMatrix());
         const myEngine::Vector3 forward = myEngine::Normalize({view.m[2][0], view.m[2][1], view.m[2][2]});
-        world_.survivorRunController->DrawHeroFrontVisuals(forward, vp, noDepth);
-        world_.actorNeonRenderer->DrawBossTank(forward, vp, noDepth);
-        world_.actorNeonRenderer->DrawPlayerTank(forward, vp, noDepth);
+        world_.survivorRunController->DrawHeroFrontVisuals(forward, vp, false);
+        world_.actorNeonRenderer->DrawBossTank(forward, vp, false);
+        world_.actorNeonRenderer->DrawPlayerTank(forward, vp, false);
     }
 }
 

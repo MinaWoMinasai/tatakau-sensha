@@ -54,7 +54,6 @@ myEngine::InitializationTask SessionBootstrap::Build()
     world_.resources.worldTransform_ = myEngine::InitWorldTransform();
 
     world_.resources.input_ = myEngine::Input::GetInstance();
-    world_.depthEncounter->LoadNeonDepthConfig();
     world_.combat.screenEffectDirector_.LoadConfig("resources/configs/screenEffects.json");
 
     world_.resources.debugCamera = std::make_unique<myEngine::DebugCamera>();
@@ -428,9 +427,6 @@ myEngine::InitializationTask SessionBootstrap::Build()
     if (!world_.demo.titleDemo_ && !bossTank) {
         world_.resources.neonBossVisual_ = std::make_unique<NeonBossVisual>();
         world_.resources.neonBossVisual_->Initialize(world_.resources.camera.get(), world_.resources.debugCamera.get());
-        if (world_.resources.enemy_->IsNeonDepthEncounterEnabled()) {
-            world_.resources.neonBossVisual_->SetDepthProfile(world_.resources.neonDepthConfig_.visual);
-        }
     }
     myEngine::StartupTrace::Mark(world_.demo.titleDemo_ ? "demo.initialize_ready" : "gameplay.initialize_ready");
 }

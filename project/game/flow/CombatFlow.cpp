@@ -90,10 +90,8 @@ void CombatFlow::BeginBossDefeatSequence()
 {
     // 撃破演出の状態へ移り、次回Updateの戦闘分岐を止める。敵や弾の実体をここでは削除しない。
     world_.combat.bossDefeatHandled_ = true;
-    // 最終ボスは、結果画面の前に段階的なフィナーレ（寄り、連続爆発、締めのタイトル）を再生する。
-    const bool staged = world_.resources.neonDepthCameraScoped_;
     world_.combat.combatFlow_.BeginBossDefeat(world_.combat.screenEffectDirector_.GetConfig().dissolveSpeed,
-                                              world_.combat.screenEffectDirector_.GetConfig().bossDefeatImpactDelay, staged ? 4.6f : 0.0f);
+                                              world_.combat.screenEffectDirector_.GetConfig().bossDefeatImpactDelay, 0.0f);
     if (world_.combat.flowBannerText_) {
         world_.combat.flowBannerText_->SetText("ボス撃破");
     }
@@ -103,17 +101,11 @@ void CombatFlow::BeginBossDefeatSequence()
     world_.presentation.cameraShakeDuration_ = world_.combat.screenEffectDirector_.GetConfig().cameraShakeDuration * 4.5f;
     world_.presentation.cameraShakeTimer_ = world_.presentation.cameraShakeDuration_;
     world_.presentation.cameraShakePower_ = world_.combat.screenEffectDirector_.GetConfig().cameraShakeStrength * 2.75f;
-    if (!staged) {
-        SetEventCallout("ボス撃破", 1.35f);
-    }
+    SetEventCallout("ボス撃破", 1.35f);
 }
 
 void CombatFlow::BeginGameOver()
 {
-    if (world_.resources.enemy_ && world_.resources.enemy_->IsNeonDepthEncounterEnabled()) {
-        world_.resources.enemy_->AbortNeonDepthEncounter();
-    }
-    world_.depthEncounter->RestoreNeonDepthCamera();
     // 死亡済みの自機に対する進行・結果状態を設定する。戦闘の消去ではなく、以後の更新を止める入口。
     world_.combat.playerDeathHandled_ = true;
     world_.combat.combatFlow_.BeginGameOver(world_.combat.screenEffectDirector_.GetConfig().gameOverDuration);
@@ -136,8 +128,7 @@ void CombatFlow::UpdateGameFlow(float baseDeltaTime)
     if (events.bossImpact) {
         world_.combatEffects->TriggerDeathPostPulse(world_.resources.enemy_->GetWorldPosition(), 1.55f);
     }
-    if (events.bossResultReady && (!world_.resources.enemy_->IsNeonDepthEncounterEnabled() || !world_.resources.neonBossVisual_ ||
-                                   world_.resources.neonBossVisual_->IsFinished())) {
+    if (events.bossResultReady) {
         EnterResultState(true);
     }
     if (events.gameOverTextReady) {

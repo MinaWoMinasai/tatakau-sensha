@@ -3,7 +3,7 @@
 #include "game/weapon/CombatTypes.h"
 #include "Player.h"
 #include "game/player/PlayerMovement.h"
-#include "game/enemy/visual/NeonDepthPlacement.h"
+#include "game/player/actor/FloorAim.h"
 #include "StartupTrace.h"
 #include "Stage.h"
 #include "game/exp/ExpEnemy.h"
@@ -86,7 +86,7 @@ void Player::RotateToMouse(myEngine::Camera* viewProjection)
         object_->SetRotate(worldTransform_.rotate);
         return;
     }
-    if (neonDepthAimEnabled_) {
+    if (floorAimEnabled_) {
         if (!viewProjection) {
             return;
         }
@@ -100,13 +100,13 @@ void Player::RotateToMouse(myEngine::Camera* viewProjection)
         window->ClientToLogical(logicalMouse.x, logicalMouse.y);
         myEngine::Vector2 pixel{};
         myEngine::Vector3 target{};
-        if (!neondepth::TryClientToViewport(logicalMouse, viewport, viewport, pixel) ||
-            !neondepth::TryScreenToFloorFromViewProjection(pixel, viewport, viewProjection->GetViewProjectionMatrix(), 0.0f, target)) {
+        if (!flooraim::TryClientToViewport(logicalMouse, viewport, viewport, pixel) ||
+            !flooraim::TryScreenToFloorFromViewProjection(pixel, viewport, viewProjection->GetViewProjectionMatrix(), 0.0f, target)) {
             return;
         }
         const myEngine::Vector3 offset = target - worldTransform_.translate;
         const float length = myEngine::Length(offset);
-        if (!neondepth::Finite(offset) || !std::isfinite(length) || length <= 0.001f) {
+        if (!flooraim::Finite(offset) || !std::isfinite(length) || length <= 0.001f) {
             return;
         }
         dir_ = myEngine::Normalize(offset);

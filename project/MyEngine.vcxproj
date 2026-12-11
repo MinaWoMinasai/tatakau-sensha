@@ -251,6 +251,7 @@
     <ClInclude Include="game\player\actor\AttackController.h" />
     <ClInclude Include="game\player\actor\Bullet.h" />
     <ClInclude Include="game\player\actor\BulletManager.h" />
+    <ClInclude Include="game\player\actor\FloorAim.h" />
     <ClInclude Include="game\player\actor\Player.h" />
     <ClInclude Include="game\player\actor\Stage.h" />
     <ClInclude Include="game\ui\NeonProgressBar.h" />
@@ -455,17 +456,6 @@
   </Target>
 
   <ItemGroup>
-    <ClCompile Include="game\enemy\actor\Enemy.NeonDepth.cpp" />
-    <ClCompile Include="game\enemy\visual\NeonDepthEffects.cpp" />
-    <ClInclude Include="game\enemy\actor\NeonDepthCombat.h" />
-    <ClInclude Include="game\enemy\actor\NeonDepthFloor.h" />
-    <ClInclude Include="game\enemy\actor\NeonDepthConfig.h" />
-    <ClInclude Include="game\enemy\visual\NeonDepthPlacement.h" />
-    <ClInclude Include="game\enemy\visual\NeonDepthPresentation.h" />
-    <ClInclude Include="game\enemy\visual\NeonDepthAnimations.h" />
-    <ClInclude Include="game\enemy\visual\NeonDepthLifecycle.h" />
-    <ClInclude Include="game\enemy\visual\NeonDepthEffects.h" />
-    <ClInclude Include="game\enemy\visual\NeonDepthEffectGeometry.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="game\debug\session\PerformanceMonitor.cpp" />
@@ -559,7 +549,6 @@
     <ClCompile Include="game\run\session\SurvivorRunAudio.cpp" />
     <ClCompile Include="game\render\settings\RunVisualSettings.cpp" />
     <ClCompile Include="game\render\session\BossPresentation.cpp" />
-    <ClCompile Include="game\encounter\DepthEncounter.cpp" />
     <ClCompile Include="game\session\GameWorld.cpp" />
     <ClCompile Include="game\session\GameSession.cpp" />
   </ItemGroup>
@@ -629,7 +618,6 @@
     <ClInclude Include="game\run\session\SurvivorPickups.h" />
     <ClInclude Include="game\render\settings\RunVisualSettings.h" />
     <ClInclude Include="game\render\session\BossPresentation.h" />
-    <ClInclude Include="game\encounter\DepthEncounter.h" />
     <ClInclude Include="game\session\GameWorld.h" />
     <ClInclude Include="game\session\GameplayTypes.h" />
     <ClInclude Include="game\session\GameplaySystems.h" />

@@ -11,14 +11,12 @@ GameWorld::GameWorld()
       resourceNeonRenderer(std::make_unique<ResourceNeonRenderer>(*this)), levelRuntime(std::make_unique<LevelRuntime>(*this)),
       gameplaySettings(std::make_unique<GameplaySettings>(*this)), gameplayHud(std::make_unique<GameplayHud>(*this)),
       gameplayEditor(std::make_unique<GameplayEditor>(*this)), titleDemoController(std::make_unique<TitleDemoController>(*this)),
-      survivorRunController(std::make_unique<SurvivorRunController>(*this)), runCapture(std::make_unique<RunCapture>(*this)), runVisualSettings(std::make_unique<RunVisualSettings>(*this)), bossPresentation(std::make_unique<BossPresentation>(*this)),
-      depthEncounter(std::make_unique<DepthEncounter>(*this))
+      survivorRunController(std::make_unique<SurvivorRunController>(*this)), runCapture(std::make_unique<RunCapture>(*this)), runVisualSettings(std::make_unique<RunVisualSettings>(*this)), bossPresentation(std::make_unique<BossPresentation>(*this))
 {
 }
 
 GameWorld::~GameWorld()
 {
-    depthEncounter->RestoreNeonDepthCamera();
     ExpEnemy::SetEnemyKillCallback(nullptr);
     ExpEnemy::SetPlayerDefeatCallback(nullptr);
     ExpEnemy::SetPlayerExpDropCallback(nullptr);

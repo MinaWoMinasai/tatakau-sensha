@@ -221,9 +221,9 @@ public:
     void TakeDamage(uint32_t amount, float invincibleTime = 0.45f);
 
     /// @brief Depth専用の傾斜カメラでは、表示中のVPから安全にZ=0の照準を求める。
-    void SetNeonDepthAimEnabled(bool enabled)
+    void SetFloorAimEnabled(bool enabled)
     {
-        neonDepthAimEnabled_ = enabled;
+        floorAimEnabled_ = enabled;
     }
 
     /// @brief 成立済みの敵対床hazard接触を既存回避・無敵・被弾処理へ渡し、実HP損失を返す。
@@ -816,7 +816,7 @@ private:
     myEngine::Vector2 demoMove_{};
     myEngine::Vector3 demoAim_{};
     myEngine::Vector3 runAimWorld_{};
-    bool neonDepthAimEnabled_ = false;
+    bool floorAimEnabled_ = false;
     MainGunConfig mainGun_{};
     bool runRoomAwaitInputRelease_ = false;
     std::vector<myEngine::Vector3> runHomingTargets_;

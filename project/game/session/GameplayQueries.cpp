@@ -46,7 +46,7 @@ IScene::ScreenEffectState GameplayQueries::GetScreenEffectState() const
     state.bloomScale = world_.presentation.runNeonLook_.bloom;
     state.suppressPostEffectDebugUi = world_.presentation.runNeonLook_.hideDevWindows;
     state.suppressOutlines = true;
-    state.suppressTemporal = world_.resources.neonDepthCameraScoped_ || !world_.presentation.runNeonLook_.temporal;
+    state.suppressTemporal = !world_.presentation.runNeonLook_.temporal;
     state.active = world_.combat.screenEffectDirector_.IsActive();
     if (state.active) {
         world_.combat.screenEffectDirector_.ApplyTo(state.param);
@@ -267,10 +267,6 @@ bool GameplayQueries::IsFinished() const
 /// @brief 最終差分時間を返す。
 float GameplayQueries::GetFinalDeltaTime() const
 {
-    // ボス撃破の演出はフルカラーのフィナーレで、グレースケールのポーズ/スローモーション表現ではない。
-    if (world_.combat.combatFlow_.GetState() == GameFlowState::BossDefeatSequence && world_.resources.neonDepthCameraScoped_) {
-        return myEngine::kFixedStepSeconds;
-    }
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
     if (world_.presentation.developerBloomFreeze_) {
         return myEngine::kFixedStepSeconds; // 停止は比較用であり、グレースケールのスローモーション効果ではない。

@@ -15,25 +15,15 @@ struct WorldResources {
 
     bool neonBossVisualEnabled_ = true;
 
-    myEngine::Vector3 neonDepthFloorViewCenter_{44, 31, 0};
 
-    neondepth::Config neonDepthConfig_{}, neonDepthPendingConfig_{};
 
-    std::string neonDepthConfigStatus_;
 
-    std::unique_ptr<NeonDepthEffects> neonDepthEffects_;
 
-    uint64_t neonDepthFrameId_ = 0;
 
-    float neonDepthIntroDelta_ = 0;
 
-    bool neonDepthSkipRequested_ = false;
 
-    DepthSavedCamera neonDepthSavedCamera_;
 
-    bool neonDepthCameraScoped_ = false;
 
-    bool neonDepthSavedDebugCamera_ = false;
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
     std::unique_ptr<NeonSkinnedPreview> neonSkinnedPreview_;

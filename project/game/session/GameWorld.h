@@ -27,7 +27,6 @@ class SurvivorRunController;
 class RunCapture;
 class RunVisualSettings;
 class BossPresentation;
-class DepthEncounter;
 
 /// @brief 1回のプレイが所有する共有資源と実行状態。処理は各担当クラスが行う。
 struct GameWorld {
@@ -64,6 +63,5 @@ struct GameWorld {
     std::unique_ptr<RunCapture> runCapture;
     std::unique_ptr<RunVisualSettings> runVisualSettings;
     std::unique_ptr<BossPresentation> bossPresentation;
-    std::unique_ptr<DepthEncounter> depthEncounter;
 };
 } // namespace gameplay

@@ -57,7 +57,7 @@ private:
     void UpdateOutsideBattle(float baseDeltaTime);
 
     /// @brief ボスの見た目・特殊攻撃の演出・ポストエフェクトを進める。
-    void UpdateCombatPresentation(float baseDeltaTime, bool depthIntroLocked);
+    void UpdateCombatPresentation(float baseDeltaTime);
 
     /// @brief パーティクルと、撃破したときの画面の脈打ちを進める。
     void UpdateParticles(float baseDeltaTime);

@@ -145,9 +145,6 @@ void Enemy::ShotgunFire()
 
 void Enemy::Initialize(myEngine::Object3d* object, const myEngine::Vector3& position, Stage* stage)
 {
-    if (neonDepthEnabled_) {
-        EnableNeonDepthEncounter(false);
-    }
     ++encounterGeneration_;
     shotsFired_ = 0;
     runEncounterEnabled_ = true;
@@ -270,9 +267,6 @@ void Enemy::SetRunEncounterEnabled(bool enabled)
 {
     runEncounterEnabled_ = enabled;
     if (!enabled) {
-        if (neonDepthEnabled_) {
-            AbortNeonDepthEncounter();
-        }
         velocity_ = {};
         impactVelocity_ = {};
         levelingModeActive_ = false;
@@ -283,9 +277,6 @@ void Enemy::ResetRunEncounter(const myEngine::Vector3& position, int hp)
 {
     if (!object_) {
         return;
-    }
-    if (neonDepthEnabled_) {
-        EnableNeonDepthEncounter(false);
     }
     ++encounterGeneration_;
     shotsFired_ = 0;
@@ -337,9 +328,6 @@ void Enemy::ResetRunEncounter(const myEngine::Vector3& position, int hp)
 
 void Enemy::EnableRival(bool enabled)
 {
-    if (enabled && neonDepthEnabled_) {
-        EnableNeonDepthEncounter(false);
-    }
     rivalEnabled_ = enabled;
     rivalCombat_.Reset();
     rivalDashDirection_ = {0.0f, 1.0f, 0.0f};
@@ -542,31 +530,6 @@ void Enemy::UpdateRivalCombat(float deltaTime)
     }
 }
 
-void Enemy::FireBossBullet(const myEngine::Vector3& direction, float speed, uint32_t damage)
-{
-    if (!bulletManager_ || isDead_ || hp_ <= 0) {
-        return;
-    }
-    myEngine::Vector3 aim = direction;
-    aim.z = 0.0f;
-    if (myEngine::Length(aim) < 0.001f) {
-        return;
-    }
-    aim = myEngine::Normalize(aim);
-    ++shotsFired_;
-    AttackParam param{};
-    param.bulletCount = 1;
-    param.randomSpread = false;
-    param.bulletSpeed = speed;
-    param.damage = damage;
-    // ネオンボスの弾（ガトリング）は、ふつうの敵弾と同じく自機の弾1発で消せる強さにする。
-    param.bulletHp = tankspecial::kOrdinaryEnemyBulletHp * 0.5f;
-    param.bulletPenetration = 1.0f;
-    param.reflect = param.penetrate = param.canClaimRunResource = false;
-    param.bossBullet = true;
-    attackController_.FireFromMuzzle(GetWorldPosition() + aim * 1.9f, aim, param, BulletOwner::kEnemy);
-}
-
 void Enemy::Update(float deltaTime)
 {
     if (!runEncounterEnabled_) {
@@ -584,53 +547,49 @@ void Enemy::Update(float deltaTime)
     UpdateHPBar();
     ApplyDamageFeedback(deltaTime);
 
-    if (neonDepthEnabled_) {
-        UpdateNeonDepthCombat(deltaTime);
+    if (rivalEnabled_) {
+        // ライバルは移動も発射もUpdateRivalCombatで行う（発射は残弾を消費する）。通常AIの射撃は重ねない。
+        UpdateRivalCombat(deltaTime);
     } else {
-        if (rivalEnabled_) {
-            // ライバルは移動も発射もUpdateRivalCombatで行う（発射は残弾を消費する）。通常AIの射撃は重ねない。
-            UpdateRivalCombat(deltaTime);
-        } else {
-            Move(deltaTime);
-            if (HasLineOfSightToTarget(currentMoveTargetPosition_)) {
-                fireTimer_ -= deltaTime;
-                if (fireTimer_ <= 0.0f) {
-                    ShotgunFire();
-                    fireTimer_ = fireInterval_;
-                }
-            } else if (fireTimer_ < fireInterval_) {
-                // 遮蔽中は発射せず、減っていた待ち時間を最大値へ向けて戻す。
-                fireTimer_ += deltaTime;
+        Move(deltaTime);
+        if (HasLineOfSightToTarget(currentMoveTargetPosition_)) {
+            fireTimer_ -= deltaTime;
+            if (fireTimer_ <= 0.0f) {
+                ShotgunFire();
+                fireTimer_ = fireInterval_;
             }
+        } else if (fireTimer_ < fireInterval_) {
+            // 遮蔽中は発射せず、減っていた待ち時間を最大値へ向けて戻す。
+            fireTimer_ += deltaTime;
         }
+    }
 
-        // AI速度と追加ノックバックは60FPS基準。秒数を基準フレーム数へ換算して移動量を求める。
-        myEngine::Vector3 move = (GetMove() + impactVelocity_) * (deltaTime * myEngine::kFixedStepsPerSecond);
-        impactVelocity_ = impactVelocity_ * std::exp(-5.0f * deltaTime);
-        const float maxStep = 0.35f;
-        const int subStepCount = (std::max)(1, static_cast<int>((std::max)(std::abs(move.x), std::abs(move.y)) / maxStep) + 1);
-        myEngine::Vector3 stepMove = move / static_cast<float>(subStepCount);
-        // 各小刻み移動でXの補正後にYを進める。地形側は位置を補正し、速度停止はここで判断する。
-        for (int i = 0; i < subStepCount; ++i) {
-            const myEngine::Vector3 before = GetWorldPosition();
-            myEngine::Vector3 pos = GetWorldPosition();
-            pos.x += stepMove.x;
-            SetWorldPosition(pos);
-            stage_->ResolveEnemyCollision(*this, myEngine::X);
+    // AI速度と追加ノックバックは60FPS基準。秒数を基準フレーム数へ換算して移動量を求める。
+    myEngine::Vector3 move = (GetMove() + impactVelocity_) * (deltaTime * myEngine::kFixedStepsPerSecond);
+    impactVelocity_ = impactVelocity_ * std::exp(-5.0f * deltaTime);
+    const float maxStep = 0.35f;
+    const int subStepCount = (std::max)(1, static_cast<int>((std::max)(std::abs(move.x), std::abs(move.y)) / maxStep) + 1);
+    myEngine::Vector3 stepMove = move / static_cast<float>(subStepCount);
+    // 各小刻み移動でXの補正後にYを進める。地形側は位置を補正し、速度停止はここで判断する。
+    for (int i = 0; i < subStepCount; ++i) {
+        const myEngine::Vector3 before = GetWorldPosition();
+        myEngine::Vector3 pos = GetWorldPosition();
+        pos.x += stepMove.x;
+        SetWorldPosition(pos);
+        stage_->ResolveEnemyCollision(*this, myEngine::X);
 
-            pos = GetWorldPosition();
-            pos.y += stepMove.y;
-            SetWorldPosition(pos);
-            stage_->ResolveEnemyCollision(*this, myEngine::Y);
-            if (rivalEnabled_ && rivalCombat_.GetPhase() == RivalBossCombat::Phase::Dash &&
-                myEngine::Length(GetWorldPosition() - (before + stepMove)) > 0.015f) {
-                // 意図した位置と地形補正後の位置が離れたら突進を終了する。
-                // 通常突進は再装填、弾への反応による回避突進は位置取りへ戻る。
-                rivalCombat_.FinishDash();
-                velocity_ = {};
-                rivalDashDistance_ = 0.0f;
-                break;
-            }
+        pos = GetWorldPosition();
+        pos.y += stepMove.y;
+        SetWorldPosition(pos);
+        stage_->ResolveEnemyCollision(*this, myEngine::Y);
+        if (rivalEnabled_ && rivalCombat_.GetPhase() == RivalBossCombat::Phase::Dash &&
+            myEngine::Length(GetWorldPosition() - (before + stepMove)) > 0.015f) {
+            // 意図した位置と地形補正後の位置が離れたら突進を終了する。
+            // 通常突進は再装填、弾への反応による回避突進は位置取りへ戻る。
+            rivalCombat_.FinishDash();
+            velocity_ = {};
+            rivalDashDistance_ = 0.0f;
+            break;
         }
     }
 
@@ -761,9 +720,6 @@ void Enemy::OnCollision(Collider* other)
 
 void Enemy::TakeDamage(uint32_t amount)
 {
-    if (neonDepthEnabled_ && !neonDepthCombat_.GetSnapshot().vulnerable) {
-        return;
-    }
     if (!runEncounterEnabled_ || isDead_ || hp_ <= 0 || amount == 0) {
         return;
     }
@@ -780,10 +736,6 @@ void Enemy::TakeDamage(uint32_t amount)
 
 void Enemy::ApplyKnockback(const myEngine::Vector3& direction, float power)
 {
-    // 投影像のコアは確定した計画を固定のまま保つ。攻撃的なダッシュのダメージは引き続き適用される。
-    if (neonDepthEnabled_) {
-        return;
-    }
     if (!runEncounterEnabled_ || isDead_ || !std::isfinite(power) || power <= 0.0f || myEngine::Length(direction) < 0.001f) {
         return;
     }
@@ -1443,9 +1395,6 @@ void Enemy::Die()
         return;
     }
 
-    if (neonDepthEnabled_) {
-        neonDepthEvents_ = neonDepthCombat_.Defeat();
-    }
     isDead_ = true;
     hp_ = 0;
     velocity_ = dir_ = impactVelocity_ = {};

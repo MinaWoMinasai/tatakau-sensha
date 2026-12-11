@@ -19,4 +19,3 @@
 #include "game/run/session/RunCapture.h"
 #include "game/render/settings/RunVisualSettings.h"
 #include "game/render/session/BossPresentation.h"
-#include "game/encounter/DepthEncounter.h"

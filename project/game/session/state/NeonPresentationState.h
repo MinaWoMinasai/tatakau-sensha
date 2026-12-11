@@ -4,28 +4,8 @@
 #include "game/render/settings/StageSurfaceSettings.h"
 
 namespace gameplay {
-/// @brief 最終ボスの登場・戦闘・撃破のカメラワークと画面演出の進行状態（表示のみ）。
-struct BossCinematicState {
-    bool cameraInitialized = false;
-    myEngine::Vector3 focus{};
-    float distanceScale = 1.0f;
-    float tiltDegrees = 14.0f;
-    float introTime = 0.0f;
-    bool introSeen = false;
-    bool revealFired = false;
-    float defeatTime = -1.0f;
-    myEngine::Vector3 defeatFocus{};
-    int burstsFired = 0;
-    bool finaleFired = false;
-    float letterbox = 0.0f;
-    int titleMode = 0; // 0: なし、1: 登場、2: 撃破
-    float titleAlpha = 0.0f;
-    float titleAge = 0.0f;
-};
-
 /// @brief NeonPresentationStateに属する資源と実行状態を保持する。
 struct NeonPresentationState {
-    BossCinematicState bossCinematic_;
     // 演出確認用のBloom解説: [B]で表示を切り替え、[V]でフレームを止める。
     // 0: すべて、1: オフ、2..6: ピラミッドの1レベル（1/2 .. 1/32）、7: Bloom成分のみ。
     int bloomView_ = 0;

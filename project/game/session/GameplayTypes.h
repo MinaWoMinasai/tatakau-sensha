@@ -42,8 +42,6 @@
 #include "game/render/NeonProjectileRenderer.h"
 #include "game/enemy/visual/NeonBossVisual.h"
 #include "game/enemy/visual/BossVisualBridge.h"
-#include "game/enemy/actor/NeonDepthConfig.h"
-#include "game/enemy/visual/NeonDepthEffects.h"
 #include "game/flow/CombatFlowController.h"
 #include "game/ui/NeonTextEffect.h"
 #include "game/run/TankEnemyCatalog.h"
@@ -199,13 +197,6 @@ struct PerformanceCaptureFrame {
     size_t neonTriangleParticleCount = 0;
 };
 #endif
-
-/// @brief ボス戦の前に保存しておくカメラの設定。
-struct DepthSavedCamera {
-    myEngine::Vector3 position{}, rotation{};
-    myEngine::Vector2 jitter{};
-    float fovY = 0, aspect = 0, nearClip = 0, farClip = 0;
-};
 
 /// @brief 自機のネオン残像の姿勢・色・寿命を保持する。
 struct PlayerNeonAfterimage {

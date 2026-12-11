@@ -81,14 +81,13 @@ void CombatFramePipeline::Update()
     UpdateBackground(baseDeltaTime);
 
     // 戦闘本体はプレイ中・フェード完了後・ランメニューが閉じている場合にだけ進める。
-    const bool depthIntroLocked = world_.depthEncounter->UpdateNeonDepthIntro(baseDeltaTime);
-    if (!depthIntroLocked && world_.combat.combatFlow_.GetState() == GameFlowState::Playing && world_.combat.phase_ == Phase::kMain &&
+    if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing && world_.combat.phase_ == Phase::kMain &&
         !world_.survivorRunController->IsPaused()) {
         UpdateBattle(baseDeltaTime);
     } else {
         UpdateOutsideBattle(baseDeltaTime);
     }
-    UpdateCombatPresentation(baseDeltaTime, depthIntroLocked);
+    UpdateCombatPresentation(baseDeltaTime);
     UpdateParticles(baseDeltaTime);
     // 死亡演出・通貨回収の終了条件を見て結果画面へ移る。戦闘の時間倍率には合わせない。
     world_.combatFlow->UpdateGameFlow(baseDeltaTime);
@@ -297,7 +296,7 @@ void CombatFramePipeline::RestoreStageTilt()
     if (world_.presentation.developerStageTiltApplied_) {
         world_.resources.camera->SetTranslate(world_.presentation.developerStageBaseCamera_);
         world_.resources.camera->SetRotate(world_.presentation.developerStageBaseRotation_);
-        world_.resources.player_->SetNeonDepthAimEnabled(false);
+        world_.resources.player_->SetFloorAimEnabled(false);
         world_.presentation.developerStageTiltApplied_ = false;
     }
 }
@@ -308,13 +307,9 @@ void CombatFramePipeline::UpdateCamera(float baseDeltaTime)
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
     RestoreStageTilt();
 #endif
-    if (!world_.depthEncounter->UpdateNeonDepthCamera(baseDeltaTime)) {
-        FollowPlayerWithCamera(baseDeltaTime);
-    }
+    FollowPlayerWithCamera(baseDeltaTime);
     // 育つ戦車の試作の演出（宿敵の登場・戦闘・撃破、自機の撃破）は、追従カメラの後に演出のカメラで上書きする。
-    if (!world_.resources.neonDepthCameraScoped_) {
-        world_.survivorRunController->Cinematic().ApplyCamera();
-    }
+    world_.survivorRunController->Cinematic().ApplyCamera();
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
     ApplyStageTilt();
@@ -373,7 +368,7 @@ void CombatFramePipeline::FollowPlayerWithCamera(float baseDeltaTime)
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
 void CombatFramePipeline::ApplyStageTilt()
 {
-    if (world_.presentation.developerStageTilt_ && !world_.demo.titleDemo_ && !world_.resources.neonDepthCameraScoped_ && !myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()) {
+    if (world_.presentation.developerStageTilt_ && !world_.demo.titleDemo_ && !myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()) {
         auto& presentation = world_.presentation;
         presentation.developerStageBaseCamera_ = world_.resources.camera->GetTranslate();
         presentation.developerStageBaseRotation_ = world_.resources.camera->GetRotate();
@@ -386,7 +381,7 @@ void CombatFramePipeline::ApplyStageTilt()
         rotation.x = angle;
         world_.resources.camera->SetTranslate(eye);
         world_.resources.camera->SetRotate(rotation);
-        world_.resources.player_->SetNeonDepthAimEnabled(true); // 既存のビューポートに合わせて拡縮したXYのレイと平面による照準。
+        world_.resources.player_->SetFloorAimEnabled(true); // 既存のビューポートに合わせて拡縮したXYのレイと平面による照準。
         presentation.developerStageTiltApplied_ = true;
     }
 }
@@ -506,17 +501,14 @@ void CombatFramePipeline::UpdateOutsideBattle(float baseDeltaTime)
     }
 }
 
-void CombatFramePipeline::UpdateCombatPresentation(float baseDeltaTime, bool depthIntroLocked)
+void CombatFramePipeline::UpdateCombatPresentation(float baseDeltaTime)
 {
     // すべての攻撃と衝突の後で最終的なHPとフェーズを読む。死亡演出は独立して続く。
     const float bossPresentationDeltaTime =
-        depthIntroLocked ? world_.resources.neonDepthIntroDelta_
-                         : (world_.resources.enemy_->IsDead()
-                                ? baseDeltaTime
-                                : (world_.combat.combatFlow_.GetState() == GameFlowState::Playing &&
+        world_.resources.enemy_->IsDead() ? baseDeltaTime : (world_.combat.combatFlow_.GetState() == GameFlowState::Playing &&
                                            !world_.survivorRunController->IsPaused()
                                        ? world_.combat.finalDeltaTime
-                                       : 0.0f));
+                                       : 0.0f);
     world_.bossPresentation->UpdateNeonBossVisual(bossPresentationDeltaTime);
     // 戦闘停止中も、残っている演出を進め、未消費の特殊戦闘イベントを受け取る。
     world_.playerAttackEffects->UpdateSpecialCombatPresentation(baseDeltaTime);
