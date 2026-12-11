@@ -165,6 +165,15 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="game\editor\EndlessTuning.cpp">
+      <Filter>game\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="game\editor\HeroTuning.cpp">
+      <Filter>game\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="game\editor\EnemyTuning.cpp">
+      <Filter>game\editor</Filter>
+    </ClCompile>
     <ClCompile Include="game\player\actor\PlayerControls.cpp">
       <Filter>game\player\actor</Filter>
     </ClCompile>
@@ -764,6 +773,9 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="game\editor\TuningSections.h">
+      <Filter>game\editor</Filter>
+    </ClInclude>
     <ClInclude Include="game\player\actor\PlayerControls.h">
       <Filter>game\player\actor</Filter>
     </ClInclude>
