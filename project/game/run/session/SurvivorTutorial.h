@@ -1,6 +1,8 @@
 #pragma once
 #include "game/session/GameWorld.h"
+#include "game/run/session/SurvivorTutorialSteps.h"
 #include "game/ui/session/NeonMenuKit.h"
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -31,19 +33,14 @@ public:
     virtual void StartMainRun() = 0;
 };
 
-/// @brief はじめての説明（計画書 p11 の R3）。動く → 狙う → 拾う → えらぶ → Q を、実際にやると進む。今の段と、操作の絵を持つ。
+/// @brief はじめての説明。動く → 狙う → 拾う → えらぶ → 必殺技を、実際にやると進む。
+/// 段ごとの動きと絵は、段のクラス（SurvivorTutorialStep）が持つ。ここは今の段を1つ持ち、動かす・飛ばす・共通の絵を出す。
 class SurvivorTutorial {
 public:
-    enum Step {
-        kMove,
-        kAim,
-        kCollect,
-        kChoose,
-        kUltimate,
-        kStepCount
-    };
-
-    SurvivorTutorial(GameWorld& world, SurvivorTutorialHost& host) : world_(world), host_(host) {}
+    SurvivorTutorial(GameWorld& world, SurvivorTutorialHost& host);
+    ~SurvivorTutorial();
+    SurvivorTutorial(const SurvivorTutorial&) = delete;
+    SurvivorTutorial& operator=(const SurvivorTutorial&) = delete;
 
     /// @brief 説明を始める。終わるまで、自機は当たらない。
     void Start();
@@ -54,17 +51,21 @@ public:
     /// @brief 説明の途中か。
     bool IsActive() const
     {
-        return step_ >= 0;
+        return step_ != nullptr;
     }
-    /// @brief 今の段（Step）。説明でなければ負。
-    int GetStep() const
+    /// @brief 今の段の番号と、段の中の進み（確認用の記録）。説明でなければ番号は負。
+    int GetStepIndex() const
     {
-        return step_;
+        return step_ ? step_->GetIndex() : -1;
     }
-    /// @brief 段の中の進み（段ごとに意味が違う）。
-    int GetStage() const
+    int GetStepProgress() const
     {
-        return stage_;
+        return step_ ? step_->GetProgress() : 0;
+    }
+    /// @brief 撃ってよいか。説明でなければ真。
+    bool AllowsFiring() const
+    {
+        return !step_ || step_->AllowsFiring();
     }
     /// @brief 説明か、その後のゲームの目的を、画面に出すか。
     bool IsGuideVisible() const
@@ -74,10 +75,10 @@ public:
     /// @brief Q のゲージを目立たせるか。
     bool WantsUltimateHighlight() const
     {
-        return step_ == kUltimate && stage_ == 0;
+        return step_ && step_->WantsUltimateHighlight();
     }
-    /// @brief 動く段の、次に通る輪の位置。
-    myEngine::Vector3 GetMark() const;
+    /// @brief 今の段で自機に行ってほしい場所（次の輪・いちばん近い欠片）があれば、at に入れて真を返す。
+    bool FindGoal(myEngine::Vector3& at);
 
     /// @brief 操作の絵・進み具合・飛ばす案内を積む。
     void QueueGuide();
@@ -86,32 +87,20 @@ public:
     void QueueCardHints(NeonMenuKit& kit, float dt);
 
 private:
-    void NextStep();
+    /// @brief 説明を終え、本番を始める。
     void End();
-    /// @brief 段ごとの絵（unit は、世界の1の画面での長さ。pulse は点滅の 0〜1）。
-    struct GuideFrame {
-        myEngine::Vector2 self{};
-        float unit = 1.0f;
-        float pulse = 0.0f;
-        bool pad = false;
-    };
-    void QueueProgress(const GuideFrame& frame);
-    void QueueMoveStep(const GuideFrame& frame);
-    void QueueAimStep(const GuideFrame& frame);
-    void QueueAimMouse(const GuideFrame& frame, bool manual);
-    void QueueCollectStep(const GuideFrame& frame);
-    void QueueSkip(const GuideFrame& frame);
+    void QueueProgress(const SurvivorTutorialFrame& frame);
+    void QueueSkip(const SurvivorTutorialFrame& frame);
 
     GameWorld& world_;
     SurvivorTutorialHost& host_;
-    int step_ = -1;
-    int stage_ = 0;
-    float time_ = 0.0f;
+    NeonMenuKit kit_;
+    // 段に渡す物（host_ と kit_ より後に作る）。
+    SurvivorTutorialScene scene_;
+    // 今の段。説明でなければ空。
+    std::unique_ptr<SurvivorTutorialStep> step_;
     float skip_ = 0.0f;
     bool noDamageBefore_ = false;
-    myEngine::Vector3 origin_{};
-    std::vector<myEngine::Vector3> drops_;
-    NeonMenuKit kit_;
     float goalTimer_ = 0.0f;
 };
 } // namespace gameplay

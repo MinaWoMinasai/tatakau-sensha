@@ -6,7 +6,9 @@
 #include <random>
 
 namespace gameplay {
-/// @brief 育つ戦車の演出：宿敵の登場（止めて寄る）・宿敵の撃破（スローで寄る）・自機の撃破（寄る）。段階と時刻、カメラの値、上下の黒い帯と題字を持つ。
+class SurvivorCinematicPhase;
+
+/// @brief 育つ戦車の演出：宿敵の登場（止めて寄る）・宿敵の撃破（スローで寄る）・自機の撃破（寄る）。段階ごとの見せ方は、段階のクラス（SurvivorCinematicPhase）が持つ。ここは今の段階を1つ持ち、カメラの値をなめらかに寄せ、上下の黒い帯と題字を描く。
 /// @note ゲームの進行は変えない。進行の側ですることは Update が返す Event で伝える。
 class SurvivorCinematic {
 public:
@@ -31,7 +33,18 @@ public:
         float tiltScale = 0.0f;
     };
 
-    explicit SurvivorCinematic(GameWorld& world) : world_(world) {}
+    /// @brief カメラの目標。
+    struct Shot {
+        myEngine::Vector3 focus{};  // 見る床の点
+        float distance = 1.0f;      // 通常の距離に対する倍率（小さいほど寄る）
+        float tilt = 0.0f;          // 手前へ傾ける角度（0 で真上から）
+        float letterbox = 0.0f;     // 上下の黒い帯の出具合（0〜1）
+    };
+
+    explicit SurvivorCinematic(GameWorld& world);
+    ~SurvivorCinematic();
+    SurvivorCinematic(const SurvivorCinematic&) = delete;
+    SurvivorCinematic& operator=(const SurvivorCinematic&) = delete;
 
     /// @brief 上下の黒い帯と題字を作る。
     void CreateUi();
@@ -49,10 +62,7 @@ public:
     /// @brief 上下の黒い帯と題字を描く。
     void Draw();
 
-    Mode GetMode() const
-    {
-        return mode_;
-    }
+    Mode GetMode() const;
     /// @brief 今の段階に入ってからの秒。
     float GetTime() const
     {
@@ -69,25 +79,16 @@ public:
     float RivalDefeatProgress() const;
 
 private:
-    /// @brief カメラの目標。
-    struct Shot {
-        myEngine::Vector3 focus{};  // 見る床の点
-        float distance = 1.0f;      // 通常の距離に対する倍率（小さいほど寄る）
-        float tilt = 0.0f;          // 手前へ傾ける角度（0 で真上から）
-        float letterbox = 0.0f;     // 上下の黒い帯の出具合（0〜1）
-    };
-    /// @brief 今の段階を進め、カメラの目標を shot に入れる。
-    Event UpdateMode(const Frame& frame, std::mt19937& random, Shot& shot);
-    /// @brief 撃破のスローの間に、時刻が来た爆発を起こす。
-    void FireDefeatBursts(std::mt19937& random);
+    /// @brief 段階を替え、その段階の時刻を0から数え直す。
+    void ChangePhase(std::unique_ptr<SurvivorCinematicPhase> phase);
     /// @brief 演出のカメラを使うか。演出が終わっても、傾きと距離が戻りきるまでは使う。
     bool IsCameraActive() const;
 
     GameWorld& world_;
-    Mode mode_ = Mode::None;
+    // 今の段階（いつも1つある。演出が無ければ、ふだんの段階）。
+    std::unique_ptr<SurvivorCinematicPhase> phase_;
     float time_ = 0.0f;
     myEngine::Vector3 anchor_{};
-    int bursts_ = 0;
     // なめらかにしたカメラの値。
     Shot shot_{};
     bool shotReady_ = false;

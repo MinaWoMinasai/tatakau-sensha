@@ -384,6 +384,9 @@
     <ClCompile Include="game\run\session\SurvivorCinematic.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorCinematicPhases.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
     <ClCompile Include="game\run\session\SurvivorNeonLook.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
@@ -463,6 +466,9 @@
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorTutorial.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorTutorialSteps.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\TankPose.cpp">
@@ -899,6 +905,9 @@
     <ClInclude Include="game\run\session\SurvivorCinematic.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorCinematicPhases.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
     <ClInclude Include="game\run\session\SurvivorNeonLook.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
@@ -915,6 +924,9 @@
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\SurvivorTutorial.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorTutorialSteps.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\TankPose.h">

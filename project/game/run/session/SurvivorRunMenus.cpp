@@ -289,11 +289,7 @@ void SurvivorRunController::ReportMenuFlow()
     // 目標：説明の輪・欠片・いちばん近い敵。
     const myEngine::Vector3 self = world_.resources.player_->GetWorldPosition();
     myEngine::Vector3 target = self + myEngine::Vector3{1.0f, 0.0f, 0.0f};
-    if (tutorial_.GetStep() == SurvivorTutorial::kMove) {
-        target = tutorial_.GetMark();
-    } else if (tutorial_.GetStep() == SurvivorTutorial::kCollect) {
-        pickups_.FindNearest(self, 1000.0f, target);
-    } else {
+    if (!tutorial_.FindGoal(target)) {
         float best = 1.0e9f;
         for (const ExpEnemy* enemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
             if (enemy && !enemy->IsDead()) {
@@ -318,7 +314,7 @@ void SurvivorRunController::ReportMenuFlow()
     } else if (IsResultVisible()) {
         menuflow::SetScreen("result", std::to_string(resultList_.GetSelected()) + device);
     } else if (tutorial_.IsActive()) {
-        menuflow::SetScreen("tutorial" + std::to_string(tutorial_.GetStep()), std::to_string(tutorial_.GetStage()) + device);
+        menuflow::SetScreen("tutorial" + std::to_string(tutorial_.GetStepIndex()), std::to_string(tutorial_.GetStepProgress()) + device);
     } else if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing && !cleared_) {
         menuflow::SetScreen("play", device);
     } else {

@@ -109,8 +109,8 @@ void SurvivorRunController::UpdateHeroInput()
     if (!bot && !test_.speedTest) {
         heroAutoFire_ = config_.heroes.autoFire && usersettings::Get().autoFire;
     }
-    // 説明の1段目（動く）では撃たない。
-    const bool firing = heroAutoFire_ && tutorial_.GetStep() != SurvivorTutorial::kMove;
+    // 説明の、動く段では撃たない。
+    const bool firing = heroAutoFire_ && tutorial_.AllowsFiring();
     world_.resources.player_->SetAutoFire(firing && !bot);
     // 左クリックを押しているか（押している間の技：拡散連射）。
     // 速さの確認（test_.speedTest）では、ボットは撃たない（走らせている図形を押さないように）。
