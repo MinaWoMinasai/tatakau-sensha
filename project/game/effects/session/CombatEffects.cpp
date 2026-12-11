@@ -157,7 +157,7 @@ void CombatEffects::UpdateNeonTriangleParticles(float deltaTime)
     });
     bool hasImpact = false;
     myEngine::Vector3 lastImpact{};
-    for (const myEngine::ParticleManager::NeonTriangleEvent& event : world_.resources.particles->ConsumeNeonTriangleEvents()) {
+    for (const myEngine::NeonTriangleEvent& event : world_.resources.particles->ConsumeNeonTriangleEvents()) {
         // 管の線で描くとき（計画書 p10 の16章の M3）：白い玉は出さず、破片と火花は決めた割合だけ出す。
         const auto& look = world_.runLook.Get();
         if (look.tubeEffects) {

@@ -243,7 +243,7 @@ void GameplayEditor::DrawNeonLook()
         if (ImGui::Combo("三角形演出方式", &world_.visuals.Edit().neonTriangleEffectMode, triangleEffectModes,
                          IM_ARRAYSIZE(triangleEffectModes))) {
             world_.resources.particles->SetNeonTriangleEffectMode(
-                static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(world_.visuals->neonTriangleEffectMode));
+                static_cast<myEngine::NeonTriangleEffectMode>(world_.visuals->neonTriangleEffectMode));
         }
         bool useGpuParticleUpdate = world_.resources.particles->IsUseGpuUpdate();
         if (ImGui::Checkbox("GPUパーティクル更新", &useGpuParticleUpdate)) {

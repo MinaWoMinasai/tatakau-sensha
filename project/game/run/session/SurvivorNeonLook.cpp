@@ -104,8 +104,8 @@ void SurvivorNeonLook::UpdateEffects(const survivor::SpawnConfig& config)
     out.effectClearCenter = world_.resources.player_->GetWorldPosition();
     out.tankTopMost = out.playerTank && out.tubeEffects && effects.topMost;
     world_.resources.particles->SetNeonTriangleEffectMode(
-        out.tubeEffects ? myEngine::ParticleManager::NeonTriangleEffectMode::Outline
-                        : static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(world_.visuals->neonTriangleEffectMode));
+        out.tubeEffects ? myEngine::NeonTriangleEffectMode::Outline
+                        : static_cast<myEngine::NeonTriangleEffectMode>(world_.visuals->neonTriangleEffectMode));
 }
 
 void SurvivorNeonLook::ApplyNeedle(const survivor::SpawnConfig& config)

@@ -560,7 +560,7 @@ void GameplaySettings::ApplyGameVisualConfig(const nlohmann::json& configJson)
             (std::clamp)(ReadCustomInt(gridJson, "particleTriangleTrailCopies", visuals.neonParticleTriangleTrailCopies), 0, 8);
         visuals.neonTriangleEffectMode = (std::clamp)(ReadCustomInt(gridJson, "triangleEffectMode", visuals.neonTriangleEffectMode), 0, 2);
         world_.resources.particles->SetNeonTriangleEffectMode(
-            static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(visuals.neonTriangleEffectMode));
+            static_cast<myEngine::NeonTriangleEffectMode>(visuals.neonTriangleEffectMode));
         if (gridJson.contains("playerColor")) {
             visuals.playerGridColor = ReadJsonVector4(gridJson["playerColor"], visuals.playerGridColor);
         }

@@ -344,7 +344,7 @@ myEngine::InitializationTask SessionBootstrap::Build()
     // ランごとのネオン管の見た目（計画書 p9 の H1）は、無限の場が毎フレーム決める。ほかのランでは既定値（今まで通り）。
     world_.runLook.Edit() = {};
     world_.resources.particles->SetNeonTriangleEffectMode(
-        static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(world_.visuals->neonTriangleEffectMode));
+        static_cast<myEngine::NeonTriangleEffectMode>(world_.visuals->neonTriangleEffectMode));
     {
         myEngine::StartupTrace::Mark("GameScene.SurvivorRun");
         auto run = world_.survivorRunController->BuildInitialization();

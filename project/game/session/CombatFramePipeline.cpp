@@ -496,7 +496,7 @@ void CombatFramePipeline::UpdateParticles(float baseDeltaTime)
         myEngine::RuntimeProfiler::CpuScope scope("Particles Update");
         world_.resources.particles->Update(particleDeltaTime, world_.resources.camera.get(), world_.resources.debugCamera.get());
     }
-    for (const myEngine::ParticleManager::ScreenPulseEvent& event : world_.resources.particles->ConsumeScreenPulseEvents()) {
+    for (const myEngine::ScreenPulseEvent& event : world_.resources.particles->ConsumeScreenPulseEvents()) {
         world_.combatEffects->TriggerDeathPostPulse(event.position, event.strength, event.shake);
     }
 }

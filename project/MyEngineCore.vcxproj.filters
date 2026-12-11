@@ -219,6 +219,27 @@
     <ClCompile Include="engine\particle\ParticleManager.cpp">
       <Filter>engine\particle</Filter>
     </ClCompile>
+    <ClCompile Include="engine\particle\CpuParticleSimulation.cpp">
+      <Filter>engine\particle</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\particle\GpuParticleSimulation.cpp">
+      <Filter>engine\particle</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\particle\NeonParticleEffects.cpp">
+      <Filter>engine\particle</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\particle\ParticleEditor.cpp">
+      <Filter>engine\particle</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\particle\ParticleEffectLibrary.cpp">
+      <Filter>engine\particle</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\particle\ParticleEmitterConfig.cpp">
+      <Filter>engine\particle</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\particle\ParticleFactory.cpp">
+      <Filter>engine\particle</Filter>
+    </ClCompile>
     <ClCompile Include="engine\platform\WinApp.cpp">
       <Filter>engine\platform</Filter>
     </ClCompile>
@@ -480,6 +501,33 @@
       <Filter>engine\input</Filter>
     </ClInclude>
     <ClInclude Include="engine\particle\ParticleManager.h">
+      <Filter>engine\particle</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\particle\CpuParticleSimulation.h">
+      <Filter>engine\particle</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\particle\GpuParticleSimulation.h">
+      <Filter>engine\particle</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\particle\GpuParticleTypes.h">
+      <Filter>engine\particle</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\particle\NeonParticleEffects.h">
+      <Filter>engine\particle</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\particle\ParticleEditor.h">
+      <Filter>engine\particle</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\particle\ParticleEffectLibrary.h">
+      <Filter>engine\particle</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\particle\ParticleEmitterConfig.h">
+      <Filter>engine\particle</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\particle\ParticleFactory.h">
+      <Filter>engine\particle</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\particle\ParticleSimulation.h">
       <Filter>engine\particle</Filter>
     </ClInclude>
     <ClInclude Include="engine\platform\ScopedComApartment.h">
