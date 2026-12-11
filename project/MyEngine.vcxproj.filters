@@ -387,6 +387,9 @@
     <ClCompile Include="game\run\session\SurvivorPickups.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorPractice.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
     <ClCompile Include="game\run\session\SurvivorRunAbilityDemo.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
@@ -894,6 +897,9 @@
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\SurvivorPickups.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorPractice.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\SurvivorRunController.h">

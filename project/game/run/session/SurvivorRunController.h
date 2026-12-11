@@ -10,6 +10,7 @@
 #include "game/run/session/SurvivorAutoTestState.h"
 #include "game/run/session/SurvivorCinematic.h"
 #include "game/run/session/SurvivorPickups.h"
+#include "game/run/session/SurvivorPractice.h"
 #include "game/run/session/TankPose.h"
 #include "game/ui/session/SurvivorDamageNumbers.h"
 #include "game/ui/session/NeonMenuKit.h"
@@ -20,7 +21,6 @@
 #include "game/ui/session/SurvivorLevelUpScreen.h"
 #include "game/ui/session/SurvivorItemScreen.h"
 #include <chrono>
-#include <deque>
 #include <map>
 #include <optional>
 #include <random>
@@ -194,20 +194,8 @@ private:
     void UpdateTuningPanel();
     /// @brief 調整パネル・機体の表で押されたこと（再読込・変更・保存）を、今のランに反映する。
     void ApplyTuningResult(const survivor::TuningPanelResult& result);
-    /// @brief 試す場（F4。計画書 p13 の A3）の窓を描き、選んだ機体・強化・副武器・パークを入れる。
-    void DrawPracticePanel();
-    /// @brief 試す場に入る・出る。入ると今の敵を報酬なしで消し、的を置き、自機を当たらないようにする。
-    void SetPracticeOn(bool on);
-    /// @brief 試す場の的を、自機の上へ扇に並べる。
-    void PlacePracticeTargets();
-    /// @brief 試す場の的（敵）を1つ置く。
-    void PlacePracticeEnemy(const myEngine::Vector3& at);
-    /// @brief 残っている敵を全部、報酬なしで消す。
-    void ClearPracticeEnemies();
-    /// @brief 1秒あたりの威力を数え直す。
-    void ResetPracticeMeter();
-    /// @brief 試す場の的を満タンに戻し、与えた威力を控える。
-    void UpdatePractice(float dt);
+    /// @brief 試す場（F4）の窓の、機体・技の強化・副武器・パークを選ぶ所を描く。機体を替えたら真。
+    bool DrawPracticeBuild();
     /// @brief 結果画面が出ているか（クリアか、倒れた演出の後）。
     bool IsResultVisible() const;
     /// @brief 実時間で5秒ごとに fps を記録する（遊んだ記録に入れる）。
@@ -940,22 +928,7 @@ private:
     bool tuningOpen_ = false;
     /// @brief 機体の表（F3。計画書 p13 の A2）を開いているか。止めるかは tuningPause_ と同じ。
     bool heroTableOpen_ = false;
-    /// @brief 試す場（計画書 p13 の A3）。窓を開いているか・試す場にしているか・入る前の「当たらない」。
-    bool practiceOpen_ = false;
-    bool practiceOn_ = false;
-    bool practiceNoDamageBefore_ = false;
-    /// @brief 置く的の形（SurvivorRunPractice.cpp の並び）・寄ってくるか・倒れないか・HP・数・距離・広がり（度）。
-    int practicePrefab_ = 0;
-    bool practiceMoving_ = false;
-    bool practiceImmortal_ = true;
-    int practiceHp_ = 200;
-    int practiceTargets_ = 3;
-    float practiceDistance_ = 9.0f;
-    float practiceSpread_ = 60.0f;
-    /// @brief 数え始めてからの秒と、そのときの与えた威力。直近の（秒, 与えた威力の合計）。
-    float practiceTime_ = 0.0f;
-    uint64_t practiceStartDamage_ = 0;
-    std::deque<std::pair<float, uint64_t>> practiceSamples_;
+    SurvivorPractice practice_{world_, [this](const char* prefab, const myEngine::Vector3& at, bool chase) { return SpawnShape(prefab, at, chase); }};
     bool tuningPause_ = true;
     std::string tuningStatus_;
 

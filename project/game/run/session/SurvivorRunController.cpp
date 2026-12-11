@@ -408,7 +408,9 @@ void SurvivorRunController::Update(float dt)
         UpdateTitleDemoBot(dt);
     } else {
         UpdateTuningPanel();
-        DrawPracticePanel();
+        practice_.DrawPanel(test_.mode == AutoTest::None, damageDealt_, [this] {
+            return DrawPracticeBuild();
+        });
     }
     UpdateCinematic(dt);
     SampleFps();
@@ -499,7 +501,7 @@ void SurvivorRunController::UpdatePlay(float dt, float gameDt)
 {
     // はじめての説明の間は、時間を進めず、敵も湧かせない。
     // 試す場（計画書 p13 の A3）も、時計と湧きと欠片を止める。
-    const bool guiding = tutorialStep_ >= 0 || practiceOn_;
+    const bool guiding = tutorialStep_ >= 0 || practice_.IsOn();
     elapsed_ += guiding ? 0.0f : gameDt;
     // 主武器が技の部品の機体は、主武器の武器の弾を撃たない（技が撃つ）。
     world_.resources.player_->SetSurvivorFireLocked(HeroPrimaryLocked());
@@ -508,7 +510,7 @@ void SurvivorRunController::UpdatePlay(float dt, float gameDt)
     if (tutorialStep_ >= 0 && gameDt > 0.0f) {
         UpdateTutorial(gameDt);
     }
-    UpdatePractice(gameDt);
+    practice_.Update(gameDt, damageDealt_);
     const PlayerHeat& heat = world_.resources.player_->GetHeat();
     if (heat.GetHeat() >= heat.GetMaxHeat() * 0.7f) {
         heatHighSeconds_ += gameDt;
@@ -626,7 +628,7 @@ void SurvivorRunController::ApplyNeonLook(float dt)
     out.playerHpArc = !CompactHud();
     out.playerUltimateArc = !CompactHud();
     out.playerStaminaArcs = !CompactHud();
-    out.hideDevWindows = CompactHud() && !tuningOpen_ && !heroTableOpen_ && !practiceOpen_;
+    out.hideDevWindows = CompactHud() && !tuningOpen_ && !heroTableOpen_ && !practice_.IsOpen();
     out.hurtText = !HurtNumbers();
     out.hurtShake = HurtNumbers() ? config_.hud.hurtShake : 1.0f;
     out.playerTank = look.enabled && config_.glow.tank.enabled;
