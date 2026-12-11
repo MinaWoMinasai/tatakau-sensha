@@ -1,4 +1,5 @@
 #include "game/ui/session/SurvivorHintBanner.h"
+#include "game/ui/SolidSprite.h"
 #include "SpriteCommon.h"
 #include <algorithm>
 
@@ -19,12 +20,7 @@ constexpr std::array<const char*, static_cast<size_t>(SurvivorHintBanner::Hint::
 
 void SurvivorHintBanner::Initialize()
 {
-    panel_ = std::make_unique<myEngine::Sprite>();
-    panel_->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/white512x512.png");
-    panel_->SetPosition({190.0f, 548.0f});
-    panel_->SetSize({900.0f, 46.0f});
-    panel_->SetColor({0.01f, 0.03f, 0.05f, kPanelAlpha});
-    panel_->Update();
+    panel_ = MakeSolidSprite({190.0f, 548.0f}, {900.0f, 46.0f}, {0.01f, 0.03f, 0.05f, kPanelAlpha});
 
     myEngine::TextStyle style{};
     style.fontFamily = "Meiryo";

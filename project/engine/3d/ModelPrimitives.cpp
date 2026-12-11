@@ -238,16 +238,19 @@ ModelData BuildCylinder(float radius, float height, uint32_t segments)
     modelData.vertices.reserve(static_cast<size_t>(segments + 1u) * 4u + 2u);
     modelData.indices.reserve(static_cast<size_t>(segments) * 24u);
 
+    // 輪の上の点を順に作る。add には、1周のどこか（0〜1）と、x・z を渡す。
+    const auto addRing = [&](const auto& add) {
+        for (uint32_t i = 0; i <= segments; ++i) {
+            const float u = static_cast<float>(i) / static_cast<float>(segments);
+            add(u, std::cos(u * kTwoPi) * radius, std::sin(u * kTwoPi) * radius);
+        }
+    };
     const uint32_t sideBase = static_cast<uint32_t>(modelData.vertices.size());
-    for (uint32_t i = 0; i <= segments; ++i) {
-        const float u = static_cast<float>(i) / static_cast<float>(segments);
-        const float phi = u * kPi * 2.0f;
-        const float x = std::cos(phi) * radius;
-        const float z = std::sin(phi) * radius;
+    addRing([&](float u, float x, float z) {
         const Vector3 normal = NormalizeVector3({x, 0.0f, z});
         modelData.vertices.push_back({MakePosition(x, -halfHeight, z), {u, 1.0f}, normal});
         modelData.vertices.push_back({MakePosition(x, halfHeight, z), {u, 0.0f}, normal});
-    }
+    });
 
     for (uint32_t i = 0; i < segments; ++i) {
         const uint32_t index0 = sideBase + i * 2u;
@@ -258,35 +261,20 @@ ModelData BuildCylinder(float radius, float height, uint32_t segments)
         AddDoubleSidedTriangle(modelData.indices, index1, index2, index3);
     }
 
-    const uint32_t topCenter = static_cast<uint32_t>(modelData.vertices.size());
-    modelData.vertices.push_back({MakePosition(0.0f, halfHeight, 0.0f), {0.5f, 0.5f}, {0.0f, 1.0f, 0.0f}});
-    const uint32_t topRingBase = static_cast<uint32_t>(modelData.vertices.size());
-    for (uint32_t i = 0; i <= segments; ++i) {
-        const float u = static_cast<float>(i) / static_cast<float>(segments);
-        const float phi = u * kPi * 2.0f;
-        const float x = std::cos(phi) * radius;
-        const float z = std::sin(phi) * radius;
-        modelData.vertices.push_back({
-            MakePosition(x, halfHeight, z),
-            {x / (radius * 2.0f) + 0.5f, 0.5f - z / (radius * 2.0f)},
-            {0.0f, 1.0f, 0.0f},
+    // ふた：中心の点と、そのまわりの輪。facing は上のふたが 1、下のふたが -1。戻り値は中心の点の番号（輪は次の番号から）。
+    const auto addCap = [&](float facing) {
+        const uint32_t center = static_cast<uint32_t>(modelData.vertices.size());
+        const Vector3 normal{0.0f, facing, 0.0f};
+        modelData.vertices.push_back({MakePosition(0.0f, halfHeight * facing, 0.0f), {0.5f, 0.5f}, normal});
+        addRing([&](float, float x, float z) {
+            modelData.vertices.push_back(
+                {MakePosition(x, halfHeight * facing, z), {x / (radius * 2.0f) + 0.5f, 0.5f - facing * z / (radius * 2.0f)}, normal});
         });
-    }
-
-    const uint32_t bottomCenter = static_cast<uint32_t>(modelData.vertices.size());
-    modelData.vertices.push_back({MakePosition(0.0f, -halfHeight, 0.0f), {0.5f, 0.5f}, {0.0f, -1.0f, 0.0f}});
-    const uint32_t bottomRingBase = static_cast<uint32_t>(modelData.vertices.size());
-    for (uint32_t i = 0; i <= segments; ++i) {
-        const float u = static_cast<float>(i) / static_cast<float>(segments);
-        const float phi = u * kPi * 2.0f;
-        const float x = std::cos(phi) * radius;
-        const float z = std::sin(phi) * radius;
-        modelData.vertices.push_back({
-            MakePosition(x, -halfHeight, z),
-            {x / (radius * 2.0f) + 0.5f, z / (radius * 2.0f) + 0.5f},
-            {0.0f, -1.0f, 0.0f},
-        });
-    }
+        return center;
+    };
+    const uint32_t topCenter = addCap(1.0f);
+    const uint32_t bottomCenter = addCap(-1.0f);
+    const uint32_t topRingBase = topCenter + 1u, bottomRingBase = bottomCenter + 1u;
 
     for (uint32_t i = 0; i < segments; ++i) {
         AddDoubleSidedTriangle(modelData.indices, topCenter, topRingBase + i, topRingBase + i + 1u);

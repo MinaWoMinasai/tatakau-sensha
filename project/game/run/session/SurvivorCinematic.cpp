@@ -1,4 +1,5 @@
 #include "game/run/session/SurvivorCinematic.h"
+#include "game/ui/SolidSprite.h"
 #include "game/run/session/SurvivorCinematicPhases.h"
 #include "game/session/GameplaySystems.h"
 #include "game/settings/UserSettings.h"
@@ -27,17 +28,9 @@ void SurvivorCinematic::ChangePhase(std::unique_ptr<SurvivorCinematicPhase> phas
 
 void SurvivorCinematic::CreateUi()
 {
-    auto bar = [] {
-        auto sprite = std::make_unique<myEngine::Sprite>();
-        sprite->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/white512x512.png");
-        sprite->SetPosition({0.0f, 0.0f});
-        sprite->SetSize({0.0f, 0.0f});
-        sprite->SetColor({0.0f, 0.0f, 0.0f, 0.92f});
-        sprite->Update();
-        return sprite;
-    };
-    barTop_ = bar();
-    barBottom_ = bar();
+    constexpr myEngine::Vector4 kBarColor{0.0f, 0.0f, 0.0f, 0.92f};
+    barTop_ = MakeSolidSprite({}, {}, kBarColor);
+    barBottom_ = MakeSolidSprite({}, {}, kBarColor);
     // 題字は文字ごとに1つ作り、遊んでいる間は文字を変えない。
     myEngine::TextStyle style{};
     style.fontFamily = "Meiryo";

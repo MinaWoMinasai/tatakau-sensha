@@ -180,7 +180,7 @@ survivor::SpawnConfig::SpawnGrowth::Point SurvivorRunController::CurrentGrowth()
 ExpEnemy* SurvivorRunController::SpawnChaser(const std::string& prefab, const myEngine::Vector3& position, float speed)
 {
     if (position.x < kSpawnMinX || position.x > kSpawnMaxX || position.y < kSpawnMinY || position.y > kSpawnMaxY ||
-        world_.resources.stage_->IsCollisionWithAnyBlock(position, 1.2f) || !SpawnShape(prefab.c_str(), position, false)) {
+        world_.resources.stage_->IsCollisionWithAnyBlock(position, kSpawnClearance) || !SpawnShape(prefab.c_str(), position, false)) {
         return nullptr;
     }
     ExpEnemy* enemy = world_.resources.enemyManager_->GetEnemyPtrs().back();
@@ -468,10 +468,9 @@ void SurvivorRunController::ReleasePendingWaves()
         std::uniform_real_distribution<float> offset(-config_.swarmSpread, config_.swarmSpread);
         for (int n = 0; n < count; ++n) {
             myEngine::Vector3 position = wave.center + myEngine::Vector3{offset(random_), offset(random_), 0.0f};
-            position.x = (std::clamp)(position.x, kSpawnMinX, kSpawnMaxX);
-            position.y = (std::clamp)(position.y, kSpawnMinY, kSpawnMaxY);
-            if (!world_.resources.stage_->IsCollisionWithAnyBlock(position, 1.2f) && SpawnShape("Triangle", position, true) && ElitesActive() &&
-                std::uniform_real_distribution<float>(0.0f, 1.0f)(random_) < config_.elites.erraticRatio) {
+            position = ClampToSpawnArea(position);
+            if (!world_.resources.stage_->IsCollisionWithAnyBlock(position, kSpawnClearance) && SpawnShape("Triangle", position, true) &&
+                ElitesActive() && std::uniform_real_distribution<float>(0.0f, 1.0f)(random_) < config_.elites.erraticRatio) {
                 elites_.MakeErratic(config_.elites, *world_.resources.enemyManager_->GetEnemyPtrs().back());
             }
         }
@@ -489,6 +488,10 @@ std::optional<myEngine::Vector3> SurvivorRunController::FindSpawnPosition(float 
     std::uniform_real_distribution<float> angle(0.0f, myEngine::kTwoPi);
     std::uniform_real_distribution<float> distance(minDistance, maxDistance);
     std::uniform_real_distribution<float> anyX(kSpawnMinX, kSpawnMaxX), anyY(kSpawnMinY, kSpawnMaxY);
+    const auto canSpawnAt = [&](const myEngine::Vector3& position) {
+        const bool offScreen = std::abs(position.x - camera.x) > halfWidth || std::abs(position.y - camera.y) > halfHeight;
+        return offScreen && !world_.resources.stage_->IsCollisionWithAnyBlock(position, kSpawnClearance);
+    };
     // 画面のすぐ外から（計画書 p7 の E5。設定の spawnRing.screenEdge）：上下左右の縁を、縁の長さに比例して選び、縁に沿ってばらける。
     if (config_.ringScreenEdge) {
         std::uniform_real_distribution<float> unit(0.0f, 1.0f);
@@ -515,10 +518,8 @@ std::optional<myEngine::Vector3> SurvivorRunController::FindSpawnPosition(float 
                                                 std::abs(dy) > 0.0001f ? halfHeight / std::abs(dy) : 1.0e6f);
                 const float out = toEdge + 1.0f + unit(random_) * 2.0f;
                 myEngine::Vector3 position{camera.x + dx * out, camera.y + dy * out, 0.0f};
-                position.x = (std::clamp)(position.x, kSpawnMinX, kSpawnMaxX);
-                position.y = (std::clamp)(position.y, kSpawnMinY, kSpawnMaxY);
-                const bool offScreen = std::abs(position.x - camera.x) > halfWidth || std::abs(position.y - camera.y) > halfHeight;
-                if (offScreen && !world_.resources.stage_->IsCollisionWithAnyBlock(position, 1.2f)) {
+                position = ClampToSpawnArea(position);
+                if (canSpawnAt(position)) {
                     ++spawnSectors_[static_cast<size_t>(sector)];
                     return position;
                 }
@@ -536,10 +537,8 @@ std::optional<myEngine::Vector3> SurvivorRunController::FindSpawnPosition(float 
                 const float x = unit(random_) < 0.5f ? -(halfWidth + sideOut) : halfWidth + sideOut;
                 position = {camera.x + x, camera.y - halfHeight + (along - halfWidth * 2.0f), 0.0f};
             }
-            position.x = (std::clamp)(position.x, kSpawnMinX, kSpawnMaxX);
-            position.y = (std::clamp)(position.y, kSpawnMinY, kSpawnMaxY);
-            const bool offScreen = std::abs(position.x - camera.x) > halfWidth || std::abs(position.y - camera.y) > halfHeight;
-            if (offScreen && !world_.resources.stage_->IsCollisionWithAnyBlock(position, 1.2f)) {
+            position = ClampToSpawnArea(position);
+            if (canSpawnAt(position)) {
                 return position;
             }
         }
@@ -549,13 +548,11 @@ std::optional<myEngine::Vector3> SurvivorRunController::FindSpawnPosition(float 
         if (attempt < 16) {
             const float a = angle(random_), d = distance(random_);
             position = {player.x + std::cos(a) * d, player.y + std::sin(a) * d, 0.0f};
-            position.x = (std::clamp)(position.x, kSpawnMinX, kSpawnMaxX);
-            position.y = (std::clamp)(position.y, kSpawnMinY, kSpawnMaxY);
+            position = ClampToSpawnArea(position);
         } else {
             position = {anyX(random_), anyY(random_), 0.0f};
         }
-        const bool offScreen = std::abs(position.x - camera.x) > halfWidth || std::abs(position.y - camera.y) > halfHeight;
-        if (offScreen && !world_.resources.stage_->IsCollisionWithAnyBlock(position, 1.2f)) {
+        if (canSpawnAt(position)) {
             return position;
         }
     }
@@ -630,7 +627,7 @@ void SurvivorRunController::SpawnRing(int count)
         const myEngine::Vector3 position{center.x + std::cos(angle) * config_.threat.ringRadius,
                                          center.y + std::sin(angle) * config_.threat.ringRadius, 0.0f};
         if (position.x < kSpawnMinX || position.x > kSpawnMaxX || position.y < kSpawnMinY || position.y > kSpawnMaxY ||
-            world_.resources.stage_->IsCollisionWithAnyBlock(position, 1.2f)) {
+            world_.resources.stage_->IsCollisionWithAnyBlock(position, kSpawnClearance)) {
             continue;
         }
         if (SpawnShape("Triangle", position, true)) {

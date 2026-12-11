@@ -1,11 +1,13 @@
 #include "game/ui/NeonProgressBar.h"
+#include "game/ui/SolidSprite.h"
 
 #include <algorithm>
 #include <cmath>
 
 namespace {
 
-constexpr const char* kSolidTexture = "resources/white512x512.png";
+using gameplay::kSolidTexture;
+using gameplay::SetSolidSprite;
 constexpr const char* kFillMaskTexture = "resources/hpBarFillMask.png";
 constexpr const char* kOutlineMaskTexture = "resources/hpBarOutlineMask.png";
 constexpr float kFillMaskHeight = 24.0f;
@@ -22,39 +24,11 @@ float SmoothToward(float current, float target, float response, float deltaTime)
     return std::abs(value - target) < 0.0001f ? target : value;
 }
 
-/// @brief 塗りつぶしスプライトを設定する。
+/// @brief 左から ratio の割合だけ塗る。
 void SetFillSprite(myEngine::Sprite* sprite, const myEngine::Vector2& position, const myEngine::Vector2& size, float ratio,
                    const myEngine::Vector4& color)
 {
-    if (!sprite) {
-        return;
-    }
-    const float width = (std::max)(0.0f, size.x * (std::clamp)(ratio, 0.0f, 1.0f));
-    sprite->SetPosition(position);
-    sprite->SetSize({width, size.y});
-    myEngine::Vector4 visibleColor = color;
-    if (width <= 0.01f || size.y <= 0.01f) {
-        visibleColor.w = 0.0f;
-    }
-    sprite->SetColor(visibleColor);
-    sprite->Update();
-}
-
-/// @brief 単色スプライトを設定する。
-void SetSolidSprite(myEngine::Sprite* sprite, const myEngine::Vector2& position, const myEngine::Vector2& size,
-                    const myEngine::Vector4& color)
-{
-    if (!sprite) {
-        return;
-    }
-    sprite->SetPosition(position);
-    sprite->SetSize(size);
-    myEngine::Vector4 visibleColor = color;
-    if (size.x <= 0.01f || size.y <= 0.01f) {
-        visibleColor.w = 0.0f;
-    }
-    sprite->SetColor(visibleColor);
-    sprite->Update();
+    SetSolidSprite(sprite, position, {(std::max)(0.0f, size.x * (std::clamp)(ratio, 0.0f, 1.0f)), size.y}, color);
 }
 
 /// @brief カプセル形のバーを、左端・中央・右端の3つのスプライトで配置する。

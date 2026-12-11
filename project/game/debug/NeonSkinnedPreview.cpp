@@ -1,4 +1,5 @@
 #include "NeonSkinnedPreview.h"
+#include "game/enemy/visual/GlbMetadata.h"
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
 #include "StartupTrace.h"
@@ -48,22 +49,6 @@ struct BloomComparisonCase {
 };
 
 constexpr BloomComparisonCase kBloomComparisonCases[] = {{"bloom_off", 0}, {"legacy_bloom", 1}, {"quality_bloom", 2}};
-
-// 診断表示用のglTF metadataのみ読む。VRM表現・Materialを変換しない。
-nlohmann::json ReadGlbMetadata()
-{
-    std::ifstream stream(kPreviewModelPath, std::ios::binary);
-    uint32_t header[5]{};
-    if (!stream.read(reinterpret_cast<char*>(header), sizeof(header)) || header[0] != 0x46546c67 || header[1] != 2 ||
-        header[4] != 0x4e4f534a || header[3] > 8 * 1024 * 1024) {
-        throw std::runtime_error("Preview model has no valid GLB JSON header.");
-    }
-    std::string json(header[3], '\0');
-    if (!stream.read(json.data(), static_cast<std::streamsize>(json.size()))) {
-        throw std::runtime_error("Preview model GLB JSON chunk is truncated.");
-    }
-    return nlohmann::json::parse(json);
-}
 } // namespace
 
 NeonSkinnedPreview::~NeonSkinnedPreview()
@@ -155,7 +140,7 @@ void NeonSkinnedPreview::Load()
     }
     try {
         myEngine::StartupTrace::Scope scope("NeonSkinnedPreview.Load");
-        const auto metadata = ReadGlbMetadata();
+        const auto metadata = ReadGlbMetadata(kPreviewModelPath);
         sourceAnimationCount_ = metadata.contains("animations") ? metadata["animations"].size() : 0;
         sourceMaterials_.clear();
         for (const auto& mesh : metadata.at("meshes")) {

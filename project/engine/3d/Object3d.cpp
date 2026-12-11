@@ -107,7 +107,7 @@ void Object3d::Initialize()
     transformationMatrixData->World = MakeIdentity4x4();
 
     // 平行光源用のリソースを作る
-    directionalLightResource = resource.CreateDirectionalLight(texture, object3dCommon_->GetDxCommon()->GetDevice());
+    directionalLightResource = texture.CreateBufferResource(object3dCommon_->GetDxCommon()->GetDevice(), sizeof(DirectionalLight));
     // マテリアルにデータを書き込む
     directionalLightData = nullptr;
     // 書き込むためのアドレスを取得

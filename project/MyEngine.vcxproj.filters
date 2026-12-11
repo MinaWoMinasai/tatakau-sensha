@@ -510,6 +510,9 @@
     <ClCompile Include="game\ui\NeonTextEffect.cpp">
       <Filter>game\ui</Filter>
     </ClCompile>
+    <ClCompile Include="game\ui\SolidSprite.cpp">
+      <Filter>game\ui</Filter>
+    </ClCompile>
     <ClCompile Include="game\ui\session\GameplayHud.cpp">
       <Filter>game\ui\session</Filter>
     </ClCompile>
@@ -693,6 +696,9 @@
       <Filter>game\enemy\visual</Filter>
     </ClInclude>
     <ClInclude Include="game\enemy\visual\NeonBossVisualState.h">
+      <Filter>game\enemy\visual</Filter>
+    </ClInclude>
+    <ClInclude Include="game\enemy\visual\GlbMetadata.h">
       <Filter>game\enemy\visual</Filter>
     </ClInclude>
     <ClInclude Include="game\exp\EnemyManager.h">
@@ -1001,6 +1007,9 @@
     <ClInclude Include="game\session\EditableValues.h">
       <Filter>game\session</Filter>
     </ClInclude>
+    <ClInclude Include="game\session\JsonVectors.h">
+      <Filter>game\session</Filter>
+    </ClInclude>
     <ClInclude Include="game\session\state\WorldResources.h">
       <Filter>game\session\state</Filter>
     </ClInclude>
@@ -1059,6 +1068,9 @@
       <Filter>game\ui\session</Filter>
     </ClInclude>
     <ClInclude Include="game\ui\TankCombatNeonGeometry.h">
+      <Filter>game\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="game\ui\SolidSprite.h">
       <Filter>game\ui</Filter>
     </ClInclude>
     <ClInclude Include="game\weapon\CombatTypes.h">

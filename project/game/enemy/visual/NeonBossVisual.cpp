@@ -1,4 +1,5 @@
 #include "NeonBossVisual.h"
+#include "game/enemy/visual/GlbMetadata.h"
 #include "game/render/neon/NeonCharacterStyle.h"
 #include "game/debug/NeonPreviewAnimations.h"
 #include "RuntimeProfiler.h"
@@ -15,17 +16,7 @@ constexpr const char* kModelPath = "resources/models/neon_hologram/AvatarSample_
 // アルファ切り抜き近似を使い、別のマテリアルや描画経路は追加しない。
 void ConfigureAlphaCutout(const myEngine::SkinnedModel& model, std::vector<myEngine::NeonSkinnedSubmeshParams>& surfaces)
 {
-    std::ifstream stream(kModelPath, std::ios::binary);
-    uint32_t header[5]{};
-    if (!stream.read(reinterpret_cast<char*>(header), sizeof(header)) || header[0] != 0x46546c67 || header[1] != 2 ||
-        header[4] != 0x4e4f534a || header[3] > 8 * 1024 * 1024) {
-        throw std::runtime_error("Neon boss GLB alpha metadata is invalid.");
-    }
-    std::string text(header[3], '\0');
-    if (!stream.read(text.data(), static_cast<std::streamsize>(text.size()))) {
-        throw std::runtime_error("Neon boss GLB metadata is truncated.");
-    }
-    const auto metadata = nlohmann::json::parse(text);
+    const auto metadata = ReadGlbMetadata(kModelPath);
     for (size_t index = 0; index < surfaces.size(); ++index) {
         for (const auto& material : metadata.at("materials")) {
             if (material.value("name", "") != model.GetSubmesh(index).materialName) {

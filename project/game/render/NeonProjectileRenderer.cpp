@@ -23,6 +23,22 @@ myEngine::Vector4 Emission(myEngine::Vector3 color, float intensity, float alpha
 }
 } // namespace
 
+namespace {
+/// @brief 弾の色を、色合い（一番強い成分を1にした物）と明るさに分けた物。
+struct BulletTint {
+    myEngine::Vector3 color;
+    float peak = 0.0f;
+    float alpha = 0.0f;
+};
+
+BulletTint SplitBrightness(const myEngine::Vector4& source)
+{
+    const myEngine::Vector3 color{Bounded(source.x, 0, 0, 4), Bounded(source.y, 0, 0, 4), Bounded(source.z, 0, 0, 4)};
+    const float peak = (std::max)({color.x, color.y, color.z});
+    return {peak > 0.0f ? color / peak : color, peak, Bounded(source.w, 1, 0, 1)};
+}
+} // namespace
+
 void NeonProjectileRenderer::Initialize(myEngine::DirectXCommon* dx)
 {
     if (!dx || dx_) {
@@ -111,14 +127,11 @@ void NeonProjectileRenderer::QueueHead(const Bullet& bullet, const myEngine::Vec
     }
 
     const myEngine::Vector4 source = bullet.GetVisualColor();
-    myEngine::Vector3 color{Bounded(source.x, 0, 0, 4), Bounded(source.y, 0, 0, 4), Bounded(source.z, 0, 0, 4)};
-    const float peak = (std::max)({color.x, color.y, color.z});
-    const float alpha = Bounded(source.w, 1, 0, 1);
+    const auto [color, peak, alpha] = SplitBrightness(source);
     if (peak <= 0.0001f || alpha <= 0.001f) {
         ++stats_.skipped;
         return;
     }
-    color = color / peak;
     const myEngine::Vector3 pale = color * 0.16f + myEngine::Vector3{0.84f, 0.84f, 0.84f};
     const myEngine::Vector3 tip = center + direction * (params_.headLength * 0.2f);
     const myEngine::Vector3 back = center - direction * (params_.headLength * 0.8f);
@@ -142,16 +155,13 @@ void NeonProjectileRenderer::QueueNeedle(const Bullet& bullet, const myEngine::V
 {
     const auto& needle = params_.needle;
     const myEngine::Vector4 source = boss ? myEngine::Vector4{boss->color.x, boss->color.y, boss->color.z, 1.0f} : bullet.GetVisualColor();
-    myEngine::Vector3 color{Bounded(source.x, 0, 0, 4), Bounded(source.y, 0, 0, 4), Bounded(source.z, 0, 0, 4)};
-    const float peak = (std::max)({color.x, color.y, color.z});
-    const float alpha = Bounded(source.w, 1, 0, 1);
+    const auto [color, peak, alpha] = SplitBrightness(source);
     if (peak <= 0.0001f || alpha <= 0.001f) {
         ++stats_.skipped;
         return;
     }
     // ボスの弾は、決めた色の明るさのまま描く（自機の弾は色の向きだけを使い、明るさは needle.brightness）。
     const float brightness = boss ? peak * needle.brightness : needle.brightness;
-    color = color / peak;
     // 大きい弾（ロケットなど）は、当たりの大きさに合わせて長く太くする。ボスの弾は、自機の弾の大きさに倍率を掛ける。
     const float size = boss ? boss->scale : (std::clamp)(bullet.GetRadius() / 0.5f, 0.5f, 2.0f);
     // 撃った直後は短く、すぐに伸びる（尾が砲口より後ろへ出ない）。

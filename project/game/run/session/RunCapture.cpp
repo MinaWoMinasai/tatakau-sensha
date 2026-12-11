@@ -1,4 +1,5 @@
 #include "game/run/session/RunCapture.h"
+#include "ResourceTransition.h"
 #include "game/session/GameplaySystems.h"
 #include "externals/DirectXTex/DirectXTex.h"
 #include <filesystem>
@@ -43,14 +44,8 @@ void RunCapture::Copy()
         path_.clear();
         return;
     }
-    D3D12_RESOURCE_BARRIER barrier{};
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Transition.pResource = source.Get();
-    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-    barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
-    barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_SOURCE;
     auto list = dx->GetList();
-    list->ResourceBarrier(1, &barrier);
+    myEngine::TransitionResource(list.Get(), source.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_COPY_SOURCE);
     D3D12_TEXTURE_COPY_LOCATION from{}, to{};
     from.pResource = source.Get();
     from.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
@@ -58,8 +53,7 @@ void RunCapture::Copy()
     to.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
     to.PlacedFootprint = layout_;
     list->CopyTextureRegion(&to, 0, 0, 0, &from, nullptr);
-    std::swap(barrier.Transition.StateBefore, barrier.Transition.StateAfter);
-    list->ResourceBarrier(1, &barrier);
+    myEngine::TransitionResource(list.Get(), source.Get(), D3D12_RESOURCE_STATE_COPY_SOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
     copied_ = true;
 }
 

@@ -17,12 +17,14 @@ public:
     void QueueExpEnemyNeonShapes(const myEngine::Vector3& cameraRight, const myEngine::Vector3& cameraUp,
                                  const myEngine::Vector3& cameraForward);
 
-    /// @brief 近距離カメラ2Dであるか判定する。
+    /// @brief 床のどこを見ているか（画面の外の物を省くときの中心）。
     myEngine::Vector3 GetFloorVisibilityCenter() const;
-
-    bool IsNearCamera2D(const myEngine::Vector3& worldPos, float halfWidth, float halfHeight, float margin = 0.0f) const;
+    /// @brief 画面に入りそうな近さか。margin は余裕、extent は物の半分の大きさ（横・縦）。
+    bool IsNearCamera2D(const myEngine::Vector3& worldPos, float margin = 0.0f, const myEngine::Vector2& extent = {}) const;
 
 private:
+    /// @brief 形ごとの、線で描くときの半径（画面の外かどうかを調べるのにも使う）。
+    float NeonShapeRadius(ExpEnemyType type) const;
     GameWorld& world_;
 };
 } // namespace gameplay

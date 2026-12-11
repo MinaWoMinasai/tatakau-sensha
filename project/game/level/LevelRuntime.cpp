@@ -142,16 +142,7 @@ void LevelRuntime::ApplyLevelBalance(const nlohmann::json& balanceJson)
     if (world_.resources.enemy_ && balanceJson.contains("bossAttackDefault") && balanceJson["bossAttackDefault"].is_object()) {
         const nlohmann::json& attackJson = balanceJson["bossAttackDefault"];
         Enemy::BossAttackConfig config = world_.resources.enemy_->GetBossAttackConfig();
-        config.bulletSpeed = ReadCustomFloat(attackJson, "bulletSpeed", config.bulletSpeed);
-        config.bulletCount = ReadCustomInt(attackJson, "bulletCount", config.bulletCount);
-        config.spreadAngleDeg = ReadCustomFloat(attackJson, "spreadAngleDeg", config.spreadAngleDeg);
-        config.cooldown = ReadCustomFloat(attackJson, "cooldown", config.cooldown);
-        config.damage = static_cast<uint32_t>((std::max)(1, ReadCustomInt(attackJson, "damage", static_cast<int>(config.damage))));
-        config.bulletHp = ReadCustomFloat(attackJson, "bulletHp", config.bulletHp);
-        config.bulletPenetration = ReadCustomFloat(attackJson, "bulletPenetration", config.bulletPenetration);
-        config.randomSpread = ReadCustomBool(attackJson, "randomSpread", config.randomSpread);
-        config.pattern = static_cast<Enemy::BossAttackConfig::Pattern>(
-            (std::clamp)(ReadCustomInt(attackJson, "pattern", static_cast<int>(config.pattern)), 0, 3));
+        ReadBossAttackConfigJson(attackJson, config);
         world_.resources.enemy_->SetBossAttackConfig(config);
     }
 

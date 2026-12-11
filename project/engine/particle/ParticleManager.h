@@ -285,10 +285,6 @@ private:
     ~ParticleManager() = default;
     /// @brief Easingを現在の状態へ適用する。
     float ApplyEasing(float t, EasingType type) const;
-    /// @brief 係数を0〜1に制限し、2つのRGBA色を線形補間して返す。
-    Vector4 LerpColor(const Vector4& a, const Vector4& b, float t) const;
-    /// @brief ベクトル3を線形補間する。
-    Vector3 LerpVector3(const Vector3& a, const Vector3& b, float t) const;
     /// @brief ビルボード行列を作成して返す。
     Matrix4x4 MakeBillboardMatrix(const Vector3& scale, const Vector3& rotate, const Vector3& translate, Camera* camera,
                                   DebugCamera* debugCamera) const;
@@ -308,8 +304,6 @@ private:
     void QueueGpuEmitter(const ParticleEmitterConfig& config, const Vector3& position, uint32_t count);
     /// @brief UavBarrierを追加する。
     void AddUavBarrier(std::initializer_list<ID3D12Resource*> resources);
-    /// @brief GPUリソースを次の利用に必要な状態へ遷移させる。
-    void Transition(ID3D12Resource* resource, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after);
     /// @brief 描画引数を初期状態へ戻す。
     void ResetDrawArgs();
     /// @brief 一括処理を発生させる。

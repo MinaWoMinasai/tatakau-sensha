@@ -29,6 +29,13 @@
 #include "externals/imgui/imgui.h"
 #endif
 
+namespace {
+constexpr float kBlinkSteps = 10.0f; // 無敵の間の点滅：1秒を10こまに分け、5こまに1回うすくする
+constexpr int kBlinkEvery = 5;
+constexpr float kBlinkAlpha = 0.5f;
+constexpr float kDamagePulse = 0.10f;
+} // namespace
+
 void Player::Draw(bool drawBody)
 {
     if (drawBody) {
@@ -61,38 +68,19 @@ void Player::DrawBodyOnly()
         return;
     }
 
-    if (!isDead_) {
-        // 無敵時間中は点滅
-
-        if (invincibleTimer_ > 0.0f) {
-            if (static_cast<int>(invincibleTimer_ * 10) % 5 == 0) {
-                // 透明度を下げる
-                SetVehicleAlpha(0.5f);
-                if (damageFeedbackTimer_ > 0.0f) {
-                    myEngine::Transform drawTransform = worldTransform_;
-                    const float t = damageFeedbackTimer_ / damageFeedbackDuration_;
-                    const float pulse = std::sin(t * myEngine::kPi) * 0.10f;
-                    drawTransform.scale = worldTransform_.scale * (1.0f + pulse);
-                    object_->SetTransform(drawTransform);
-                    object_->Update();
-                }
-                object_->Draw();
-                DrawBarrels();
-                return;
-            }
-        }
-        SetVehicleAlpha(1.0f);
-        if (damageFeedbackTimer_ > 0.0f) {
-            myEngine::Transform drawTransform = worldTransform_;
-            const float t = damageFeedbackTimer_ / damageFeedbackDuration_;
-            const float pulse = std::sin(t * myEngine::kPi) * 0.10f;
-            drawTransform.scale = worldTransform_.scale * (1.0f + pulse);
-            object_->SetTransform(drawTransform);
-            object_->Update();
-        }
-        object_->Draw();
-        DrawBarrels();
+    // 無敵の間は点滅する。
+    const bool blinking = invincibleTimer_ > 0.0f && static_cast<int>(invincibleTimer_ * kBlinkSteps) % kBlinkEvery == 0;
+    SetVehicleAlpha(blinking ? kBlinkAlpha : 1.0f);
+    if (damageFeedbackTimer_ > 0.0f) {
+        // 当たった瞬間、少しふくらむ。
+        const float pulse = std::sin(damageFeedbackTimer_ / damageFeedbackDuration_ * myEngine::kPi) * kDamagePulse;
+        myEngine::Transform drawTransform = worldTransform_;
+        drawTransform.scale = worldTransform_.scale * (1.0f + pulse);
+        object_->SetTransform(drawTransform);
+        object_->Update();
     }
+    object_->Draw();
+    DrawBarrels();
 }
 
 void Player::InitializeBarrels()

@@ -342,16 +342,7 @@ void GameplayEditor::ApplyBossPhaseTuning(const LevelBossPhase& phase)
     if (phase.customProperties.contains("bossAttack") && phase.customProperties["bossAttack"].is_object() && world_.resources.enemy_) {
         const nlohmann::json& attackJson = phase.customProperties["bossAttack"];
         Enemy::BossAttackConfig config = world_.resources.enemy_->GetBossAttackConfig();
-        config.bulletSpeed = ReadCustomFloat(attackJson, "bulletSpeed", config.bulletSpeed);
-        config.bulletCount = ReadCustomInt(attackJson, "bulletCount", config.bulletCount);
-        config.spreadAngleDeg = ReadCustomFloat(attackJson, "spreadAngleDeg", config.spreadAngleDeg);
-        config.cooldown = ReadCustomFloat(attackJson, "cooldown", config.cooldown);
-        config.damage = static_cast<uint32_t>(ReadCustomInt(attackJson, "damage", static_cast<int>(config.damage)));
-        config.bulletHp = ReadCustomFloat(attackJson, "bulletHp", config.bulletHp);
-        config.bulletPenetration = ReadCustomFloat(attackJson, "bulletPenetration", config.bulletPenetration);
-        config.randomSpread = ReadCustomBool(attackJson, "randomSpread", config.randomSpread);
-        config.pattern = static_cast<Enemy::BossAttackConfig::Pattern>(
-            (std::clamp)(ReadCustomInt(attackJson, "pattern", static_cast<int>(config.pattern)), 0, 3));
+        ReadBossAttackConfigJson(attackJson, config);
         world_.resources.enemy_->SetBossAttackConfig(config);
     }
 

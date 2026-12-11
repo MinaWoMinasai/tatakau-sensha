@@ -1,4 +1,6 @@
 #include "ParticleManager.h"
+#include "Easing.h"
+#include "ResourceTransition.h"
 #include "ResourcePaths.h"
 #include "Utf8Path.h"
 #include "Calculation.h"
@@ -224,12 +226,18 @@ void ParticleManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager
     drawArgs->StartInstanceLocation = 0;
     drawArgsInitResource_->Unmap(0, nullptr);
     ResetDrawArgs();
-    Transition(particleResource_.Get(), D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-    Transition(freeListIndexResource_.Get(), D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-    Transition(freeListResource_.Get(), D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-    Transition(gpuInstancingResource_.Get(), D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-    Transition(aliveIndicesResource_.Get(), D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-    Transition(groupCountsResource_.Get(), D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    TransitionResource(dxCommon_->GetList().Get(), particleResource_.Get(), D3D12_RESOURCE_STATE_COMMON,
+                       D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    TransitionResource(dxCommon_->GetList().Get(), freeListIndexResource_.Get(), D3D12_RESOURCE_STATE_COMMON,
+                       D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    TransitionResource(dxCommon_->GetList().Get(), freeListResource_.Get(), D3D12_RESOURCE_STATE_COMMON,
+                       D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    TransitionResource(dxCommon_->GetList().Get(), gpuInstancingResource_.Get(), D3D12_RESOURCE_STATE_COMMON,
+                       D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    TransitionResource(dxCommon_->GetList().Get(), aliveIndicesResource_.Get(), D3D12_RESOURCE_STATE_COMMON,
+                       D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    TransitionResource(dxCommon_->GetList().Get(), groupCountsResource_.Get(), D3D12_RESOURCE_STATE_COMMON,
+                       D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
 
     InitializeGpuParticles();
 
@@ -258,25 +266,6 @@ float ParticleManager::ApplyEasing(float t, EasingType type) const
     default:
         return t;
     }
-}
-
-Vector4 ParticleManager::LerpColor(const Vector4& a, const Vector4& b, float t) const
-{
-    return {
-        a.x + (b.x - a.x) * t,
-        a.y + (b.y - a.y) * t,
-        a.z + (b.z - a.z) * t,
-        a.w + (b.w - a.w) * t,
-    };
-}
-
-Vector3 ParticleManager::LerpVector3(const Vector3& a, const Vector3& b, float t) const
-{
-    return {
-        a.x + (b.x - a.x) * t,
-        a.y + (b.y - a.y) * t,
-        a.z + (b.z - a.z) * t,
-    };
 }
 
 Matrix4x4 ParticleManager::MakeBillboardMatrix(const Vector3& scale, const Vector3& rotate, const Vector3& translate, Camera* camera,
@@ -370,8 +359,8 @@ void ParticleManager::Update(float deltaTime, Camera* camera, DebugCamera* debug
         float t = particle.lifeTime > 0.0f ? particle.currentTime / particle.lifeTime : 1.0f;
         float easedT = ApplyEasing(t, particle.easingType);
         const float scaleT = particle.neonRadiance ? t : easedT;
-        Vector3 scale = LerpVector3(particle.startScaleVector, particle.endScaleVector, scaleT);
-        Vector4 color = LerpColor(particle.startColor, particle.endColor, particle.neonRadiance ? t : easedT);
+        Vector3 scale = Lerp(particle.startScaleVector, particle.endScaleVector, scaleT);
+        Vector4 color = Lerp(particle.startColor, particle.endColor, particle.neonRadiance ? t : easedT);
         if (particle.neonRadiance) {
             const float fade = NeonParticleFade(t, particle.neonShape);
             color.w = particle.startColor.w + (particle.endColor.w - particle.startColor.w) * fade;
@@ -506,8 +495,10 @@ void ParticleManager::DispatchGpu(float deltaTime, const Matrix4x4& viewProjecti
     AddUavBarrier({particleResource_.Get(), gpuInstancingResource_.Get(), drawArgsResource_.Get(), freeListIndexResource_.Get(),
                    freeListResource_.Get()});
 
-    Transition(gpuInstancingResource_.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
-    Transition(drawArgsResource_.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
+    TransitionResource(dxCommon_->GetList().Get(), gpuInstancingResource_.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
+                       D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+    TransitionResource(dxCommon_->GetList().Get(), drawArgsResource_.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
+                       D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
     gpuDrawReady_ = true;
 }
 
@@ -627,28 +618,13 @@ void ParticleManager::AddUavBarrier(std::initializer_list<ID3D12Resource*> resou
     }
 }
 
-void ParticleManager::Transition(ID3D12Resource* resource, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after)
-{
-    if (!resource || before == after) {
-        return;
-    }
-
-    D3D12_RESOURCE_BARRIER barrier{};
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-    barrier.Transition.pResource = resource;
-    barrier.Transition.StateBefore = before;
-    barrier.Transition.StateAfter = after;
-    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-    dxCommon_->GetList()->ResourceBarrier(1, &barrier);
-}
-
 void ParticleManager::ResetDrawArgs()
 {
     auto commandList = dxCommon_->GetList();
-    Transition(drawArgsResource_.Get(), D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_COPY_DEST);
+    TransitionResource(dxCommon_->GetList().Get(), drawArgsResource_.Get(), D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_COPY_DEST);
     commandList->CopyBufferRegion(drawArgsResource_.Get(), 0, drawArgsInitResource_.Get(), 0, sizeof(D3D12_DRAW_INDEXED_ARGUMENTS));
-    Transition(drawArgsResource_.Get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    TransitionResource(dxCommon_->GetList().Get(), drawArgsResource_.Get(), D3D12_RESOURCE_STATE_COPY_DEST,
+                       D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
 }
 
 void ParticleManager::RegisterEffect(const std::string& effectName, const std::string& jsonPath)
@@ -1187,8 +1163,10 @@ void ParticleManager::Draw()
 
     if (useGpuUpdate_) {
         commandList->ExecuteIndirect(commandSignature_.Get(), 1, drawArgsResource_.Get(), 0, nullptr, 0);
-        Transition(gpuInstancingResource_.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-        Transition(drawArgsResource_.Get(), D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        TransitionResource(dxCommon_->GetList().Get(), gpuInstancingResource_.Get(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
+                           D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        TransitionResource(dxCommon_->GetList().Get(), drawArgsResource_.Get(), D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT,
+                           D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
         gpuDrawReady_ = false;
     } else {
         commandList->DrawIndexedInstanced(static_cast<UINT>(model_->GetModelData().indices.size()), instanceCount_, 0, 0, 0);

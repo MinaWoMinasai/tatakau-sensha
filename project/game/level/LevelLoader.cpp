@@ -1,4 +1,5 @@
 #include "LevelLoader.h"
+#include "game/session/JsonVectors.h"
 #include "Calculation.h"
 #include <fstream>
 #include <iostream>
@@ -11,26 +12,6 @@ namespace {
 void LogLevelWarning(const std::string& message)
 {
     std::cerr << "[LevelLoader] " << message << std::endl;
-}
-
-/// @brief ベクトル3オブジェクトを読み取る。
-myEngine::Vector3 ReadVector3Object(const nlohmann::json& json, const myEngine::Vector3& fallback)
-{
-    if (!json.is_object()) {
-        return fallback;
-    }
-
-    myEngine::Vector3 value = fallback;
-    if (json.contains("x") && json["x"].is_number()) {
-        value.x = json["x"].get<float>();
-    }
-    if (json.contains("y") && json["y"].is_number()) {
-        value.y = json["y"].get<float>();
-    }
-    if (json.contains("z") && json["z"].is_number()) {
-        value.z = json["z"].get<float>();
-    }
-    return value;
 }
 
 /// @brief ベクトル3配列を読み取る。
@@ -101,9 +82,11 @@ LevelObject ReadLevelObject(const nlohmann::json& objectJson)
     object.type = ReadString(objectJson, "type", "");
     object.prefab = ReadString(objectJson, "prefab", "Default");
     object.transform = myEngine::InitWorldTransform();
-    object.transform.translate = ReadVector3Object(objectJson.value("position", nlohmann::json::object()), object.transform.translate);
-    object.transform.rotate = ReadVector3Object(objectJson.value("rotation", nlohmann::json::object()), object.transform.rotate);
-    object.transform.scale = ReadVector3Object(objectJson.value("scale", nlohmann::json::object()), object.transform.scale);
+    object.transform.translate =
+        gameplay::detail::ReadJsonVector3(objectJson.value("position", nlohmann::json::object()), object.transform.translate);
+    object.transform.rotate =
+        gameplay::detail::ReadJsonVector3(objectJson.value("rotation", nlohmann::json::object()), object.transform.rotate);
+    object.transform.scale = gameplay::detail::ReadJsonVector3(objectJson.value("scale", nlohmann::json::object()), object.transform.scale);
     ReadObjectInto(objectJson, "customProperties", object.customProperties);
     return object;
 }
@@ -138,8 +121,9 @@ LevelSpawnArea ReadSpawnArea(const nlohmann::json& areaJson)
     LevelSpawnArea area{};
     area.name = ReadString(areaJson, "name", "");
     area.prefab = ReadString(areaJson, "prefab", "Basic");
-    area.center = ReadVector3Object(areaJson.value("center", areaJson.value("position", nlohmann::json::object())), {0.0f, 0.0f, 0.0f});
-    area.size = ReadVector3Object(areaJson.value("size", nlohmann::json::object()), {10.0f, 10.0f, 0.0f});
+    area.center = gameplay::detail::ReadJsonVector3(areaJson.value("center", areaJson.value("position", nlohmann::json::object())),
+                                                    {0.0f, 0.0f, 0.0f});
+    area.size = gameplay::detail::ReadJsonVector3(areaJson.value("size", nlohmann::json::object()), {10.0f, 10.0f, 0.0f});
     area.spawnInterval = ReadValue(areaJson, "spawnInterval", 2.0f);
     area.maxAlive = ReadValue(areaJson, "maxAlive", 8);
     area.hp = ReadValue(areaJson, "hp", -1);

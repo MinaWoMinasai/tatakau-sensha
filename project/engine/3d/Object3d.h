@@ -1,6 +1,7 @@
 #pragma once
 #include "Object3dCommon.h"
-#include "Resource.h"
+#include "Calculation.h"
+#include "Texture.h"
 #include "ModelManager.h"
 #include <array>
 #include <vector>
@@ -275,7 +276,6 @@ private:
     std::vector<Material*> materialInstanceData_;
 
     Texture texture;
-    Resource resource;
 
     Transform transform_;
     Quaternion quaternionRotate_ = {0.0f, 0.0f, 0.0f, 1.0f};

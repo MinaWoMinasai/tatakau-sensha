@@ -1,4 +1,5 @@
 #include "Bloom.h"
+#include "ResourceTransition.h"
 #include "Object3dCommon.h"
 #include <algorithm>
 #include <cmath>
@@ -904,12 +905,16 @@ void Bloom::PreDraw()
         ApplyTemporalJitterToCameras();
     }
 
-    Transition(sceneRT_->GetDepthResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_DEPTH_WRITE);
+    TransitionResource(dxCommon_->GetList().Get(), sceneRT_->GetDepthResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                       D3D12_RESOURCE_STATE_DEPTH_WRITE);
 
     // 1. SceneRT を RenderTarget 状態へ
-    Transition(sceneRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
-    Transition(normalRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
-    Transition(materialRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    TransitionResource(dxCommon_->GetList().Get(), sceneRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                       D3D12_RESOURCE_STATE_RENDER_TARGET);
+    TransitionResource(dxCommon_->GetList().Get(), normalRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                       D3D12_RESOURCE_STATE_RENDER_TARGET);
+    TransitionResource(dxCommon_->GetList().Get(), materialRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                       D3D12_RESOURCE_STATE_RENDER_TARGET);
 
     // 2. レンダーターゲット設定とクリア
     dxCommon_->SetRenderTargets(sceneRT_->GetRTVHandle(), normalRT_->GetRTVHandle(), materialRT_->GetRTVHandle(), sceneRT_->GetDSVHandle());
@@ -1022,10 +1027,14 @@ void Bloom::PostDraw()
     // 解決処理を飛ばしたときだけ、代わりのクリアが必要になる。
 
     // --- A. SceneRT の描画終了 (RT -> SRV) ---
-    Transition(sceneRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-    Transition(normalRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-    Transition(materialRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-    Transition(sceneRT_->GetDepthResource(), D3D12_RESOURCE_STATE_DEPTH_WRITE, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    TransitionResource(dxCommon_->GetList().Get(), sceneRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                       D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    TransitionResource(dxCommon_->GetList().Get(), normalRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                       D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    TransitionResource(dxCommon_->GetList().Get(), materialRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                       D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    TransitionResource(dxCommon_->GetList().Get(), sceneRT_->GetDepthResource(), D3D12_RESOURCE_STATE_DEPTH_WRITE,
+                       D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
     UpdateFrameCameraParameters(true);
     if (developerShowcase_.comparisonFreeze) {
@@ -1037,17 +1046,20 @@ void Bloom::PostDraw()
     uint32_t sceneSourceSrv = sceneRT_->GetSrvIndex();
     const bool useRandomPass = bloomParam_.randomGrayscalePreview > 0.5f || bloomParam_.randomIntensity > 0.0f;
     if (useRandomPass) {
-        Transition(randomRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+        TransitionResource(dxCommon_->GetList().Get(), randomRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                           D3D12_RESOURCE_STATE_RENDER_TARGET);
         dxCommon_->SetRenderTargetNoDepth(randomRT_->GetRTVHandle());
         dxCommon_->SetViewport(WinApp::kRenderWidth, WinApp::kRenderHeight);
         postEffect_->Draw(PipelineId::RandomHdr, sceneRT_->GetGPUHandle());
-        Transition(randomRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        TransitionResource(dxCommon_->GetList().Get(), randomRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                           D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         sceneSource = randomRT_->GetGPUHandle();
         sceneSourceSrv = randomRT_->GetSrvIndex();
     }
 
     // --- B. モーションベクトルパス（深度 + 今回/前回のカメラ -> Motion Vector RT） ---
-    Transition(motionVectorRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    TransitionResource(dxCommon_->GetList().Get(), motionVectorRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                       D3D12_RESOURCE_STATE_RENDER_TARGET);
     dxCommon_->SetRenderTargetNoDepth(motionVectorRT_->GetRTVHandle());
     dxCommon_->SetViewport(WinApp::kRenderWidth, WinApp::kRenderHeight);
     const float motionClearColor[4] = {0.0f, 0.0f, 0.0f, 0.0f};
@@ -1056,7 +1068,8 @@ void Bloom::PostDraw()
     } else {
         dxCommon_->ClearRenderTarget(motionVectorRT_->GetRTVHandle(), motionClearColor);
     }
-    Transition(motionVectorRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    TransitionResource(dxCommon_->GetList().Get(), motionVectorRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                       D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
     // --- C. テンポラル解決パス（Scene + History + Motion -> 安定したScene） ---
     const bool canUseTemporalAccumulation = !developerShowcase_.active && !developerShowcase_.comparisonFreeze &&
@@ -1072,14 +1085,14 @@ void Bloom::PostDraw()
         bloomParam_.temporalHistoryValid = hasTemporalHistory_ ? 1.0f : 0.0f;
         bloomCB_->Update(bloomParam_);
 
-        Transition(temporalHistoryRT_[writeHistoryIndex]->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
-                   D3D12_RESOURCE_STATE_RENDER_TARGET);
+        TransitionResource(dxCommon_->GetList().Get(), temporalHistoryRT_[writeHistoryIndex]->GetResource(),
+                           D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
         dxCommon_->SetRenderTargetNoDepth(temporalHistoryRT_[writeHistoryIndex]->GetRTVHandle());
         dxCommon_->SetViewport(WinApp::kRenderWidth, WinApp::kRenderHeight);
         postEffect_->DrawTemporalResolve(sceneSource, historySource, sceneRT_->GetDepthGPUHandle(), normalRT_->GetGPUHandle(),
                                          materialRT_->GetGPUHandle(), motionVectorRT_->GetGPUHandle());
-        Transition(temporalHistoryRT_[writeHistoryIndex]->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
-                   D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        TransitionResource(dxCommon_->GetList().Get(), temporalHistoryRT_[writeHistoryIndex]->GetResource(),
+                           D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
         sceneSource = temporalHistoryRT_[writeHistoryIndex]->GetGPUHandle();
         sceneSourceSrv = temporalHistoryRT_[writeHistoryIndex]->GetSrvIndex();
@@ -1100,13 +1113,13 @@ void Bloom::PostDraw()
         const int writeIndex = 1 - persistenceIndex_;
         const D3D12_GPU_DESCRIPTOR_HANDLE historySource =
             hasPersistenceHistory_ ? persistenceRT_[persistenceIndex_]->GetGPUHandle() : sceneSource;
-        Transition(persistenceRT_[writeIndex]->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
-                   D3D12_RESOURCE_STATE_RENDER_TARGET);
+        TransitionResource(dxCommon_->GetList().Get(), persistenceRT_[writeIndex]->GetResource(),
+                           D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
         dxCommon_->SetRenderTargetNoDepth(persistenceRT_[writeIndex]->GetRTVHandle());
         dxCommon_->SetViewport(WinApp::kRenderWidth, WinApp::kRenderHeight);
         postEffect_->DrawPhosphorPersistence(sceneSource, historySource, motionVectorRT_->GetGPUHandle());
-        Transition(persistenceRT_[writeIndex]->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
-                   D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        TransitionResource(dxCommon_->GetList().Get(), persistenceRT_[writeIndex]->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                           D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         sceneSource = persistenceRT_[writeIndex]->GetGPUHandle();
         sceneSourceSrv = persistenceRT_[writeIndex]->GetSrvIndex();
         persistenceIndex_ = writeIndex;
@@ -1116,7 +1129,8 @@ void Bloom::PostDraw()
     }
 
     // --- D. SSAO解決パス（Depth/Normal/Material -> AO RT） ---
-    Transition(ssaoResolveRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    TransitionResource(dxCommon_->GetList().Get(), ssaoResolveRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                       D3D12_RESOURCE_STATE_RENDER_TARGET);
     dxCommon_->SetRenderTargetNoDepth(ssaoResolveRT_->GetRTVHandle());
     dxCommon_->SetViewport(WinApp::kRenderWidth, WinApp::kRenderHeight);
     const float aoClearColor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
@@ -1125,21 +1139,25 @@ void Bloom::PostDraw()
     } else {
         dxCommon_->ClearRenderTarget(ssaoResolveRT_->GetRTVHandle(), aoClearColor);
     }
-    Transition(ssaoResolveRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    TransitionResource(dxCommon_->GetList().Get(), ssaoResolveRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                       D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
     D3D12_GPU_DESCRIPTOR_HANDLE ssaoCompositeSource = ssaoResolveRT_->GetGPUHandle();
     if (enableSSAO_ && enableSSAODenoise_ && !developerShowcase_.active) {
-        Transition(ssaoDenoiseRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+        TransitionResource(dxCommon_->GetList().Get(), ssaoDenoiseRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                           D3D12_RESOURCE_STATE_RENDER_TARGET);
         dxCommon_->SetRenderTargetNoDepth(ssaoDenoiseRT_->GetRTVHandle());
         dxCommon_->SetViewport(WinApp::kRenderWidth, WinApp::kRenderHeight);
         postEffect_->DrawSSAODenoise(ssaoResolveRT_->GetGPUHandle(), sceneRT_->GetDepthGPUHandle(), normalRT_->GetGPUHandle(),
                                      materialRT_->GetGPUHandle());
-        Transition(ssaoDenoiseRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        TransitionResource(dxCommon_->GetList().Get(), ssaoDenoiseRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                           D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         ssaoCompositeSource = ssaoDenoiseRT_->GetGPUHandle();
     }
 
     // --- E. SSR解決パス（Scene/Depth/Normal -> SSR RT） ---
-    Transition(ssrResolveRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    TransitionResource(dxCommon_->GetList().Get(), ssrResolveRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                       D3D12_RESOURCE_STATE_RENDER_TARGET);
     dxCommon_->SetRenderTargetNoDepth(ssrResolveRT_->GetRTVHandle());
     dxCommon_->SetViewport(WinApp::kRenderWidth, WinApp::kRenderHeight);
     const float ssrClearColor[4] = {0.0f, 0.0f, 0.0f, 0.0f};
@@ -1148,16 +1166,19 @@ void Bloom::PostDraw()
     } else {
         dxCommon_->ClearRenderTarget(ssrResolveRT_->GetRTVHandle(), ssrClearColor);
     }
-    Transition(ssrResolveRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    TransitionResource(dxCommon_->GetList().Get(), ssrResolveRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                       D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
     D3D12_GPU_DESCRIPTOR_HANDLE ssrCompositeSource = ssrResolveRT_->GetGPUHandle();
     if (enableSSR_ && enableSSRDenoise_ && !developerShowcase_.active) {
-        Transition(ssrDenoiseRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+        TransitionResource(dxCommon_->GetList().Get(), ssrDenoiseRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                           D3D12_RESOURCE_STATE_RENDER_TARGET);
         dxCommon_->SetRenderTargetNoDepth(ssrDenoiseRT_->GetRTVHandle());
         dxCommon_->SetViewport(WinApp::kRenderWidth, WinApp::kRenderHeight);
         postEffect_->DrawSSRDenoise(ssrResolveRT_->GetGPUHandle(), sceneRT_->GetDepthGPUHandle(), normalRT_->GetGPUHandle(),
                                     materialRT_->GetGPUHandle());
-        Transition(ssrDenoiseRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        TransitionResource(dxCommon_->GetList().Get(), ssrDenoiseRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                           D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         ssrCompositeSource = ssrDenoiseRT_->GetGPUHandle();
     }
 
@@ -1167,7 +1188,8 @@ void Bloom::PostDraw()
     if (bloomParam_.bloomMode == 1 || fullScreenSmoothing) {
         // 旧方式（Legacy）と、ブルームとは別の画面全体のぼかしでは、従来のフィルターを使う。
         // --- F. 抽出パス (SceneRT -> BloomHalf) ---
-        Transition(bloomRT_Half_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+        TransitionResource(dxCommon_->GetList().Get(), bloomRT_Half_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                           D3D12_RESOURCE_STATE_RENDER_TARGET);
         dxCommon_->SetRenderTargetNoDepth(bloomRT_Half_->GetRTVHandle());
         dxCommon_->SetViewport(WinApp::kRenderWidth / 2, WinApp::kRenderHeight / 2);
 
@@ -1178,40 +1200,50 @@ void Bloom::PostDraw()
             postEffect_->DrawBloomExtract(sceneSource, materialRT_->GetGPUHandle());
         }
 
-        Transition(bloomRT_Half_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        TransitionResource(dxCommon_->GetList().Get(), bloomRT_Half_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                           D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
         // --- G. Bloomの前処理フィルタ（BloomHalf -> BloomA） ---
-        Transition(bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+        TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                           D3D12_RESOURCE_STATE_RENDER_TARGET);
         dxCommon_->SetRenderTargetNoDepth(bloomRT_A_->GetRTVHandle());
         dxCommon_->SetViewport(WinApp::kRenderWidth / 2, WinApp::kRenderHeight / 2);
 
         postEffect_->Draw(PipelineId::BloomDownsampleHdr, bloomRT_Half_->GetGPUHandle());
-        Transition(bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                           D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
         // --- H. ブラーフィルタ ---
-        Transition(bloomRT_B_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+        TransitionResource(dxCommon_->GetList().Get(), bloomRT_B_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                           D3D12_RESOURCE_STATE_RENDER_TARGET);
         dxCommon_->SetRenderTargetNoDepth(bloomRT_B_->GetRTVHandle());
         postEffect_->Draw(PipelineId::BloomBlurHHdr, bloomRT_A_->GetGPUHandle());
-        Transition(bloomRT_B_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        TransitionResource(dxCommon_->GetList().Get(), bloomRT_B_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                           D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
-        Transition(bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+        TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                           D3D12_RESOURCE_STATE_RENDER_TARGET);
         dxCommon_->SetRenderTargetNoDepth(bloomRT_A_->GetRTVHandle());
         postEffect_->Draw(PipelineId::BloomBlurVHdr, bloomRT_B_->GetGPUHandle());
-        Transition(bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                           D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     } else if (bloomParam_.bloomMode >= 2) {
         bloomSource = srvManager_->GetGPUDescriptorHandle(bloomPyramid_->Render(sceneSourceSrv, bloomParam_, materialRT_->GetSrvIndex()));
         extractSource = srvManager_->GetGPUDescriptorHandle(bloomPyramid_->GetExtractSrvIndex());
     } else {
-        Transition(bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+        TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                           D3D12_RESOURCE_STATE_RENDER_TARGET);
         const float black[4] = {0, 0, 0, 1}; // この旧来の描画先の最適化クリア値に合わせる。
         dxCommon_->ClearRenderTarget(bloomRT_A_->GetRTVHandle(), black);
-        Transition(bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                           D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         extractSource = bloomSource;
     }
 
     // --- I. 最終合成 (SceneRT + BloomA + AO + SSR + Motion -> Present RT) ---
     // 以後のUI描画もこの中間画像へ重ね、PresentToBackBufferで画面全体へブラウン管処理をかける。
-    Transition(presentRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    TransitionResource(dxCommon_->GetList().Get(), presentRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                       D3D12_RESOURCE_STATE_RENDER_TARGET);
     dxCommon_->SetPresentTarget(presentRT_->GetRTVHandle());
     const float presentClearColor[4] = {0.0f, 0.0f, 0.0f, 1.0f};
     dxCommon_->ClearRenderTarget(presentRT_->GetRTVHandle(), presentClearColor);
@@ -1231,7 +1263,8 @@ void Bloom::PresentToBackBuffer()
         return;
     }
     presentTargetActive_ = false;
-    Transition(presentRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    TransitionResource(dxCommon_->GetList().Get(), presentRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                       D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     dxCommon_->SetBackBuffer();
     dxCommon_->SetViewport(WinApp::kRenderWidth, WinApp::kRenderHeight);
     bloomCB_->Update(lastCompositeParams_);
@@ -1247,19 +1280,6 @@ void Bloom::SetDeveloperShowcaseState(const DeveloperShowcaseState& state)
     developerShowcase_ = state;
     // シーンのキャプチャ前に設定し、局所エフェクトと最終シーンで同じモードを使う。
     BloomPyramid::SetModeOverride(state.bloomComparisonMode);
-}
-
-void Bloom::Transition(ID3D12Resource* res, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after)
-{
-    assert(res != nullptr);
-    D3D12_RESOURCE_BARRIER barrier = {};
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-    barrier.Transition.pResource = res;
-    barrier.Transition.StateBefore = before;
-    barrier.Transition.StateAfter = after;
-    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-    dxCommon_->GetList()->ResourceBarrier(1, &barrier);
 }
 
 } // namespace myEngine

@@ -1,5 +1,6 @@
 #include "game/run/session/SurvivorRunController.h"
 #include "GameStartMode.h"
+#include "game/ui/SolidSprite.h"
 #include "game/editor/SurvivorHeroTable.h"
 #include "game/editor/SurvivorTuningPanel.h"
 #include "game/run/session/SurvivorRunShared.h"
@@ -201,18 +202,9 @@ myEngine::InitializationTask SurvivorRunController::CreateUi()
     hudText_ = std::make_unique<myEngine::TextLabel>();
     hudText_->Initialize(myEngine::SpriteCommon::GetInstance(), " ", style);
     hudText_->SetPosition({24.0f, 16.0f});
-    auto bar = [](const myEngine::Vector2& position, const myEngine::Vector2& size, const myEngine::Vector4& color) {
-        auto sprite = std::make_unique<myEngine::Sprite>();
-        sprite->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/white512x512.png");
-        sprite->SetPosition(position);
-        sprite->SetSize(size);
-        sprite->SetColor(color);
-        sprite->Update();
-        return sprite;
-    };
     // 画面の上端の経験値のゲージ。
-    expTrack_ = bar({0.0f, 0.0f}, {static_cast<float>(myEngine::WinApp::kClientWidth), 8.0f}, {0.05f, 0.09f, 0.12f, 0.85f});
-    expFill_ = bar({0.0f, 0.0f}, {0.0f, 8.0f}, {0.35f, 1.0f, 0.78f, 1.0f});
+    expTrack_ = MakeSolidSprite({0.0f, 0.0f}, {static_cast<float>(myEngine::WinApp::kClientWidth), 8.0f}, {0.05f, 0.09f, 0.12f, 0.85f});
+    expFill_ = MakeSolidSprite({0.0f, 0.0f}, {0.0f, 8.0f}, {0.35f, 1.0f, 0.78f, 1.0f});
     style.fontSize = 26;
     style.color = {1.0f, 0.86f, 0.36f, 1.0f};
     exitText_ = std::make_unique<myEngine::TextLabel>();
@@ -249,7 +241,7 @@ myEngine::InitializationTask SurvivorRunController::CreateUi()
     }
 
     // 結果画面：暗い板の上に、生き延びた時間・レベル・撃破数・形態・部品と、もう1回／タイトルへ。
-    resultPanel_ = bar({240.0f, 205.0f}, {800.0f, 500.0f}, {0.01f, 0.03f, 0.05f, 0.82f});
+    resultPanel_ = MakeSolidSprite({240.0f, 205.0f}, {800.0f, 500.0f}, {0.01f, 0.03f, 0.05f, 0.82f});
     style.fontSize = 24;
     style.color = {0.86f, 0.97f, 1.0f, 1.0f};
     style.outlineThickness = 2;
@@ -899,13 +891,11 @@ void SurvivorRunController::QueueWorldVisuals()
         return;
     }
     // 欠片：カメラを向いた小さな菱形。画面の近くのものだけを積む。
-    const myEngine::Matrix4x4 cameraWorld = myEngine::Inverse(world_.resources.camera->GetViewMatrix());
-    const myEngine::Vector3 cameraRight = myEngine::Normalize({cameraWorld.m[0][0], cameraWorld.m[0][1], cameraWorld.m[0][2]});
-    const myEngine::Vector3 cameraUp = myEngine::Normalize({cameraWorld.m[1][0], cameraWorld.m[1][1], cameraWorld.m[1][2]});
+    const auto [cameraRight, cameraUp, cameraForward] = myEngine::GetCameraAxes(world_.resources.camera->GetViewMatrix());
     pickups_.Queue(*world_.resources.neonGridRenderer_, cameraRight, cameraUp, world_.resources.camera->GetTranslate(),
                    arenacamera::HalfViewHeight() * arenacamera::kAspect + 2.0f, arenacamera::HalfViewHeight() + 2.0f);
-    elites_.Queue(config_.elites, elapsed_, *world_.resources.neonGridRenderer_, myEngine::Cross(cameraRight, cameraUp));
-    QueueHeroVisuals(*world_.resources.neonGridRenderer_, myEngine::Cross(cameraRight, cameraUp));
+    elites_.Queue(config_.elites, elapsed_, *world_.resources.neonGridRenderer_, cameraForward);
+    QueueHeroVisuals(*world_.resources.neonGridRenderer_, cameraForward);
     QueueHealPickups(*world_.resources.neonGridRenderer_);
     QueueLevelUpBurst(*world_.resources.neonGridRenderer_);
     QueueRingWarning(*world_.resources.neonGridRenderer_);

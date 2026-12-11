@@ -1,4 +1,5 @@
 #include "game/ui/session/NeonMenuKit.h"
+#include "game/ui/SolidSprite.h"
 #include "Input.h"
 #include <algorithm>
 #include <cmath>
@@ -8,7 +9,7 @@ namespace gameplay {
 namespace {
 using Color = myEngine::Vector4;
 const std::string kFolder = "resources/endless_ui/";
-const std::string kWhitePixel = "resources/white512x512.png";
+const std::string kWhitePixel = kSolidTexture;
 constexpr float kWidth = 1280.0f, kHeight = 720.0f;
 constexpr float kRowHeight = 49.6f, kRowGap = 6.4f, kMark = 33.3f, kMarkGap = 15.4f;
 constexpr float kRowFont = 32.0f;

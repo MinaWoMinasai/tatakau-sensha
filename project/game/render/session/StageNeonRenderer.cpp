@@ -105,8 +105,7 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
                     break;
                 }
                 if (world_.visuals->cullActorLocalGrid &&
-                    !world_.resourceNeonRenderer->IsNearCamera2D(expEnemy->GetWorldPosition(), 38.0f, 24.0f,
-                                                                 world_.visuals->actorGridRadius)) {
+                    !world_.resourceNeonRenderer->IsNearCamera2D(expEnemy->GetWorldPosition(), world_.visuals->actorGridRadius)) {
                     continue;
                 }
                 world_.resources.neonGridRenderer_->QueueLocalGridClipped(
@@ -141,11 +140,7 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
     if (world_.visuals->showNeonTriangleDemo || queueExpEnemyNeonInGridPass || queueActorBillboards ||
         !world_.playerAttackEffects->GetMines().empty() || !world_.playerAttackEffects->GetMineExplosions().empty() ||
         !world_.combatEffects->GetParticles().empty()) {
-        myEngine::Matrix4x4 viewMatrix = world_.resources.GetViewMatrix();
-        myEngine::Matrix4x4 cameraWorld = myEngine::Inverse(viewMatrix);
-        myEngine::Vector3 cameraRight = myEngine::Normalize({cameraWorld.m[0][0], cameraWorld.m[0][1], cameraWorld.m[0][2]});
-        myEngine::Vector3 cameraUp = myEngine::Normalize({cameraWorld.m[1][0], cameraWorld.m[1][1], cameraWorld.m[1][2]});
-        myEngine::Vector3 cameraForward = myEngine::Normalize({cameraWorld.m[2][0], cameraWorld.m[2][1], cameraWorld.m[2][2]});
+        const auto [cameraRight, cameraUp, cameraForward] = myEngine::GetCameraAxes(world_.resources.GetViewMatrix());
         if (queueExpEnemyNeonInGridPass) {
             world_.resourceNeonRenderer->QueueExpEnemyNeonShapes(cameraRight, cameraUp, cameraForward);
         }
@@ -168,8 +163,7 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
                                                   vp, false);
     // 履帯戦車の自機：敵の線・破片・演出を描き終えてから、その上に黒い面と線を重ねる（自機が埋もれないように）。
     if (world_.runLook->playerTank) {
-        const myEngine::Matrix4x4 view = myEngine::Inverse(world_.resources.GetViewMatrix());
-        const myEngine::Vector3 forward = myEngine::Normalize({view.m[2][0], view.m[2][1], view.m[2][2]});
+        const myEngine::Vector3 forward = myEngine::GetCameraAxes(world_.resources.GetViewMatrix()).forward;
         world_.survivorRunController->DrawHeroFrontVisuals(forward, vp, false);
         world_.actorNeonRenderer->DrawBossTank(forward, vp, false);
         world_.actorNeonRenderer->DrawPlayerTank(forward, vp, false);
@@ -201,9 +195,7 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
         return;
     }
 
-    myEngine::Matrix4x4 viewMatrix = world_.resources.GetViewMatrix();
-    myEngine::Matrix4x4 cameraWorld = myEngine::Inverse(viewMatrix);
-    myEngine::Vector3 cameraForward = myEngine::Normalize({cameraWorld.m[2][0], cameraWorld.m[2][1], cameraWorld.m[2][2]});
+    const myEngine::Vector3 cameraForward = myEngine::GetCameraAxes(world_.resources.GetViewMatrix()).forward;
     const myEngine::Vector3 cameraPos = world_.resources.GetEyePosition();
     const auto& surface = world_.visuals->stageSurface;
     const bool surfaceBlocks = surface.enabled && surface.blocksEnabled;
@@ -229,8 +221,8 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
                 continue;
             }
             const auto visual = Stage::SurfaceWallTransform(wall, surface);
-            if (!world_.resourceNeonRenderer->IsNearCamera2D(visual.translate, 38.0f + std::abs(visual.scale.x),
-                                                             24.0f + std::abs(visual.scale.y), 3.0f)) {
+            if (!world_.resourceNeonRenderer->IsNearCamera2D(visual.translate, 3.0f,
+                                                             {std::abs(visual.scale.x), std::abs(visual.scale.y)})) {
                 continue;
             }
             const auto matrix = myEngine::MakeAffineMatrix(visual.scale, visual.rotate, visual.translate);
@@ -353,7 +345,7 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
                 continue;
             }
             if (world_.visuals->cullActorLocalGrid &&
-                !world_.resourceNeonRenderer->IsNearCamera2D(block.originalPos, 38.0f, 24.0f, MapChip::kBlockWidth * 1.5f)) {
+                !world_.resourceNeonRenderer->IsNearCamera2D(block.originalPos, MapChip::kBlockWidth * 1.5f)) {
                 continue;
             }
 

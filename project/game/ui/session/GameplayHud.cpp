@@ -239,27 +239,9 @@ void GameplayHud::DrawFollowHpBar(const void* ownerKey, const myEngine::Vector3&
     if (visibility.alpha <= 0.0f) {
         return;
     }
-    const float alpha = visibility.alpha;
-
-    const float ratio = (std::clamp)(static_cast<float>(hp) / static_cast<float>(maxHp), 0.0f, 1.0f);
-    const float height = (std::max)(9.0f, width * 0.18f);
-    const myEngine::Vector2 screenPos = WorldToScreen(worldPos + myEngine::Vector3{0.0f, yOffset, 0.0f});
-    const float kCullMargin = 80.0f;
-    if (screenPos.x < -kCullMargin || screenPos.x > myEngine::WinApp::kClientWidth + kCullMargin || screenPos.y < -kCullMargin ||
-        screenPos.y > myEngine::WinApp::kClientHeight + kCullMargin) {
-        return;
-    }
-
-    const float inset = 3.0f;
-    const float innerWidth = (std::max)(1.0f, width - inset * 2.0f);
-    const float innerHeight = (std::max)(1.0f, height - inset * 2.0f);
-    const float fillWidth = (std::max)(1.0f, innerWidth * ratio);
-    const size_t alphaBucket = static_cast<size_t>((std::clamp)(static_cast<int>(std::ceil(alpha * 4.0f)) - 1, 0, 3));
-
-    QueueHpBarQuad(hpBarBackgroundVertices_[alphaBucket], screenPos, {innerWidth, innerHeight});
-    QueueHpBarQuad(hpBarFillVertices_[alphaBucket], {screenPos.x - innerWidth * 0.5f + fillWidth * 0.5f, screenPos.y},
-                   {fillWidth, innerHeight});
-    QueueHpBarQuad(hpBarOutlineVertices_[alphaBucket], screenPos, {width, height});
+    const size_t alphaBucket = static_cast<size_t>((std::clamp)(static_cast<int>(std::ceil(visibility.alpha * 4.0f)) - 1, 0, 3));
+    const FollowBarLayout layout{.width = width, .height = (std::max)(9.0f, width * 0.18f), .inset = 3.0f, .yOffset = yOffset};
+    QueueFollowBar(worldPos, layout, static_cast<float>(hp) / static_cast<float>(maxHp), hpBarFillVertices_[alphaBucket], alphaBucket);
 }
 
 void GameplayHud::DrawFollowStaminaBar(const myEngine::Vector3& worldPos, float stamina, float maxStamina, float width, float yOffset)
@@ -267,26 +249,29 @@ void GameplayHud::DrawFollowStaminaBar(const myEngine::Vector3& worldPos, float 
     if (maxStamina <= 0.0f) {
         return;
     }
-    const float ratio = (std::clamp)(stamina / maxStamina, 0.0f, 1.0f);
-    const myEngine::Vector2 screenPos = WorldToScreen(worldPos + myEngine::Vector3{0.0f, yOffset, 0.0f});
-    const float kCullMargin = 80.0f;
+    constexpr size_t kOpaqueBucket = 3;
+    const FollowBarLayout layout{.width = width, .height = 7.0f, .inset = 2.0f, .yOffset = yOffset};
+    QueueFollowBar(worldPos, layout, stamina / maxStamina, staminaBarFillVertices_, kOpaqueBucket);
+}
+
+void GameplayHud::QueueFollowBar(const myEngine::Vector3& worldPos, const FollowBarLayout& layout, float ratio,
+                                 std::vector<myEngine::VertexData>& fillVertices, size_t alphaBucket)
+{
+    constexpr float kCullMargin = 80.0f;
+    const myEngine::Vector2 screenPos = WorldToScreen(worldPos + myEngine::Vector3{0.0f, layout.yOffset, 0.0f});
     if (screenPos.x < -kCullMargin || screenPos.x > myEngine::WinApp::kClientWidth + kCullMargin || screenPos.y < -kCullMargin ||
         screenPos.y > myEngine::WinApp::kClientHeight + kCullMargin) {
         return;
     }
-
-    const float height = 7.0f;
-    const float inset = 2.0f;
-    const float innerWidth = (std::max)(1.0f, width - inset * 2.0f);
-    const float innerHeight = (std::max)(1.0f, height - inset * 2.0f);
-    const float fillWidth = innerWidth * ratio;
-    constexpr size_t kOpaqueBucket = 3;
-    QueueHpBarQuad(hpBarBackgroundVertices_[kOpaqueBucket], screenPos, {innerWidth, innerHeight});
+    const float innerWidth = (std::max)(1.0f, layout.width - layout.inset * 2.0f);
+    const float innerHeight = (std::max)(1.0f, layout.height - layout.inset * 2.0f);
+    // 残りがわずかでも、1 は見えるようにする。
+    const float fillWidth = ratio > 0.0f ? (std::max)(1.0f, innerWidth * (std::min)(ratio, 1.0f)) : 0.0f;
+    QueueHpBarQuad(hpBarBackgroundVertices_[alphaBucket], screenPos, {innerWidth, innerHeight});
     if (fillWidth > 0.0f) {
-        QueueHpBarQuad(staminaBarFillVertices_, {screenPos.x - innerWidth * 0.5f + fillWidth * 0.5f, screenPos.y},
-                       {fillWidth, innerHeight});
+        QueueHpBarQuad(fillVertices, {screenPos.x - innerWidth * 0.5f + fillWidth * 0.5f, screenPos.y}, {fillWidth, innerHeight});
     }
-    QueueHpBarQuad(hpBarOutlineVertices_[kOpaqueBucket], screenPos, {width, height});
+    QueueHpBarQuad(hpBarOutlineVertices_[alphaBucket], screenPos, {layout.width, layout.height});
 }
 
 void GameplayHud::QueueHpBarQuad(std::vector<myEngine::VertexData>& vertices, const myEngine::Vector2& center,

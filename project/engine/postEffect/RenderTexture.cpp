@@ -1,4 +1,5 @@
 #include "RenderTexture.h"
+#include "ResourceTransition.h"
 #include "StartupTrace.h"
 
 namespace myEngine {
@@ -99,26 +100,13 @@ void RenderTexture::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, 
         return;
     }
 
-    // --- ここを追加 ---
     // 生成直後は RENDER_TARGET 状態であることが多いため、
     // 最初の使用に備えて PIXEL_SHADER_RESOURCE に遷移させておく
-    D3D12_RESOURCE_BARRIER barrier = {};
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Transition.pResource = resource_.Get();
-    barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET; // 生成時の状態
-    barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-
-    dxCommon_->GetList()->ResourceBarrier(1, &barrier);
-
+    TransitionResource(dxCommon_->GetList().Get(), resource_.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                       D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     if (depthResource_) {
-        D3D12_RESOURCE_BARRIER depthBarrier{};
-        depthBarrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-        depthBarrier.Transition.pResource = depthResource_.Get();
-        depthBarrier.Transition.StateBefore = D3D12_RESOURCE_STATE_DEPTH_WRITE;
-        depthBarrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-        depthBarrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-        dxCommon_->GetList()->ResourceBarrier(1, &depthBarrier);
+        TransitionResource(dxCommon_->GetList().Get(), depthResource_.Get(), D3D12_RESOURCE_STATE_DEPTH_WRITE,
+                           D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     }
 
     // このコマンドを即座に実行するか、あるいはコマンドリストを Close/Execute する仕組みが必要です

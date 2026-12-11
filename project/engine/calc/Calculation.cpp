@@ -926,6 +926,16 @@ bool IsCollision(const Segment& seg, const Sphere& sphere, float capsuleRadius)
     return dist <= (sphere.radius + capsuleRadius);
 }
 
+CameraAxes GetCameraAxes(const Matrix4x4& viewMatrix)
+{
+    // カメラのワールド行列の各行が、右・上・前の向きになる。
+    const Matrix4x4 world = Inverse(viewMatrix);
+    const auto axis = [&world](int row) {
+        return Normalize({world.m[row][0], world.m[row][1], world.m[row][2]});
+    };
+    return {axis(0), axis(1), axis(2)};
+}
+
 AABB MakeAABB(const Vector3& center, float width, float height)
 {
     const Vector3 half = {width / 2.0f, height / 2.0f, width / 2.0f};

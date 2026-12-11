@@ -43,7 +43,6 @@ public:
 
 private:
     // 便利関数：リソースバリアの切り替え
-    void Transition(ID3D12Resource* res, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after);
     /// @brief フレームカメラパラメーターを更新する。
     void UpdateFrameCameraParameters(bool advanceMotionHistory);
     /// @brief 時間方向射影ジッターへのCamerasを現在の状態へ適用する。

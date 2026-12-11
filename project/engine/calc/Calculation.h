@@ -290,6 +290,16 @@ Ray ScreenPointToRay(const Vector2& screenPos, const Matrix4x4& viewMatrix, cons
 /// @return 交わればtrue。平面と平行なとき、交点が始点より後ろにあるときはfalse。
 bool IntersectRayPlane(const Ray& ray, const Plane& plane, Vector3& hitPoint, float* hitDistance = nullptr);
 
+/// @brief カメラの右・上・前の向き（長さ1）。板や線をカメラへ向けるときに使う。
+struct CameraAxes {
+    Vector3 right;
+    Vector3 up;
+    Vector3 forward;
+};
+
+/// @brief ビュー行列から、カメラの右・上・前の向きを求める。
+CameraAxes GetCameraAxes(const Matrix4x4& viewMatrix);
+
 /// @brief 中心と大きさから、当たり判定の箱を作る。奥行きは幅と同じ。
 AABB MakeAABB(const Vector3& center, float width, float height);
 

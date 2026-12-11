@@ -1,6 +1,7 @@
 #include "game/weapon/CombatTypes.h"
 #include "FixedTimestep.h"
 #include "TitleScene.h"
+#include "game/ui/SolidSprite.h"
 #include "game/render/settings/ArenaLookConfig.h"
 #include "GameScene.h"
 #include "GameStartMode.h"
@@ -64,12 +65,7 @@ void TitleScene::Initialize()
     fade_->Start(Fade::Status::FadeIn, 0.65f);
     const float w = static_cast<float>(myEngine::WinApp::kClientWidth);
     const float h = static_cast<float>(myEngine::WinApp::kClientHeight);
-    backgroundVeil_ = std::make_unique<myEngine::Sprite>();
-    backgroundVeil_->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/white512x512.png");
-    backgroundVeil_->SetPosition({0, 0});
-    backgroundVeil_->SetSize({w, h});
-    backgroundVeil_->SetColor({0.004f, 0.009f, 0.016f, 0.42f});
-    backgroundVeil_->Update();
+    backgroundVeil_ = gameplay::MakeSolidSprite({0.0f, 0.0f}, {w, h}, {0.004f, 0.009f, 0.016f, 0.42f});
     titleShade_ = std::make_unique<myEngine::Sprite>();
     titleShade_->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/endless_ui/shade_title.png");
     titleShade_->SetPosition({0, 0});

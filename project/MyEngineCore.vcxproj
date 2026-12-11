@@ -138,10 +138,6 @@
     <ClCompile Include="game\runtime\SceneRegistry.cpp" />
     <ClCompile Include="game\scene\SceneFactory.cpp" />
     <ClCompile Include="game\scene\SceneManager.cpp" />
-    <ClCompile Include="engine\graphics\Resource.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
-    </ClCompile>
     <ClCompile Include="engine\graphics\Root.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
       <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
@@ -240,7 +236,7 @@
     <ClInclude Include="engine\common\LogWrite.h" />
     <ClInclude Include="engine\common\ResourcePaths.h" />
     <ClInclude Include="engine\common\Utf8Path.h" />
-    <ClInclude Include="engine\graphics\Resource.h" />
+    <ClInclude Include="engine\graphics\ResourceTransition.h" />
     <ClInclude Include="engine\graphics\Root.h" />
     <ClInclude Include="engine\2d\DynamicTexture.h" />
     <ClInclude Include="engine\ui\GlyphAtlas.h" />

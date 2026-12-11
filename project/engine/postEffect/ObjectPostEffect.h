@@ -70,8 +70,6 @@ private:
     BloomParam MakeDrawParam(bool outputToHdr) const;
     /// @brief キャプチャに使う描画先を選ぶ。
     void SelectCaptureTarget(bool preserveFullResolution = false);
-    /// @brief GPUリソースを次の利用に必要な状態へ遷移させる。
-    void Transition(ID3D12Resource* resource, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after);
     /// @brief 透明を消去する。
     void ClearTransparent(D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle);
 

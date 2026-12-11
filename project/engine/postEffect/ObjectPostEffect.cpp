@@ -1,4 +1,5 @@
 #include "ObjectPostEffect.h"
+#include "ResourceTransition.h"
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -114,7 +115,8 @@ void ObjectPostEffect::BeginCapture()
     restoreHasDsv_ = dxCommon_->HasCurrentDSV();
 
     SelectCaptureTarget();
-    Transition(activeCaptureRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    TransitionResource(dxCommon_->GetList().Get(), activeCaptureRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                       D3D12_RESOURCE_STATE_RENDER_TARGET);
 
     dxCommon_->SetRenderTargetNoDepth(activeCaptureRT_->GetRTVHandle());
     ClearTransparent(activeCaptureRT_->GetRTVHandle());
@@ -130,7 +132,8 @@ void ObjectPostEffect::BeginCaptureWithCurrentDepth(bool preserveFullResolution)
     restoreHasDsv_ = dxCommon_->HasCurrentDSV();
 
     SelectCaptureTarget(preserveFullResolution);
-    Transition(activeCaptureRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    TransitionResource(dxCommon_->GetList().Get(), activeCaptureRT_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                       D3D12_RESOURCE_STATE_RENDER_TARGET);
 
     if (restoreHasDsv_ && activeWidth_ == static_cast<uint32_t>(restoreTargets_.viewport.Width) &&
         activeHeight_ == static_cast<uint32_t>(restoreTargets_.viewport.Height)) {
@@ -245,7 +248,8 @@ void ObjectPostEffect::FinishCapture(FinishMode mode, bool outputToHdr)
         }
     } targetRestore{dxCommon_, restoreTargets_};
 
-    Transition(activeCaptureRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    TransitionResource(dxCommon_->GetList().Get(), activeCaptureRT_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                       D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
     const BloomParam drawParam = MakeDrawParam(outputToHdr);
     cachedBloomSrv_ = RenderBloom(drawParam);
@@ -315,29 +319,37 @@ uint32_t ObjectPostEffect::RenderBloom(const BloomParam& drawParam)
 
     // これらの不透明な全画面フィルタはアルファも含めて全ピクセルを置き換える。
     // BeginCaptureでのキャプチャのクリアは残すが、フィルタの出力はクリアしない。
-    Transition(bloomRT_Half_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    TransitionResource(dxCommon_->GetList().Get(), bloomRT_Half_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                       D3D12_RESOURCE_STATE_RENDER_TARGET);
     dxCommon_->SetRenderTargetNoDepth(bloomRT_Half_->GetRTVHandle());
     dxCommon_->SetViewport(halfWidth_, halfHeight_);
     postEffect_->Draw(PipelineId::BloomExtractHdr, activeCaptureRT_->GetGPUHandle());
-    Transition(bloomRT_Half_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    TransitionResource(dxCommon_->GetList().Get(), bloomRT_Half_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                       D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
-    Transition(bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                       D3D12_RESOURCE_STATE_RENDER_TARGET);
     dxCommon_->SetRenderTargetNoDepth(bloomRT_A_->GetRTVHandle());
     dxCommon_->SetViewport(bloomWidth_, bloomHeight_);
     postEffect_->Draw(PipelineId::BloomDownsampleHdr, bloomRT_Half_->GetGPUHandle());
-    Transition(bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                       D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
-    Transition(bloomRT_B_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    TransitionResource(dxCommon_->GetList().Get(), bloomRT_B_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                       D3D12_RESOURCE_STATE_RENDER_TARGET);
     dxCommon_->SetRenderTargetNoDepth(bloomRT_B_->GetRTVHandle());
     dxCommon_->SetViewport(bloomWidth_, bloomHeight_);
     postEffect_->Draw(PipelineId::BloomBlurHHdr, bloomRT_A_->GetGPUHandle());
-    Transition(bloomRT_B_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    TransitionResource(dxCommon_->GetList().Get(), bloomRT_B_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                       D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
-    Transition(bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                       D3D12_RESOURCE_STATE_RENDER_TARGET);
     dxCommon_->SetRenderTargetNoDepth(bloomRT_A_->GetRTVHandle());
     dxCommon_->SetViewport(bloomWidth_, bloomHeight_);
     postEffect_->Draw(PipelineId::BloomBlurVHdr, bloomRT_B_->GetGPUHandle());
-    Transition(bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    TransitionResource(dxCommon_->GetList().Get(), bloomRT_A_->GetResource(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                       D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     return bloomRT_A_->GetSrvIndex();
 }
 
@@ -345,19 +357,6 @@ void ObjectPostEffect::SetParam(const BloomParam& param)
 {
     param_ = param;
     cb_->Update(param_);
-}
-
-void ObjectPostEffect::Transition(ID3D12Resource* resource, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after)
-{
-    assert(resource != nullptr);
-    D3D12_RESOURCE_BARRIER barrier{};
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-    barrier.Transition.pResource = resource;
-    barrier.Transition.StateBefore = before;
-    barrier.Transition.StateAfter = after;
-    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-    dxCommon_->GetList()->ResourceBarrier(1, &barrier);
 }
 
 void ObjectPostEffect::ClearTransparent(D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle)

@@ -1,4 +1,6 @@
 #include "DirectXCommon.h"
+#include "ResourceTransition.h"
+#include "Texture.h"
 #include "ResourcePaths.h"
 
 #include <cassert>
@@ -59,20 +61,8 @@ void DirectXCommon::PreDraw()
 {
     // これから書き込むバックバッファのインデックスを取得
     UINT backBufferIndex = swapChain_->GetCurrentBackBufferIndex();
-    // TransitionBarrierの設定
-    D3D12_RESOURCE_BARRIER barrier{};
-    // 今回のバリアはTransition
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    // Noneにしておく
-    barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-    // バリアを張る対象のリソース。現在のバックバッファに対して行う
-    barrier.Transition.pResource = swapChainResources_[backBufferIndex].Get();
-    // 遷移前(現在)のResourceState
-    barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_PRESENT;
-    // 遷移後のResourceState
-    barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
-    // TransitionBarrierを張る
-    list_->ResourceBarrier(1, &barrier);
+    TransitionResource(list_.Get(), swapChainResources_[backBufferIndex].Get(), D3D12_RESOURCE_STATE_PRESENT,
+                       D3D12_RESOURCE_STATE_RENDER_TARGET);
     // 描画先のRTVとDSVを設定する
     D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = dsvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
     SetRenderTarget(rtvHandles_[backBufferIndex], dsvHandle);
@@ -89,20 +79,8 @@ void DirectXCommon::PostDraw()
 {
     // これから書き込むバックバッファのインデックスを取得
     UINT backBufferIndex = swapChain_->GetCurrentBackBufferIndex();
-    // TransitionBarrierの設定
-    D3D12_RESOURCE_BARRIER barrier{};
-    // 今回のバリアはTransition
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    // Noneにしておく
-    barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-    // バリアを張る対象のリソース。現在のバックバッファに対して行う
-    barrier.Transition.pResource = swapChainResources_[backBufferIndex].Get();
-    // 遷移前(現在)のResourceState
-    barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
-    // 遷移後のResourceState
-    barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
-    // TranssitionBarrierを張る
-    list_->ResourceBarrier(1, &barrier);
+    TransitionResource(list_.Get(), swapChainResources_[backBufferIndex].Get(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                       D3D12_RESOURCE_STATE_PRESENT);
 
     CommandListExecuteAndReset();
 }
@@ -670,28 +648,7 @@ D3D12_CPU_DESCRIPTOR_HANDLE DirectXCommon::GetNewDsvHandle()
 
 Microsoft::WRL::ComPtr<ID3D12Resource> DirectXCommon::CreateBufferResource(size_t sizeInBytes)
 {
-    // 頂点リソース用のヒープの設定
-    D3D12_HEAP_PROPERTIES uploadHeapProperties{};
-    uploadHeapProperties.Type = D3D12_HEAP_TYPE_UPLOAD; // UploadHeap5を使う
-    // 頂点リソースの設定
-    D3D12_RESOURCE_DESC vertexResourceDesc{};
-    //バッファリソース。テクスチャの場合はまた別の設定をする
-    vertexResourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-    vertexResourceDesc.Width = sizeInBytes; //リソースのサイズ
-    // バッファの場合はこれらは1にする決まり
-    vertexResourceDesc.Height = 1;
-    vertexResourceDesc.DepthOrArraySize = 1;
-    vertexResourceDesc.MipLevels = 1;
-    vertexResourceDesc.SampleDesc.Count = 1;
-    // バッファの場合はこれにする決まり
-    vertexResourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-    // 実際に頂点リソースを作る
-    Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource = nullptr;
-    HRESULT hr = device_->CreateCommittedResource(&uploadHeapProperties, D3D12_HEAP_FLAG_NONE, &vertexResourceDesc,
-                                                  D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&vertexResource));
-    assert(SUCCEEDED(hr));
-
-    return vertexResource;
+    return Texture{}.CreateBufferResource(device_, sizeInBytes);
 }
 
 Microsoft::WRL::ComPtr<ID3D12Resource> DirectXCommon::CreateUAVBufferResource(size_t sizeInBytes, D3D12_RESOURCE_FLAGS flags)

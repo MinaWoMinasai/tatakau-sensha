@@ -35,6 +35,14 @@ inline constexpr const char* kArenaMap = "resources/maps/survivor_arena.csv";
 inline const myEngine::Vector3 kPlayerStart{44.0f, 28.0f, 0.0f};
 // 外壁の内側で、敵を置いてよい範囲（ワールド座標）。
 inline constexpr float kSpawnMinX = 3.0f, kSpawnMaxX = 85.0f, kSpawnMinY = 3.0f, kSpawnMaxY = 55.0f;
+/// @brief 敵を湧かせる所のまわりに、壁が無いことを確かめる半径。
+inline constexpr float kSpawnClearance = 1.2f;
+
+/// @brief 敵を湧かせてよい範囲の中へ寄せる。
+inline myEngine::Vector3 ClampToSpawnArea(const myEngine::Vector3& position)
+{
+    return {(std::clamp)(position.x, kSpawnMinX, kSpawnMaxX), (std::clamp)(position.y, kSpawnMinY, kSpawnMaxY), position.z};
+}
 // 出口の候補。辺の中ほどの柱の外側（壁際）に置く。
 inline const std::array<myEngine::Vector3, 4> kExitCandidates{
     {{44.0f, 52.0f, 0.0f}, {44.0f, 5.0f, 0.0f}, {6.0f, 28.0f, 0.0f}, {82.0f, 28.0f, 0.0f}}};

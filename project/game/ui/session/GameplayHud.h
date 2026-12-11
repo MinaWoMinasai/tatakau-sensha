@@ -22,6 +22,18 @@ public:
     /// @brief 追従スタミナバーを描画する。
     void DrawFollowStaminaBar(const myEngine::Vector3& worldPos, float stamina, float maxStamina, float width, float yOffset);
 
+    /// @brief 機体に付いて動くバーの形。
+    struct FollowBarLayout {
+        float width = 0.0f;
+        float height = 0.0f;
+        float inset = 0.0f;   // 枠と中身のすき間
+        float yOffset = 0.0f; // 機体の中心からの高さ
+    };
+
+    /// @brief 機体に付いて動くバー（背景・中身・枠）を描画待ちに積む。ratio は残りの割合。
+    void QueueFollowBar(const myEngine::Vector3& worldPos, const FollowBarLayout& layout, float ratio,
+                        std::vector<myEngine::VertexData>& fillVertices, size_t alphaBucket);
+
     /// @brief HPバーの四角形を描画待ちに積む。
     void QueueHpBarQuad(std::vector<myEngine::VertexData>& vertices, const myEngine::Vector2& center, const myEngine::Vector2& size);
 

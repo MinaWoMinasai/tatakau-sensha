@@ -17,7 +17,7 @@
 #include "debugCamera.h"
 #include "Dump.h"
 #include "Easing.h"
-#include "Resource.h"
+#include "Calculation.h"
 #include "Sprite.h"
 #include "TextLabel.h"
 #include "WinApp.h"
