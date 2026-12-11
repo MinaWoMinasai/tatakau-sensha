@@ -14,7 +14,7 @@ public:
     bool LoadGamePostEffectConfig(const std::string& filePath = "resources/configs/gamePostEffects.json");
 
     /// @brief ゲーム後処理演出設定を保存する。
-    bool SaveGamePostEffectConfig(const std::string& filePath = "resources/configs/gamePostEffects.json") const;
+    bool SaveGamePostEffectConfig(const std::string& filePath = "resources/configs/gamePostEffects.json");
 
     /// @brief ゲーム後処理演出設定を組み立てる。
     nlohmann::json BuildGamePostEffectConfig() const;
@@ -26,7 +26,7 @@ public:
     bool LoadGameVisualConfig(const std::string& filePath = "resources/configs/gameVisuals.json");
 
     /// @brief ゲーム表示設定を保存する。
-    bool SaveGameVisualConfig(const std::string& filePath = "resources/configs/gameVisuals.json") const;
+    bool SaveGameVisualConfig(const std::string& filePath = "resources/configs/gameVisuals.json");
 
     /// @brief ゲーム表示設定を組み立てる。
     nlohmann::json BuildGameVisualConfig() const;

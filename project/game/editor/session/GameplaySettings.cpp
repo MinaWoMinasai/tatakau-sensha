@@ -369,14 +369,16 @@ bool GameplaySettings::LoadGamePostEffectConfig(const std::string& filePath)
     return true;
 }
 
-bool GameplaySettings::SaveGamePostEffectConfig(const std::string& filePath) const
+bool GameplaySettings::SaveGamePostEffectConfig(const std::string& filePath)
 {
     std::filesystem::create_directories(std::filesystem::path(filePath).parent_path());
     std::ofstream file(filePath);
     if (!file.is_open()) {
+        postEffectConfigStatus_ = "ポスト設定の保存に失敗しました。";
         return false;
     }
     file << BuildGamePostEffectConfig().dump(2);
+    postEffectConfigStatus_ = "ポスト設定を保存しました: " + filePath;
     return true;
 }
 
@@ -741,14 +743,16 @@ bool GameplaySettings::LoadGameVisualConfig(const std::string& filePath)
     return true;
 }
 
-bool GameplaySettings::SaveGameVisualConfig(const std::string& filePath) const
+bool GameplaySettings::SaveGameVisualConfig(const std::string& filePath)
 {
     std::filesystem::create_directories(std::filesystem::path(filePath).parent_path());
     std::ofstream file(filePath);
     if (!file.is_open()) {
+        visualConfigStatus_ = "見た目設定の保存に失敗しました。";
         return false;
     }
     file << BuildGameVisualConfig().dump(2);
+    visualConfigStatus_ = "見た目設定を保存しました: " + filePath;
     return true;
 }
 } // namespace gameplay
