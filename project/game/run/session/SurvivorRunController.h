@@ -9,10 +9,10 @@
 #include "game/run/session/SurvivorAudio.h"
 #include "game/run/session/SurvivorAutoTestState.h"
 #include "game/run/session/SurvivorCinematic.h"
+#include "game/run/session/SurvivorNeonLook.h"
 #include "game/run/session/SurvivorPickups.h"
 #include "game/run/session/SurvivorPractice.h"
 #include "game/run/session/SurvivorTutorial.h"
-#include "game/run/session/TankPose.h"
 #include "game/ui/session/SurvivorDamageNumbers.h"
 #include "game/ui/session/NeonMenuKit.h"
 #include "game/ui/session/SettingsScreen.h"
@@ -44,7 +44,10 @@ public:
     /// @note タイトルを止めずに後ろで組み立てられるように、途中で区切って進める。
     myEngine::InitializationTask BuildInitialization();
     /// @brief 宿敵を履帯戦車で描くか（計画書 p12 の E1）。BuildInitialization で設定を読んだ後に使える。
-    bool BossTankLook() const;
+    bool BossTankLook() const
+    {
+        return SurvivorNeonLook::BossTank(config_);
+    }
     /// @brief 区画の時間を進め、敵を湧かせ、出口を開き、出口に入ったら区画をクリアにする。
     /// @param dt 基準時間（秒）。演出の減速を含まない。
     void Update(float dt);
@@ -310,9 +313,12 @@ private:
     std::array<int, 4> spawnSectors_{}; // 前・横・後ろ・向きなし（止まっている・割合0）
     /// @brief 自機の位置から、ならした速さを更新する。dt は区画の時間。
     void UpdateMoveDirection(float dt);
-    /// @brief ネオン管の見た目（計画書 p9 の H1）を、設定と今の敵の数から見た目の状態へ書く。dt はならす時間。
-    void ApplyNeonLook(float dt);
-    float neonCrowd_ = 0.0f;
+    // ネオン管の線・針の弾・履帯戦車の見た目。
+    SurvivorNeonLook neonLook_{world_};
+    /// @brief 線と爆発の見た目を、設定と今の敵の数から決める。dt は混み具合をならす時間。
+    void UpdateNeonLook(float dt);
+    /// @brief 自機と宿敵の戦車の絵を、動きに合わせて進める。
+    void UpdateTankLook(float dt);
     // 画面の下に短く出す最小の案内（U3）。
     using Hint = SurvivorHintBanner::Hint;
     SurvivorHintBanner hints_;
@@ -445,20 +451,10 @@ private:
     myEngine::Vector3 levelUpBurstAt_{};
     int levelUpBursts_ = 0;
     int levelUpPushed_ = 0;
-    /// @brief 自機の弾を細い針で描くか（計画書 p10 の16章の M2）。
-    bool NeedleShots() const;
-    /// @brief 宿敵の車体の向きと履帯を、動いた向きから決める。
-    void UpdateBossTankPose(float dt);
     /// @brief 宿敵の誘導弾と突進の調整を渡し、突進している間のゆれと火花を出す（計画書 p12 の E3）。
     void UpdateBossAttacks(float dt);
     /// @brief 宿敵の突進の道筋に、点滅する赤い警告の線を積む（計画書 p12 の E3）。
     void QueueBossDashWarning(myEngine::NeonGridRenderer& renderer) const;
-    /// @brief 針の弾の見た目を、弾の描画へ渡す。
-    void ApplyNeedleLook();
-    /// @brief 自機の履帯戦車の、車体の向きと履帯の流れを進める（計画書 p10 の16章の M1）。
-    void UpdateTankPose(float dt);
-    TankPose playerPose_;
-    TankPose bossPose_;
     /// @brief 見た目を測る写真を順に撮る。撮っている間は true（ボットは動かさない）。
     bool UpdateLookDemo();
     /// @brief 自動確認：技を一瞬ずつ撮る（SurvivorRunAbilityDemo.cpp）。撮っている間は真。

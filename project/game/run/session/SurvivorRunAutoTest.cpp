@@ -289,7 +289,7 @@ bool SurvivorRunController::UpdateLookDemo()
         if (wait >= 2.0f && test_.lookDemoFrames == 0) {
             test_.lookDemoFrames = test_.drawnFrames;
             // 入力の無い自機が敵に押されても、車体が回らないことを確かめる（始めの向き）。
-            test_.lookDemoHull = playerPose_.HullAngle();
+            test_.lookDemoHull = neonLook_.PlayerHullAngle();
             test_.lookDemoSelf = self;
             test_.lookDemoClock = std::chrono::steady_clock::now();
             // 5秒の間の内訳（CPU・GPU の区間ごとの時間）も書き出す（計測が使えるビルドだけ）。
@@ -299,7 +299,7 @@ bool SurvivorRunController::UpdateLookDemo()
             if (seconds >= 5.0) {
                 std::ofstream(std::string(kAutoTestDirectory) + "/look_fps.json")
                     << "{\"fps\":" << static_cast<double>(test_.drawnFrames - test_.lookDemoFrames) / seconds << ",\"alive\":" << CountAlive().total
-                    << ",\"hullTurn\":" << std::fabs(std::remainder(playerPose_.HullAngle() - test_.lookDemoHull, 6.2831853f))
+                    << ",\"hullTurn\":" << std::fabs(std::remainder(neonLook_.PlayerHullAngle() - test_.lookDemoHull, 6.2831853f))
                     << ",\"pushed\":" << myEngine::Length(self - test_.lookDemoSelf) << "}\n";
                 shoot("mass");
             }

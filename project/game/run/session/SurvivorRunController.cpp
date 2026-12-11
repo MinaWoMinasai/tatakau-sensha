@@ -395,9 +395,8 @@ void SurvivorRunController::Update(float dt)
     world_.resources.player_->SetAutoFire(false);
     if (world_.combat.phase_ != Phase::kMain) {
         // 始まりのフェードインの間も、今の見た目と自機の形にしておく（計画書 p11 の B3 の5。前は既定の見た目と前の自機が約1秒出ていた）。
-        ApplyNeonLook(0.0f);
-        UpdateTankPose(0.0f);
-        UpdateBossTankPose(0.0f);
+        UpdateNeonLook(0.0f);
+        UpdateTankLook(0.0f);
         return;
     }
     if (test_.mode == AutoTest::Tour) {
@@ -542,13 +541,12 @@ void SurvivorRunController::UpdatePlay(float dt, float gameDt)
     if (gameDt > 0.0f) {
         UpdateMoveDirection(gameDt);
     }
-    ApplyNeonLook(dt);
+    UpdateNeonLook(dt);
     if (world_.resources.bulletManager_) {
         world_.resources.bulletManager_->SetBlastShake(config_.hud.blastShake);
     }
     CountShake(dt);
-    UpdateTankPose(gameDt);
-    UpdateBossTankPose(gameDt);
+    UpdateTankLook(gameDt);
     UpdateBossAttacks(gameDt);
     if (gameDt > 0.0f) {
         separation_.Apply(*world_.resources.enemyManager_, *world_.resources.stage_, config_.separation);
@@ -613,119 +611,19 @@ bool SurvivorRunController::UpdateResult(float dt)
     return false;
 }
 
-void SurvivorRunController::ApplyNeonLook(float dt)
+void SurvivorRunController::UpdateNeonLook(float dt)
 {
-    auto& out = world_.presentation.runNeonLook_;
-    const auto& look = config_.glow.neon;
-    if (!look.enabled) {
-        out = {};
-    }
-    out.smallEnemyHpBars = config_.damageNumbers.enemyHpBars;
-    // 文字を減らした HUD（計画書 p9 の H4）：弧の代わりに自機の下のバー。開発用の小さな窓は、調整パネルを開いている間だけ出す。
-    out.playerHpArc = !CompactHud();
-    out.playerUltimateArc = !CompactHud();
-    out.playerStaminaArcs = !CompactHud();
-    out.hideDevWindows = CompactHud() && !tuningOpen_ && !heroTableOpen_ && !practice_.IsOpen();
-    out.hurtText = !HurtNumbers();
-    out.hurtShake = HurtNumbers() ? config_.hud.hurtShake : 1.0f;
-    out.playerTank = look.enabled && config_.glow.tank.enabled;
-    // 爆発・破片・副武器（計画書 p10 の16章の M3）。粒子は、立体の粒ではなく線の粒で出す（白い玉は出さない）。
-    const auto& effects = config_.glow.effects;
-    out.tubeEffects = look.enabled && effects.enabled;
-    out.effectLine = effects.line;
-    out.effectBrightness = effects.brightness;
-    // 敵が多いときだけ、破片と火花を減らす。
-    const float thin = 1.0f + (effects.crowd - 1.0f) * neonCrowd_;
-    out.effectDebris = effects.debris * thin;
-    out.effectSparks = effects.sparks * thin;
-    out.effectGlow = effects.glow;
-    out.effectBirth = effects.birth;
-    out.effectFlash = effects.flash;
-    out.effectEdges = effects.edges;
-    out.edgeSpeed = effects.edgeSpeed;
-    out.edgeVary = effects.edgeVary;
-    out.edgeHold = effects.edgeHold;
-    out.edgeGap = effects.edgeGap;
-    out.edgeShift = effects.edgeShift;
-    out.edgeBright = effects.edgeBright;
-    out.edgeDrag = effects.edgeDrag;
-    out.edgeLong = effects.edgeLong;
-    out.edgeBlink = effects.edgeBlink;
-    out.calmBlink = effects.calmBlink || usersettings::Get().calm;
-    out.effectSoft = effects.soft;
-    out.effectSoftLife = effects.softLife;
-    out.effectOverlap = effects.overlap;
-    out.tankPlate = out.tubeEffects ? effects.plate : 1.0f;
-    out.tankPlateFeather = out.tubeEffects ? effects.plateFeather : 0.0f;
-    out.effectRing = effects.ring;
-    out.effectClearRadius = out.tubeEffects ? effects.clearRadius : 0.0f;
-    out.effectClearAlpha = effects.clearAlpha;
-    out.effectClearCenter = world_.resources.player_->GetWorldPosition();
-    out.tankTopMost = out.playerTank && out.tubeEffects && effects.topMost;
-    myEngine::ParticleManager::GetInstance()->SetNeonTriangleEffectMode(
-        out.tubeEffects ? myEngine::ParticleManager::NeonTriangleEffectMode::Outline
-                        : static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(world_.presentation.neonTriangleEffectMode_));
-    myEngine::Object3dCommon::GetInstance()->SetDebugUiEnabled(!out.hideDevWindows);
-    if (!look.enabled) {
-        return;
-    }
-    out.enemyCoreWhite = look.enemyCoreWhite;
-    out.enemyCoreIntensity = look.enemyCoreIntensity;
-    out.enemyHaloIntensity = look.enemyHaloIntensity;
-    out.enemyHaloWidth = look.enemyHaloWidth;
-    out.enemyColor = look.enemyColor;
-    out.enemyFlatBody = look.flatBody;
-    out.enemyLine = look.enemyLine;
-    out.nebula = look.nebula;
-    out.colorShift = look.colorShift;
-    out.persistence = look.persistence;
-    out.scanline = look.scanline;
-    out.temporal = look.temporal;
-    out.nearGlow = look.nearGlow;
-    out.nearGlowRadius = look.nearGlowRadius;
-    out.worldGrid = look.worldGrid;
-    out.localGrid = look.localGrid;
-    out.enemyGrid = look.enemyGrid;
-    out.walls = look.walls;
-    out.floorLight = look.floorLight;
-    // 自動の露出合わせ：敵が多いほどブルームを弱める（0.5秒ほどでならす）。
-    const float crowd = (std::clamp)(static_cast<float>(CountAlive().total) / (std::max)(1.0f, look.crowdCount), 0.0f, 1.0f);
-    neonCrowd_ += (crowd - neonCrowd_) * (1.0f - std::exp(-(std::max)(0.0f, dt) * 2.0f));
-    out.bloom = (std::max)(0.0f, look.bloom * (1.0f + (look.crowdBloom - 1.0f) * neonCrowd_));
+    neonLook_.Update(dt, config_, tuningOpen_ || heroTableOpen_ || practice_.IsOpen(), CountAlive().total);
 }
 
-bool SurvivorRunController::NeedleShots() const
+void SurvivorRunController::UpdateTankLook(float dt)
 {
-    return config_.glow.neon.enabled && config_.glow.needle.enabled;
-}
-
-bool SurvivorRunController::BossTankLook() const
-{
-    return config_.glow.neon.enabled && config_.glow.tank.enabled && config_.glow.bossTank.enabled;
-}
-
-void SurvivorRunController::UpdateBossTankPose(float dt)
-{
-    auto& out = world_.presentation.runNeonLook_;
-    out.bossTank = BossTankLook();
-    if (!out.bossTank || !world_.resources.enemy_) {
-        bossPose_.Restart();
-        return;
+    std::optional<SurvivorNeonLook::HeroPaint> paint;
+    if (HeroActive()) {
+        paint = SurvivorNeonLook::HeroPaint{HeroColor(), Hero().look.shape};
     }
-    const auto& look = config_.glow.bossTank;
-    const auto& tank = config_.glow.tank;
-    // 車体は、自機の半分の速さで回す。
-    bossPose_.AdvanceByMotion(dt, world_.resources.enemy_->GetWorldPosition(), tank.turn * 0.5f, tank.flow);
-    out.bossTankScale = look.scale;
-    out.bossTankBrightness = look.brightness;
-    out.bossTankColor = {look.color[0], look.color[1], look.color[2], 1.0f};
-    out.bossHullAngle = bossPose_.HullAngle();
-    out.bossTreadLeft = bossPose_.TreadLeft();
-    out.bossTreadRight = bossPose_.TreadRight();
-    out.bossSpeed = bossPose_.Speed();
-    world_.resources.enemy_->SetRivalBulletSpeedScale(look.bulletSpeed);
-    // 弾の当たりを、針の先の長さに合わせる（計画書 p12 の E3。針は中心から front × 大きさだけ前に出る）。
-    world_.resources.enemy_->SetRivalBulletRadius((std::clamp)(config_.glow.needle.front * look.bulletScale, 0.2f, 0.8f));
+    neonLook_.UpdatePlayerTank(dt, config_, paint);
+    neonLook_.UpdateBossTank(dt, config_);
 }
 
 void SurvivorRunController::UpdateBossAttacks(float dt)
@@ -783,68 +681,6 @@ void SurvivorRunController::QueueBossDashWarning(myEngine::NeonGridRenderer& ren
     renderer.QueueLine(origin - side, end - side, width, color);
     renderer.QueueLine(end - side, end + side, width * 1.4f, color);
     renderer.QueueLine(origin, end, width * 0.6f, {color.x, color.y, color.z, color.w * 0.5f});
-}
-
-void SurvivorRunController::ApplyNeedleLook()
-{
-    if (!world_.resources.neonProjectileRenderer_) {
-        return;
-    }
-    NeonProjectileParams params = world_.resources.neonProjectileRenderer_->GetParams();
-    params.needle = {};
-    if (NeedleShots()) {
-        const auto& neon = config_.glow.neon;
-        const auto& look = config_.glow.needle;
-        auto& out = params.needle;
-        out.enabled = true;
-        out.width = world_.presentation.expEnemyNeonLineWidth_ * neon.enemyLine * look.line;
-        out.back = look.back;
-        out.front = look.front;
-        out.tail = look.tail;
-        out.tailAlpha = look.tailAlpha;
-        out.brightness = look.brightness;
-        out.nearGlow = neon.nearGlow * look.nearGlow;
-        out.nearGlowRadius = neon.nearGlowRadius;
-        out.style = myEngine::ActorNeonContourStyle();
-        out.style.coreWhiteMix = neon.enemyCoreWhite;
-        out.style.coreIntensity = neon.enemyCoreIntensity;
-        out.style.haloIntensity = neon.enemyHaloIntensity;
-        out.style.haloWidthScale = neon.enemyHaloWidth;
-    }
-    params.bossNeedle = {};
-    if (NeedleShots() && BossTankLook()) {
-        const auto& boss = config_.glow.bossTank;
-        params.bossNeedle.enabled = true;
-        params.bossNeedle.scale = boss.bulletScale;
-        params.bossNeedle.color = {boss.bulletColor[0], boss.bulletColor[1], boss.bulletColor[2]};
-    }
-    world_.resources.neonProjectileRenderer_->SetParams(params);
-}
-
-void SurvivorRunController::UpdateTankPose(float dt)
-{
-    auto& out = world_.presentation.runNeonLook_;
-    if (!out.playerTank) {
-        playerPose_.Restart();
-        return;
-    }
-    const auto& look = config_.glow.tank;
-    const auto& player = *world_.resources.player_;
-    playerPose_.AdvanceByInput(dt, player.GetWorldPosition(), player.HasMovementInput(), player.GetMovementInput(), look.turn, look.flow);
-    out.tankLine = look.line;
-    out.tankBrightness = look.brightness;
-    out.tankNearGlow = look.nearGlow;
-    out.tankScale = look.scale;
-    out.tankColor = {look.color[0], look.color[1], look.color[2], 1.0f};
-    out.tankShape.clear();
-    if (HeroActive()) {
-        out.tankColor = HeroColor();
-        out.tankShape = Hero().look.shape;
-    }
-    out.tankHullAngle = playerPose_.HullAngle();
-    out.tankTreadLeft = playerPose_.TreadLeft();
-    out.tankTreadRight = playerPose_.TreadRight();
-    out.tankSpeed = playerPose_.Speed();
 }
 
 void SurvivorRunController::UpdateCompactHud(float dt)
@@ -939,7 +775,7 @@ void SurvivorRunController::ConfigurePickups()
     if (world_.resources.bulletTrailPostEffect_) {
         myEngine::BloomParam& trail = world_.resources.bulletTrailPostEffect_->GetParam();
         // 針の弾は線そのもので光るので、軌跡のにじみを弱める。
-        const float needle = NeedleShots() ? config_.glow.needle.bloom : 1.0f;
+        const float needle = SurvivorNeonLook::NeedleShots(config_) ? config_.glow.needle.bloom : 1.0f;
         trail.intensity = config_.glow.trailBloomIntensity * needle;
         trail.bloomGain = config_.glow.trailBloomGain * needle;
         trail.bloomScatter = (std::clamp)(config_.glow.trailBloomScatter, 0.0f, 0.9f);
@@ -952,10 +788,10 @@ void SurvivorRunController::ConfigurePickups()
         trail.colorCurvePower = config_.glow.trailFadeCurve;
         trail.tailWidthScale = trail.headWidthScale * (std::max)(0.0f, config_.glow.trailTailWidth);
         trail.lifetime = config_.glow.trailSeconds;
-        trail.playerTrails = !NeedleShots();
+        trail.playerTrails = !SurvivorNeonLook::NeedleShots(config_);
         world_.resources.bulletManager_->SetTrailSettings(trail);
     }
-    ApplyNeedleLook();
+    neonLook_.ApplyNeedle(config_);
 }
 
 void SurvivorRunController::UpdateTuningPanel()
