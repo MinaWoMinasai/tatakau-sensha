@@ -305,7 +305,7 @@ void SurvivorRunController::ApplyOffer(const ShopOffer& offer)
         upgradeTiers_[static_cast<size_t>(offer.index)] = (std::min)(survivor::MaxUpgradeTier(Hero(), offer.index), UpgradeTier(offer.index) + 1);
         // 主武器が上がりきった秒（計画書 p11 の B3。遊んだ記録に残す）。
         if (offer.index == 0 && mainMaxedAt_ < 0.0f && UpgradeTier(0) >= survivor::MaxUpgradeTier(Hero(), 0)) {
-            mainMaxedAt_ = elapsed_;
+            mainMaxedAt_ = state_.elapsed;
         }
     } else {
         const size_t index = static_cast<size_t>(offer.index);
@@ -395,7 +395,7 @@ void SurvivorRunController::ChooseHeroLevelUp(size_t index)
         return;
     }
     const ShopOffer offer = heroLevelUpOffers_[index];
-    heroLevelUpLog_.push_back(std::to_string(level_ - heroPendingLevelUps_ + 1) + ":" + OfferName(offer));
+    heroLevelUpLog_.push_back(std::to_string(state_.level - heroPendingLevelUps_ + 1) + ":" + OfferName(offer));
     // 演出を使う遊び方では、選んだ札が自機へ吸い込まれるので、名前の文字は出さない（計画書 p9 の L2）。
     if (!LevelUpEffectOn()) {
         world_.gameplayHud->ShowCallout(OfferName(offer), 0.9f);
@@ -426,12 +426,12 @@ bool SurvivorRunController::BuyOffer(size_t index)
     }
     const ShopOffer offer = shopOffers_[index];
     const int price = OfferPrice(offer);
-    if (bag_.money < price) {
+    if (state_.points < price) {
         world_.gameplayHud->ShowCallout("レベルポイントが足りない", 0.8f);
         return false;
     }
-    shopLog_.push_back(std::to_string(stage_ + 1) + ":" + OfferName(offer) + ":" + std::to_string(price));
-    bag_.money -= price;
+    shopLog_.push_back(std::to_string(state_.stage + 1) + ":" + OfferName(offer) + ":" + std::to_string(price));
+    state_.points -= price;
     shopSpent_ += price;
     shopOffers_.erase(shopOffers_.begin() + static_cast<std::ptrdiff_t>(index));
     ApplyOffer(offer);
@@ -442,10 +442,10 @@ bool SurvivorRunController::BuyOffer(size_t index)
 bool SurvivorRunController::RerollShop()
 {
     const int price = RerollPrice();
-    if (bag_.money < price) {
+    if (state_.points < price) {
         return false;
     }
-    bag_.money -= price;
+    state_.points -= price;
     shopSpent_ += price;
     ++shopRerolls_;
     ++shopRerollsTotal_;

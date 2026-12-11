@@ -16,7 +16,7 @@ using namespace survivorrun;
 bool SurvivorRunController::CanOpenPause() const
 {
     return test_.mode == AutoTest::None && !test_.speedTest && !world_.titleDemoController->IsTitleDemo() &&
-           world_.combatFlow->GetState() == GameFlowState::Playing && !cleared_ && !IsPaused() && !world_.resources.player_->IsDead();
+           world_.combatFlow->GetState() == GameFlowState::Playing && !state_.cleared && !IsPaused() && !world_.resources.player_->IsDead();
 }
 
 void SurvivorRunController::OpenPause()
@@ -132,8 +132,8 @@ void SurvivorRunController::UpdateResultScreen(float dt)
         resultOpen_ = true;
         resultAge_ = 0.0f;
         resultBest_ = usersettings::Get().bestSeconds;
-        if (elapsed_ > resultBest_) {
-            usersettings::Get().bestSeconds = elapsed_;
+        if (state_.elapsed > resultBest_) {
+            usersettings::Get().bestSeconds = state_.elapsed;
             usersettings::Save();
         }
         menuMouse_ = world_.resources.input_->GetMousePosition();
@@ -158,12 +158,12 @@ void SurvivorRunController::UpdateResultScreen(float dt)
 
 void SurvivorRunController::QueueResultScreen()
 {
-    const bool clear = cleared_;
+    const bool clear = state_.cleared;
     const auto color = clear ? menucolor::kGold : menucolor::kGreen;
     menuKit_.Begin((std::min)(1.0f, 0.25f + resultAge_ / 0.25f));
     menuKit_.Darken(NeonMenuKit::Shade::Full);
     // 生きた時間。
-    const int total = static_cast<int>(elapsed_);
+    const int total = static_cast<int>(state_.elapsed);
     const std::string seconds = std::to_string(total % 60);
     menuKit_.GlowText(std::to_string(total / 60) + ":" + (seconds.size() < 2 ? "0" : "") + seconds, 154.0f, 74.0f, 230.0f, 0.0f, menucolor::kWhite, color,
                       1.0f);
@@ -177,7 +177,7 @@ void SurvivorRunController::QueueResultScreen()
     const float grow = 1.0f - std::pow(1.0f - (std::min)(1.0f, resultAge_ / 0.7f), 3.0f);
     const myEngine::Vector4 track{0.149f, 0.169f, 0.204f, 1.0f};
     menuKit_.Tube({kLeft, kY}, {kRight, kY}, 5.4f, track, track, 0.0f, 0.0f);
-    const float end = at(elapsed_ * grow);
+    const float end = at(state_.elapsed * grow);
     if (end > kLeft + 1.0f) {
         menuKit_.Tube({kLeft, kY}, {end, kY}, 5.4f, menucolor::kWhite, color, 1.0f, 26.0f);
     }
@@ -186,7 +186,7 @@ void SurvivorRunController::QueueResultScreen()
             continue;
         }
         const float x = at(event.at);
-        const auto tick = event.at <= elapsed_ ? color : myEngine::Vector4{0.227f, 0.255f, 0.314f, 1.0f};
+        const auto tick = event.at <= state_.elapsed ? color : myEngine::Vector4{0.227f, 0.255f, 0.314f, 1.0f};
         menuKit_.Tube({x, kY - 18.0f}, {x, kY + 18.0f}, 2.0f, tick, tick, 0.0f, 0.0f);
     }
     if (resultBest_ > 0.5f) {
@@ -199,7 +199,7 @@ void SurvivorRunController::QueueResultScreen()
     menuKit_.Icon("pv_square", x + 21.0f, kStatY, 52.0f, menucolor::kGold);
     x += 54.0f;
     x += menuKit_.Text(std::to_string(world_.combatFlow->GetDefeatedEnemies()), 38.0f, x, kStatY, 0.0f, menucolor::kInk, true) + 52.0f;
-    x += menuKit_.Text("Lv " + std::to_string(level_), 38.0f, x, kStatY, 0.0f, menucolor::kInk, true) + 52.0f;
+    x += menuKit_.Text("Lv " + std::to_string(state_.level), 38.0f, x, kStatY, 0.0f, menucolor::kInk, true) + 52.0f;
     if (!clear) {
         // 四角・三角・五角・ボス（六角）。弾や地雷など、形の無い物は点。
         const std::string& hit = world_.resources.player_->GetSurvivorLastHit();
@@ -231,10 +231,10 @@ void SurvivorRunController::UpdateTitleDemoBot(float dt)
 {
     // 敵がほどよく出る時刻を、行き来させる。出来事（壁・包囲など）・群れ・敵戦車は出さない。
     const auto& demo = config_.titleDemo;
-    if (elapsed_ < demo.from || elapsed_ > demo.to) {
-        elapsed_ = demo.from;
+    if (state_.elapsed < demo.from || state_.elapsed > demo.to) {
+        state_.elapsed = demo.from;
     }
-    nextSwarm_ = nextTank_ = nextBigPentagon_ = demo.to * 100.0f;
+    spawner_.DelaySpecials(demo.to * 100.0f);
     // 動きは倒れる自動確認と同じ：敵を避けながら近い敵を撃ち、欠片を拾い、囲まれかけたら必殺技を使う。
     DriveMortalPlayer(dt);
     if (test_.ultimatePress) {
@@ -264,16 +264,16 @@ void SurvivorRunController::ReportMenuFlow()
         world_.resources.player_->Damage(9999);
     }
     if (menuflow::TakeCommand("clear")) {
-        rivalSpawned_ = rivalDefeated_ = true;
+        rival_.MarkDefeated();
         FinishWave();
     }
     if (menuflow::TakeCommand("late")) {
-        elapsed_ = 402.0f;
-        timelineNext_ = config_.timeline.size();
+        state_.elapsed = 402.0f;
+        spawner_.SkipTimeline();
     }
     if (menuflow::TakeCommand("end")) {
-        elapsed_ = 596.0f;
-        timelineNext_ = config_.timeline.size();
+        state_.elapsed = 596.0f;
+        spawner_.SkipTimeline();
     }
     if (menuflow::TakeCommand("gear")) {
         SetSubWeaponTier(0, 4);
@@ -284,7 +284,7 @@ void SurvivorRunController::ReportMenuFlow()
         SetPerkTier(2, 3);
         heroSkillTiers_[0] = 2;
         world_.combatFlow->SetDefeatedEnemies(1207);
-        level_ = 14;
+        state_.level = 14;
     }
     // 目標：説明の輪・欠片・いちばん近い敵。
     const myEngine::Vector3 self = world_.resources.player_->GetWorldPosition();
@@ -315,7 +315,7 @@ void SurvivorRunController::ReportMenuFlow()
         menuflow::SetScreen("result", std::to_string(resultList_.GetSelected()) + device);
     } else if (tutorial_.IsActive()) {
         menuflow::SetScreen("tutorial" + std::to_string(tutorial_.GetStepIndex()), std::to_string(tutorial_.GetStepProgress()) + device);
-    } else if (world_.combatFlow->GetState() == GameFlowState::Playing && !cleared_) {
+    } else if (world_.combatFlow->GetState() == GameFlowState::Playing && !state_.cleared) {
         menuflow::SetScreen("play", device);
     } else {
         menuflow::SetScreen("dying");

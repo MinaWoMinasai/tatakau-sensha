@@ -28,18 +28,6 @@ std::string WeaponIcon(const std::string& key)
     return Icon("weapon_" + (std::find(kKnown.begin(), kKnown.end(), key) != kKnown.end() ? key : std::string("cannon")));
 }
 
-std::string ChipIcon(const std::string& key)
-{
-    static const std::array<const char*, 13> kKnown{"armor", "ram", "warhead", "loader", "thruster", "collector", "cooler",
-                                                    "pierce", "chainLightning", "killBurst", "heavyWarhead", "residualHeat", "morale"};
-    return Icon("chip_" + (std::find(kKnown.begin(), kKnown.end(), key) != kKnown.end() ? key : std::string("default")));
-}
-
-std::string MaterialIcon(size_t material)
-{
-    return Icon(std::string("material_") + survivor::MaterialKey(static_cast<survivor::MaterialId>(material)));
-}
-
 std::string Fixed(float value, int digits)
 {
     std::ostringstream text;
@@ -60,25 +48,16 @@ std::vector<std::string> SurvivorRunController::ScreenIconPaths() const
     return icons;
 }
 
-SurvivorItemScreen::View SurvivorRunController::BuildScreenBase(const std::array<int, survivor::kMaterialCount>& materials, int money) const
+SurvivorItemScreen::View SurvivorRunController::BuildScreenBase(const std::string& pointTitle, const std::string& pointText, int points) const
 {
     SurvivorItemScreen::View view;
     Item coin;
     coin.icon = Icon("money");
     coin.color = {1.0f, 0.85f, 0.35f, 1.0f};
-    coin.count = money;
-    coin.title = "お金";
-    coin.body = "武器の進化に使う。";
+    coin.count = points;
+    coin.title = pointTitle;
+    coin.body = pointText;
     view.header.push_back(coin);
-    for (size_t i = 0; i < survivor::kMaterialCount; ++i) {
-        Item item;
-        item.icon = MaterialIcon(i);
-        item.color = i == static_cast<size_t>(survivor::MaterialId::Boss) ? myEngine::Vector4{1.0f, 0.4f, 0.5f, 1.0f} : myEngine::Vector4{0.82f, 0.8f, 1.0f, 1.0f};
-        item.count = materials[i];
-        item.title = survivor::MaterialName(static_cast<survivor::MaterialId>(i));
-        item.body = "武器を作る・進化させるのに使う。";
-        view.header.push_back(item);
-    }
     return view;
 }
 
@@ -218,11 +197,7 @@ void SurvivorRunController::CloseInventory()
 
 SurvivorItemScreen::View SurvivorRunController::HeroBuildView() const
 {
-    SurvivorItemScreen::View view = BuildScreenBase(bag_.materials, bag_.money);
-    // 右の上の列は、レベルポイントだけ（素材は使わない）。
-    view.header.resize(1);
-    view.header[0].title = "レベルポイント";
-    view.header[0].body = "敵を倒すと入る。ショップで技の強化・パーク・修理・引き直しに使う。";
+    SurvivorItemScreen::View view = BuildScreenBase("レベルポイント", "敵を倒すと入る。ショップで技の強化・パーク・修理・引き直しに使う。", state_.points);
     view.showEmptyCells = false;
     // 左の3枚：今の組み立て（技の段とパーク）。
     static constexpr std::array<const char*, 3> kCardTitles{"主武器", "副武器", "Q・パーク"};
@@ -311,7 +286,7 @@ void SurvivorRunController::RefreshHeroLevelUp()
     }
     // ショップと同じ画面の形で、3つを無料で並べる。数字キー 1〜3 でも選べる（UpdateScreenInput）。
     SurvivorItemScreen::View view = HeroBuildView();
-    view.title = "レベル " + std::to_string(level_) + "　─　強化を1つ選ぶ";
+    view.title = "レベル " + std::to_string(state_.level) + "　─　強化を1つ選ぶ";
     view.help = "クリック（または 1〜3）で選ぶ　／　技の強化は3段目で覚醒（挙動が変わる）" +
                 (heroPendingLevelUps_ > 1 ? "　／　あと " + std::to_string(heroPendingLevelUps_ - 1) + " 回選べる" : std::string());
     view.gridTitle = "選べる強化";
@@ -349,7 +324,7 @@ void SurvivorRunController::RefreshShop()
 {
     const auto& player = *world_.resources.player_;
     SurvivorItemScreen::View view = HeroBuildView();
-    view.title = "波 " + std::to_string(stage_ + 1) + "/" + std::to_string(config_.waves.count) + " おわり　─　ショップ";
+    view.title = "波 " + std::to_string(state_.stage + 1) + "/" + std::to_string(config_.waves.count) + " おわり　─　ショップ";
     view.help = "HP " + std::to_string(player.GetHp()) + "/" + std::to_string(player.GetMaxHp()) + "（傷 " +
                 std::to_string(player.GetSurvivorWound()) + "）　／　クリックで買う　／　HP は波の間に戻らない。修理で傷を全部と HP を治す";
     view.gridTitle = "並んでいる物";
@@ -361,30 +336,27 @@ void SurvivorRunController::RefreshShop()
         item.icon = Icon(offer.upgrade ? kUpgradeIcons[static_cast<size_t>(offer.index)] : "chip_default");
         item.color = offer.upgrade ? myEngine::Vector4{0.55f, 0.95f, 1.0f, 1.0f} : myEngine::Vector4{1.0f, 0.75f, 0.35f, 1.0f};
         item.count = price;
-        item.dim = bag_.money < price;
+        item.dim = state_.points < price;
         item.kind = static_cast<int>(ScreenItem::ShopOffer);
         item.id = static_cast<int>(i);
         item.title = OfferName(offer) + "　" + std::to_string(price);
         item.body = OfferText(offer);
-        item.actions = bag_.money >= price ? "クリック：買う" : "レベルポイントが足りない";
+        item.actions = state_.points >= price ? "クリック：買う" : "レベルポイントが足りない";
         view.grid.push_back(item);
     }
     const bool hurt = player.GetSurvivorWound() > 0 || player.GetHp() < player.GetMaxHp();
     view.buttons.push_back({"出撃を終える（結果へ）", 0, true});
-    view.buttons.push_back({"次へ：" + (stage_ + 2 == StageCount() ? std::string("ボスの波") : "波 " + std::to_string(stage_ + 2)), 1, true});
+    view.buttons.push_back({"次へ：" + (state_.stage + 2 == StageCount(config_) ? std::string("ボスの波") : "波 " + std::to_string(state_.stage + 2)), 1, true});
     view.buttons.push_back({"修理 " + std::to_string(config_.health.repairCost) + "：傷を治し HP+" + std::to_string(config_.health.repairHeal), 2,
-                            hurt && bag_.money >= config_.health.repairCost});
-    view.buttons.push_back({"引き直す " + std::to_string(RerollPrice()), 3, bag_.money >= RerollPrice()});
+                            hurt && state_.points >= config_.health.repairCost});
+    view.buttons.push_back({"引き直す " + std::to_string(RerollPrice()), 3, state_.points >= RerollPrice()});
     itemScreen_.Show(view);
 }
 
 void SurvivorRunController::RefreshHeroSelect()
 {
     // 機体の遊び方の拠点（計画書 p4 の K6）：3枚の札に機体を並べ、クリックで選ぶ。まだの機体は解放ポイントで解放する。
-    SurvivorItemScreen::View view = BuildScreenBase(bag_.materials, heroSave_.points);
-    view.header.resize(1);
-    view.header[0].title = "解放ポイント";
-    view.header[0].body = "出撃のスコアから入る（倒れても入る）。機体の解放に使う。";
+    SurvivorItemScreen::View view = BuildScreenBase("解放ポイント", "出撃のスコアから入る（倒れても入る）。機体の解放に使う。", heroSave_.points);
     view.title = "拠点　─　機体を選ぶ";
     view.help = "札をクリックで選ぶ　／　Enter で出撃　／　強化は残らない（毎回ゼロから）。残るのは機体の解放だけ";
     view.gridTitle = NextHeroText();

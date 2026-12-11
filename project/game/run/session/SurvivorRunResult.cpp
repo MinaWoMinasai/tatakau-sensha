@@ -39,9 +39,9 @@ void SurvivorRunController::RefreshResult(int selection)
     };
     text << "機体　　　　　" << Hero().name << "\n"
          << "進んだ所　　　"
-         << (IsBossStage() ? std::string("ボスの波") : "波 " + std::to_string(stage_ + 1) + "/" + std::to_string(config_.waves.count))
-         << (score.boss ? "　ボス撃破" : "") << "　　時間 " << Clock(elapsed_) << "\n"
-         << (cleared_ ? std::string()
+         << (IsBossStage(config_, state_) ? std::string("ボスの波") : "波 " + std::to_string(state_.stage + 1) + "/" + std::to_string(config_.waves.count))
+         << (score.boss ? "　ボス撃破" : "") << "　　時間 " << Clock(state_.elapsed) << "\n"
+         << (state_.cleared ? std::string()
                       : "死因　　　　　" + (player.GetSurvivorLastHit().empty() ? std::string("不明") : player.GetSurvivorLastHit()) + "\n")
          << "撃破　　　　　" << world_.combatFlow->GetDefeatedEnemies() << "　　受けたダメージ " << player.GetSurvivorDamageTaken()
          << "　　修理 " << repairs_ << " 回\n"
@@ -118,13 +118,13 @@ void SurvivorRunController::WriteRunLog()
         fpsSum += fpsSamples_[i];
     }
     std::ofstream output(directory + "/run_" + name + ".json");
-    output << "{\"cleared\":" << (cleared_ ? "true" : "false") << ",\"seconds\":" << elapsed_ << ",\"level\":" << level_
+    output << "{\"cleared\":" << (state_.cleared ? "true" : "false") << ",\"seconds\":" << state_.elapsed << ",\"level\":" << state_.level
            << ",\"kills\":" << world_.combatFlow->GetDefeatedEnemies() << ",\"damageTaken\":" << world_.combatFlow->GetDamageTaken()
-           << ",\"primary\":\"" << formKey_ << "\",\"threatStage\":" << threatStage_ << ",\"rings\":" << ringsSpawned_
-           << ",\"rivalSpawnedAt\":" << rivalSpawnedAt_ << ",\"rivalDefeatedAt\":" << rivalDefeatedAt_ << ",\"stage\":" << stage_ + 1
-           << ",\"money\":" << bag_.money << ",\"levelTimes\":[";
-    for (size_t i = 0; i < levelTimes_.size(); ++i) {
-        output << (i ? "," : "") << std::lround(levelTimes_[i]);
+           << ",\"primary\":\"" << formKey_ << "\",\"threatStage\":" << spawner_.GetThreatStage() << ",\"rings\":" << spawner_.GetStats().rings
+           << ",\"rivalSpawnedAt\":" << rival_.GetSpawnedAt() << ",\"rivalDefeatedAt\":" << rival_.GetDefeatedAt() << ",\"stage\":" << state_.stage + 1
+           << ",\"money\":" << state_.points << ",\"levelTimes\":[";
+    for (size_t i = 0; i < state_.levelTimes.size(); ++i) {
+        output << (i ? "," : "") << std::lround(state_.levelTimes[i]);
     }
     output << "]"
            << ",\"heat\":{\"overheats\":" << player.GetHeat().GetOverheatCount() << ",\"secondsAbove70\":" << heatHighSeconds_
@@ -133,25 +133,25 @@ void SurvivorRunController::WriteRunLog()
            << fpsSamples_.size() << "}";
     // 機体の遊び方の記録（計画書 p4 の K8）：進んだ波・生き延びた秒・毎秒のダメージ・受けたダメージ・回復した量・死因・買った物・Q の回数。
     const HeroScore score = ComputeHeroScore();
-    output << ",\"hero\":{\"key\":\"" << Hero().key << "\",\"wave\":" << stage_ + 1 << ",\"wavesCleared\":" << score.waves
+    output << ",\"hero\":{\"key\":\"" << Hero().key << "\",\"wave\":" << state_.stage + 1 << ",\"wavesCleared\":" << score.waves
            << ",\"waveCount\":" << config_.waves.count << ",\"boss\":" << (score.boss ? "true" : "false")
-           << ",\"dead\":" << (player.IsDead() ? "true" : "false") << ",\"runSeconds\":" << runSeconds_
-           << ",\"damageDealt\":" << damageDealt_
-           << ",\"dps\":" << (runSeconds_ > 0.0f ? static_cast<float>(damageDealt_) / runSeconds_ : 0.0f)
+           << ",\"dead\":" << (player.IsDead() ? "true" : "false") << ",\"runSeconds\":" << state_.runSeconds
+           << ",\"damageDealt\":" << state_.damageDealt
+           << ",\"dps\":" << (state_.runSeconds > 0.0f ? static_cast<float>(state_.damageDealt) / state_.runSeconds : 0.0f)
            << ",\"damageTaken\":" << player.GetSurvivorDamageTaken() << ",\"healed\":" << player.GetSurvivorHealed() << ",\"deathCause\":\""
            << (player.IsDead() ? player.GetSurvivorLastHit() : std::string()) << "\",\"ultimates\":" << GetUltimateUses()
-           << ",\"pointsEarned\":" << pointsEarned_ << ",\"score\":" << score.total << ",\"repairs\":" << repairs_
+           << ",\"pointsEarned\":" << state_.pointsEarned << ",\"score\":" << score.total << ",\"repairs\":" << repairs_
            << ",\"damageBy\":{\"shockwave\":" << GetShockwaveDamage() << ",\"ultimateShots\":" << UltimateBehavior().GetShots()
            << ",\"primaryShots\":" << player.GetPrimaryAttackCount() << "}"
-           << ",\"bossAt\":" << (score.boss ? rivalDefeatedAt_ : -1.0f) << ",\"kills\":" << world_.combatFlow->GetDefeatedEnemies()
+           << ",\"bossAt\":" << (score.boss ? rival_.GetDefeatedAt() : -1.0f) << ",\"kills\":" << world_.combatFlow->GetDefeatedEnemies()
            << ",\"repairSpent\":" << repairSpent_ << ",\"shopSpent\":" << shopSpent_ << ",\"tiers\":[" << upgradeTiers_[0] << ","
            << upgradeTiers_[1] << "],\"bought\":[";
     for (size_t i = 0; i < shopLog_.size(); ++i) {
         output << (i ? "," : "") << "\"" << shopLog_[i] << "\"";
     }
     output << "],\"waves\":[";
-    for (size_t i = 0; i < waveRecords_.size(); ++i) {
-        const WaveRecord& r = waveRecords_[i];
+    for (size_t i = 0; i < state_.waveRecords.size(); ++i) {
+        const SurvivorWaveRecord& r = state_.waveRecords[i];
         output << (i ? "," : "") << "{\"wave\":" << r.wave << ",\"points\":" << r.points << ",\"damage\":" << r.damage << ",\"wound\":" << r.wound
                << ",\"hp\":" << r.hp << ",\"maxHp\":" << r.maxHp << "}";
     }

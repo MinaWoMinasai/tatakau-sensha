@@ -26,7 +26,7 @@ std::string SurvivorRunController::DescribeBag() const
 {
     std::ostringstream text;
     // 機体の遊び方では、お金はレベルポイントで、素材・チップ・武器は落ちない。
-    text << "レベルポイント " << bag_.money;
+    text << "レベルポイント " << state_.points;
     return text.str();
 }
 

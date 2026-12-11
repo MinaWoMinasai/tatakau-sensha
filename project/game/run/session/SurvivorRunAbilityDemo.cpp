@@ -29,7 +29,7 @@ constexpr std::array<float, 5> kMoments{0.03f, 0.06f, 0.09f, 0.13f, 0.3f};
 
 bool SurvivorRunController::UpdateAbilityDemo()
 {
-    if (elapsed_ < 3.0f || IsPaused()) {
+    if (state_.elapsed < 3.0f || IsPaused()) {
         return false;
     }
     auto& demo = test_.abilityDemo;
@@ -53,7 +53,7 @@ bool SurvivorRunController::UpdateAbilityDemo()
             const bool pile = i < 14;
             const float angle = pile ? 0.42f + 0.05f * static_cast<float>(i % 7 - 3) : static_cast<float>(i - 14) * 0.5236f;
             const float distance = pile ? 3.6f + 0.5f * static_cast<float>(i / 4) : 5.0f;
-            if (SpawnShape(i % 3 == 0 ? "Square" : i % 3 == 1 ? "Triangle" : "Pentagon",
+            if (spawner_.SpawnShape(i % 3 == 0 ? "Square" : i % 3 == 1 ? "Triangle" : "Pentagon",
                            self + myEngine::Vector3{std::cos(angle) * distance, std::sin(angle) * distance, 0.0f}, false)) {
                 ExpEnemy* enemy = world_.resources.enemyManager_->GetEnemyPtrs().back();
                 enemy->SetPlayerChase(0.0f, 0.0f);
@@ -69,23 +69,23 @@ bool SurvivorRunController::UpdateAbilityDemo()
         SetHeroSlashFill(scene.fill);
         demo.waiting = false;
         demo.startedAt = -1.0f;
-        demo.readyAt = elapsed_ + 0.4f;
+        demo.readyAt = state_.elapsed + 0.4f;
         return true;
     }
-    if (scene.ultimate && demo.startedAt < 0.0f && elapsed_ >= demo.readyAt && !UltimateActive()) {
+    if (scene.ultimate && demo.startedAt < 0.0f && state_.elapsed >= demo.readyAt && !UltimateActive()) {
         SetUltimateRatio(1.0f);
         demo.shots = behavior.GetShots();
         test_.ultimatePress = true;
     }
     if (demo.startedAt < 0.0f) {
-        if (elapsed_ < demo.readyAt) {
+        if (state_.elapsed < demo.readyAt) {
             demo.shots = behavior.GetShots();
         } else if (behavior.GetShots() > demo.shots) {
-            demo.startedAt = elapsed_;
+            demo.startedAt = state_.elapsed;
         }
         return true;
     }
-    if (elapsed_ - demo.startedAt >= kMoments[demo.moment]) {
+    if (state_.elapsed - demo.startedAt >= kMoments[demo.moment]) {
         RequestCapture("ability_" + Hero().key + "_" + scene.name + "_" + std::to_string(demo.moment));
         demo.waiting = true;
         if (++demo.moment >= kMoments.size()) {

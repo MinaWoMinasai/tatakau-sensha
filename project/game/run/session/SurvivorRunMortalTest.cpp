@@ -80,10 +80,10 @@ void SurvivorRunController::UpdateMortalAutoTest(float dt)
         m.hits = player.GetSurvivorHits();
         m.damage = player.GetSurvivorDamageTaken();
         if (m.firstHitAt < 0.0f) {
-            m.firstHitAt = elapsed_;
+            m.firstHitAt = state_.elapsed;
         }
     }
-    const AliveCounts alive = CountAlive();
+    const SurvivorSpawner::AliveCounts alive = spawner_.CountAlive();
     m.maxAlive = (std::max)(m.maxAlive, alive.total);
     {
         const myEngine::Vector3 self = player.GetWorldPosition();
@@ -96,29 +96,29 @@ void SurvivorRunController::UpdateMortalAutoTest(float dt)
         }
         m.maxCrowd = (std::max)(m.maxCrowd, crowd);
         if (crowd >= 6) {
-            m.surroundedSeconds += (std::max)(0.0f, elapsed_ - m.lastElapsed);
+            m.surroundedSeconds += (std::max)(0.0f, state_.elapsed - m.lastElapsed);
         }
-        m.lastElapsed = elapsed_;
+        m.lastElapsed = state_.elapsed;
     }
-    if (elapsed_ >= m.nextSample) {
+    if (state_.elapsed >= m.nextSample) {
         m.samples += (m.samples.empty() ? "" : ",") + ("{\"t\":" + std::to_string(static_cast<int>(std::lround(m.nextSample)))) +
-                     ",\"alive\":" + std::to_string(alive.total) + ",\"level\":" + std::to_string(level_) +
+                     ",\"alive\":" + std::to_string(alive.total) + ",\"level\":" + std::to_string(state_.level) +
                      ",\"hp\":" + std::to_string(player.GetHp()) + ",\"wound\":" + std::to_string(player.GetSurvivorWound()) +
                      ",\"hits\":" + std::to_string(m.hits) + ",\"damage\":" + std::to_string(m.damage) +
                      ",\"main\":" + std::to_string(UpgradeTier(0)) +
                      ",\"kills\":" + std::to_string(world_.combatFlow->GetDefeatedEnemies()) + "}";
         m.nextSample += kSampleSeconds;
     }
-    if (rivalSpawned_ && m.levelAtBoss < 0) {
-        m.levelAtBoss = level_;
+    if (rival_.IsSpawned() && m.levelAtBoss < 0) {
+        m.levelAtBoss = state_.level;
         m.hitsAtBoss = static_cast<int>(m.hits);
         m.mainAtBoss = UpgradeTier(0);
         m.subsAtBoss = CountOwnedSubWeapons();
     }
     const double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - m.start).count();
     // 宿敵を倒したときは、撃破の演出の終わり（FinishRivalDefeat）で終える。
-    if (player.IsDead() || elapsed_ >= kMortalEndSeconds || wall > 2400.0) {
-        FinishMortalTest(player.IsDead() ? "dead" : elapsed_ >= kMortalEndSeconds ? "time" : "timeout", wall);
+    if (player.IsDead() || state_.elapsed >= kMortalEndSeconds || wall > 2400.0) {
+        FinishMortalTest(player.IsDead() ? "dead" : state_.elapsed >= kMortalEndSeconds ? "time" : "timeout", wall);
         return;
     }
     // 強化の画面：少し読んでから選ぶ。主武器 → 副武器 → ほか、の順（今までの自動確認と同じ選び方）。
@@ -211,7 +211,7 @@ void SurvivorRunController::ThinkMortal(const myEngine::Vector3& self)
     m.positions = std::move(positions);
     // 宿敵が出ている間は、宿敵と敵の弾も避け、近くに図形がいなければ宿敵を狙う（計画書 p12 の E2。人は宿敵を先に狙う）。
     // 宿敵が出る前の動きは変えない（前の測定とくらべられるように）。
-    if (IsRivalActive() && world_.resources.enemy_ && !world_.resources.enemy_->IsDead()) {
+    if (rival_.IsActive() && world_.resources.enemy_ && !world_.resources.enemy_->IsDead()) {
         const myEngine::Vector3 p = world_.resources.enemy_->GetWorldPosition();
         Seen boss{p.x, p.y, 0.0f, 0.0f, world_.resources.enemy_->GetRadius()};
         if (m.bossSeen) {
@@ -248,7 +248,7 @@ void SurvivorRunController::ThinkMortal(const myEngine::Vector3& self)
 
     const float hpRatio = static_cast<float>(player.GetHp()) / static_cast<float>((std::max)(1, player.GetMaxHp()));
     myEngine::Vector3 heal{}, shard{};
-    const bool hasHeal = hpRatio < 0.85f && FindNearestHeal(self, kHealRange, heal);
+    const bool hasHeal = hpRatio < 0.85f && healPickups_.FindNearest(self, kHealRange, heal);
     const std::vector<myEngine::Vector3> shards = pickups_.GetPositions();
     // 道の悪さ：敵との近さ・部屋の端・拾える物。寄ってくる敵は、道の上の自機を追ってくると考える。
     std::vector<Seen> moved;
@@ -351,21 +351,21 @@ void SurvivorRunController::FinishMortalTest(const char* outcome, double wall)
                         {"mainOfferPity", config_.heroes.mainOfferPity},
                         {"subWeaponPower", config_.heroes.subWeaponPower},
                         {"outcome", outcome},
-                        {"seconds", elapsed_},
+                        {"seconds", state_.elapsed},
                         {"killer", dead ? player.GetSurvivorLastHit() : std::string()},
                         {"hits", m.hits},
                         {"damageTaken", m.damage},
                         {"hpLost", player.GetSurvivorHpLost()},
                         {"firstHitAt", m.firstHitAt},
                         {"hitsBy", by},
-                        {"level", level_},
+                        {"level", state_.level},
                         {"kills", world_.combatFlow->GetDefeatedEnemies()},
                         {"maxAlive", m.maxAlive},
                         {"maxHp", player.GetMaxHp()},
                         {"healed", player.GetSurvivorHealed()},
-                        {"healsCollected", healsCollected_},
+                        {"healsCollected", healPickups_.GetStats().collected},
                         {"ultimates", GetUltimateUses()},
-                        {"levelTimes", levelTimes_},
+                        {"levelTimes", state_.levelTimes},
                         {"picks", heroLevelUpLog_},
                         {"noDamageSeen", m.noDamageSeen},
                         {"wallSeconds", wall},
@@ -398,7 +398,7 @@ nlohmann::json SurvivorRunController::BuildRecord() const
         return seconds < 0.0f ? -1.0 : std::round(seconds * 10.0) / 10.0;
     };
     return {{"mainTier", UpgradeTier(0)}, {"subs", subs}, {"perks", perks}, {"skills", skills}, {"mainOffers", mainOffers_}, {"levelUps", levelUpsOpened_},
-            {"mainMaxedAt", at(mainMaxedAt_)}, {"bossAt", at(rivalSpawnedAt_)}, {"bossDefeatedAt", at(rivalDefeatedAt_)}};
+            {"mainMaxedAt", at(mainMaxedAt_)}, {"bossAt", at(rival_.GetSpawnedAt())}, {"bossDefeatedAt", at(rival_.GetDefeatedAt())}};
 }
 
 void SurvivorRunController::CountShake(float dt)
@@ -438,7 +438,7 @@ void SurvivorRunController::AppendPlayLog(const char* outcome)
 {
     // 人が遊んだ回だけ：自動確認・説明・タイトルの後ろ・画面の出入りの確認・隠した窓では書かない。
     if (playLogWritten_ || test_.mode != AutoTest::None || test_.mortalOn || test_.speedTest || world_.titleDemoController->IsTitleDemo() ||
-        tutorial_.IsActive() || elapsed_ <= 0.0f) {
+        tutorial_.IsActive() || state_.elapsed <= 0.0f) {
         return;
     }
     playLogWritten_ = true;
@@ -458,8 +458,8 @@ void SurvivorRunController::AppendPlayLog(const char* outcome)
     const bool dead = std::string(outcome) == "dead";
     nlohmann::json line{{"at", at},
                         {"outcome", outcome},
-                        {"seconds", std::round(elapsed_ * 10.0) / 10.0},
-                        {"level", level_},
+                        {"seconds", std::round(state_.elapsed * 10.0) / 10.0},
+                        {"level", state_.level},
                         {"kills", world_.combatFlow->GetDefeatedEnemies()},
                         {"hits", player.GetSurvivorHits() - playLogHitsBase_},
                         {"killer", dead ? player.GetSurvivorLastHit() : std::string()}};

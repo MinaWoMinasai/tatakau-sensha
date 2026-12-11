@@ -27,6 +27,9 @@ const std::array<AutoTestWaypoint, 5> kTourWaypoints{
     {{"northeast", {82, 54, 0}}, {"southeast", {82, 4, 0}}, {"southwest", {6, 4, 0}}, {"northwest", {6, 54, 0}}, {"center", {44, 28, 0}}}};
 // 入力を止めても少し滑るので、着いたかどうかはこの距離で見る。
 constexpr float kAutoTestReachDistance = 4.0f;
+// 速さを測る自動確認：その間は出口を開けず、測る敵は倒れない。
+constexpr float kSpeedTestExitDelay = 5999.0f;
+constexpr int kSpeedTestHp = 1000000;
 } // namespace
 
 float SurvivorRunController::MeasureAimRoundTripError() const
@@ -56,7 +59,7 @@ bool SurvivorRunController::UpdateLookDemo()
     // 出撃して4秒から、自機を止めて下を向かせ、順に並べて撮る：0 止まった敵、2 動く敵、4 動く塊、6 命中の瞬間、
     // 8 走る自機、10 乱戦（副武器7つと、倒せる敵）、12 乱戦の Q、14 弾帯、16 撃破（3種類）、18 撃破（12体まとめて）、20 160体（5秒間のコマ数を look_fps.json に書く）。
     // 撮ったときの敵の画面の位置（1920×1080）を look_(名前).json に書く。
-    if (elapsed_ < 4.0f || IsPaused()) {
+    if (state_.elapsed < 4.0f || IsPaused()) {
         return false;
     }
     auto& player = *world_.resources.player_;
@@ -69,7 +72,7 @@ bool SurvivorRunController::UpdateLookDemo()
         world_.resources.enemyManager_->ClearRunActors();
         world_.resources.bulletManager_->ClearAll();
         for (const Demo& demo : demos) {
-            if (!SpawnShape(demo.shape, self + myEngine::Vector3{demo.x, demo.y, 0.0f}, false)) {
+            if (!spawner_.SpawnShape(demo.shape, self + myEngine::Vector3{demo.x, demo.y, 0.0f}, false)) {
                 continue;
             }
             ExpEnemy* enemy = world_.resources.enemyManager_->GetEnemyPtrs().back();
@@ -78,7 +81,7 @@ bool SurvivorRunController::UpdateLookDemo()
             enemy->SetHp(100000);
             enemy->SetSizeScale(demo.scale);
         }
-        test_.lookDemoAt = elapsed_;
+        test_.lookDemoAt = state_.elapsed;
         ++test_.lookDemoState;
     };
     auto shoot = [&](const char* name) {
@@ -101,7 +104,7 @@ bool SurvivorRunController::UpdateLookDemo()
     myEngine::Vector3 aim = self + myEngine::Vector3{0.0f, -20.0f, 0.0f};
     myEngine::Vector2 move{0.0f, 0.0f};
     const bool ready = CanCapture();
-    const float wait = elapsed_ - test_.lookDemoAt;
+    const float wait = state_.elapsed - test_.lookDemoAt;
     const std::vector<Demo> row{{"Square", -9.0f, 5.5f, 1.0f}, {"Triangle", -3.5f, 6.0f, 1.0f}, {"Pentagon", 2.0f, 5.8f, 1.0f}, {"Square", 8.5f, 5.0f, 1.7f}};
     std::vector<Demo> crowd;
     for (int i = 0; i < 45; ++i) {
@@ -154,9 +157,9 @@ bool SurvivorRunController::UpdateLookDemo()
             }
         }
         if (lowest == 100000) {
-            test_.lookDemoHitAt = elapsed_;
+            test_.lookDemoHitAt = state_.elapsed;
         }
-        if ((lowest < 100000 && elapsed_ >= test_.lookDemoHitAt + 0.05f) || wait > 6.0f) {
+        if ((lowest < 100000 && state_.elapsed >= test_.lookDemoHitAt + 0.05f) || wait > 6.0f) {
             shoot("hit");
         }
         break;
@@ -202,7 +205,7 @@ bool SurvivorRunController::UpdateLookDemo()
         if (ready) {
             SetUltimateRatio(1.0f);
             test_.ultimatePress = true;
-            test_.lookDemoAt = elapsed_;
+            test_.lookDemoAt = state_.elapsed;
             ++test_.lookDemoState;
         }
         break;
@@ -255,7 +258,7 @@ bool SurvivorRunController::UpdateLookDemo()
         // 並べて0.5秒後に倒し、0.05・0.2・0.4・0.5・0.6秒を続けて撮る。
         if (test_.lookDemoKillAt < 0.0f) {
             if (wait >= 0.5f) {
-                test_.lookDemoKillAt = elapsed_;
+                test_.lookDemoKillAt = state_.elapsed;
                 for (ExpEnemy* enemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
                     if (enemy && !enemy->IsDead() && enemy->GetHp() > 50000) {
                         enemy->SetHp(1);
@@ -269,7 +272,7 @@ bool SurvivorRunController::UpdateLookDemo()
         constexpr std::array<const char*, 5> kNames{"05", "20", "40", "50", "60"};
         if (test_.lookDemoShot < static_cast<int>(kShots.size())) {
             const size_t index = static_cast<size_t>(test_.lookDemoShot);
-            if (elapsed_ - test_.lookDemoKillAt >= kShots[index] && ready) {
+            if (state_.elapsed - test_.lookDemoKillAt >= kShots[index] && ready) {
                 RequestCapture(std::string(test_.lookDemoState == 17 ? "look_kill_" : "look_killmany_") + kNames[index]);
                 ++test_.lookDemoShot;
             }
@@ -304,7 +307,7 @@ bool SurvivorRunController::UpdateLookDemo()
             if (seconds >= 5.0) {
                 std::ofstream(std::string(kAutoTestDirectory) + "/look_fps.json")
                     << "{\"fps\":" << static_cast<double>(test_.drawnFrames - test_.lookDemoFrames) / seconds
-                    << ",\"alive\":" << CountAlive().total
+                    << ",\"alive\":" << spawner_.CountAlive().total
                     << ",\"hullTurn\":" << std::fabs(std::remainder(neonLook_.PlayerHullAngle() - test_.lookDemoHull, myEngine::kTwoPi))
                     << ",\"pushed\":" << myEngine::Length(self - test_.lookDemoSelf) << "}\n";
                 shoot("mass");
@@ -482,6 +485,103 @@ void SurvivorRunController::UpdatePerfAutoTest(float dt)
         << ",\"samples\":[" << test_.perfLog.str() << "]}\n";
     test_.mode = AutoTest::None;
     PostQuitMessage(0);
+}
+
+void SurvivorRunController::UpdateSpeedTest(float dt)
+{
+    // ボスは出さない。自動で撃つは切る。
+    config_.exitOpenSeconds = state_.elapsed + kSpeedTestExitDelay;
+    if (test_.speedTestClock <= 0.0f) {
+        heroAutoFire_ = false;
+    }
+    test_.speedTestClock += dt;
+    auto find = [&](uint64_t id) -> ExpEnemy* {
+        for (ExpEnemy* enemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
+            if (enemy && !enemy->IsDead() && enemy->GetCollisionId() == id) {
+                return enemy;
+            }
+        }
+        return nullptr;
+    };
+    static constexpr std::array<const char*, 3> kNames{"四角", "三角", "五角"};
+    // 3体そろっていない（倒した）か、一番前が右の端に着いたら、左から並べ直す。
+    bool restart = test_.speedTestIds[0] == 0;
+    float front = 0.0f;
+    for (size_t i = 0; i < 3 && !restart; ++i) {
+        const ExpEnemy* enemy = find(test_.speedTestIds[i]);
+        if (!enemy) {
+            restart = true;
+        } else {
+            front = (std::max)(front, enemy->GetWorldPosition().x);
+        }
+    }
+    // 走り出しは自機の左10で、高さは自機の 上4・下4・下8（自機と同じ高さには置かない。ぶつかって押し合うので）。40進むか右の端に着いたらやり直す。
+    if (restart || front > (std::min)(kSpawnMaxX - 3.0f, test_.speedTestStartX + 40.0f)) {
+        world_.resources.enemyManager_->ClearRunActors();
+        const myEngine::Vector3 self = world_.resources.player_->GetWorldPosition();
+        test_.speedTestStartX = (std::clamp)(self.x - 10.0f, kSpawnMinX + 2.0f, kSpawnMaxX - 20.0f);
+        const float centerY = (std::clamp)(self.y, kSpawnMinY + 6.0f, kSpawnMaxY - 6.0f);
+        for (size_t i = 0; i < 3; ++i) {
+            const myEngine::Vector3 position{test_.speedTestStartX, centerY + (i == 0 ? 4.0f : i == 1 ? -4.0f : -8.0f), 0.0f};
+            test_.speedTestIds[i] = 0;
+            if (!spawner_.SpawnShape(kShapePrefabs[i], position, false)) {
+                continue;
+            }
+            ExpEnemy* enemy = world_.resources.enemyManager_->GetEnemyPtrs().back();
+            enemy->SetHp(kSpeedTestHp);
+            enemy->SetPlayerChase(config_.shapeChase[i].first, config_.shapeChase[i].second);
+            enemy->SetChaseDirection({1.0f, 0.0f, 0.0f});
+            test_.speedTestIds[i] = enemy->GetCollisionId();
+            test_.speedTestLast[i] = position;
+        }
+        ++test_.speedTestRaces;
+        test_.speedTestMoved.fill(0.0f);
+        test_.speedTestTimer = 0.0f;
+        test_.speedTestLast[3] = world_.resources.player_->GetWorldPosition();
+        return;
+    }
+    // 動いた距離を足し、1秒ごとに出す。
+    for (size_t i = 0; i < 4; ++i) {
+        const ExpEnemy* enemy = i < 3 ? find(test_.speedTestIds[i]) : nullptr;
+        const myEngine::Vector3 position = i < 3 ? (enemy ? enemy->GetWorldPosition() : test_.speedTestLast[i]) : world_.resources.player_->GetWorldPosition();
+        test_.speedTestMoved[i] += myEngine::Length(myEngine::Vector3{position.x - test_.speedTestLast[i].x, position.y - test_.speedTestLast[i].y, 0.0f});
+        test_.speedTestLast[i] = position;
+    }
+    test_.speedTestTimer += dt;
+    if (test_.speedTestTimer < 1.0f) {
+        return;
+    }
+    std::ostringstream text, json;
+    text << std::fixed << std::setprecision(1);
+    json << std::fixed << std::setprecision(2) << (test_.speedTestLog.empty() ? "" : ",") << "{\"t\":" << test_.speedTestClock << ",\"race\":" << test_.speedTestRaces;
+    static constexpr std::array<const char*, 4> kKeys{"square", "triangle", "pentagon", "player"};
+    for (size_t i = 0; i < 4; ++i) {
+        const float speed = test_.speedTestMoved[i] / test_.speedTestTimer;
+        // 「四角 2.6/2.6」のように、1秒の速さ／設定の最高速度。
+        text << (i ? "　" : "") << (i < 3 ? kNames[i] : "自機") << " " << speed;
+        if (i < 3) {
+            text << "/" << config_.shapeChase[i].second;
+        }
+        json << ",\"" << kKeys[i] << "\":" << speed;
+    }
+    // 自機の最高速度の内訳：土台の速さ（毎秒）× 移動の倍率。コントローラーを使っているか（G）。
+    const auto& player = *world_.resources.player_;
+    const float base = player.GetStats().moveSpeed * myEngine::kFixedStepsPerSecond;
+    const float scale = player.GetSurvivorMoveScale();
+    const bool pad = world_.resources.input_->IsGamepadActive();
+    text << "（" << base << "×" << std::setprecision(2) << scale << (pad ? " G" : "") << "）";
+    json << ",\"playerBase\":" << base << ",\"playerScale\":" << scale << ",\"gamepad\":" << (pad ? "true" : "false") << "}";
+    test_.speedTestLog += json.str();
+    world_.gameplayHud->ShowCallout(text.str(), 1.2f);
+    std::ofstream(std::string(kAutoTestDirectory) + "/speed_test.json") << "[" << test_.speedTestLog << "]\n";
+    test_.speedTestMoved.fill(0.0f);
+    test_.speedTestTimer = 0.0f;
+    if (test_.speedTestAutoQuit && test_.speedTestRaces == 1 && test_.speedTestClock >= 6.0f && test_.speedTestClock < 7.1f) {
+        RequestCapture("speed_test");
+    }
+    if (test_.speedTestAutoQuit && test_.speedTestClock >= 20.0f) {
+        PostQuitMessage(0);
+    }
 }
 
 } // namespace gameplay

@@ -9,10 +9,14 @@
 #include "game/run/session/SurvivorAudio.h"
 #include "game/run/session/SurvivorAutoTestState.h"
 #include "game/run/session/SurvivorCinematic.h"
-#include "game/run/session/SurvivorElites.h"
+#include "game/run/session/SurvivorHealPickups.h"
 #include "game/run/session/SurvivorNeonLook.h"
 #include "game/run/session/SurvivorPickups.h"
 #include "game/run/session/SurvivorPractice.h"
+#include "game/run/session/SurvivorRival.h"
+#include "game/run/session/SurvivorRunState.h"
+#include "game/run/session/SurvivorSpawnWarnings.h"
+#include "game/run/session/SurvivorSpawner.h"
 #include "game/run/session/SurvivorTutorial.h"
 #include "game/ui/session/SurvivorDamageNumbers.h"
 #include "game/ui/session/NeonMenuKit.h"
@@ -61,7 +65,7 @@ public:
     /// @brief 機体の斬撃などを、敵の線の上・自機の下に描く。
     void DrawHeroFrontVisuals(const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth)
     {
-        if (!cleared_) {
+        if (!state_.cleared) {
             DrawHeroFront(*world_.resources.neonGridRenderer_, cameraForward, viewProjection, noDepth);
         }
     }
@@ -71,7 +75,7 @@ public:
     /// @brief 今のレベル（1から）を返す。
     int GetLevel() const
     {
-        return level_;
+        return state_.level;
     }
 
     /// @brief 戦闘の時間に掛ける倍率を返す。3択を止めずに開いている間（choices.pause が false）はスロー（既定0.25）、それ以外は1。
@@ -103,7 +107,10 @@ public:
     }
 
     /// @brief 宿敵が倒れたときに CombatFlow から1回呼ばれる。結果画面へは移らず、欠片と宝箱を落として出口を開く。
-    void OnRivalDefeated();
+    void OnRivalDefeated()
+    {
+        rival_.Defeat();
+    }
 
     /// @brief 結果の画面を、管の線の新しい形で出すか（計画書 p11 の R4）。入力もこの画面が受ける。
     bool UsesResultScreen() const;
@@ -115,7 +122,7 @@ public:
     /// @brief 宿敵が戦っているか。
     bool IsRivalActive() const
     {
-        return rivalActive_;
+        return rival_.IsActive();
     }
 
 private:
@@ -126,7 +133,6 @@ private:
     myEngine::InitializationTask PrepareArena();
     /// @brief 敵を倒したときに、欠片とスパナを落とすようにする。
     void ConnectEnemyDrops();
-    void ResetRunCounters();
     myEngine::InitializationTask CreateUi();
     /// @brief 敵に当てたときに、数字を出し、Q のゲージをためるようにする。
     myEngine::InitializationTask ConnectDamageNumbers();
@@ -145,50 +151,6 @@ private:
     /// @brief 結果の画面。もう1回を選んで作り直すなら真（この更新の残りをしない）。
     bool UpdateResult(float dt);
 
-    /// @brief 生きている敵を種類ごとに数えた結果。
-    struct AliveCounts {
-        int shapes = 0;
-        int tanks = 0;
-        int bigPentagons = 0;
-        int total = 0;
-    };
-
-    AliveCounts CountAlive() const;
-    /// @brief 時間に応じて敵を湧かせる。1回の更新で湧かせる数は spawnBudget_ までにする。
-    void UpdateSpawns(float dt);
-    /// @brief 画面の外側の輪から、壁と柱を避けた位置を探す。見つからなければ空を返す。
-    std::optional<myEngine::Vector3> FindSpawnPosition(float minDistance, float maxDistance);
-    /// @brief 図形を1体湧かせる。triangleChase が真なら、自機へ寄ってくる三角にする。
-    bool SpawnShape(const char* prefab, const myEngine::Vector3& position, bool triangleChase);
-    /// @brief 脅威の段階を経過時間に合わせ、上がったら知らせる。包囲の輪の時刻もここで見る。
-    void UpdateThreat();
-    /// @brief 今の段階で、湧かせた敵のHPに掛ける倍率を返す。
-    float EnemyHpScale() const;
-    /// @brief 湧くときの寄る速さの倍率（計画書 p8 の G1。足し続ける形でなければ1）。
-    float EnemySpeedScale() const
-    {
-        return config_.growth.SpeedScale(elapsed_);
-    }
-    /// @brief 今の、足し続ける湧きの値（時間割の大群を効かせた後）。
-    survivor::SpawnConfig::SpawnGrowth::Point CurrentGrowth() const;
-    /// @brief 足し続ける湧きの状態を区画の始めに戻す。
-    void ResetGrowth()
-    {
-        growthTimer_ = 0.0f;
-        growthRemainder_ = 0.0f;
-        growthPending_ = 0;
-        surges_.clear();
-    }
-    /// @brief 最後に湧かせた敵のHPを、今の段階の倍率で上げる。
-    void ScaleLastSpawnHp();
-    /// @brief 包囲の輪：自機を中心とした輪の上に三角を並べ、寄らせる。
-    void SpawnRing(int count);
-    /// @brief 自機へ寄ってくる敵（群れ・輪・重い四角・突進する五角）の数を返す。
-    int CountChasers() const;
-    /// @brief 予告の時刻が来た群れと輪を湧かせる。寄ってくる敵の上限を超える分は減らす。
-    void ReleasePendingWaves();
-    /// @brief 宿敵を、自機から最も遠い出口の候補の位置に出す。
-    void SpawnRival();
     /// @brief 撃破の演出を終えた宿敵を片付け、欠片と宝箱を落として出口を開く。
     void FinishRivalDefeat();
     /// @brief 演出を進め、見せ終えたら宿敵との戦いを始める・撃破を片付ける。dt は基準時間。
@@ -286,39 +248,10 @@ private:
 
     GameWorld& world_;
     survivor::SpawnConfig config_;
-    /// @brief 宿敵（ボス）が戦っているか。
-    bool rivalActive_ = false;
+    SurvivorRunState state_;
     std::mt19937 random_{1};
-    float elapsed_ = 0.0f;
-    float spawnBudget_ = 0.0f;
-    // 足し続ける湧き（計画書 p8 の G1）：次に足すまでの秒・端数・まだ湧かせていない数、時間割の大群（終わる時刻と倍率）、記録。
-    float growthTimer_ = 0.0f;
-    float growthRemainder_ = 0.0f;
-    int growthPending_ = 0;
-    struct Surge {
-        float until = 0.0f;
-        float intervalScale = 1.0f;
-        float countScale = 1.0f;
-        int maxAliveAdd = 0;
-    };
-    std::vector<Surge> surges_;
-    int growthSpawned_ = 0;
-    int growthAliveMax_ = 0;
-    int surgesStarted_ = 0;
-    float nextSwarm_ = 0.0f;
-    float nextTank_ = 0.0f;
-    float nextBigPentagon_ = 0.0f;
-    size_t nextTankType_ = 0;
-    bool cleared_ = false;
     // 敵どうしの押し離し（計画書 p8 の G3）。
     EnemySeparation separation_;
-    // 自機の進む向き（計画書 p8 の G3。湧く向きの基準）。速さをならして持つ。
-    myEngine::Vector3 lastPlayerPosition_{};
-    myEngine::Vector3 playerVelocity_{};
-    bool hasLastPlayerPosition_ = false;
-    std::array<int, 4> spawnSectors_{}; // 前・横・後ろ・向きなし（止まっている・割合0）
-    /// @brief 自機の位置から、ならした速さを更新する。dt は区画の時間。
-    void UpdateMoveDirection(float dt);
     // ネオン管の線・針の弾・履帯戦車の見た目。
     SurvivorNeonLook neonLook_{world_};
     /// @brief 線と爆発の見た目を、設定と今の敵の数から決める。dt は混み具合をならす時間。
@@ -332,31 +265,24 @@ private:
     void QueueHint(Hint hint);
     // 宿敵の登場・戦闘・撃破と、自機の撃破の演出。登場の間はゲームを止め、撃破の間はスローにする。
     SurvivorCinematic cinematic_{world_};
-    // 脅威の段階と宿敵。
-    int threatStage_ = 1;
-    float nextRing_ = 0.0f;
-    // 予告してから湧く群れと輪。at は湧く区画の時刻。輪の中心は湧く時刻の自機の位置なので center を使わない。
-    struct PendingWave {
-        float at = 0.0f;
-        myEngine::Vector3 center{};
-        int count = 0;
-        bool ring = false;
-    };
-    std::vector<PendingWave> pendingWaves_;
-    // 予告の「！」（画面の端）。群れの数だけ使う。
-    std::array<std::unique_ptr<myEngine::TextLabel>, 4> warningTexts_;
-    float nextHeavy_ = 0.0f;
-    int heavySpawned_ = 0;
-    int lungeSpawned_ = 0;
-    int swarmsSpawned_ = 0;
-    int wavesSkipped_ = 0;
-    int ringsSpawned_ = 0;
-    bool rivalSpawned_ = false;
-    bool rivalDefeated_ = false;
-    float rivalSpawnedAt_ = -1.0f;
-    float rivalDefeatedAt_ = -1.0f;
-    myEngine::Vector3 exitPosition_{};
+    SurvivorRival rival_{world_, config_, state_, cinematic_};
+    // 敵の湧き方と、湧く前の知らせ。
+    SurvivorSpawner spawner_{world_,
+                             config_,
+                             state_,
+                             rival_,
+                             random_,
+                             {[this](Hint hint) {
+                                  QueueHint(hint);
+                              },
+                              [this](int rewards) {
+                                  GiveMidBossReward(rewards);
+                              }}};
+    SurvivorSpawnWarnings spawnWarnings_{world_, config_, state_, spawner_};
+    /// @brief 中ボスを倒したごほうびに、強化を rewards 回選べるようにする。
+    void GiveMidBossReward(int rewards);
     SurvivorPickups pickups_;
+    SurvivorHealPickups healPickups_{world_, config_, random_};
     // 敵に当てたときのダメージの数字。
     SurvivorDamageNumbers damageNumbers_;
     // 文字を減らした HUD（計画書 p9 の H4）。
@@ -405,7 +331,7 @@ private:
     void SpawnTutorialEnemy(size_t shape, const myEngine::Vector3& at, float chaseScale, int hp) override;
     int CountTutorialEnemies() const override
     {
-        return CountAlive().total;
+        return spawner_.CountAlive().total;
     }
     void PlayTutorialSound(const char* name) override
     {
@@ -457,10 +383,6 @@ private:
     myEngine::Vector3 levelUpBurstAt_{};
     int levelUpBursts_ = 0;
     int levelUpPushed_ = 0;
-    /// @brief 宿敵の誘導弾と突進の調整を渡し、突進している間のゆれと火花を出す（計画書 p12 の E3）。
-    void UpdateBossAttacks(float dt);
-    /// @brief 宿敵の突進の道筋に、点滅する赤い警告の線を積む（計画書 p12 の E3）。
-    void QueueBossDashWarning(myEngine::NeonGridRenderer& renderer) const;
     /// @brief 見た目を測る写真を順に撮る。撮っている間は true（ボットは動かさない）。
     bool UpdateLookDemo();
     /// @brief 自動確認：技を一瞬ずつ撮る（SurvivorRunAbilityDemo.cpp）。撮っている間は真。
@@ -499,7 +421,7 @@ private:
     }
     float HeroClock() const override
     {
-        return elapsed_;
+        return state_.elapsed;
     }
     float HeroBaseMoveScale() const override
     {
@@ -541,8 +463,6 @@ private:
     void UpdateBagText(float dt);
     /// @brief 袋の中身の一行（お金・素材・チップ・武器）。
     std::string DescribeBag() const;
-    survivor::LootBag bag_;
-    // 欠片をお金に換えたときの端数。
     std::unique_ptr<myEngine::TextLabel> lootText_;
     std::string lootTextShown_;
     // 袋の一行を次に書き換えてよいまでの秒（機体の遊び方。お金が細かく増えるたびに文字の画像を作らない）。
@@ -561,7 +481,7 @@ private:
     /// @brief 読み込んでおくアイコンの画像の場所。
     std::vector<std::string> ScreenIconPaths() const;
     /// @brief 上の列（お金・素材・弾）とシールド・補助を埋めた画面の土台。
-    SurvivorItemScreen::View BuildScreenBase(const std::array<int, survivor::kMaterialCount>& materials, int money) const;
+    SurvivorItemScreen::View BuildScreenBase(const std::string& pointTitle, const std::string& pointText, int points) const;
     void RefreshInventoryScreen();
     /// @brief 画面で起きた事象（ドラッグ・クリック・右クリック・ボタン）を実行する。
     void HandleScreenEvent(const SurvivorItemScreen::Event& event);
@@ -612,24 +532,11 @@ private:
     void RefreshRestRoom();
     /// @brief 休憩部屋を閉じて結果画面へ（結果画面で拠点へ持ち帰ってセーブする）。
     void LeaveRestRoom();
-    // 3ステージの流れ（W8）。stage_ は今のステージ（0 ステージ1・1 ステージ2・2 ボスステージ）。
+    // 3ステージの流れ（W8）。state_.stage は今のステージ（0 ステージ1・1 ステージ2・2 ボスステージ）。
     /// @brief stage 番目のステージの設定（出口の秒・宿敵を出すか）を入れる。
     void ApplyStageSettings(int stage);
     /// @brief 休憩部屋の「次へ進む」：次のステージを、区画の時計・湧き方・出口・床の物を入れ直して始める。HPは戻す。
     void StartNextStage();
-    bool IsBossStage() const
-    {
-        return stage_ == StageCount() - 1;
-    }
-    /// @brief ステージ（機体の遊び方では波）の数。機体の遊び方は波 count 回＋ボスの波（計画書 p4 の H1）。
-    int StageCount() const
-    {
-        return config_.waves.count + 1;
-    }
-    /// @brief 今のステージ（波）の、脅威の段階の上乗せと敵のHPの倍率。
-    int StageThreatOffset() const;
-    float StageEnemyHp() const;
-    int stage_ = 0;
     // 機体の遊び方の波（計画書 p4 の K3）。SurvivorRunWaves.cpp。
     /// @brief 波の時間が終わった・ボスを倒した：落ちている欠片を拾ったことにし、敵と弾を片付け、波の間の画面（ボスの波なら結果画面）へ。
     void FinishWave();
@@ -639,26 +546,6 @@ private:
     bool RepairHero();
     /// @brief 機体の遊び方の体力の決まり（H6・H7）を自機に入れる。
     void ApplyHeroHealthRules();
-    // 波ごとの記録（自動確認と遊んだ記録）：稼いだポイント・通った被弾・傷・終わりの HP。
-    struct WaveRecord {
-        int wave = 0;
-        int points = 0;
-        uint64_t damage = 0;
-        uint64_t capped = 0;
-        int wound = 0;
-        int hp = 0;
-        int maxHp = 0;
-        float seconds = 0.0f;
-    };
-    std::vector<WaveRecord> waveRecords_;
-    int wavePoints_ = 0;
-    // 出撃で稼いだレベルポイントの合計（使った分も含む。スコアに使う）。
-    int pointsEarned_ = 0;
-    // 遊んだ記録（K8）：与えたダメージの合計と、出撃で戦っていた秒（波の間の画面は数えない）。
-    uint64_t damageDealt_ = 0;
-    float runSeconds_ = 0.0f;
-    uint64_t waveDamageStart_ = 0;
-    uint64_t waveCappedStart_ = 0;
     int repairs_ = 0;
     int repairSpent_ = 0;
 
@@ -700,52 +587,10 @@ private:
     /// @brief 3択を引いて開く（並べられる物が無ければ開かない）。
     void OpenHeroLevelUp();
 
-    // 時間割（計画書 p7 の E6。設定の timeline）。SurvivorRunSpawns.cpp。
-    /// @brief 区画の時計が来た出来事を起こし、倒された中ボスのごほうびを渡す。
-    void UpdateTimeline();
-    void RunTimelineEvent(const survivor::SpawnConfig::TimelineEvent& event);
-    // 包囲の輪の切れ目（計画書 p11 の B2b）：知らせている輪の時刻と、切れ目の向き（無ければ at が負）。
-    struct RingWarning {
-        float at = -1.0f;
-        float lead = 0.0f;
-        float angle = 0.0f;
-        float gap = 0.0f;
-        float radius = 0.0f;
-    };
-    RingWarning ringWarning_;
-    /// @brief 切れ目の向きを、自機の進む側でなく、部屋の中で抜けられる方から選ぶ。
-    float PickRingGap(float radius);
-    void QueueRingWarning(myEngine::NeonGridRenderer& renderer) const;
-    /// @brief prefab を position に湧かせ、HP を倍率に合わせ、speed で自機へ寄らせる。湧けたら敵を返す。
-    ExpEnemy* SpawnChaser(const std::string& prefab, const myEngine::Vector3& position, float speed);
     // 速さの確認（MYENGINE_SURVIVOR_SPEED_TEST=1。計画書 p7）：ふつうの湧き方・時間割・ボスを止め、四角・三角・五角を横に並べて
     // 同時に右へ走らせる（寄ってくる動きと同じ加速・最高速度・慣性で、向きだけ右）。一番前が右の端に着いたら左からやり直す。
     // 1秒ごとに、それぞれと自機が1秒で動いた距離を画面に出し、generated/tank_survivor/speed_test.json にも書く。
     void UpdateSpeedTest(float dt);
-    // 次に起こす出来事の番号・起こした数。中ボス（敵の id と、倒したときに選べる3択の回数）・倒した数。
-    size_t timelineNext_ = 0;
-    int timelineEvents_ = 0;
-    std::vector<std::pair<uint64_t, int>> midBosses_;
-    int midBossKills_ = 0;
-    // 途中の回復（計画書 p8 の F5）。SurvivorRunHeals.cpp。床のスパナ（big は中ボスの物）と記録。
-    struct HealPickup {
-        myEngine::Vector3 position{};
-        float age = 0.0f;
-        bool big = false;
-    };
-    std::vector<HealPickup> healPickups_;
-    int healsDropped_ = 0;
-    int healsBigDropped_ = 0;
-    int healsCollected_ = 0;
-    int healedByPickups_ = 0;
-    /// @brief 倒した敵から、確率で（中ボスは必ず）スパナを落とす。衝突処理の途中から呼ばれるので、列に足すだけ。
-    void DropHealPickup(const ExpEnemy& enemy);
-    /// @brief スパナを自機へ寄せ、触れたら回復し、古い物を消す。dt は区画の時間。
-    void UpdateHealPickups(float dt);
-    /// @brief スパナを光る線で積む。
-    void QueueHealPickups(myEngine::NeonGridRenderer& renderer) const;
-    /// @brief position から maxDistance 以内で最も近いスパナ（自動確認のボットが拾いに行く）。
-    bool FindNearestHeal(const myEngine::Vector3& position, float maxDistance, myEngine::Vector3& out) const;
     /// @brief index 番目を選ぶ。まだ選べるレベルが残っていれば引き直し、無ければ閉じる。
     void ChooseHeroLevelUp(size_t index);
     /// @brief 3択の画面を作る。
@@ -840,9 +685,6 @@ private:
     int shopSpent_ = 0;
     // パークの端数（吸い取る装甲の回復）と、主武器の威力の倍率（強化）・弾の爆発（強化の3段目）。
     float lifestealRemainder_ = 0.0f;
-    // 学習装置（計画書 p8 の F4）の経験値の端数と、増えた経験値の合計（記録用）。
-    float expRemainder_ = 0.0f;
-    int expBonus_ = 0;
     float heroPrimaryDamage_ = 1.0f;
     float heroPrimaryBlast_ = 0.0f;
 
@@ -884,36 +726,15 @@ private:
     bool fileRivalEnabled_ = true;
     std::string fileHeroStart_;
 
-    /// @brief 今のステージで、特別な敵（回復・ワープ・地雷など）が出るか。
-    bool ElitesActive() const
-    {
-        return stage_ + 1 >= config_.elites.fromStage;
-    }
-
-    SurvivorElites elites_{world_, random_,
-                           [this] {
-                               return FindSpawnPosition(config_.ringMinDistance, config_.ringMaxDistance);
-                           },
-                           [this](const char* prefab, const myEngine::Vector3& at) {
-                               return SpawnShape(prefab, at, false);
-                           }};
-
     bool restRoomOpen_ = false;
-    int level_ = 1;
-    int exp_ = 0;
-    int expDropped_ = 0;
-    int expCollected_ = 0;
-    std::unique_ptr<myEngine::Sprite> expTrack_;
-    std::unique_ptr<myEngine::Sprite> expFill_;
     float hudRefresh_ = 0.0f;
     std::unique_ptr<myEngine::TextLabel> hudText_;
-    std::unique_ptr<myEngine::TextLabel> exitText_;
 
     // 調整パネル（F2）。
     bool tuningOpen_ = false;
     /// @brief 機体の表（F3。計画書 p13 の A2）を開いているか。止めるかは tuningPause_ と同じ。
     bool heroTableOpen_ = false;
-    SurvivorPractice practice_{world_, [this](const char* prefab, const myEngine::Vector3& at, bool chase) { return SpawnShape(prefab, at, chase); }};
+    SurvivorPractice practice_{world_, [this](const char* prefab, const myEngine::Vector3& at, bool chase) { return spawner_.SpawnShape(prefab, at, chase); }};
     bool tuningPause_ = true;
     std::string tuningStatus_;
 
@@ -923,8 +744,6 @@ private:
     std::unique_ptr<myEngine::TextLabel> resultMenu_;
     bool runLogWritten_ = false;
 
-    // 遊んだ記録。時刻は区画の時間（秒）。
-    std::vector<float> levelTimes_;
     float heatHighSeconds_ = 0.0f;
     std::chrono::steady_clock::time_point fpsClock_{};
     uint64_t fpsFrames_ = 0;

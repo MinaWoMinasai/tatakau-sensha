@@ -130,7 +130,7 @@ void SurvivorRunController::OpenLevelUpView()
 {
     SurvivorLevelUpScreen::View view;
     // 一度に2つ以上上がったときは、選んでいる方のレベルを出す。
-    view.level = level_ - (std::max)(0, heroPendingLevelUps_ - 1);
+    view.level = state_.level - (std::max)(0, heroPendingLevelUps_ - 1);
     view.pending = heroPendingLevelUps_;
     view.closeSeconds = LevelUpEffectOn() ? 0.24f : 0.0f;
     view.anchor = world_.gameplayHud->WorldToScreen(world_.resources.player_->GetWorldPosition());
@@ -147,7 +147,7 @@ void SurvivorRunController::OpenInventoryView()
 {
     SurvivorLevelUpScreen::View view;
     view.inventory = true;
-    view.level = level_;
+    view.level = state_.level;
     // 今の効き目を出す：持っている段に上げたときの1行（始めからある主武器の Lv1 だけは名前のみ）。
     auto add = [&](const std::string& icon, const myEngine::Vector4& color, const std::string& name, int tier, int maxTier, const std::string& effect) {
         LevelUpCard card;
@@ -233,6 +233,16 @@ void SurvivorRunController::UpdateLevelUpScreen(float dt)
     }
     if (picked >= 0 && heroLevelUpOpen_) {
         ChooseHeroLevelUp(static_cast<size_t>(picked));
+    }
+}
+
+void SurvivorRunController::GiveMidBossReward(int rewards)
+{
+    if (config_.heroes.levelUps && rewards > 0) {
+        heroPendingLevelUps_ += rewards;
+        if (!heroLevelUpOpen_) {
+            RequestHeroLevelUp();
+        }
     }
 }
 

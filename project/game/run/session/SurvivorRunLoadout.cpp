@@ -17,30 +17,30 @@ void SurvivorRunController::AddExperience(int amount)
     if (amount <= 0 || world_.titleDemoController->IsTitleDemo()) {
         return;
     }
-    expCollected_ += amount;
+    state_.expCollected += amount;
     // 機体の遊び方では、欠片はそのままレベルポイントになる（倒した敵の種類で量が決まる。H2）。
-    bag_.money += amount;
-    wavePoints_ += amount;
-    pointsEarned_ += amount;
+    state_.points += amount;
+    state_.wavePoints += amount;
+    state_.pointsEarned += amount;
     // 戦闘中のレベルアップ（計画書 p7 の E3）：同じ量でレベルも上がり、止めて技の強化とパークの3択を選ぶ。
-    if (config_.heroes.levelUps && level_ < config_.maxLevel) {
+    if (config_.heroes.levelUps && state_.level < config_.maxLevel) {
         // 学習装置（計画書 p8 の F4）：レベルの経験値だけ増える（ポイントは増えない）。端数は次へ持ち越す。
-        const float gain = static_cast<float>(amount) * PerkScale(survivor::PerkStat::ExpGain) + expRemainder_;
+        const float gain = static_cast<float>(amount) * PerkScale(survivor::PerkStat::ExpGain) + state_.expRemainder;
         const int whole = static_cast<int>(gain);
-        expRemainder_ = gain - static_cast<float>(whole);
-        expBonus_ += whole - amount;
-        exp_ += whole;
+        state_.expRemainder = gain - static_cast<float>(whole);
+        state_.expBonus += whole - amount;
+        state_.exp += whole;
         int gained = 0;
-        while (level_ < config_.maxLevel && exp_ >= config_.ExpToNextLevel(level_)) {
-            exp_ -= config_.ExpToNextLevel(level_);
-            ++level_;
+        while (state_.level < config_.maxLevel && state_.exp >= config_.ExpToNextLevel(state_.level)) {
+            state_.exp -= config_.ExpToNextLevel(state_.level);
+            ++state_.level;
             ++gained;
-            levelTimes_.push_back(elapsed_);
+            state_.levelTimes.push_back(state_.elapsed);
         }
         if (gained > 0) {
             heroPendingLevelUps_ += gained;
             if (!LevelUpEffectOn()) {
-                world_.gameplayHud->ShowCallout("レベル " + std::to_string(level_), 0.8f);
+                world_.gameplayHud->ShowCallout("レベル " + std::to_string(state_.level), 0.8f);
             }
             if (!heroLevelUpOpen_) {
                 RequestHeroLevelUp();

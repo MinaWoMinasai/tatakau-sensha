@@ -1,5 +1,6 @@
 #pragma once
 #include "Struct.h"
+#include "game/render/settings/ArenaCameraProfile.h"
 #include "game/run/TankEnemyCatalog.h"
 #include <algorithm>
 #include <array>
@@ -43,8 +44,27 @@ inline myEngine::Vector3 ClampToSpawnArea(const myEngine::Vector3& position)
 {
     return {(std::clamp)(position.x, kSpawnMinX, kSpawnMaxX), (std::clamp)(position.y, kSpawnMinY, kSpawnMaxY), position.z};
 }
-// 出口の候補。辺の中ほどの柱の外側（壁際）に置く。
-inline const std::array<myEngine::Vector3, 4> kExitCandidates{
+/// @brief 敵を湧かせてよい範囲の中か。
+inline bool IsInsideSpawnArea(float x, float y)
+{
+    return x >= kSpawnMinX && x <= kSpawnMaxX && y >= kSpawnMinY && y <= kSpawnMaxY;
+}
+/// @brief 画面の縁からこれだけ外を「画面の外」とし、湧かせるときはさらに kEdgeOut だけ外へ出す。
+inline constexpr float kOffScreenMargin = 2.0f;
+inline constexpr float kEdgeOut = 1.0f;
+/// @brief 敵が湧くときに「画面の中」とみなす範囲の、半分の大きさ。
+inline myEngine::Vector2 HalfSpawnView()
+{
+    const float halfHeight = arenacamera::HalfViewHeight();
+    return {halfHeight * arenacamera::kAspect + kOffScreenMargin, halfHeight + kOffScreenMargin};
+}
+/// @brief 自機の速さがこれより遅ければ、止まっているとみなす。
+inline constexpr float kMinMoveSpeed = 1.0f;
+/// @brief 図形の敵の名前。並びは設定の shapes（四角・三角・五角）と同じ。
+inline constexpr std::array<const char*, 3> kShapePrefabs{"Square", "Triangle", "Pentagon"};
+inline constexpr size_t kPentagonShape = 2;
+// 宿敵が出る場所の候補。辺の中ほどの柱の外側（壁際）に置く。
+inline const std::array<myEngine::Vector3, 4> kRivalPlaces{
     {{44.0f, 52.0f, 0.0f}, {44.0f, 5.0f, 0.0f}, {6.0f, 28.0f, 0.0f}, {82.0f, 28.0f, 0.0f}}};
 
 /// @brief 秒を「分:秒」の文字にする。

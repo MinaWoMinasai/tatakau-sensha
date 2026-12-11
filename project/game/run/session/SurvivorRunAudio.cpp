@@ -14,12 +14,12 @@ SurvivorRunController::AudioCounters SurvivorRunController::ReadAudioCounters() 
     counters.kills = world_.combatFlow->GetDefeatedEnemies();
     counters.blasts = world_.resources.bulletManager_->GetShooterStats().impactBlasts;
     counters.hp = player.GetHp();
-    counters.mines = elites_.GetStats().mineExplosions;
-    counters.warps = elites_.GetStats().warps;
-    counters.heals = elites_.GetStats().heals;
-    counters.cleared = cleared_;
-    counters.bossSpawned = rivalSpawned_;
-    counters.bossDefeated = rivalDefeated_;
+    counters.mines = spawner_.Elites().GetStats().mineExplosions;
+    counters.warps = spawner_.Elites().GetStats().warps;
+    counters.heals = spawner_.Elites().GetStats().heals;
+    counters.cleared = state_.cleared;
+    counters.bossSpawned = rival_.IsSpawned();
+    counters.bossDefeated = rival_.IsDefeated();
     counters.ultimateUses = GetUltimateUses();
     counters.ultimateFills = GetUltimateFills();
     counters.ultimateShots = UltimateBehavior().GetShots();
@@ -97,7 +97,7 @@ void SurvivorRunController::UpdateAudio(float dt)
     } else if (restRoomOpen_ || IsResultVisible()) {
         track = "rest";
     } else {
-        track = IsBossStage() ? "boss" : stage_ == 0 ? "stage1" : "stage2";
+        track = IsBossStage(config_, state_) ? "boss" : state_.stage == 0 ? "stage1" : "stage2";
     }
     audio_.SetMusic(track);
     audio_.Update(dt, inventoryOpen_ || ((tuningOpen_ || heroTableOpen_) && tuningPause_));

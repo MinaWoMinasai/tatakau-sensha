@@ -46,12 +46,9 @@ void SurvivorRunController::StartHero()
     fillerMaxHp_ = 0;
     fillerPower_ = 0.0f;
     fillersTaken_ = 0;
-    expRemainder_ = 0.0f;
-    expBonus_ = 0;
-    healsDropped_ = 0;
-    healsBigDropped_ = 0;
-    healsCollected_ = 0;
-    healedByPickups_ = 0;
+    state_.expRemainder = 0.0f;
+    state_.expBonus = 0;
+    healPickups_.ResetStats();
     SetAllSubWeaponTiers(0);
     mainOfferMissed_ = -1;
     mainMaxedAt_ = -1.0f;

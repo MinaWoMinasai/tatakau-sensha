@@ -405,9 +405,6 @@
     <ClCompile Include="game\run\session\SurvivorRunController.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunHeals.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
     <ClCompile Include="game\run\session\SurvivorRunHero.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
@@ -444,9 +441,6 @@
     <ClCompile Include="game\run\session\SurvivorRunShop.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunSpawns.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
     <ClCompile Include="game\run\session\SurvivorRunTutorial.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
@@ -469,6 +463,21 @@
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorElites.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorHealPickups.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorRival.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorSpawnTimeline.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorSpawnWarnings.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorSpawner.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\SurvivorSpawnConfig.cpp">
@@ -921,6 +930,21 @@
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\SurvivorElites.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorRunState.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorHealPickups.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorRival.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorSpawnWarnings.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorSpawner.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\SurvivorAbilityInfo.h">

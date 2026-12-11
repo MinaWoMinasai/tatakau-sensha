@@ -119,7 +119,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
     CaptureThreats();
     SampleSector();
 
-    if (cleared_ && !restRoomOpen_ && test_.clearedTime < 0.0f) {
+    if (state_.cleared && !restRoomOpen_ && test_.clearedTime < 0.0f) {
         test_.clearedTime = test_.time;
     }
     // 機体の遊び方で波を全部通すときは、波の秒の合計とボスの分だけ長く待つ。
@@ -128,7 +128,7 @@ void SurvivorRunController::UpdateSectorAutoTest(float dt)
     const bool timedOut = test_.time > kSectorAutoTestExitSeconds + (test_.fullRun ? fullRunSeconds : 90.0f);
     if ((test_.clearedTime >= 0.0f && test_.time - test_.clearedTime > 1.5f) || timedOut) {
         if (!test_.captureQueued) {
-            RequestCapture(cleared_ ? "cleared" : "timeout");
+            RequestCapture(state_.cleared ? "cleared" : "timeout");
             test_.captureQueued = true;
             return;
         }
@@ -246,22 +246,22 @@ bool SurvivorRunController::CaptureFirstScenes()
         RequestCapture("hero_levelup_burst");
     }
     // 時間割の出来事（E6）：起きた1.5秒後に画面を保存する（timeline_1.png から順に）。
-    if (timelineEvents_ > test_.timelineSeen) {
-        test_.timelineSeen = timelineEvents_;
-        test_.timelineCaptureAt = elapsed_ + 1.5f;
+    if (spawner_.GetStats().timelineEvents > test_.timelineSeen) {
+        test_.timelineSeen = spawner_.GetStats().timelineEvents;
+        test_.timelineCaptureAt = state_.elapsed + 1.5f;
     }
-    if (test_.timelineCaptureAt >= 0.0f && elapsed_ >= test_.timelineCaptureAt && CanCapture()) {
+    if (test_.timelineCaptureAt >= 0.0f && state_.elapsed >= test_.timelineCaptureAt && CanCapture()) {
         test_.timelineCaptureAt = -1.0f;
         RequestCapture("timeline_" + std::to_string(test_.timelineSeen));
         return true;
     }
     // MYENGINE_SURVIVOR_HEALDEMO=1：出撃して5秒で、自機の左上に小さいスパナ、右上に中ボスのスパナを置く（まだ敵の少ない所で見た目を確かめる）。
-    if (!test_.healDemoDone && !baseScreenOpen_ && elapsed_ >= 5.0f) {
+    if (!test_.healDemoDone && !baseScreenOpen_ && state_.elapsed >= 5.0f) {
         test_.healDemoDone = true;
         if (GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_HEALDEMO", nullptr, 0) > 0) {
             const myEngine::Vector3 self = world_.resources.player_->GetWorldPosition();
-            healPickups_.push_back({self + myEngine::Vector3{-7.0f, 4.0f, 0.0f}, 0.0f, false});
-            healPickups_.push_back({self + myEngine::Vector3{7.0f, 4.0f, 0.0f}, 0.0f, true});
+            healPickups_.Place(self + myEngine::Vector3{-7.0f, 4.0f, 0.0f}, false);
+            healPickups_.Place(self + myEngine::Vector3{7.0f, 4.0f, 0.0f}, true);
         }
     }
     // MYENGINE_SURVIVOR_LOOKDEMO=1：見た目を測るための写真（計画書 p10 の13章）。
@@ -290,13 +290,13 @@ bool SurvivorRunController::CaptureFirstScenes()
         }
     }
     // スパナ（計画書 p8 の F5）が初めて落ちたら、少し後に一度だけ画面を保存する。
-    if (!test_.healPickupCaptured && !healPickups_.empty() && healPickups_.front().age >= 0.6f && CanCapture()) {
+    if (!test_.healPickupCaptured && !healPickups_.GetPickups().empty() && healPickups_.GetPickups().front().age >= 0.6f && CanCapture()) {
         test_.healPickupCaptured = true;
         RequestCapture("heal_pickup");
         return true;
     }
     // 副武器が2つ以上動き出したら、一度だけ画面を保存する（出撃して15秒たってから。MYENGINE_SURVIVOR_SUBS で始めから持つときも、拠点の画面を撮らない）。
-    if (!test_.subWeaponCaptured && !baseScreenOpen_ && elapsed_ >= 15.0f && CanCapture() &&
+    if (!test_.subWeaponCaptured && !baseScreenOpen_ && state_.elapsed >= 15.0f && CanCapture() &&
         CountOwnedSubWeapons() >= 2) {
         test_.subWeaponCaptured = true;
         RequestCapture("hero_subweapons");
@@ -360,7 +360,7 @@ void SurvivorRunController::OperateRestRoom()
                 int cheapest = -1;
                 for (size_t i = 0; i < shopOffers_.size(); ++i) {
                     const int price = OfferPrice(shopOffers_[i]);
-                    if (price <= bag_.money && (cheapest < 0 || price < OfferPrice(shopOffers_[static_cast<size_t>(cheapest)]))) {
+                    if (price <= state_.points && (cheapest < 0 || price < OfferPrice(shopOffers_[static_cast<size_t>(cheapest)]))) {
                         cheapest = static_cast<int>(i);
                     }
                 }
@@ -371,7 +371,7 @@ void SurvivorRunController::OperateRestRoom()
             }
         };
         buyAll();
-        for (int reroll = 0; reroll < 3 && bag_.money >= RerollPrice() + 150; ++reroll) {
+        for (int reroll = 0; reroll < 3 && state_.points >= RerollPrice() + 150; ++reroll) {
             ClickScreen({SurvivorItemScreen::Zone::Button, 3});
             buyAll();
         }
@@ -379,7 +379,7 @@ void SurvivorRunController::OperateRestRoom()
         test_.restState = 2;
     } else if (test_.restState == 2 || test_.restState == 4) {
         // 3ステージを通す確認では、ボスステージまで「次へ進む」、ボスを倒した後の休憩部屋で帰る。ボタンを押して進む。
-        const bool next = test_.fullRun && !IsBossStage();
+        const bool next = test_.fullRun && !IsBossStage(config_, state_);
         test_.restState = next ? 4 : 3;
         ClickScreen({SurvivorItemScreen::Zone::Button, next ? 1 : 0});
     }
@@ -395,7 +395,7 @@ SurvivorRunController::BotPlan SurvivorRunController::PlanBotMove()
         aim = nearest->GetWorldPosition();
     }
     // 宿敵がいて近ければ、宿敵を撃つ。
-    if (IsRivalActive()) {
+    if (rival_.IsActive()) {
         const myEngine::Vector3 rival = world_.resources.enemy_->GetWorldPosition();
         if (myEngine::Length(myEngine::Vector3{rival.x - position.x, rival.y - position.y, 0.0f}) < 30.0f) {
             aim = rival;
@@ -403,13 +403,13 @@ SurvivorRunController::BotPlan SurvivorRunController::PlanBotMove()
     }
     myEngine::Vector3 goal{};
     myEngine::Vector3 shard{};
-    if (IsRivalActive()) {
+    if (rival_.IsActive()) {
         // 宿敵がいる間は、宿敵から8ほど離れた位置へ寄る。
         const myEngine::Vector3 rival = world_.resources.enemy_->GetWorldPosition();
         myEngine::Vector3 away{position.x - rival.x, position.y - rival.y, 0.0f};
         const float distance = myEngine::Length(away);
         goal = distance > 0.1f ? rival + away * (8.0f / distance) : rival;
-    } else if (FindNearestHeal(position, 14.0f, shard)) {
+    } else if (healPickups_.FindNearest(position, 14.0f, shard)) {
         // スパナ（計画書 p8 の F5）は欠片より先に拾いに行く。
         goal = shard;
     } else if (pickups_.FindNearest(position, 12.0f, shard)) {
@@ -449,11 +449,11 @@ void SurvivorRunController::CountHomingTurns()
 void SurvivorRunController::CaptureTuningPanel()
 {
     // 調整パネル：ステージ1の8秒から1秒だけ開いて、画面を保存する（止めない）。
-    if (stage_ == 0) {
-        const bool show = elapsed_ >= 8.0f && elapsed_ < 9.0f;
+    if (state_.stage == 0) {
+        const bool show = state_.elapsed >= 8.0f && state_.elapsed < 9.0f;
         tuningPause_ = false;
         tuningOpen_ = show;
-        if (show && !test_.tuningCaptured && elapsed_ >= 8.5f && CanCapture()) {
+        if (show && !test_.tuningCaptured && state_.elapsed >= 8.5f && CanCapture()) {
             RequestCapture("tuning");
             test_.tuningCaptured = true;
         }
@@ -529,7 +529,7 @@ void SurvivorRunController::CaptureElites()
 {
     const myEngine::Vector3 position = world_.resources.player_->GetWorldPosition();
     // 新しい敵：それぞれが自機の近くにいる画面を1回ずつ保存する（ワープする敵は消えている途中、ばらばらな三角は役割なしで見分ける）。
-    if (ElitesActive() && CanCapture()) {
+    if (spawner_.ElitesActive() && CanCapture()) {
         for (const ExpEnemy* enemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
             if (!enemy || enemy->IsDead() || myEngine::Length(myEngine::Vector3{enemy->GetWorldPosition().x - position.x, enemy->GetWorldPosition().y - position.y, 0.0f}) > 13.0f) {
                 continue;
@@ -552,9 +552,9 @@ void SurvivorRunController::CaptureElites()
 void SurvivorRunController::CheckInventoryScreen(float dt)
 {
     // 持ち物の画面：2:30 に1回開き、画面を保存して1秒後に閉じる。開いている間に区画の時計が進まないかを見る。
-    if (test_.inventoryState == 0 && elapsed_ >= 150.0f) {
+    if (test_.inventoryState == 0 && state_.elapsed >= 150.0f) {
         OpenInventory();
-        test_.inventoryElapsed = elapsed_;
+        test_.inventoryElapsed = state_.elapsed;
         test_.inventoryTimer = 0.0f;
         test_.inventoryState = 1;
     }
@@ -565,7 +565,7 @@ void SurvivorRunController::CheckInventoryScreen(float dt)
             test_.inventoryState = 2;
         }
         if (test_.inventoryState == 2 && test_.inventoryTimer >= 1.6f) {
-            test_.inventoryFrozen = elapsed_ == test_.inventoryElapsed;
+            test_.inventoryFrozen = state_.elapsed == test_.inventoryElapsed;
             CloseInventory();
             test_.inventoryState = 3;
         }
@@ -646,7 +646,7 @@ void SurvivorRunController::ApplyPlannedDamage()
         wchar_t death[16]{};
         test_.deathAt = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_DEATH", death, 16) > 0 ? static_cast<float>(_wtof(death)) : 1.0e9f;
     }
-    if (!player.IsDead() && elapsed_ >= test_.deathAt) {
+    if (!player.IsDead() && state_.elapsed >= test_.deathAt) {
         world_.resources.player_->SetDebugNoDamage(false);
         player.SetDebugNoDamage(false);
         // 機体の遊び方では1回の被弾に上限があるので、無敵を外して敵に倒されるのを待つ（死因も本物になる）。
@@ -656,7 +656,7 @@ void SurvivorRunController::ApplyPlannedDamage()
         wchar_t drain[16]{};
         test_.drainAt = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_DRAIN", drain, 16) > 0 ? static_cast<float>(_wtof(drain)) : 1.0e9f;
     }
-    if (!player.IsDead() && elapsed_ >= test_.drainAt) {
+    if (!player.IsDead() && state_.elapsed >= test_.drainAt) {
         world_.resources.player_->SetDebugNoDamage(false);
         player.SetDebugNoDamage(false);
         player.TakeDamage(10, 0.0f);
@@ -669,26 +669,26 @@ void SurvivorRunController::ApplyPlannedDamage()
 void SurvivorRunController::CaptureThreats()
 {
     // 予告：群れと輪のそれぞれ最初の予告を、湧く0.5秒前に保存する。寄ってくる敵の数の最大も見る。
-    for (const PendingWave& wave : pendingWaves_) {
+    for (const SurvivorSpawner::PendingWave& wave : spawner_.GetPendingWaves()) {
         bool& captured = wave.ring ? test_.ringWarningCaptured : test_.swarmWarningCaptured;
-        if (!captured && elapsed_ >= wave.at - 0.5f && CanCapture()) {
+        if (!captured && state_.elapsed >= wave.at - 0.5f && CanCapture()) {
             RequestCapture(wave.ring ? "ring_warning" : "swarm_warning");
             captured = true;
         }
     }
-    test_.maxChasers = (std::max)(test_.maxChasers, CountChasers());
+    test_.maxChasers = (std::max)(test_.maxChasers, spawner_.CountChasers());
     // 包囲の輪は最初の輪の1秒後、宿敵は現れて10秒後の画面を保存する。
-    if (ringsSpawned_ == 1 && !test_.ringCaptured && elapsed_ >= nextRing_ - config_.threat.ringInterval + 1.0f &&
+    if (spawner_.GetStats().rings == 1 && !test_.ringCaptured && state_.elapsed >= spawner_.GetNextRingAt() - config_.threat.ringInterval + 1.0f &&
         CanCapture()) {
         RequestCapture("ring");
         test_.ringCaptured = true;
     }
-    if (IsRivalActive() && !test_.rivalCaptured && elapsed_ >= rivalSpawnedAt_ + 10.0f && CanCapture()) {
+    if (rival_.IsActive() && !test_.rivalCaptured && state_.elapsed >= rival_.GetSpawnedAt() + 10.0f && CanCapture()) {
         RequestCapture("rival");
         test_.rivalCaptured = true;
     }
     // 宿敵の弾が3発以上飛んでいる画面も保存する（計画書 p12 の E1。弾の見た目の確認）。
-    if (IsRivalActive() && !test_.rivalShotsCaptured && CanCapture()) {
+    if (rival_.IsActive() && !test_.rivalShotsCaptured && CanCapture()) {
         int shots = 0;
         for (const Bullet* bullet : world_.resources.bulletManager_->GetBulletPtrs()) {
             shots += bullet && !bullet->IsDead() && bullet->IsBossBullet() ? 1 : 0;
@@ -699,7 +699,7 @@ void SurvivorRunController::CaptureThreats()
         }
     }
     // 突進の予告の線（予告の半ば）と、撃って1.2秒たった誘導弾の画面も保存する（計画書 p12 の E3）。
-    if (IsRivalActive() && CanCapture() && world_.resources.enemy_) {
+    if (rival_.IsActive() && CanCapture() && world_.resources.enemy_) {
         const auto status = world_.resources.enemy_->GetRivalCombatStatus();
         if (!test_.rivalDashCaptured && status.enabled && status.phase == RivalBossCombat::Phase::DashWarning && status.progress >= 0.5f) {
             RequestCapture("rival_dash");
@@ -715,7 +715,7 @@ void SurvivorRunController::CaptureThreats()
         }
     }
     if (test_.nextCapture < static_cast<int>(kSectorCaptureSeconds.size()) &&
-        elapsed_ >= kSectorCaptureSeconds[static_cast<size_t>(test_.nextCapture)]) {
+        state_.elapsed >= kSectorCaptureSeconds[static_cast<size_t>(test_.nextCapture)]) {
         RequestCapture("sector_" + std::to_string(static_cast<int>(kSectorCaptureSeconds[static_cast<size_t>(test_.nextCapture)])));
         ++test_.nextCapture;
     }
@@ -724,8 +724,8 @@ void SurvivorRunController::CaptureThreats()
 void SurvivorRunController::SampleSector()
 {
     const auto& player = *world_.resources.player_;
-    const AliveCounts alive = CountAlive();
-    if (elapsed_ >= 120.0f) {
+    const SurvivorSpawner::AliveCounts alive = spawner_.CountAlive();
+    if (state_.elapsed >= 120.0f) {
         test_.maxAliveAfterTwoMinutes = (std::max)(test_.maxAliveAfterTwoMinutes, alive.total);
     }
     if (test_.time >= test_.nextSample) {
@@ -738,14 +738,14 @@ void SurvivorRunController::SampleSector()
         if (test_.log.tellp() > 0) {
             test_.log << ",";
         }
-        test_.log << "{\"t\":" << static_cast<int>(elapsed_) << ",\"shapes\":" << alive.shapes << ",\"tanks\":" << alive.tanks
+        test_.log << "{\"t\":" << static_cast<int>(state_.elapsed) << ",\"shapes\":" << alive.shapes << ",\"tanks\":" << alive.tanks
                      << ",\"big\":" << alive.bigPentagons << ",\"total\":" << alive.total << ",\"fps\":" << std::fixed
-                     << std::setprecision(1) << fps << std::defaultfloat << ",\"hp\":" << player.GetHp() << ",\"level\":" << level_
-                     << ",\"collected\":" << expCollected_ << ",\"dropped\":" << expDropped_ << ",\"shards\":" << pickups_.GetCount()
+                     << std::setprecision(1) << fps << std::defaultfloat << ",\"hp\":" << player.GetHp() << ",\"level\":" << state_.level
+                     << ",\"collected\":" << state_.expCollected << ",\"dropped\":" << state_.expDropped << ",\"shards\":" << pickups_.GetCount()
                      << ",\"shots\":" << player.GetPrimaryAttackCount() - test_.sampleShots << ",\"heat\":" << player.GetHeat().GetHeat()
                      << ",\"burst\":" << test_.burstStats[0] << ",\"repeat\":" << test_.burstStats[1]
-                     << ",\"overheats\":" << player.GetHeat().GetOverheatCount() << ",\"threat\":" << threatStage_
-                     << ",\"rivalHp\":" << (IsRivalActive() ? world_.resources.enemy_->GetHp() : -1) << "}";
+                     << ",\"overheats\":" << player.GetHeat().GetOverheatCount() << ",\"threat\":" << spawner_.GetThreatStage()
+                     << ",\"rivalHp\":" << (rival_.IsActive() ? world_.resources.enemy_->GetHp() : -1) << "}";
         test_.sampleShots = player.GetPrimaryAttackCount();
     }
 }
@@ -768,25 +768,24 @@ void SurvivorRunController::WriteSectorResult()
             return plays.str();
         }()
         << "}}"
-        << ",\"homingTurns\":" << test_.homingTurns << ",\"elites\":{\"erratic\":" << elites_.GetStats().erratic
-        << ",\"healers\":" << elites_.GetStats().spawned[0] << ",\"warpers\":" << elites_.GetStats().spawned[1]
-        << ",\"layers\":" << elites_.GetStats().spawned[2] << ",\"heals\":" << elites_.GetStats().heals
-        << ",\"healedHp\":" << elites_.GetStats().healedHp << ",\"warps\":" << elites_.GetStats().warps
-        << ",\"minesLaid\":" << elites_.GetStats().minesLaid << ",\"mineExplosions\":" << elites_.GetStats().mineExplosions
-        << ",\"mineHits\":" << elites_.GetStats().mineHits << "}"
-        << ",\"defeated\":" << world_.combatFlow->GetDefeatedEnemies() << ",\"swarms\":" << swarmsSpawned_
-        << ",\"fullRun\":" << (test_.fullRun ? "true" : "false") << ",\"stage\":" << stage_ + 1
-        << ",\"bossDefeated\":" << (IsBossStage() && rivalDefeated_ ? "true" : "false") << ",\"bossDefeatedAt\":" << rivalDefeatedAt_
-        << ",\"completed\":" << (cleared_ ? "true" : "false") << ",\"cleared\":" << (cleared_ ? "true" : "false")
-        << ",\"sectorSeconds\":" << elapsed_ << ",\"exitOpen\":" << "false" << ",\"exit\":[" << exitPosition_.x << "," << exitPosition_.y
-        << "],\"maxAliveAfterTwoMinutes\":" << test_.maxAliveAfterTwoMinutes
-        << ",\"resultState\":" << static_cast<int>(world_.combatFlow->GetState()) << ",\"level\":" << level_
-        << ",\"maxHp\":" << player.GetMaxHp() << ",\"expCollected\":" << expCollected_ << ",\"expDropped\":" << expDropped_
+        << ",\"homingTurns\":" << test_.homingTurns << ",\"elites\":{\"erratic\":" << spawner_.Elites().GetStats().erratic
+        << ",\"healers\":" << spawner_.Elites().GetStats().spawned[0] << ",\"warpers\":" << spawner_.Elites().GetStats().spawned[1]
+        << ",\"layers\":" << spawner_.Elites().GetStats().spawned[2] << ",\"heals\":" << spawner_.Elites().GetStats().heals
+        << ",\"healedHp\":" << spawner_.Elites().GetStats().healedHp << ",\"warps\":" << spawner_.Elites().GetStats().warps
+        << ",\"minesLaid\":" << spawner_.Elites().GetStats().minesLaid << ",\"mineExplosions\":" << spawner_.Elites().GetStats().mineExplosions
+        << ",\"mineHits\":" << spawner_.Elites().GetStats().mineHits << "}"
+        << ",\"defeated\":" << world_.combatFlow->GetDefeatedEnemies() << ",\"swarms\":" << spawner_.GetStats().swarms
+        << ",\"fullRun\":" << (test_.fullRun ? "true" : "false") << ",\"stage\":" << state_.stage + 1
+        << ",\"bossDefeated\":" << (IsBossStage(config_, state_) && rival_.IsDefeated() ? "true" : "false") << ",\"bossDefeatedAt\":" << rival_.GetDefeatedAt()
+        << ",\"completed\":" << (state_.cleared ? "true" : "false") << ",\"cleared\":" << (state_.cleared ? "true" : "false")
+        << ",\"sectorSeconds\":" << state_.elapsed << ",\"maxAliveAfterTwoMinutes\":" << test_.maxAliveAfterTwoMinutes
+        << ",\"resultState\":" << static_cast<int>(world_.combatFlow->GetState()) << ",\"level\":" << state_.level
+        << ",\"maxHp\":" << player.GetMaxHp() << ",\"expCollected\":" << state_.expCollected << ",\"expDropped\":" << state_.expDropped
         << ",\"maxHeat\":" << test_.maxHeat << ",\"overheats\":" << player.GetHeat().GetOverheatCount()
         << ",\"heatMax\":" << player.GetHeat().GetMaxHeat() << ",\"shake\":" << ShakeRecord().dump()
-        << ",\"build\":" << BuildRecord().dump() << ",\"threatStage\":" << threatStage_ << ",\"rings\":" << ringsSpawned_
-        << ",\"rivalSpawnedAt\":" << rivalSpawnedAt_ << ",\"rivalDefeatedAt\":" << rivalDefeatedAt_ << ",\"wavesSkipped\":" << wavesSkipped_
-        << ",\"heavySquares\":" << heavySpawned_ << ",\"lungePentagons\":" << lungeSpawned_ << ",\"maxChasers\":" << test_.maxChasers
+        << ",\"build\":" << BuildRecord().dump() << ",\"threatStage\":" << spawner_.GetThreatStage() << ",\"rings\":" << spawner_.GetStats().rings
+        << ",\"rivalSpawnedAt\":" << rival_.GetSpawnedAt() << ",\"rivalDefeatedAt\":" << rival_.GetDefeatedAt() << ",\"wavesSkipped\":" << spawner_.GetStats().wavesSkipped
+        << ",\"heavySquares\":" << spawner_.GetStats().heavySquares << ",\"lungePentagons\":" << spawner_.GetStats().lungePentagons << ",\"maxChasers\":" << test_.maxChasers
         << ",\"damageNumbers\":" << damageNumbers_.GetSpawnedCount() << ",\"chainHits\":" << test_.chainHits
         << ",\"hero\":{\"enabled\":" << ("true") << ",\"key\":\"" << (Hero().key) << "\",\"primary\":\"" << formKey_
         << "\",\"ultimateUses\":" << GetUltimateUses() << ",\"walkSpeed\":" << test_.moveDistance / (std::max)(0.001f, test_.moveSeconds)
@@ -806,7 +805,7 @@ void SurvivorRunController::WriteSectorResult()
             return "{\"player\":" + describe(test_.playerSpeeds) + ",\"square\":" + describe(test_.shapeSpeeds[0]) +
                    ",\"triangle\":" + describe(test_.shapeSpeeds[1]) + ",\"pentagon\":" + describe(test_.shapeSpeeds[2]) + "}";
         }()
-        << ",\"heroLevel\":" << level_ << ",\"heroLevelUps\":" << heroLevelUpLog_.size() << ",\"skillTiers\":[" << heroSkillTiers_[0] << ","
+        << ",\"heroLevel\":" << state_.level << ",\"heroLevelUps\":" << heroLevelUpLog_.size() << ",\"skillTiers\":[" << heroSkillTiers_[0] << ","
         << heroSkillTiers_[1] << "," << heroSkillTiers_[2] << "]" << ",\"fillers\":" << fillersTaken_ << ",\"fillerMaxHp\":" << fillerMaxHp_
         << ",\"fillerPower\":" << fillerPower_ << ",\"crits\":" << player.GetSurvivorCrits()
         << ",\"critNumbers\":" << damageNumbers_.GetCriticalCount() << ",\"hurtNumbers\":["
@@ -815,10 +814,10 @@ void SurvivorRunController::WriteSectorResult()
         << playerNumbers_.GetSpawnedCount(SurvivorPlayerNumbers::Kind::Revive) << "],\"hpLost\":" << player.GetSurvivorHpLost()
         << ",\"levelUpBursts\":" << levelUpBursts_ << ",\"levelUpPushed\":" << levelUpPushed_
         << ",\"guardBlocks\":" << player.GetSurvivorGuardBlocks() << ",\"revivesUsed\":" << player.GetSurvivorRevivesUsed()
-        << ",\"expBonus\":" << expBonus_ << ",\"growthSpawned\":" << growthSpawned_ << ",\"growthAliveMax\":" << growthAliveMax_
-        << ",\"surges\":" << surgesStarted_ << ",\"enemyHpScaleEnd\":" << EnemyHpScale() << ",\"enemySpeedScaleEnd\":" << EnemySpeedScale()
-        << ",\"healsDropped\":" << healsDropped_ << ",\"healsBigDropped\":" << healsBigDropped_ << ",\"healsCollected\":" << healsCollected_
-        << ",\"healedByPickups\":" << healedByPickups_ << ",\"areaScale\":" << HeroAreaScale() << ",\"levelUpLog\":[" <<
+        << ",\"expBonus\":" << state_.expBonus << ",\"growthSpawned\":" << spawner_.GetStats().growthSpawned << ",\"growthAliveMax\":" << spawner_.GetStats().growthAliveMax
+        << ",\"surges\":" << spawner_.GetStats().surges << ",\"enemyHpScaleEnd\":" << spawner_.EnemyHpScale() << ",\"enemySpeedScaleEnd\":" << spawner_.EnemySpeedScale()
+        << ",\"healsDropped\":" << healPickups_.GetStats().dropped << ",\"healsBigDropped\":" << healPickups_.GetStats().bigDropped << ",\"healsCollected\":" << healPickups_.GetStats().collected
+        << ",\"healedByPickups\":" << healPickups_.GetStats().healed << ",\"areaScale\":" << HeroAreaScale() << ",\"levelUpLog\":[" <<
         [&] {
             std::ostringstream log;
             for (size_t i = 0; i < heroLevelUpLog_.size(); ++i) {
@@ -842,9 +841,9 @@ void SurvivorRunController::WriteSectorResult()
             AppendSubWeaponRecords(records);
             return records.str();
         }()
-        << ",\"timelineEvents\":" << timelineEvents_ << ",\"spawnSectors\":[" << spawnSectors_[0] << "," << spawnSectors_[1] << ","
-        << spawnSectors_[2] << "," << spawnSectors_[3] << "],\"separationDeepPairsAvg\":" << separation_.GetStats().AverageDeepPairs()
-        << ",\"separationDeepPairsMax\":" << separation_.GetStats().deepPairsMax << ",\"midBossKills\":" << midBossKills_
+        << ",\"timelineEvents\":" << spawner_.GetStats().timelineEvents << ",\"spawnSectors\":[" << spawner_.GetStats().sectors[0] << "," << spawner_.GetStats().sectors[1] << ","
+        << spawner_.GetStats().sectors[2] << "," << spawner_.GetStats().sectors[3] << "],\"separationDeepPairsAvg\":" << separation_.GetStats().AverageDeepPairs()
+        << ",\"separationDeepPairsMax\":" << separation_.GetStats().deepPairsMax << ",\"midBossKills\":" << spawner_.GetStats().midBossKills
         << ",\"ultimateCharge\":" << GetUltimateCharge() << ",\"ultimateFullAt\":" << GetUltimateFullAt()
         << ",\"ultimateFills\":" << GetUltimateFills() << ",\"overheats\":" << player.GetHeat().GetOverheatCount()
         << ",\"roundsCounted\":" << (player.GetSurvivorRounds() >= 0 ? "true" : "false")
@@ -853,12 +852,12 @@ void SurvivorRunController::WriteSectorResult()
         << ",\"damageTaken\":" << player.GetSurvivorDamageTaken() << ",\"damageCapped\":" << player.GetSurvivorDamageCapped()
         << ",\"hits\":" << player.GetSurvivorHits() << ",\"sameSourceBlocked\":" << player.GetSurvivorSameSourceBlocked()
         << ",\"invincibleBlocked\":" << player.GetSurvivorInvincibleBlocked() << ",\"repairs\":" << repairs_
-        << ",\"repairSpent\":" << repairSpent_ << ",\"points\":" << bag_.money
+        << ",\"repairSpent\":" << repairSpent_ << ",\"points\":" << state_.points
         << ",\"healthCheck\":" << (test_.healthCheck.tellp() > 0 ? test_.healthCheck.str() : std::string("null")) << ",\"records\":[" <<
         [&] {
             std::ostringstream records;
-            for (size_t i = 0; i < waveRecords_.size(); ++i) {
-                const WaveRecord& r = waveRecords_[i];
+            for (size_t i = 0; i < state_.waveRecords.size(); ++i) {
+                const SurvivorWaveRecord& r = state_.waveRecords[i];
                 records << (i ? "," : "") << "{\"wave\":" << r.wave << ",\"points\":" << r.points << ",\"damage\":" << r.damage
                         << ",\"capped\":" << r.capped << ",\"wound\":" << r.wound << ",\"hp\":" << r.hp << ",\"maxHp\":" << r.maxHp
                         << ",\"seconds\":" << r.seconds << "}";
@@ -887,7 +886,7 @@ void SurvivorRunController::WriteSectorResult()
         }()
         << "],\"maxHp\":" << player.GetMaxHp() << "}"
         << ",\"result\":{\"lastHit\":\"" << player.GetSurvivorLastHit() << "\",\"dead\":" << (player.IsDead() ? "true" : "false")
-        << ",\"pointsEarned\":" << pointsEarned_ << ",\"score\":" << (ComputeHeroScore().total)
+        << ",\"pointsEarned\":" << state_.pointsEarned << ",\"score\":" << (ComputeHeroScore().total)
         << "}"
         // 機体のセーブ（K6）：書いて読み直し、同じになるか。解放の確認・結果画面で足した解放ポイント・次の機体まで。
         << ",\"heroSave\":{\"roundTrip\":" <<
@@ -902,7 +901,7 @@ void SurvivorRunController::WriteSectorResult()
         << ",\"gained\":" << heroAwardGained_ << ",\"bonus\":" << heroAwardBonus_ << ",\"unlocked\":" << heroSave_.unlocked.size()
         << ",\"selected\":\"" << heroSave_.selected << "\",\"sorties\":" << heroSave_.sorties << ",\"next\":\"" << NextHeroText() << "\"}"
         << ",\"inventoryOpens\":" << inventoryOpens_ << ",\"inventoryFrozen\":" << (test_.inventoryFrozen ? "true" : "false")
-        << ",\"money\":" << bag_.money << ""
+        << ",\"money\":" << state_.points << ""
         << ",\"samples\":[" << test_.log.str() << "]}\n";
 }
 
