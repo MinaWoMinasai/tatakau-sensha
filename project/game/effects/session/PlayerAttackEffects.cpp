@@ -51,8 +51,8 @@ void PlayerAttackEffects::UpdatePlayerNeonAfterimages(float deltaTime)
             direction = {0.0f, -1.0f, 0.0f};
         }
         world_.presentation.playerNeonAfterimages_.push_back(
-            {world_.resources.player_->GetWorldPosition(), myEngine::Normalize(direction), world_.presentation.playerAfterimageLifetime_});
-        world_.presentation.playerAfterimageSpawnTimer_ = world_.presentation.playerAfterimageInterval_;
+            {world_.resources.player_->GetWorldPosition(), myEngine::Normalize(direction), world_.visuals->playerAfterimageLifetime});
+        world_.presentation.playerAfterimageSpawnTimer_ = world_.visuals->playerAfterimageInterval;
     }
 }
 
@@ -168,8 +168,8 @@ void PlayerAttackEffects::QueuePlayerMines(const myEngine::Vector3& cameraRight,
         myEngine::Vector4 color = explosion.color;
         color.w *= t;
         // 管の線で描くとき（計画書 p10 の16章の M3）：広がる1本の輪だけにする。
-        if (world_.presentation.runNeonLook_.tubeEffects) {
-            tubefx::Circle(*world_.resources.neonGridRenderer_, world_.presentation.runNeonLook_, explosion.position,
+        if (world_.runLook->tubeEffects) {
+            tubefx::Circle(*world_.resources.neonGridRenderer_, world_.runLook.Get(), explosion.position,
                            explosion.radius * (1.05f - t * 0.35f), 0.04f + 0.04f * t, color, 0.0f, 36, cameraForward);
             continue;
         }
@@ -233,9 +233,7 @@ void PlayerAttackEffects::UpdateSpecialCombatPresentation(float dt)
                 }
                 end = next;
             }
-            world_.presentation.cameraShakeDuration_ = .10f;
-            world_.presentation.cameraShakeTimer_ = .10f;
-            world_.presentation.cameraShakePower_ = (std::max)(world_.presentation.cameraShakePower_, .09f);
+            world_.cameraShake.StartAtLeast(0.10f, 0.09f);
         }
         if (world_.run.specialCombatFlashes_.size() < 64) {
             world_.run.specialCombatFlashes_.push_back({event, 0, end});

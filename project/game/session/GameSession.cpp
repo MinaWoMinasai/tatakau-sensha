@@ -77,15 +77,15 @@ void GameSession::ApplyArenaLookOverrides(IScene::ArenaLookSettings& look) const
     const auto& world = *world_;
     usersettings::ApplyLook(look);
     // ランごとのネオンの見た目（計画書 p10）：背景の雲と、画面の端の色ずれ。
-    look.nebulaIntensity *= world.presentation.runNeonLook_.nebula;
-    look.chromAbAmount *= world.presentation.runNeonLook_.colorShift;
-    look.phosphorDecay *= world.presentation.runNeonLook_.persistence;
-    look.scanlineIntensity *= world.presentation.runNeonLook_.scanline;
+    look.nebulaIntensity *= world.runLook->nebula;
+    look.chromAbAmount *= world.runLook->colorShift;
+    look.phosphorDecay *= world.runLook->persistence;
+    look.scanlineIntensity *= world.runLook->scanline;
     if (!world.resources.player_ || world.resources.player_->IsDead() || !world.gameplayHud) {
         return;
     }
     const myEngine::Vector3 position = world.resources.player_->GetWorldPosition();
-    const float reach = world.presentation.playerNeonBillboardRadius_ * 2.2f;
+    const float reach = world.visuals->playerNeonBillboardRadius * 2.2f;
     const myEngine::Vector2 center = world.gameplayHud->WorldToScreen(position);
     const myEngine::Vector2 edge = world.gameplayHud->WorldToScreen(position + myEngine::Vector3{0.0f, reach, 0.0f});
     const float height = static_cast<float>(myEngine::WinApp::kClientHeight);
@@ -141,7 +141,7 @@ void GameSession::RecordDeveloperFrame(myEngine::DirectXCommon& dx)
         const auto effect = GetScreenEffectState();
         menuflow::Note("values phase " + std::to_string(static_cast<int>(world_->combat.phase_)) + " nebula " + std::to_string(look.nebulaIntensity) +
                        " bloom " + std::to_string(effect.bloomScale) + " temporal " + std::to_string(!effect.suppressTemporal) + " tank " +
-                       std::to_string(world_->presentation.runNeonLook_.playerTank) + " active " + std::to_string(effect.active) + " decay " +
+                       std::to_string(world_->runLook->playerTank) + " active " + std::to_string(effect.active) + " decay " +
                        std::to_string(look.phosphorDecay) + " exposure " + std::to_string(effect.param.exposure) + " intensity " +
                        std::to_string(effect.param.intensity) + " vignette " + std::to_string(effect.param.vignetteIntensity) + " gray " +
                        std::to_string(effect.param.isGrayscale) + " gauss " + std::to_string(effect.param.gaussianIntensity) + " dt " +

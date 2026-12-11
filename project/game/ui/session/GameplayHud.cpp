@@ -51,26 +51,15 @@ void GameplayHud::InitializeCombatTextUi()
 {
     world_.combat.flowBannerText_ = MakeCombatTextLabel("flowBanner");
 
-    for (auto* bar : {&world_.combat.cinematicBarTop_, &world_.combat.cinematicBarBottom_}) {
-        *bar = std::make_unique<myEngine::Sprite>();
-        (*bar)->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/white512x512.png");
-        (*bar)->SetColor({0.0f, 0.0f, 0.0f, 1.0f});
-    }
-    world_.combat.cinematicTitle_ = MakeCombatTextLabel("cinematicTitle");
-    world_.combat.cinematicSubtitle_ = MakeCombatTextLabel("cinematicSubtitle");
-    world_.combat.cinematicTitleMode_ = 1;
-
     world_.combat.bloomViewText_ = MakeCombatTextLabel("bloomView");
     world_.combat.eventCalloutText_ = MakeCombatTextLabel("eventCallout");
-    world_.combat.resultSummaryText_ = MakeCombatTextLabel("resultSummary");
-    world_.combat.resultMenuText_ = MakeCombatTextLabel("resultMenu");
 }
 
 void GameplayHud::ApplyGameTextAppearance()
 {
     myEngine::TextFontOverride fontOverride{};
     fontOverride.enabled = true;
-    if (world_.combat.gameTextFontMode_ == 0) {
+    if (world_.visuals->gameTextFontMode == 0) {
         fontOverride.fontFamily = "Meiryo";
         fontOverride.fontWeight = 400;
     } else {
@@ -79,20 +68,20 @@ void GameplayHud::ApplyGameTextAppearance()
         fontOverride.fontWeight = 700;
         fontOverride.overrideOutline = true;
         fontOverride.outlineColor =
-            world_.combat.gameTextOutlineEnabled_ ? world_.combat.gameTextOutlineColor_ : myEngine::Vector4{0.0f, 0.0f, 0.0f, 0.0f};
-        fontOverride.outlineThickness = world_.combat.gameTextOutlineEnabled_ ? world_.combat.gameTextOutlineThickness_ : 0.0f;
+            world_.visuals->gameTextOutlineEnabled ? world_.visuals->gameTextOutlineColor : myEngine::Vector4{0.0f, 0.0f, 0.0f, 0.0f};
+        fontOverride.outlineThickness = world_.visuals->gameTextOutlineEnabled ? world_.visuals->gameTextOutlineThickness : 0.0f;
     }
     myEngine::TextRenderer::GetInstance()->SetFontOverride(fontOverride);
 
-    world_.combat.gameTextNeonStyle_.enabled = world_.combat.gameTextNeonEnabled_;
+    world_.visuals.Edit().gameTextNeonStyle.enabled = world_.visuals->gameTextNeonEnabled;
     if (world_.combat.gameTextNeonEffect_) {
-        world_.combat.gameTextNeonEffect_->SetStyle(world_.combat.gameTextNeonStyle_);
+        world_.combat.gameTextNeonEffect_->SetStyle(world_.visuals->gameTextNeonStyle);
     }
 }
 
 void GameplayHud::DrawGameTextBloom()
 {
-    if (!world_.combat.gameTextNeonEnabled_ || !world_.combat.gameTextNeonEffect_ || !world_.resources.player_) {
+    if (!world_.visuals->gameTextNeonEnabled || !world_.combat.gameTextNeonEffect_ || !world_.resources.player_) {
         return;
     }
 
@@ -107,14 +96,14 @@ void GameplayHud::DrawGameTextBloom()
     const bool showResult =
         world_.combat.combatFlow_.GetState() == GameFlowState::StageClear ||
         (world_.combat.combatFlow_.GetState() == GameFlowState::GameOver && world_.combat.combatFlow_.GetTimer() <= 0.0f);
-    auto glow = world_.combat.gameTextNeonStyle_;
+    auto glow = world_.visuals->gameTextNeonStyle;
     if (world_.combat.eventCalloutTimer_ > 0 && world_.combat.eventCalloutText_ &&
         (world_.combat.eventCalloutText_->GetText() == "ダメージ" || world_.combat.eventCalloutText_->GetText() == "戦闘不能")) {
         glow.glowColor = {1, 0.08f, 0.025f, 1};
     }
     world_.combat.gameTextNeonEffect_->SetStyle(glow);
     world_.combat.gameTextNeonEffect_->DrawBloom(labels);
-    world_.combat.gameTextNeonEffect_->SetStyle(world_.combat.gameTextNeonStyle_);
+    world_.combat.gameTextNeonEffect_->SetStyle(world_.visuals->gameTextNeonStyle);
 }
 
 void GameplayHud::DrawSprite()
@@ -133,13 +122,13 @@ void GameplayHud::DrawSprite()
     for (auto& vertices : world_.combat.hpBarOutlineVertices_) {
         vertices.clear();
     }
-    if (world_.combat.showFollowHpBars_) {
+    if (world_.visuals->showFollowHpBars) {
         // ネオン表示のプレイヤーは、代わりにHP/スタミナを本体を囲む分割された弧で描く。
-        const bool playerArcs = world_.presentation.playerNeonRenderMode_ == 1;
+        const bool playerArcs = world_.visuals->playerNeonRenderMode == 1;
         if (!playerArcs && !world_.resources.player_->IsDead()) {
             DrawFollowHpBar(world_.resources.player_.get(), world_.resources.player_->GetWorldPosition(), world_.resources.player_->GetHp(),
                             world_.resources.player_->GetMaxHp(), 58.0f, -1.65f);
-            if (world_.combat.showPlayerStaminaBar_) {
+            if (world_.visuals->showPlayerStaminaBar) {
                 const Player::PlayerStats& stats = world_.resources.player_->GetStats();
                 DrawFollowStaminaBar(world_.resources.player_->GetWorldPosition(), stats.stamina, stats.maxStamina, 54.0f, -2.35f);
             }
@@ -149,7 +138,7 @@ void GameplayHud::DrawSprite()
                             world_.resources.enemy_->GetMaxHp(), 92.0f, -3.25f);
         }
         // 小さい敵の HP バーは消せる（計画書 p9 の H2）。中ボスや大きい敵（大きさ1.4倍より上）はいつも出す。
-        const bool smallBars = world_.presentation.runNeonLook_.smallEnemyHpBars;
+        const bool smallBars = world_.runLook->smallEnemyHpBars;
         for (ExpEnemy* expEnemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
             if (expEnemy && !expEnemy->IsDead() && (smallBars || expEnemy->GetSizeScale() > 1.4f)) {
                 DrawFollowHpBar(expEnemy, expEnemy->GetWorldPosition(), expEnemy->GetHp(), expEnemy->GetMaxHp(), 36.0f, -1.05f);
@@ -158,14 +147,13 @@ void GameplayHud::DrawSprite()
     }
     DrawHpBarBatches();
     myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
-    const auto& presentation = world_.presentation;
     if (world_.combat.bloomViewText_ &&
-        (presentation.bloomView_ != 0 || presentation.bloomViewFreeze_ || presentation.bloomViewLabelTimer_ > 0.0f)) {
+        (world_.presentation.bloomView_ != 0 || world_.presentation.bloomViewFreeze_ || world_.presentation.bloomViewLabelTimer_ > 0.0f)) {
         world_.combat.bloomViewText_->SetPosition({myEngine::WinApp::kClientWidth * 0.5f, myEngine::WinApp::kClientHeight - 40.0f});
         world_.combat.bloomViewText_->Draw();
     }
 #if defined(USE_IMGUI) && !defined(NDEBUG)
-    if (world_.presentation.showPostProfileOverlay_ && world_.combat.postProfileText_) {
+    if (world_.developerView->showPostProfileOverlay && world_.combat.postProfileText_) {
         world_.combat.postProfileText_->Draw();
     }
     world_.gameplayEditor->DrawBulletStatusDebugOverlay();
@@ -184,32 +172,6 @@ void GameplayHud::DrawSprite()
     if (world_.combat.phase_ != Phase::kFadeIn) {
         world_.survivorRunController->DrawUi();
         world_.combat.fade_->Draw();
-    }
-}
-
-void GameplayHud::InitializeFollowHpBars(size_t count)
-{
-    world_.combat.followHpBars_.clear();
-    world_.combat.followHpBars_.reserve(count);
-    for (size_t i = 0; i < count; ++i) {
-        FollowHpBar bar{};
-        bar.outline = std::make_unique<myEngine::Sprite>();
-        bar.background = std::make_unique<myEngine::Sprite>();
-        bar.fill = std::make_unique<myEngine::Sprite>();
-
-        bar.outline->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/hpBarFrame.png");
-        bar.background->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/hpBarMask.png");
-        bar.fill->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/hpBarFillMask.png");
-
-        bar.outline->SetAnchorPoint({0.5f, 0.5f});
-        bar.background->SetAnchorPoint({0.5f, 0.5f});
-        bar.fill->SetAnchorPoint({0.0f, 0.5f});
-
-        bar.outline->SetColor({1.0f, 1.0f, 1.0f, 0.95f});
-        bar.background->SetColor({0.0f, 0.0f, 0.0f, 0.92f});
-        bar.fill->SetColor({0.35f, 1.0f, 0.42f, 1.0f});
-
-        world_.combat.followHpBars_.push_back(std::move(bar));
     }
 }
 

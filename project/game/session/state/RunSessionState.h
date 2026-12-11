@@ -5,7 +5,6 @@
 namespace gameplay {
 /// @brief 1回のプレイの、場面をまたがない実行状態（画面の写真・特殊攻撃の見た目など）を保持する。
 struct RunSessionState {
-    std::unordered_map<const ExpEnemy*, std::pair<uint64_t, uint64_t>> guardAudioCounts_;
 
     /// @brief 宿敵（ボス）が戦っているか。
     bool rivalActive_ = false;

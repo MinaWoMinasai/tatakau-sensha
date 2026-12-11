@@ -140,10 +140,8 @@ void SurvivorCinematic::ApplyCamera()
     const float angle = shot_.tilt * 3.14159265f / 180.0f;
     myEngine::Vector3 eye{shot_.focus.x, shot_.focus.y + std::sin(angle) * distance, -std::cos(angle) * distance};
     // 画面の揺れ（残り時間は追従カメラの処理が減らしている）。
-    const auto& presentation = world_.presentation;
-    if (presentation.cameraShakeTimer_ > 0.0f && presentation.cameraShakeDuration_ > 0.0f) {
-        const float t = (std::clamp)(presentation.cameraShakeTimer_ / presentation.cameraShakeDuration_, 0.0f, 1.0f);
-        const float power = presentation.cameraShakePower_ * t * t * usersettings::ShakeScale();
+    if (world_.cameraShake.IsActive()) {
+        const float power = world_.cameraShake.GetPower() * usersettings::ShakeScale();
         eye.x += myEngine::Rand(-power, power);
         eye.y += myEngine::Rand(-power, power);
     }

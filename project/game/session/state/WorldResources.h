@@ -15,16 +15,6 @@ struct WorldResources {
 
     bool neonBossVisualEnabled_ = true;
 
-
-
-
-
-
-
-
-
-
-
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
     std::unique_ptr<NeonSkinnedPreview> neonSkinnedPreview_;
     bool selectNeonSkinnedPreviewTab_ = false;
@@ -36,9 +26,6 @@ struct WorldResources {
 
     // 入力
     myEngine::Input* input_;
-
-    // ワールドトランスフォーム
-    myEngine::Transform worldTransform_;
 
     // プレイヤー
     std::unique_ptr<Player> player_;

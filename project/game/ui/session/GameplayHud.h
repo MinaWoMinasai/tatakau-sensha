@@ -13,9 +13,6 @@ public:
     /// @brief 戦闘の画面の文字（流れの見出し・最終ボスの黒帯とタイトル・出来事・結果）を作る。
     void InitializeCombatTextUi();
 
-    /// @brief 追従HPBarsを初期化する。
-    void InitializeFollowHpBars(size_t count);
-
     /// @brief 追従HPバー一括処理を初期化する。
     void InitializeFollowHpBarBatch();
 

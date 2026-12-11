@@ -55,7 +55,7 @@ void SurvivorRunController::StartMortalTest(uint32_t seed)
     if (!test_.mortalOn) {
         return;
     }
-    world_.presentation.debugPlayerNoDamage_ = false;
+    world_.resources.player_->SetDebugNoDamage(false);
     world_.resources.player_->SetDebugNoDamage(false);
     char pick[16]{};
     test_.mortalNoMain = GetEnvironmentVariableA("MYENGINE_SURVIVOR_MORTAL_PICK", pick, sizeof(pick)) > 0 && std::string(pick) == "nomain";
@@ -403,18 +403,17 @@ nlohmann::json SurvivorRunController::BuildRecord() const
 void SurvivorRunController::CountShake(float dt)
 {
     // 残り時間が前のフレームより増えたら、ゆれが始まったか、強まって延びた（同じフレームに何度起きても1回）。
-    const auto& presentation = world_.presentation;
     ShakeCount& c = shakeCount_;
-    if (presentation.cameraShakeTimer_ > c.previousTimer + 0.0001f) {
-        const float power = presentation.cameraShakePower_ * usersettings::ShakeScale();
+    if (world_.cameraShake.GetRemainingSeconds() > c.previousTimer + 0.0001f) {
+        const float power = world_.cameraShake.GetPeakPower() * usersettings::ShakeScale();
         ++c.count;
         c.strong += power > 0.5f ? 1 : 0;
         c.powerSum += power;
         c.powerMax = (std::max)(c.powerMax, power);
     }
-    c.activeSeconds += presentation.cameraShakeTimer_ > 0.0f ? dt : 0.0f;
+    c.activeSeconds += world_.cameraShake.GetRemainingSeconds() > 0.0f ? dt : 0.0f;
     c.seconds += dt;
-    c.previousTimer = presentation.cameraShakeTimer_;
+    c.previousTimer = world_.cameraShake.GetRemainingSeconds();
 }
 
 nlohmann::json SurvivorRunController::ShakeRecord() const

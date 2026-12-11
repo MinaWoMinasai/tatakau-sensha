@@ -38,9 +38,9 @@ myEngine::InitializationTask SurvivorRunController::BuildInitialization()
     TankRunModifiers modifiers{};
     modifiers.enabled = true;
     world_.resources.player_->SetRunModifiers(modifiers);
-    world_.presentation.showPostProfileOverlay_ = false;
-    world_.presentation.showLevelEditorPreview_ = false;
-    world_.presentation.showGameDebugConsole_ = false;
+    world_.developerView.Edit().showPostProfileOverlay = false;
+    world_.developerView.Edit().showLevelEditorPreview = false;
+    world_.developerView.Edit().showGameDebugConsole = false;
     world_.runVisualSettings->InitializeTankRunVisuals();
 
     ReadSettings();
@@ -139,7 +139,6 @@ myEngine::InitializationTask SurvivorRunController::PrepareArena()
     for (auto blocks = stage.BuildBlocks(); StepBuild(blocks);) {
         co_await std::suspend_always{};
     }
-    world_.presentation.stagePostCacheValid_ = false;
     world_.resources.player_->ResetRunRoomState(kPlayerStart);
     // 熱は基本で持つ。全周のシールドとダッシュは使わない。
     Player::ShieldConfig shield{};
@@ -350,7 +349,7 @@ void SurvivorRunController::ReadTestEnvironment()
     }
     random_.seed(seed);
     if (test_.mode != AutoTest::None) {
-        world_.presentation.debugPlayerNoDamage_ = true;
+        world_.resources.player_->SetDebugNoDamage(true);
         world_.resources.player_->SetDebugNoDamage(true);
         std::filesystem::create_directories(kAutoTestDirectory);
         test_.sampleStart = std::chrono::steady_clock::now();
@@ -651,10 +650,8 @@ void SurvivorRunController::UpdateBossAttacks(float dt)
         return;
     }
     // 突進している間：カメラを弱くゆらし続ける（ユーザー設定のゆれの倍率は、カメラの側で掛かる）。
-    auto& presentation = world_.presentation;
     if (rival.dashShake > 0.0f) {
-        presentation.cameraShakeTimer_ = presentation.cameraShakeDuration_;
-        presentation.cameraShakePower_ = (std::max)(presentation.cameraShakePower_, rival.dashShake);
+        world_.cameraShake.Extend(rival.dashShake);
     }
     // ボスの後ろに火花を出す。
     const myEngine::Vector3 back = boss->GetWorldPosition() - status.dashDirection * boss->GetRadius();

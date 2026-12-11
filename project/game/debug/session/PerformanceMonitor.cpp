@@ -205,20 +205,20 @@ void PerformanceMonitor::StartPerformanceCapture()
     world_.presentation.performanceCaptureFrameCount_ = (std::clamp)(world_.presentation.performanceCaptureFrameCount_, 5, 300);
     world_.presentation.performanceCaptureConditions_ = {};
     world_.presentation.performanceCaptureConditions_.label = world_.presentation.performanceCaptureLabel_.data();
-    world_.presentation.performanceCaptureConditions_.postProfileMode = world_.presentation.postProfileMode_;
+    world_.presentation.performanceCaptureConditions_.postProfileMode = world_.developerView->postProfileMode;
     world_.presentation.performanceCaptureConditions_.postProfileModeName = GetPostProfileModeName();
     world_.presentation.performanceCaptureConditions_.gridPostEnabled =
-        world_.presentation.enableNeonGridPostEffect_ && IsPostProfileCategoryEnabled("Grid");
+        world_.visuals->enableNeonGridPostEffect && IsPostProfileCategoryEnabled("Grid");
     world_.presentation.performanceCaptureConditions_.stagePostEnabled =
-        world_.presentation.enableStagePostEffect_ && IsPostProfileCategoryEnabled("Stage");
+        world_.visuals->enableStagePostEffect && IsPostProfileCategoryEnabled("Stage");
     world_.presentation.performanceCaptureConditions_.bulletTrailPostEnabled =
-        world_.presentation.enableBulletTrailPostEffect_ && IsPostProfileCategoryEnabled("BulletTrail");
+        world_.visuals->enableBulletTrailPostEffect && IsPostProfileCategoryEnabled("BulletTrail");
     world_.presentation.performanceCaptureConditions_.playerPostEnabled =
-        world_.combat.enablePlayerPostEffect_ && IsPostProfileCategoryEnabled("Player");
+        world_.visuals->enablePlayerPostEffect && IsPostProfileCategoryEnabled("Player");
     world_.presentation.performanceCaptureConditions_.enemyPostEnabled =
-        world_.combat.enableEnemyPostEffect_ && IsPostProfileCategoryEnabled("Enemy");
+        world_.visuals->enableEnemyPostEffect && IsPostProfileCategoryEnabled("Enemy");
     world_.presentation.performanceCaptureConditions_.expEnemyPostEnabled =
-        world_.presentation.enableExpEnemyPostEffect_ && IsPostProfileCategoryEnabled("ExpEnemy");
+        world_.visuals->enableExpEnemyPostEffect && IsPostProfileCategoryEnabled("ExpEnemy");
     world_.presentation.performanceCaptureConditions_.d3d12DebugLayerEnabled =
         myEngine::Object3dCommon::GetInstance()->GetDxCommon()->IsD3D12DebugLayerEnabled();
     if (world_.resources.player_) {
@@ -635,7 +635,7 @@ bool PerformanceMonitor::WritePerformanceCaptureFiles()
 
 bool PerformanceMonitor::IsPostProfileCategoryEnabled(const char* category) const
 {
-    switch (world_.presentation.postProfileMode_) {
+    switch (world_.developerView->postProfileMode) {
     case 1:
         return std::strcmp(category, "Grid") != 0;
     case 2:
@@ -658,7 +658,7 @@ bool PerformanceMonitor::IsPostProfileCategoryEnabled(const char* category) cons
 
 const char* PerformanceMonitor::GetPostProfileModeName() const
 {
-    switch (world_.presentation.postProfileMode_) {
+    switch (world_.developerView->postProfileMode) {
     case 1:
         return "No Grid Post";
     case 2:

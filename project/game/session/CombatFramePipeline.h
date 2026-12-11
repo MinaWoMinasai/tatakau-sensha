@@ -23,7 +23,7 @@ private:
     /// @brief 演出の減速・止めている画面から、戦闘へ渡す時間を決める。
     void UpdateTimeScale(float baseDeltaTime);
 
-    /// @brief 点滅・画面の切り替わりのぼかし・fps の表示の時計を進める。
+    /// @brief 点滅・画面の切り替わりのぼかしの時計を進める。
     void UpdatePresentationTimers(float baseDeltaTime);
 
     /// @brief 開発用の画面を出し、F7〜F12 のキーを受ける。見本の画面の間は true を返し、この回の更新をやめる。
@@ -32,7 +32,7 @@ private:
     /// @brief 開発用の傾けた視点を、元のカメラへ戻す。
     void RestoreStageTilt();
 
-    /// @brief カメラを、奥行きの戦い・自機の追従・演出・開発用の傾きの順に決めて更新する。
+    /// @brief カメラを、自機の追従・演出・開発用の傾きの順に決めて更新する。
     void UpdateCamera(float baseDeltaTime);
 
     /// @brief カメラを自機へなめらかに寄せ、場の端で止め、揺れを足す。
@@ -62,8 +62,8 @@ private:
     /// @brief パーティクルと、撃破したときの画面の脈打ちを進める。
     void UpdateParticles(float baseDeltaTime);
 
-    /// @brief 画面の明転・暗転と、操作の案内を進める。
-    void UpdateFadeAndGuides();
+    /// @brief 画面の明転・暗転を進める。
+    void UpdateFade();
 
     GameWorld& world_;
 };

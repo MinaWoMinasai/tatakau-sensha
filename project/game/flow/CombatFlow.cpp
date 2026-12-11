@@ -46,13 +46,9 @@ void CombatFlow::UpdateGameplayEventEffects()
         }
         world_.combat.screenEffectDirector_.TriggerPlayerDamage(hitDirection);
         world_.resources.input_->Vibrate(0.55f, 0.75f, 0.18f);
-        world_.presentation.cameraShakeDuration_ = world_.combat.screenEffectDirector_.GetConfig().cameraShakeDuration;
-        world_.presentation.cameraShakeTimer_ = world_.presentation.cameraShakeDuration_;
-        world_.presentation.cameraShakePower_ =
-            (std::max)(world_.presentation.cameraShakePower_,
-                       world_.combat.screenEffectDirector_.GetConfig().cameraShakeStrength * world_.presentation.runNeonLook_.hurtShake);
+        world_.cameraShake.StartAtLeast(world_.combat.screenEffectDirector_.GetConfig().cameraShakeDuration, world_.combat.screenEffectDirector_.GetConfig().cameraShakeStrength * world_.runLook->hurtShake);
         // 無限の場（計画書 p9 の H3）では、文字の代わりに自機の上の赤い数字で出す。
-        if (world_.presentation.runNeonLook_.hurtText) {
+        if (world_.runLook->hurtText) {
             SetEventCallout("ダメージ", 0.42f);
         }
     }
@@ -70,7 +66,6 @@ void CombatFlow::UpdateGameplayEventEffects()
     }
     world_.combat.previousDashing_ = dashing;
 
-    world_.combat.previousBossHp_ = world_.resources.enemy_->GetHp();
     // 育つ戦車の試作の宿敵は、倒しても結果画面へ移らず、出口を開いて区画を続ける。
     if (world_.gameplayQueries->IsRunRivalActive() && world_.resources.enemy_->IsDead() && !world_.combat.bossDefeatHandled_ && !world_.resources.player_->IsDead()) {
         world_.combat.bossDefeatHandled_ = true;
@@ -98,9 +93,8 @@ void CombatFlow::BeginBossDefeatSequence()
     const myEngine::Vector2 center = world_.gameplayQueries->WorldToScreenUv(world_.resources.enemy_->GetWorldPosition());
     world_.combat.screenEffectDirector_.TriggerBossDefeat(center);
     world_.resources.input_->Vibrate(0.9f, 0.6f, 0.7f);
-    world_.presentation.cameraShakeDuration_ = world_.combat.screenEffectDirector_.GetConfig().cameraShakeDuration * 4.5f;
-    world_.presentation.cameraShakeTimer_ = world_.presentation.cameraShakeDuration_;
-    world_.presentation.cameraShakePower_ = world_.combat.screenEffectDirector_.GetConfig().cameraShakeStrength * 2.75f;
+    world_.cameraShake.Start(world_.combat.screenEffectDirector_.GetConfig().cameraShakeDuration * 4.5f,
+                             world_.combat.screenEffectDirector_.GetConfig().cameraShakeStrength * 2.75f);
     SetEventCallout("ボス撃破", 1.35f);
 }
 
@@ -114,9 +108,7 @@ void CombatFlow::BeginGameOver()
     }
     world_.combat.screenEffectDirector_.TriggerGameOver();
     world_.combatEffects->TriggerDeathPostPulse(world_.resources.player_->GetWorldPosition(), 1.10f);
-    world_.presentation.cameraShakeDuration_ = 0.42f;
-    world_.presentation.cameraShakeTimer_ = world_.presentation.cameraShakeDuration_;
-    world_.presentation.cameraShakePower_ = 0.75f;
+    world_.cameraShake.Start(0.42f, 0.75f);
     SetEventCallout("戦闘不能", 0.85f);
     UpdateResultText();
 }

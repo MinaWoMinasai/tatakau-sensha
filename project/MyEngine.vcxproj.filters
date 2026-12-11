@@ -650,6 +650,9 @@
     <ClInclude Include="game\debug\session\PerformanceMonitor.h">
       <Filter>game\debug\session</Filter>
     </ClInclude>
+    <ClInclude Include="game\debug\session\DeveloperView.h">
+      <Filter>game\debug\session</Filter>
+    </ClInclude>
     <ClInclude Include="game\demo\TitleDemoController.h">
       <Filter>game\demo</Filter>
     </ClInclude>
@@ -818,10 +821,19 @@
     <ClInclude Include="game\render\session\TubeEffects.h">
       <Filter>game\render\session</Filter>
     </ClInclude>
+    <ClInclude Include="game\render\session\CameraShake.h">
+      <Filter>game\render\session</Filter>
+    </ClInclude>
     <ClInclude Include="game\render\settings\RunVisualSettings.h">
       <Filter>game\render\settings</Filter>
     </ClInclude>
     <ClInclude Include="game\render\settings\StageSurfaceSettings.h">
+      <Filter>game\render\settings</Filter>
+    </ClInclude>
+    <ClInclude Include="game\render\settings\NeonVisualSettings.h">
+      <Filter>game\render\settings</Filter>
+    </ClInclude>
+    <ClInclude Include="game\render\settings\RunNeonLook.h">
       <Filter>game\render\settings</Filter>
     </ClInclude>
     <ClInclude Include="game\render\StageSurfaceGeometry.h">
@@ -990,6 +1002,9 @@
       <Filter>game\session</Filter>
     </ClInclude>
     <ClInclude Include="game\session\SessionBootstrap.h">
+      <Filter>game\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\session\EditableValues.h">
       <Filter>game\session</Filter>
     </ClInclude>
     <ClInclude Include="game\session\state\CombatUiState.h">

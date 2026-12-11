@@ -242,7 +242,7 @@ void SurvivorRunController::UpdateTitleDemoBot(float dt)
         test_.ultimatePress = false;
     }
     SetPrimaryHeld(true);
-    world_.presentation.debugPlayerNoDamage_ = true;
+    world_.resources.player_->SetDebugNoDamage(true);
 }
 
 void SurvivorRunController::ReportMenuFlow()

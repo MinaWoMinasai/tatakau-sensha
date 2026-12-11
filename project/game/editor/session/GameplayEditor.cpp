@@ -29,7 +29,7 @@ using namespace detail;
 void GameplayEditor::DrawBulletStatusDebugTable()
 {
 #ifdef USE_IMGUI
-    if (!world_.presentation.showBulletStatusDebugTable_ || !world_.resources.bulletManager_) {
+    if (!world_.developerView->showBulletStatusDebugTable || !world_.resources.bulletManager_) {
         return;
     }
 
@@ -82,13 +82,13 @@ void GameplayEditor::DrawBulletStatusDebugTable()
 void GameplayEditor::DrawBulletStatusDebugOverlay()
 {
 #ifdef USE_IMGUI
-    if (!world_.presentation.showBulletStatusDebugOverlay_ || !world_.resources.bulletManager_) {
+    if (!world_.developerView->showBulletStatusDebugOverlay || !world_.resources.bulletManager_) {
         return;
     }
 
     const std::vector<Bullet*> bullets = world_.resources.bulletManager_->GetBulletPtrs();
     ImDrawList* drawList = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
-    const int maxLabels = (std::max)(1, world_.presentation.bulletStatusDebugMaxLabels_);
+    const int maxLabels = (std::max)(1, world_.developerView->bulletStatusDebugMaxLabels);
     int drawn = 0;
     for (Bullet* bullet : bullets) {
         if (!bullet || bullet->IsDead()) {
@@ -252,7 +252,6 @@ void GameplayEditor::ApplyLevelObject(const LevelObject& levelObject, bool allow
     }
     if (levelObject.type == "Obstacle") {
         world_.resources.stage_->AddLevelObstacle(levelObject.transform, levelObject.prefab);
-        world_.presentation.stagePostCacheValid_ = false;
         return;
     }
     if (levelObject.type == "Item") {
@@ -326,9 +325,7 @@ void GameplayEditor::UpdateLevelBossPhases()
         runtimePhase.activated = true;
         world_.combat.screenEffectDirector_.TriggerBossPhaseChange();
         world_.combatFlow->SetEventCallout(GetBossPhaseDisplayName(runtimePhase.phase), 1.10f);
-        world_.presentation.cameraShakeTimer_ = (std::max)(world_.presentation.cameraShakeTimer_, 0.30f);
-        world_.presentation.cameraShakeDuration_ = 0.30f;
-        world_.presentation.cameraShakePower_ = (std::max)(world_.presentation.cameraShakePower_, 0.45f);
+        world_.cameraShake.StartAtLeast(0.30f, 0.45f);
         std::cerr << "[Level Editor] Activate boss phase: " << runtimePhase.phase.name << std::endl;
         if (!runtimePhase.phase.message.empty()) {
             std::cerr << "[Level Editor] " << runtimePhase.phase.message << std::endl;
@@ -370,10 +367,10 @@ void GameplayEditor::ApplyBossPhaseTuning(const LevelBossPhase& phase)
 void GameplayEditor::ApplyLevelEffectPreset(const nlohmann::json& effectJson)
 {
     if (effectJson.contains("gridColor") && effectJson["gridColor"].is_object()) {
-        world_.presentation.worldGridColor_ = ReadJsonVector4(effectJson["gridColor"], world_.presentation.worldGridColor_);
+        world_.visuals.Edit().worldGridColor = ReadJsonVector4(effectJson["gridColor"], world_.visuals->worldGridColor);
     }
     if (effectJson.contains("enemyGridColor") && effectJson["enemyGridColor"].is_object()) {
-        world_.presentation.enemyGridColor_ = ReadJsonVector4(effectJson["enemyGridColor"], world_.presentation.enemyGridColor_);
+        world_.visuals.Edit().enemyGridColor = ReadJsonVector4(effectJson["enemyGridColor"], world_.visuals->enemyGridColor);
     }
     if (effectJson.contains("bossOutlineColor") && effectJson["bossOutlineColor"].is_object() && world_.resources.enemyPostEffect_) {
         myEngine::BloomParam& enemyPost = world_.resources.enemyPostEffect_->GetParam();
@@ -386,8 +383,7 @@ void GameplayEditor::ApplyLevelEffectPreset(const nlohmann::json& effectJson)
         world_.resources.neonGridPostEffect_->GetParam().intensity = effectJson["gridBloomIntensity"].get<float>();
     }
     if (effectJson.contains("cameraShakePower") && effectJson["cameraShakePower"].is_number()) {
-        world_.presentation.cameraShakePower_ = effectJson["cameraShakePower"].get<float>();
-        world_.presentation.cameraShakeTimer_ = world_.presentation.cameraShakeDuration_;
+        world_.cameraShake.Restart(effectJson["cameraShakePower"].get<float>());
     }
 }
 

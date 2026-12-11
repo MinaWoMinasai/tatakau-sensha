@@ -2,12 +2,12 @@
 #include <algorithm>
 #include <cmath>
 #include "game/render/neon/NeonGridRenderer.h"
-#include "game/session/state/NeonPresentationState.h"
+#include "game/render/settings/RunNeonLook.h"
 
 /// @brief 爆発・破片・副武器を、敵や自機と同じネオン管の線で描くための部品（計画書 p10 の16章の M3）。
 /// 光り方は敵の管と同じ芯とにじみ。色は一番明るい成分をそろえてから明るさを掛ける（白く飛ばさない）。
 namespace tubefx {
-using Look = gameplay::NeonPresentationState::RunNeonLook;
+using Look = gameplay::RunNeonLook;
 
 inline myEngine::NeonContourStyle Style(const Look& look)
 {

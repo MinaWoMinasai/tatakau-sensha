@@ -14,22 +14,6 @@ struct CombatUiState {
 
     Phase phase_ = Phase::kFadeIn;
 
-    std::unique_ptr<myEngine::Sprite> shotGide;
-
-    std::unique_ptr<myEngine::Sprite> wasdGide;
-
-    std::unique_ptr<myEngine::Sprite> dashGide;
-
-    std::unique_ptr<myEngine::Sprite> toTitleGide;
-
-    std::unique_ptr<myEngine::TextLabel> dashGuideText_;
-
-    std::unique_ptr<myEngine::TextLabel> moveGuideText_;
-
-    std::unique_ptr<myEngine::TextLabel> titleGuideText_;
-
-    std::unique_ptr<myEngine::TextLabel> fpsText_;
-
     std::unique_ptr<myEngine::TextLabel> postProfileText_;
 
     std::unique_ptr<myEngine::TextLabel> flowBannerText_;
@@ -37,34 +21,9 @@ struct CombatUiState {
     // Bloom比較用の見出し（演出確認用）。
     std::unique_ptr<myEngine::TextLabel> bloomViewText_;
 
-    // 最終ボスの演出: レターボックスの帯とタイトルカード（登場/撃破）。
-    std::unique_ptr<myEngine::Sprite> cinematicBarTop_;
-    std::unique_ptr<myEngine::Sprite> cinematicBarBottom_;
-    std::unique_ptr<myEngine::TextLabel> cinematicTitle_;
-    std::unique_ptr<myEngine::TextLabel> cinematicSubtitle_;
-    int cinematicTitleMode_ = 0;
-
-    std::unique_ptr<myEngine::TextLabel> resultSummaryText_;
-
-    std::unique_ptr<myEngine::TextLabel> resultMenuText_;
-
     std::unique_ptr<myEngine::TextLabel> eventCalloutText_;
 
     std::unique_ptr<NeonTextEffect> gameTextNeonEffect_;
-
-    int gameTextFontMode_ = 1;
-
-    bool gameTextNeonEnabled_ = true;
-
-    bool gameTextOutlineEnabled_ = false;
-
-    myEngine::Vector4 gameTextOutlineColor_{0.0f, 0.0f, 0.0f, 0.9f};
-
-    float gameTextOutlineThickness_ = 1.0f;
-
-    NeonTextEffectStyle gameTextNeonStyle_{};
-
-    std::vector<FollowHpBar> followHpBars_;
 
     std::array<std::vector<myEngine::VertexData>, 4> hpBarBackgroundVertices_;
 
@@ -90,10 +49,6 @@ struct CombatUiState {
 
     size_t followHpBarIndex_ = 0;
 
-    bool showFollowHpBars_ = true;
-
-    bool showPlayerStaminaBar_ = true;
-
     float timeScale_ = 1.0f;
 
     // 1.0 が通常、0.2 なら 5倍スロー
@@ -115,22 +70,11 @@ struct CombatUiState {
 
     int previousPlayerHp_ = -1;
 
-    int previousBossHp_ = -1;
-
     bool previousDashing_ = false;
 
     bool bossDefeatHandled_ = false;
 
     bool playerDeathHandled_ = false;
 
-    std::chrono::steady_clock::time_point fpsLastSampleTime_{};
-
-    float fpsAccumulatedTime_ = 0.0f;
-
-    int fpsFrameCount_ = 0;
-
-    bool enablePlayerPostEffect_ = true;
-
-    bool enableEnemyPostEffect_ = true;
 };
 } // namespace gameplay

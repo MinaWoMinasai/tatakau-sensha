@@ -64,9 +64,8 @@ void HeroAbilityCore::UpdateHeroAbilities(float dt)
     if (ultimateCharge_ >= Hero().ultimateCharge) {
         ultimatePulse_ += dt;
     }
-    auto& presentation = heroWorld_.presentation;
-    presentation.heroUltimateRatio_ = (std::clamp)(ultimateCharge_ / Hero().ultimateCharge, 0.0f, 1.0f);
-    presentation.heroUltimateGlow_ = 0.75f + 0.25f * std::sin(ultimatePulse_ * 8.0f);
+    heroWorld_.presentation.heroUltimateRatio_ = (std::clamp)(ultimateCharge_ / Hero().ultimateCharge, 0.0f, 1.0f);
+    heroWorld_.presentation.heroUltimateGlow_ = 0.75f + 0.25f * std::sin(ultimatePulse_ * 8.0f);
 }
 
 void HeroAbilityCore::AddUltimateCharge(float amount)
@@ -93,7 +92,7 @@ void HeroAbilityCore::QueueHeroVisuals(myEngine::NeonGridRenderer& renderer, con
     if (!HeroActive()) {
         return;
     }
-    const auto& look = heroWorld_.presentation.runNeonLook_;
+    const auto& look = heroWorld_.runLook.Get();
     const HeroPartDraw draw{renderer, look, look.tubeEffects, cameraForward, heroWorld_.resources.player_->GetWorldPosition()};
     Trait().Draw(*this, Hero().trait, draw);
     UltimateBehavior().Draw(*this, Ultimate(), UpgradeTier(survivor::kUltimateTarget), draw);
@@ -112,7 +111,7 @@ void HeroAbilityCore::DrawHeroFront(myEngine::NeonGridRenderer& renderer, const 
     if (!HeroActive()) {
         return;
     }
-    const auto& look = heroWorld_.presentation.runNeonLook_;
+    const auto& look = heroWorld_.runLook.Get();
     const HeroFrontDraw draw{{renderer, look, look.tubeEffects, cameraForward, heroWorld_.resources.player_->GetWorldPosition()},
                              viewProjection,
                              noDepth,
@@ -125,7 +124,7 @@ void HeroAbilityCore::DrawHeroFront(myEngine::NeonGridRenderer& renderer, const 
 myEngine::Vector4 HeroAbilityCore::HeroColor() const
 {
     const survivor::HeroLook& look = Hero().look;
-    return look.HasColor() ? myEngine::Vector4{look.color[0], look.color[1], look.color[2], 1.0f} : heroWorld_.presentation.runNeonLook_.tankColor;
+    return look.HasColor() ? myEngine::Vector4{look.color[0], look.color[1], look.color[2], 1.0f} : heroWorld_.runLook->tankColor;
 }
 
 std::vector<myEngine::Vector3> HeroAbilityCore::Companions() const

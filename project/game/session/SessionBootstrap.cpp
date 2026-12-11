@@ -51,7 +51,6 @@ myEngine::InitializationTask SessionBootstrap::Build()
 {
     myEngine::StartupTrace::Mark(world_.demo.titleDemo_ ? "demo.initialize_begin" : "gameplay.initialize_begin");
 
-    world_.resources.worldTransform_ = myEngine::InitWorldTransform();
 
     world_.resources.input_ = myEngine::Input::GetInstance();
     world_.combat.screenEffectDirector_.LoadConfig("resources/configs/screenEffects.json");
@@ -335,42 +334,6 @@ myEngine::InitializationTask SessionBootstrap::Build()
         world_.presentation.sceneFadeBlurTimer_ = world_.presentation.sceneFadeBlurDuration_;
         world_.presentation.sceneFadeBlurIntensity_ = 1.0f;
 
-        const std::filesystem::path shotGuideTexturePath = "resources/LivePhoto.png";
-        if (std::filesystem::exists(shotGuideTexturePath)) {
-            world_.combat.shotGide = std::make_unique<myEngine::Sprite>();
-            world_.combat.shotGide->Initialize(myEngine::SpriteCommon::GetInstance(), shotGuideTexturePath.string());
-            world_.combat.shotGide->SetPosition({100.0f, 100.0f});
-        }
-
-        world_.combat.wasdGide = std::make_unique<myEngine::Sprite>();
-        world_.combat.wasdGide->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/wasd.png");
-        world_.combat.wasdGide->SetPosition({20.0f, 530.0f});
-        world_.combat.wasdGide->SetSize({200.0f, 50.0f});
-
-        world_.combat.dashGide = std::make_unique<myEngine::Sprite>();
-        world_.combat.dashGide->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/dashGide.png");
-        world_.combat.dashGide->SetPosition({20.0f, 450.0f});
-        world_.combat.dashGide->SetSize({200.0f, 50.0f});
-
-        world_.combat.toTitleGide = std::make_unique<myEngine::Sprite>();
-        world_.combat.toTitleGide->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/toTitle.png");
-        world_.combat.toTitleGide->SetPosition({20.0f, 610.0f});
-        world_.combat.toTitleGide->SetSize({200.0f, 50.0f});
-
-        co_await std::suspend_always{};
-        world_.combat.dashGuideText_ = std::make_unique<myEngine::TextLabel>();
-        world_.combat.dashGuideText_->InitializeFromJson(myEngine::SpriteCommon::GetInstance(), "resources/configs/gameText.json",
-                                                         "dashGuide");
-
-        world_.combat.moveGuideText_ = std::make_unique<myEngine::TextLabel>();
-        world_.combat.moveGuideText_->InitializeFromJson(myEngine::SpriteCommon::GetInstance(), "resources/configs/gameText.json",
-                                                         "moveGuide");
-
-        world_.combat.titleGuideText_ = std::make_unique<myEngine::TextLabel>();
-        world_.combat.titleGuideText_->InitializeFromJson(myEngine::SpriteCommon::GetInstance(), "resources/configs/gameText.json",
-                                                          "titleGuide");
-
-        co_await std::suspend_always{};
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
         myEngine::TextStyle fpsStyle{};
         fpsStyle.fontFamily = "Meiryo";
@@ -379,10 +342,6 @@ myEngine::InitializationTask SessionBootstrap::Build()
         fpsStyle.outlineColor = {0.0f, 0.0f, 0.0f, 0.88f};
         fpsStyle.outlineThickness = 2.0f;
         fpsStyle.padding = 5.0f;
-        world_.combat.fpsText_ = std::make_unique<myEngine::TextLabel>();
-        world_.combat.fpsText_->Initialize(myEngine::SpriteCommon::GetInstance(), "FPS: --", fpsStyle);
-        world_.combat.fpsText_->SetPosition({16.0f, 14.0f});
-        world_.combat.fpsLastSampleTime_ = std::chrono::steady_clock::now();
 
         myEngine::TextStyle profileStyle = fpsStyle;
         profileStyle.fontSize = 18.0f;
@@ -405,9 +364,9 @@ myEngine::InitializationTask SessionBootstrap::Build()
         co_await std::suspend_always{};
     }
     // ランごとのネオン管の見た目（計画書 p9 の H1）は、無限の場が毎フレーム決める。ほかのランでは既定値（今まで通り）。
-    world_.presentation.runNeonLook_ = {};
+    world_.runLook.Edit() = {};
     myEngine::ParticleManager::GetInstance()->SetNeonTriangleEffectMode(
-        static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(world_.presentation.neonTriangleEffectMode_));
+        static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(world_.visuals->neonTriangleEffectMode));
     {
         myEngine::StartupTrace::Mark("GameScene.SurvivorRun");
         auto run = world_.survivorRunController->BuildInitialization();
@@ -417,7 +376,6 @@ myEngine::InitializationTask SessionBootstrap::Build()
     }
     co_await std::suspend_always{};
     world_.combat.previousPlayerHp_ = world_.resources.player_ ? world_.resources.player_->GetHp() : 0;
-    world_.combat.previousBossHp_ = world_.resources.enemy_ ? world_.resources.enemy_->GetHp() : 0;
     co_await std::suspend_always{};
     if (world_.demo.titleDemo_) {
         world_.titleDemoController->InitializeTitleDemo();

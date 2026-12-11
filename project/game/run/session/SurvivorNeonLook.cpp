@@ -20,7 +20,7 @@ bool SurvivorNeonLook::BossTank(const survivor::SpawnConfig& config)
 
 void SurvivorNeonLook::Update(float dt, const survivor::SpawnConfig& config, bool panelsOpen, int aliveEnemies)
 {
-    auto& out = world_.presentation.runNeonLook_;
+    auto& out = world_.runLook.Edit();
     const auto& look = config.glow.neon;
     if (!look.enabled) {
         out = {};
@@ -68,7 +68,7 @@ void SurvivorNeonLook::Update(float dt, const survivor::SpawnConfig& config, boo
 
 void SurvivorNeonLook::UpdateEffects(const survivor::SpawnConfig& config)
 {
-    auto& out = world_.presentation.runNeonLook_;
+    auto& out = world_.runLook.Edit();
     const auto& look = config.glow.neon;
     // 爆発・破片・副武器（計画書 p10 の16章の M3）。粒子は、立体の粒ではなく線の粒で出す（白い玉は出さない）。
     const auto& effects = config.glow.effects;
@@ -105,7 +105,7 @@ void SurvivorNeonLook::UpdateEffects(const survivor::SpawnConfig& config)
     out.tankTopMost = out.playerTank && out.tubeEffects && effects.topMost;
     myEngine::ParticleManager::GetInstance()->SetNeonTriangleEffectMode(
         out.tubeEffects ? myEngine::ParticleManager::NeonTriangleEffectMode::Outline
-                        : static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(world_.presentation.neonTriangleEffectMode_));
+                        : static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(world_.visuals->neonTriangleEffectMode));
 }
 
 void SurvivorNeonLook::ApplyNeedle(const survivor::SpawnConfig& config)
@@ -120,7 +120,7 @@ void SurvivorNeonLook::ApplyNeedle(const survivor::SpawnConfig& config)
         const auto& look = config.glow.needle;
         auto& out = params.needle;
         out.enabled = true;
-        out.width = world_.presentation.expEnemyNeonLineWidth_ * neon.enemyLine * look.line;
+        out.width = world_.visuals->expEnemyNeonLineWidth * neon.enemyLine * look.line;
         out.back = look.back;
         out.front = look.front;
         out.tail = look.tail;
@@ -146,7 +146,7 @@ void SurvivorNeonLook::ApplyNeedle(const survivor::SpawnConfig& config)
 
 void SurvivorNeonLook::UpdatePlayerTank(float dt, const survivor::SpawnConfig& config, const std::optional<HeroPaint>& paint)
 {
-    auto& out = world_.presentation.runNeonLook_;
+    auto& out = world_.runLook.Edit();
     if (!out.playerTank) {
         playerPose_.Restart();
         return;
@@ -172,7 +172,7 @@ void SurvivorNeonLook::UpdatePlayerTank(float dt, const survivor::SpawnConfig& c
 
 void SurvivorNeonLook::UpdateBossTank(float dt, const survivor::SpawnConfig& config)
 {
-    auto& out = world_.presentation.runNeonLook_;
+    auto& out = world_.runLook.Edit();
     out.bossTank = BossTank(config);
     if (!out.bossTank || !world_.resources.enemy_) {
         bossPose_.Restart();

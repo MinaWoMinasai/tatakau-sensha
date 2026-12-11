@@ -1,4 +1,9 @@
 #pragma once
+#include "game/debug/session/DeveloperView.h"
+#include "game/render/session/CameraShake.h"
+#include "game/render/settings/NeonVisualSettings.h"
+#include "game/render/settings/RunNeonLook.h"
+#include "game/session/EditableValues.h"
 #include "game/session/state/TitleDemoState.h"
 #include "game/session/state/RunSessionState.h"
 #include "game/session/state/WorldResources.h"
@@ -42,6 +47,13 @@ struct GameWorld {
     CombatUiState combat;
     NeonPresentationState presentation;
     ValidationState validation;
+    /// @brief 見た目の設定（設定ファイルとデバッグ画面が書き換える）。
+    EditableValues<NeonVisualSettings> visuals;
+    /// @brief ランごとのネオン管の見た目（SurvivorNeonLook が毎フレーム書き換える）。
+    EditableValues<RunNeonLook> runLook;
+    /// @brief 開発用の表示の切り替え。
+    EditableValues<DeveloperView> developerView;
+    CameraShake cameraShake;
 
     std::unique_ptr<PerformanceMonitor> performanceMonitor;
     std::unique_ptr<SessionBootstrap> sessionBootstrap;

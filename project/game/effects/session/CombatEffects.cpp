@@ -30,7 +30,7 @@ using namespace detail;
 
 void CombatEffects::TriggerDeathPostPulse(const myEngine::Vector3& worldPosition, float strength, float shakeScale)
 {
-    if (!world_.presentation.enableDeathPostPulse_) {
+    if (!world_.visuals->enableDeathPostPulse) {
         return;
     }
 
@@ -38,7 +38,7 @@ void CombatEffects::TriggerDeathPostPulse(const myEngine::Vector3& worldPosition
     world_.presentation.deathPostPulse_.center = {(std::clamp)(screen.x / static_cast<float>(myEngine::WinApp::kClientWidth), 0.0f, 1.0f),
                                                   (std::clamp)(screen.y / static_cast<float>(myEngine::WinApp::kClientHeight), 0.0f, 1.0f)};
     world_.presentation.deathPostPulseScale_ = (std::clamp)(strength, 0.5f, 1.6f);
-    world_.presentation.deathPostPulseTimer_ = world_.presentation.deathPostPulseDuration_;
+    world_.presentation.deathPostPulseTimer_ = world_.visuals->deathPostPulseDuration;
     UpdateDeathPostPulse(0.0f);
 
     // ゆれの倍率が0なら、カメラのゆれには触れない（今のゆれの残り時間を延ばさない。計画書 p11 の B4）。
@@ -46,30 +46,29 @@ void CombatEffects::TriggerDeathPostPulse(const myEngine::Vector3& worldPosition
     if (shake <= 0.0f) {
         return;
     }
-    world_.presentation.cameraShakeTimer_ = world_.presentation.cameraShakeDuration_;
-    world_.presentation.cameraShakePower_ = (std::max)(world_.presentation.cameraShakePower_, shake);
+    world_.cameraShake.Extend(shake);
 }
 
 void CombatEffects::UpdateDeathPostPulse(float deltaTime)
 {
-    if (world_.presentation.deathPostPulseTimer_ <= 0.0f || !world_.presentation.enableDeathPostPulse_) {
+    if (world_.presentation.deathPostPulseTimer_ <= 0.0f || !world_.visuals->enableDeathPostPulse) {
         world_.presentation.deathPostPulseTimer_ = 0.0f;
         world_.presentation.deathPostPulse_ = {};
         return;
     }
 
     world_.presentation.deathPostPulseTimer_ = (std::max)(0.0f, world_.presentation.deathPostPulseTimer_ - deltaTime);
-    const float age = 1.0f - world_.presentation.deathPostPulseTimer_ / (std::max)(0.001f, world_.presentation.deathPostPulseDuration_);
+    const float age = 1.0f - world_.presentation.deathPostPulseTimer_ / (std::max)(0.001f, world_.visuals->deathPostPulseDuration);
     const float impactEnvelope = std::sin(age * myEngine::pi) * (1.0f - age * 0.35f);
     const float flashEnvelope = (1.0f - age) * (1.0f - age);
-    world_.presentation.deathPostPulse_.radius = 0.025f + age * world_.presentation.deathPostShockwaveMaxRadius_;
-    world_.presentation.deathPostPulse_.width = world_.presentation.deathPostShockwaveWidth_;
+    world_.presentation.deathPostPulse_.radius = 0.025f + age * world_.visuals->deathPostShockwaveMaxRadius;
+    world_.presentation.deathPostPulse_.width = world_.visuals->deathPostShockwaveWidth;
     world_.presentation.deathPostPulse_.strength =
-        world_.presentation.deathPostShockwaveStrength_ * world_.presentation.deathPostPulseScale_ * impactEnvelope;
+        world_.visuals->deathPostShockwaveStrength * world_.presentation.deathPostPulseScale_ * impactEnvelope;
     world_.presentation.deathPostPulse_.bloomBoost =
-        world_.presentation.deathPostBloomBoost_ * world_.presentation.deathPostPulseScale_ * flashEnvelope;
+        world_.visuals->deathPostBloomBoost * world_.presentation.deathPostPulseScale_ * flashEnvelope;
     world_.presentation.deathPostPulse_.chromAbAmount =
-        world_.presentation.deathPostChromAbAmount_ * world_.presentation.deathPostPulseScale_ * impactEnvelope;
+        world_.visuals->deathPostChromAbAmount * world_.presentation.deathPostPulseScale_ * impactEnvelope;
 }
 
 float CombatEffects::BirthShare(const myEngine::Vector3& position) const
@@ -78,12 +77,12 @@ float CombatEffects::BirthShare(const myEngine::Vector3& position) const
     for (const RecentKill& kill : recentKills_) {
         overlapping += kill.age < 0.12f && myEngine::Length(kill.position - position) < 8.0f ? 1 : 0;
     }
-    return 1.0f / (1.0f + world_.presentation.runNeonLook_.effectOverlap * static_cast<float>((std::max)(0, overlapping - 1)));
+    return 1.0f / (1.0f + world_.runLook->effectOverlap * static_cast<float>((std::max)(0, overlapping - 1)));
 }
 
 void CombatEffects::SpawnBrokenTube(const ExpEnemy& enemy)
 {
-    const auto& look = world_.presentation.runNeonLook_;
+    const auto& look = world_.runLook.Get();
     if (!look.tubeEffects || enemy.GetType() == ExpEnemyType::Shooter || !enemy.IsShapeNeonRenderTarget()) {
         return;
     }
@@ -118,9 +117,9 @@ void CombatEffects::SpawnBrokenTube(const ExpEnemy& enemy)
     const float scale = (std::max)({visual.x, visual.y, visual.z});
     const float rotation = enemy.GetVisualRotation();
     const int sides = enemy.GetType() == ExpEnemyType::Triangle ? 3 : enemy.GetType() == ExpEnemyType::Pentagon ? 5 : 4;
-    const float radius = (sides == 3   ? world_.presentation.expEnemyNeonTriangleRadius_
-                          : sides == 5 ? world_.presentation.expEnemyNeonPentagonRadius_
-                                       : world_.presentation.expEnemyNeonSquareSize_ * 0.70710678f) *
+    const float radius = (sides == 3   ? world_.visuals->expEnemyNeonTriangleRadius
+                          : sides == 5 ? world_.visuals->expEnemyNeonPentagonRadius
+                                       : world_.visuals->expEnemyNeonSquareSize * 0.70710678f) *
                          scale;
     const float offset = rotation + (sides == 4 ? 0.78539816f : -1.57079633f);
     const myEngine::Vector3 center = enemy.GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f};
@@ -166,7 +165,7 @@ void CombatEffects::UpdateNeonTriangleParticles(float deltaTime)
     for (const myEngine::ParticleManager::NeonTriangleEvent& event :
          myEngine::ParticleManager::GetInstance()->ConsumeNeonTriangleEvents()) {
         // 管の線で描くとき（計画書 p10 の16章の M3）：白い玉は出さず、破片と火花は決めた割合だけ出す。
-        const auto& look = world_.presentation.runNeonLook_;
+        const auto& look = world_.runLook.Get();
         if (look.tubeEffects) {
             if (event.shape == myEngine::NeonParticleShape::Flash) {
                 continue;
@@ -265,7 +264,7 @@ void CombatEffects::UpdateNeonTriangleParticles(float deltaTime)
 
     for (NeonTriangleParticle& particle : world_.presentation.neonTriangleParticles_) {
         particle.life -= deltaTime;
-        const float drag = particle.edge                                                 ? world_.presentation.runNeonLook_.edgeDrag
+        const float drag = particle.edge                                                 ? world_.runLook->edgeDrag
                            : particle.shape == myEngine::NeonParticleShape::Triangle ? 2.52573f
                                                                                      : myEngine::NeonParticleDrag(particle.shape);
         particle.velocity = particle.velocity * std::exp(-drag * deltaTime);
@@ -291,7 +290,7 @@ void CombatEffects::QueueNeonTriangleParticles(const myEngine::Vector3& cameraRi
         return;
     }
 
-    const auto& tubeLook = world_.presentation.runNeonLook_;
+    const auto& tubeLook = world_.runLook.Get();
     if (tubeLook.tubeEffects) {
         // 破片は1本の線（割れた管）、火花は短い線、輪は1本の管。自機のまわりは薄くする。
         for (const NeonTriangleParticle& particle : world_.presentation.neonTriangleParticles_) {
@@ -424,8 +423,8 @@ void CombatEffects::QueueNeonTriangleParticles(const myEngine::Vector3& cameraRi
             continue;
         }
         myEngine::NeonContourStyle contour;
-        contour.haloWidthScale = world_.presentation.neonParticleTriangleGlowWidthScale_;
-        contour.coreWidthRatio = world_.presentation.neonParticleTriangleCoreWidthScale_;
+        contour.haloWidthScale = world_.visuals->neonParticleTriangleGlowWidthScale;
+        contour.coreWidthRatio = world_.visuals->neonParticleTriangleCoreWidthScale;
         auto queueParticleTriangle = [&](const myEngine::Vector3& center, float radius, float rotation, float width,
                                          const myEngine::Vector4& drawColor, bool luminous = true) {
             if (particle.isBillboard) {
@@ -461,25 +460,25 @@ void CombatEffects::QueueNeonTriangleParticles(const myEngine::Vector3& cameraRi
         const float t = particle.maxLife > 0.0f ? (std::clamp)(particle.life / particle.maxLife, 0.0f, 1.0f) : 0.0f;
         const float age = 1.0f - t;
         const float birth = (std::clamp)(age / 0.18f, 0.0f, 1.0f);
-        const float scale = world_.presentation.neonParticleTriangleBirthScale_ +
-                            (1.0f - world_.presentation.neonParticleTriangleBirthScale_) * (1.0f - (1.0f - birth) * (1.0f - birth));
+        const float scale = world_.visuals->neonParticleTriangleBirthScale +
+                            (1.0f - world_.visuals->neonParticleTriangleBirthScale) * (1.0f - (1.0f - birth) * (1.0f - birth));
         myEngine::Vector4 color = particle.color;
-        color.x *= world_.presentation.neonParticleTriangleBrightness_;
-        color.y *= world_.presentation.neonParticleTriangleBrightness_;
-        color.z *= world_.presentation.neonParticleTriangleBrightness_;
+        color.x *= world_.visuals->neonParticleTriangleBrightness;
+        color.y *= world_.visuals->neonParticleTriangleBrightness;
+        color.z *= world_.visuals->neonParticleTriangleBrightness;
         color.w *= t * (0.45f + birth * 0.55f);
         myEngine::Vector3 trailDirection{};
         if (myEngine::Length(particle.initialVelocity) > 0.0001f) {
             trailDirection = myEngine::Normalize(particle.initialVelocity);
         }
-        const int trailCopies = (std::min)(world_.presentation.neonParticleTriangleTrailCopies_, particle.trailCopies);
+        const int trailCopies = (std::min)(world_.visuals->neonParticleTriangleTrailCopies, particle.trailCopies);
         for (int copy = trailCopies; copy >= 1; --copy) {
             const float copyRatio = static_cast<float>(copy) / static_cast<float>((std::max)(1, trailCopies));
             myEngine::Vector4 trailColor = color;
             trailColor.w *= (1.0f - copyRatio * 0.72f) * 0.30f;
             queueParticleTriangle(
                 particle.position -
-                    trailDirection * (particle.radius * world_.presentation.neonParticleTriangleTrailSpacing_ * static_cast<float>(copy)),
+                    trailDirection * (particle.radius * world_.visuals->neonParticleTriangleTrailSpacing * static_cast<float>(copy)),
                 particle.radius * scale * (1.0f - copyRatio * 0.12f),
                 particle.rotation - particle.angularVelocity * 0.018f * static_cast<float>(copy), particle.lineWidth * 0.72f, trailColor,
                 false);

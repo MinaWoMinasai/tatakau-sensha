@@ -29,13 +29,6 @@ namespace gameplay {
 using namespace detail;
 
 namespace {
-/// @brief 熱（0〜1）に strength を掛けた分だけ、色を赤いネオンへ寄せる。透明度は保つ。
-myEngine::Vector4 HeatShift(const myEngine::Vector4& color, float heat, float strength)
-{
-    const float t = (std::clamp)(heat, 0.0f, 1.0f) * strength;
-    const myEngine::Vector4 hot{2.1f, 0.10f, 0.28f, color.w};
-    return {color.x + (hot.x - color.x) * t, color.y + (hot.y - color.y) * t, color.z + (hot.z - color.z) * t, color.w};
-}
 } // namespace
 
 void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
@@ -45,9 +38,9 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
     }
 
     world_.resources.neonGridRenderer_->BeginFrame();
-    world_.resources.neonGridRenderer_->SetLineStyle(world_.presentation.neonLineSoftEdgeRatio_,
-                                                     world_.presentation.neonLineCoreIntensity_);
-    const auto& surface = world_.presentation.stageSurface_;
+    world_.resources.neonGridRenderer_->SetLineStyle(world_.visuals->neonLineSoftEdgeRatio,
+                                                     world_.visuals->neonLineCoreIntensity);
+    const auto& surface = world_.visuals->stageSurface;
     const bool surfaceFloor = surface.enabled && surface.floorEnabled;
     const float gridZ = surfaceFloor ? surface.floorDepth - stagesurface::kGridClearance : -0.04f;
     const float localGridZ = surfaceFloor ? gridZ : -0.03f;
@@ -69,8 +62,6 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
     auto gridWidth = [&](float authored) {
         return authored > 0.0f ? (std::max)(authored, minimumGridWidth) : authored;
     };
-    // 熱が高まるほど、格子を赤いネオンへ寄せる。
-    const float heat = world_.presentation.heatTint_;
     auto gridColor = [&](myEngine::Vector4 authored, float width, float brightness = 1.0f) {
         // 遠景や傾いた視点でサブピクセルの線を太くするときも、発光エネルギーを保つ。
         if (width > 0.0f) {
@@ -78,76 +69,76 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
         }
         // ランの見た目（計画書 p9 の H1）で格子を暗くする。
         authored.w *= brightness;
-        return HeatShift(authored, heat, 0.8f);
+        return authored;
     };
-    const float worldGridBrightness = world_.presentation.runNeonLook_.worldGrid;
-    const float localGridBrightness = world_.presentation.runNeonLook_.localGrid;
-    const float enemyGridBrightness = localGridBrightness * world_.presentation.runNeonLook_.enemyGrid;
-    if (world_.presentation.showNeonGrid_) {
+    const float worldGridBrightness = world_.runLook->worldGrid;
+    const float localGridBrightness = world_.runLook->localGrid;
+    const float enemyGridBrightness = localGridBrightness * world_.runLook->enemyGrid;
+    if (world_.visuals->showNeonGrid) {
         const float minX = 0.0f;
         const float minY = 0.0f;
         const float maxX = MapChip::kBlockWidth * static_cast<float>(MapChip::kNumBlockHorizontal - 1);
         const float maxY = MapChip::kBlockHeight * static_cast<float>(MapChip::kNumBlockVirtical - 1);
         world_.resources.neonGridRenderer_->QueueWorldGrid(
-            minX, maxX, minY, maxY, world_.presentation.worldGridSpacing_, gridWidth(world_.presentation.worldGridLineWidth_),
-            gridColor(world_.presentation.worldGridColor_, world_.presentation.worldGridLineWidth_, worldGridBrightness), gridZ);
+            minX, maxX, minY, maxY, world_.visuals->worldGridSpacing, gridWidth(world_.visuals->worldGridLineWidth),
+            gridColor(world_.visuals->worldGridColor, world_.visuals->worldGridLineWidth, worldGridBrightness), gridZ);
     }
-    if (world_.presentation.showActorLocalGrid_) {
+    if (world_.visuals->showActorLocalGrid) {
         const float fieldMinX = 0.0f;
         const float fieldMinY = 0.0f;
         const float fieldMaxX = MapChip::kBlockWidth * static_cast<float>(MapChip::kNumBlockHorizontal - 1);
         const float fieldMaxY = MapChip::kBlockHeight * static_cast<float>(MapChip::kNumBlockVirtical - 1);
         if (!world_.resources.player_->IsDead()) {
             world_.resources.neonGridRenderer_->QueueLocalGridClipped(
-                world_.resources.player_->GetWorldPosition(), world_.presentation.actorGridRadius_, world_.presentation.actorGridSpacing_,
-                gridWidth(world_.presentation.actorGridLineWidth_),
-                gridColor(world_.presentation.playerGridColor_, world_.presentation.actorGridLineWidth_, localGridBrightness), fieldMinX,
+                world_.resources.player_->GetWorldPosition(), world_.visuals->actorGridRadius, world_.visuals->actorGridSpacing,
+                gridWidth(world_.visuals->actorGridLineWidth),
+                gridColor(world_.visuals->playerGridColor, world_.visuals->actorGridLineWidth, localGridBrightness), fieldMinX,
                 fieldMaxX, fieldMinY,
                 fieldMaxY, localGridZ);
         }
         if ((world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead())) {
             world_.resources.neonGridRenderer_->QueueLocalGridClipped(
-                world_.resources.enemy_->GetWorldPosition(), world_.presentation.actorGridRadius_ * 1.15f,
-                world_.presentation.actorGridSpacing_, gridWidth(world_.presentation.actorGridLineWidth_),
-                gridColor(world_.presentation.enemyGridColor_, world_.presentation.actorGridLineWidth_), fieldMinX, fieldMaxX, fieldMinY,
+                world_.resources.enemy_->GetWorldPosition(), world_.visuals->actorGridRadius * 1.15f,
+                world_.visuals->actorGridSpacing, gridWidth(world_.visuals->actorGridLineWidth),
+                gridColor(world_.visuals->enemyGridColor, world_.visuals->actorGridLineWidth), fieldMinX, fieldMaxX, fieldMinY,
                 fieldMaxY, localGridZ);
         }
         int expEnemyLocalGridCount = 0;
         for (ExpEnemy* expEnemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
             if (expEnemy && !expEnemy->IsDead() && enemyGridBrightness > 0.0f) {
-                if (world_.presentation.maxExpEnemyLocalGrids_ >= 0 &&
-                    expEnemyLocalGridCount >= world_.presentation.maxExpEnemyLocalGrids_) {
+                if (world_.visuals->maxExpEnemyLocalGrids >= 0 &&
+                    expEnemyLocalGridCount >= world_.visuals->maxExpEnemyLocalGrids) {
                     break;
                 }
-                if (world_.presentation.cullActorLocalGrid_ &&
+                if (world_.visuals->cullActorLocalGrid &&
                     !world_.resourceNeonRenderer->IsNearCamera2D(expEnemy->GetWorldPosition(), 38.0f, 24.0f,
-                                                                 world_.presentation.actorGridRadius_)) {
+                                                                 world_.visuals->actorGridRadius)) {
                     continue;
                 }
                 world_.resources.neonGridRenderer_->QueueLocalGridClipped(
-                    expEnemy->GetWorldPosition(), world_.presentation.actorGridRadius_ * 0.45f, world_.presentation.actorGridSpacing_,
-                    gridWidth(world_.presentation.actorGridLineWidth_ * 0.8f),
-                    gridColor(world_.presentation.expEnemyGridColor_, world_.presentation.actorGridLineWidth_ * 0.8f, enemyGridBrightness),
+                    expEnemy->GetWorldPosition(), world_.visuals->actorGridRadius * 0.45f, world_.visuals->actorGridSpacing,
+                    gridWidth(world_.visuals->actorGridLineWidth * 0.8f),
+                    gridColor(world_.visuals->expEnemyGridColor, world_.visuals->actorGridLineWidth * 0.8f, enemyGridBrightness),
                     fieldMinX, fieldMaxX,
                     fieldMinY, fieldMaxY, localGridZ);
                 ++expEnemyLocalGridCount;
             }
         }
     }
-    if (world_.presentation.showLevelEditorPreview_) {
+    if (world_.developerView->showLevelEditorPreview) {
         world_.gameplayEditor->QueueLevelEditorPreview();
     }
     world_.survivorRunController->QueueWorldVisuals();
     if (includeStageBlockOutlines &&
-        (world_.presentation.showStageBlockNeonOutlines_ || world_.presentation.showStageDamageBlockNeonOutlines_)) {
+        (world_.visuals->showStageBlockNeonOutlines || world_.visuals->showStageDamageBlockNeonOutlines)) {
         QueueStageBlockNeonOutlines();
     }
     // 床、暗いアクターの面、縁と戦闘用の記号の順に描く。
     // 発光パスの後に塗りつぶすと、戦闘役割の軸や内側の印が隠れてしまっていた。
     uint32_t foregroundStart = 0;
-    if (world_.presentation.fillActorNeonBodies_ &&
-        (world_.presentation.playerNeonRenderMode_ == 1 || world_.presentation.bossNeonRenderMode_ == 1 ||
-         world_.presentation.expEnemyNeonRenderMode_ == 1)) {
+    if (world_.visuals->fillActorNeonBodies &&
+        (world_.visuals->playerNeonRenderMode == 1 || world_.visuals->bossNeonRenderMode == 1 ||
+         world_.visuals->expEnemyNeonRenderMode == 1)) {
         const myEngine::Matrix4x4 vp = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
                                            ? world_.resources.debugCamera->GetViewProjectionMatrix()
                                            : world_.resources.camera->GetViewProjectionMatrix();
@@ -156,10 +147,10 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
         foregroundStart = world_.resources.neonGridRenderer_->GetVertexCount();
     }
     const bool queueExpEnemyNeonInGridPass =
-        world_.presentation.expEnemyNeonRenderMode_ == 1 || world_.presentation.expEnemyNeonRenderMode_ == 2;
-    const bool queueActorBillboards = world_.presentation.playerNeonRenderMode_ == 1 || world_.presentation.bossNeonRenderMode_ == 1 ||
+        world_.visuals->expEnemyNeonRenderMode == 1 || world_.visuals->expEnemyNeonRenderMode == 2;
+    const bool queueActorBillboards = world_.visuals->playerNeonRenderMode == 1 || world_.visuals->bossNeonRenderMode == 1 ||
                                       !world_.presentation.playerNeonAfterimages_.empty();
-    if (world_.presentation.showNeonTriangleDemo_ || queueExpEnemyNeonInGridPass || queueActorBillboards ||
+    if (world_.visuals->showNeonTriangleDemo || queueExpEnemyNeonInGridPass || queueActorBillboards ||
         !world_.presentation.playerMines_.empty() || !world_.presentation.playerMineExplosions_.empty() ||
         !world_.presentation.neonTriangleParticles_.empty()) {
         myEngine::Matrix4x4 viewMatrix = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
@@ -177,11 +168,11 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
         }
         world_.playerAttackEffects->QueuePlayerMines(cameraRight, cameraUp, cameraForward);
         world_.combatEffects->QueueNeonTriangleParticles(cameraRight, cameraUp, cameraForward);
-        if (world_.presentation.showNeonTriangleDemo_) {
+        if (world_.visuals->showNeonTriangleDemo) {
             world_.resources.neonGridRenderer_->QueueBillboardTriangle(
-                world_.presentation.neonTriangleDemoCenter_, world_.presentation.neonTriangleDemoRadius_,
-                world_.validation.neonTriangleDemoRotation_, world_.validation.neonTriangleDemoLineWidth_,
-                world_.validation.neonTriangleDemoColor_, cameraRight, cameraUp, cameraForward);
+                world_.visuals->neonTriangleDemoCenter, world_.visuals->neonTriangleDemoRadius,
+                world_.validation.neonTriangleDemoRotation_, world_.visuals->neonTriangleDemoLineWidth,
+                world_.visuals->neonTriangleDemoColor, cameraRight, cameraUp, cameraForward);
         }
     }
 
@@ -191,7 +182,7 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
                                  : world_.resources.camera->GetViewProjectionMatrix();
     world_.resources.neonGridRenderer_->DrawRange(foregroundStart, world_.resources.neonGridRenderer_->GetVertexCount() - foregroundStart, vp, false);
     // 履帯戦車の自機：敵の線・破片・演出を描き終えてから、その上に黒い面と線を重ねる（自機が埋もれないように）。
-    if (world_.presentation.runNeonLook_.playerTank) {
+    if (world_.runLook->playerTank) {
         const myEngine::Matrix4x4 view = myEngine::Inverse(myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
                                                                ? world_.resources.debugCamera->GetViewMatrix()
                                                                : world_.resources.camera->GetViewMatrix());
@@ -205,13 +196,13 @@ void StageNeonRenderer::DrawNeonGridPass(bool includeStageBlockOutlines)
 void StageNeonRenderer::DrawStageBlockNeonPass()
 {
     if (!world_.resources.neonGridRenderer_ ||
-        (!world_.presentation.showStageBlockNeonOutlines_ && !world_.presentation.showStageDamageBlockNeonOutlines_)) {
+        (!world_.visuals->showStageBlockNeonOutlines && !world_.visuals->showStageDamageBlockNeonOutlines)) {
         return;
     }
 
     const uint32_t startVertex = world_.resources.neonGridRenderer_->GetVertexCount();
-    world_.resources.neonGridRenderer_->SetLineStyle(world_.presentation.neonLineSoftEdgeRatio_,
-                                                     world_.presentation.neonLineCoreIntensity_);
+    world_.resources.neonGridRenderer_->SetLineStyle(world_.visuals->neonLineSoftEdgeRatio,
+                                                     world_.visuals->neonLineCoreIntensity);
     QueueStageBlockNeonOutlines();
     const uint32_t vertexCount = world_.resources.neonGridRenderer_->GetVertexCount() - startVertex;
     if (vertexCount == 0) {
@@ -236,7 +227,7 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
     myEngine::Matrix4x4 cameraWorld = myEngine::Inverse(viewMatrix);
     myEngine::Vector3 cameraForward = myEngine::Normalize({cameraWorld.m[2][0], cameraWorld.m[2][1], cameraWorld.m[2][2]});
     const myEngine::Vector3 cameraPos = GetActiveCameraPosition(world_.resources.camera.get(), world_.resources.debugCamera.get());
-    const auto& surface = world_.presentation.stageSurface_;
+    const auto& surface = world_.visuals->stageSurface;
     const bool surfaceBlocks = surface.enabled && surface.blocksEnabled;
     if (surfaceBlocks && surface.wallStyle == 1) {
         // タイルごとに別のBloom付きの枠を付けずに、セルのグリッドをつなげる。
@@ -256,8 +247,8 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
         emitted.clear();
         for (const auto& wall : world_.resources.stage_->GetSurfaceWalls(surface)) {
             const bool damage = wall.type == MapChipType::kDamageBlock;
-            if ((damage && !world_.presentation.showStageDamageBlockNeonOutlines_) ||
-                (!damage && !world_.presentation.showStageBlockNeonOutlines_)) {
+            if ((damage && !world_.visuals->showStageDamageBlockNeonOutlines) ||
+                (!damage && !world_.visuals->showStageBlockNeonOutlines)) {
                 continue;
             }
             const auto visual = Stage::SurfaceWallTransform(wall, surface);
@@ -269,20 +260,19 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
             auto world = [&](myEngine::Vector3 p) {
                 return myEngine::TransformMatrix(p, matrix);
             };
-            auto color = HeatShift(wall.exterior ? myEngine::Vector4{1.55f, .16f, .34f, 1.0f}
-                                                 : (damage ? world_.presentation.stageDamageBlockNeonColor_
-                                                           : world_.presentation.stageBlockNeonColor_),
-                                   world_.presentation.heatTint_, 0.7f);
+            auto color = wall.exterior ? myEngine::Vector4{1.55f, .16f, .34f, 1.0f}
+                                                 : (damage ? world_.visuals->stageDamageBlockNeonColor
+                                                           : world_.visuals->stageBlockNeonColor);
             // ランの見た目（計画書 p9 の H1）で壁の線を暗くする。
-            color.x *= world_.presentation.runNeonLook_.walls;
-            color.y *= world_.presentation.runNeonLook_.walls;
-            color.z *= world_.presentation.runNeonLook_.walls;
+            color.x *= world_.runLook->walls;
+            color.y *= world_.runLook->walls;
+            color.z *= world_.runLook->walls;
             float pulse = 1.0f;
             if (damage) {
-                pulse = world_.presentation.stageDamageBlockPulseMin_ +
-                        (world_.presentation.stageDamageBlockPulseMax_ - world_.presentation.stageDamageBlockPulseMin_) *
+                pulse = world_.visuals->stageDamageBlockPulseMin +
+                        (world_.visuals->stageDamageBlockPulseMax - world_.visuals->stageDamageBlockPulseMin) *
                             (.5f + .5f * std::sin(world_.presentation.stageDamageBlockPulseTime_ *
-                                                  world_.presentation.stageDamageBlockPulseSpeed_));
+                                                  world_.visuals->stageDamageBlockPulseSpeed));
             }
             color.x *= surface.blockEmission * pulse;
             color.y *= surface.blockEmission * pulse;
@@ -382,11 +372,11 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
             if (!block.isActive || (!isNormalBlock && !isDamageBlock)) {
                 continue;
             }
-            if ((isNormalBlock && !world_.presentation.showStageBlockNeonOutlines_) ||
-                (isDamageBlock && !world_.presentation.showStageDamageBlockNeonOutlines_)) {
+            if ((isNormalBlock && !world_.visuals->showStageBlockNeonOutlines) ||
+                (isDamageBlock && !world_.visuals->showStageDamageBlockNeonOutlines)) {
                 continue;
             }
-            if (world_.presentation.cullActorLocalGrid_ &&
+            if (world_.visuals->cullActorLocalGrid &&
                 !world_.resourceNeonRenderer->IsNearCamera2D(block.originalPos, 38.0f, 24.0f, MapChip::kBlockWidth * 1.5f)) {
                 continue;
             }
@@ -398,16 +388,16 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
             auto localToWorld = [&](const myEngine::Vector3& local) {
                 return myEngine::TransformMatrix(local, transform);
             };
-            myEngine::Vector4 blockNeonColor = HeatShift(world_.presentation.stageBlockNeonColor_, world_.presentation.heatTint_, 0.7f);
-            blockNeonColor.x *= world_.presentation.runNeonLook_.walls;
-            blockNeonColor.y *= world_.presentation.runNeonLook_.walls;
-            blockNeonColor.z *= world_.presentation.runNeonLook_.walls;
+            myEngine::Vector4 blockNeonColor = world_.visuals->stageBlockNeonColor;
+            blockNeonColor.x *= world_.runLook->walls;
+            blockNeonColor.y *= world_.runLook->walls;
+            blockNeonColor.z *= world_.runLook->walls;
             if (isDamageBlock) {
                 const float wave = 0.5f + 0.5f * std::sin(world_.presentation.stageDamageBlockPulseTime_ *
-                                                          world_.presentation.stageDamageBlockPulseSpeed_);
-                const float pulse = world_.presentation.stageDamageBlockPulseMin_ +
-                                    (world_.presentation.stageDamageBlockPulseMax_ - world_.presentation.stageDamageBlockPulseMin_) * wave;
-                blockNeonColor = world_.presentation.stageDamageBlockNeonColor_;
+                                                          world_.visuals->stageDamageBlockPulseSpeed);
+                const float pulse = world_.visuals->stageDamageBlockPulseMin +
+                                    (world_.visuals->stageDamageBlockPulseMax - world_.visuals->stageDamageBlockPulseMin) * wave;
+                blockNeonColor = world_.visuals->stageDamageBlockNeonColor;
                 blockNeonColor.x *= pulse;
                 blockNeonColor.y *= pulse;
                 blockNeonColor.z *= pulse;
@@ -423,10 +413,10 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
                 myEngine::Vector3 worldStart = localToWorld(start);
                 myEngine::Vector3 worldEnd = localToWorld(end);
                 myEngine::Vector3 worldNormal = localToWorld(localNormal) - localToWorld({0.0f, 0.0f, 0.0f});
-                if (myEngine::Length(worldNormal) > 0.0001f && world_.presentation.stageBlockNeonDepthBias_ > 0.0f) {
+                if (myEngine::Length(worldNormal) > 0.0001f && world_.visuals->stageBlockNeonDepthBias > 0.0f) {
                     worldNormal = myEngine::Normalize(worldNormal);
-                    worldStart = worldStart + worldNormal * world_.presentation.stageBlockNeonDepthBias_;
-                    worldEnd = worldEnd + worldNormal * world_.presentation.stageBlockNeonDepthBias_;
+                    worldStart = worldStart + worldNormal * world_.visuals->stageBlockNeonDepthBias;
+                    worldEnd = worldEnd + worldNormal * world_.visuals->stageBlockNeonDepthBias;
                 }
                 myEngine::NeonContourStyle contour;
                 contour.coreWidthRatio = boundary ? 0.13f : 0.10f;
@@ -443,7 +433,7 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
                 faceColor.z *= light;
                 contour.roundCaps = false; // 細分化した端点は、既に隣のブロックの辺と接している。
                 world_.resources.neonGridRenderer_->QueueContourLine(
-                    worldStart, worldEnd, world_.presentation.stageBlockNeonLineWidth_ * (boundary ? 0.82f : 0.48f), faceColor,
+                    worldStart, worldEnd, world_.visuals->stageBlockNeonLineWidth * (boundary ? 0.82f : 0.48f), faceColor,
                     cameraForward, contour);
             };
             auto shouldDrawFace = [&](const myEngine::Vector3& localCenter, const myEngine::Vector3& localNormal) {
@@ -514,12 +504,4 @@ void StageNeonRenderer::QueueStageBlockNeonOutlines()
     }
 }
 
-myEngine::Vector2 StageNeonRenderer::GetStagePostCacheUvOffset(const myEngine::Vector3& currentCameraPos) const
-{
-    const myEngine::Vector2 cacheCenterScreen = world_.gameplayHud->WorldToScreen(
-        {world_.presentation.stagePostCacheCameraPos_.x, world_.presentation.stagePostCacheCameraPos_.y, 0.0f});
-    const myEngine::Vector2 currentCenterScreen = world_.gameplayHud->WorldToScreen({currentCameraPos.x, currentCameraPos.y, 0.0f});
-    return {(cacheCenterScreen.x - currentCenterScreen.x) / static_cast<float>(myEngine::WinApp::kClientWidth),
-            (cacheCenterScreen.y - currentCenterScreen.y) / static_cast<float>(myEngine::WinApp::kClientHeight)};
-}
 } // namespace gameplay

@@ -6,7 +6,7 @@
 #include <string>
 
 namespace gameplay {
-/// @brief 育つ戦車の見た目：設定（glow）と今の状態を、描画が読む値（presentation.runNeonLook_）と弾の描画へ渡す。
+/// @brief 育つ戦車の見た目：設定（glow）と今の状態を、描画が読む値（GameWorld の runLook）と弾の描画へ渡す。
 /// 混み具合（敵の多さ）と、自機と宿敵の履帯戦車の向きを持つ。
 /// @note 設定は調整パネル（F2）で変わるので、控えずに毎回受け取る。
 class SurvivorNeonLook {

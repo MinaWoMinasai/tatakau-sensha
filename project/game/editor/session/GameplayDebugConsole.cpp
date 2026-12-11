@@ -17,12 +17,12 @@ using namespace detail;
 void GameplayEditor::DrawGameplayDebugUi()
 {
 #ifdef USE_IMGUI
-    if (!world_.presentation.showGameDebugConsole_) {
+    if (!world_.developerView->showGameDebugConsole) {
         return;
     }
 
     ImGui::SetNextWindowSize(ImVec2(620.0f, 540.0f), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin("ゲームデバッグコンソール", &world_.presentation.showGameDebugConsole_)) {
+    if (!ImGui::Begin("ゲームデバッグコンソール", &world_.developerView.Edit().showGameDebugConsole)) {
         ImGui::End();
         return;
     }
@@ -44,7 +44,10 @@ void GameplayEditor::DrawGameplayDebugUi()
 
         if (ImGui::BeginTabItem("ゲームプレイ")) {
             ImGui::Text("主砲: %s", world_.resources.player_->GetMainGun().name.c_str());
-            ImGui::Checkbox("デバッグ無敵: プレイヤーHPを減らさない", &world_.presentation.debugPlayerNoDamage_);
+            bool noDamage = world_.resources.player_->IsDebugNoDamage();
+            if (ImGui::Checkbox("デバッグ無敵: プレイヤーHPを減らさない", &noDamage)) {
+                world_.resources.player_->SetDebugNoDamage(noDamage);
+            }
             ImGui::EndTabItem();
         }
 
@@ -87,14 +90,14 @@ void GameplayEditor::DrawOverviewTab()
     ImGui::SeparatorText("処理時間比較");
     world_.performanceMonitor->DrawPerformanceBreakdownImGui();
     ImGui::Separator();
-    ImGui::Checkbox("追従HPバーを表示", &world_.combat.showFollowHpBars_);
-    ImGui::Checkbox("プレイヤースタミナバーを表示", &world_.combat.showPlayerStaminaBar_);
-    ImGui::Checkbox("当たり判定を表示 (F7)", &world_.presentation.showCollisionDebug_);
-    ImGui::Checkbox("弾の当たり判定も表示", &world_.presentation.showCollisionDebugBullets_);
-    ImGui::Checkbox("弾HP/貫通力ラベルを表示", &world_.presentation.showBulletStatusDebugOverlay_);
-    ImGui::Checkbox("弾HP/貫通力テーブルを表示", &world_.presentation.showBulletStatusDebugTable_);
-    ImGui::DragInt("弾ラベル最大数", &world_.presentation.bulletStatusDebugMaxLabels_, 1.0f, 1, 200);
-    ImGui::Checkbox("ポスト負荷表示を表示 (F8)", &world_.presentation.showPostProfileOverlay_);
+    ImGui::Checkbox("追従HPバーを表示", &world_.visuals.Edit().showFollowHpBars);
+    ImGui::Checkbox("プレイヤースタミナバーを表示", &world_.visuals.Edit().showPlayerStaminaBar);
+    ImGui::Checkbox("当たり判定を表示 (F7)", &world_.developerView.Edit().showCollisionDebug);
+    ImGui::Checkbox("弾の当たり判定も表示", &world_.developerView.Edit().showCollisionDebugBullets);
+    ImGui::Checkbox("弾HP/貫通力ラベルを表示", &world_.developerView.Edit().showBulletStatusDebugOverlay);
+    ImGui::Checkbox("弾HP/貫通力テーブルを表示", &world_.developerView.Edit().showBulletStatusDebugTable);
+    ImGui::DragInt("弾ラベル最大数", &world_.developerView.Edit().bulletStatusDebugMaxLabels, 1.0f, 1, 200);
+    ImGui::Checkbox("ポスト負荷表示を表示 (F8)", &world_.developerView.Edit().showPostProfileOverlay);
     bool gameplayOutlines = world_.combat.screenEffectDirector_.IsOutlineEnabled();
     if (ImGui::Checkbox("ゲーム用 Depth Based Outline", &gameplayOutlines)) {
         world_.combat.screenEffectDirector_.SetOutlineEnabled(gameplayOutlines);
@@ -131,22 +134,22 @@ void GameplayEditor::DrawGameTextLook()
     if (ImGui::CollapsingHeader("ゲーム文字 / ネオン", ImGuiTreeNodeFlags_DefaultOpen)) {
         const char* fontModes[] = {"オリジナルへ戻す (Meiryo)", "Zen Maru Gothic Bold"};
         bool appearanceChanged =
-            ImGui::Combo("ゲームフォント", &world_.combat.gameTextFontMode_, fontModes, IM_ARRAYSIZE(fontModes));
-        appearanceChanged |= ImGui::Checkbox("文字ネオンを有効化", &world_.combat.gameTextNeonEnabled_);
-        appearanceChanged |= ImGui::Checkbox("黒アウトラインを表示", &world_.combat.gameTextOutlineEnabled_);
-        appearanceChanged |= ImGui::ColorEdit4("文字アウトライン色", &world_.combat.gameTextOutlineColor_.x);
-        appearanceChanged |= ImGui::DragFloat("文字アウトライン幅", &world_.combat.gameTextOutlineThickness_, 0.05f, 0.0f, 8.0f);
-        appearanceChanged |= ImGui::ColorEdit4("文字発光色", &world_.combat.gameTextNeonStyle_.glowColor.x);
+            ImGui::Combo("ゲームフォント", &world_.visuals.Edit().gameTextFontMode, fontModes, IM_ARRAYSIZE(fontModes));
+        appearanceChanged |= ImGui::Checkbox("文字ネオンを有効化", &world_.visuals.Edit().gameTextNeonEnabled);
+        appearanceChanged |= ImGui::Checkbox("黒アウトラインを表示", &world_.visuals.Edit().gameTextOutlineEnabled);
+        appearanceChanged |= ImGui::ColorEdit4("文字アウトライン色", &world_.visuals.Edit().gameTextOutlineColor.x);
+        appearanceChanged |= ImGui::DragFloat("文字アウトライン幅", &world_.visuals.Edit().gameTextOutlineThickness, 0.05f, 0.0f, 8.0f);
+        appearanceChanged |= ImGui::ColorEdit4("文字発光色", &world_.visuals.Edit().gameTextNeonStyle.glowColor.x);
         appearanceChanged |=
-            ImGui::DragFloat("文字発光源輝度", &world_.combat.gameTextNeonStyle_.sourceBrightness, 0.02f, 0.0f, 8.0f);
+            ImGui::DragFloat("文字発光源輝度", &world_.visuals.Edit().gameTextNeonStyle.sourceBrightness, 0.02f, 0.0f, 8.0f);
         appearanceChanged |=
-            ImGui::DragFloat("文字ブルームしきい値", &world_.combat.gameTextNeonStyle_.threshold, 0.01f, 0.0f, 4.0f);
-        appearanceChanged |= ImGui::DragFloat("文字内光強度", &world_.combat.gameTextNeonStyle_.innerIntensity, 0.01f, 0.0f, 4.0f);
-        appearanceChanged |= ImGui::DragFloat("文字外光強度", &world_.combat.gameTextNeonStyle_.outerIntensity, 0.01f, 0.0f, 4.0f);
+            ImGui::DragFloat("文字ブルームしきい値", &world_.visuals.Edit().gameTextNeonStyle.threshold, 0.01f, 0.0f, 4.0f);
+        appearanceChanged |= ImGui::DragFloat("文字内光強度", &world_.visuals.Edit().gameTextNeonStyle.innerIntensity, 0.01f, 0.0f, 4.0f);
+        appearanceChanged |= ImGui::DragFloat("文字外光強度", &world_.visuals.Edit().gameTextNeonStyle.outerIntensity, 0.01f, 0.0f, 4.0f);
         if (ImGui::Button("文字表示を完全に元へ戻す")) {
-            world_.combat.gameTextFontMode_ = 0;
-            world_.combat.gameTextNeonEnabled_ = false;
-            world_.combat.gameTextOutlineEnabled_ = false;
+            world_.visuals.Edit().gameTextFontMode = 0;
+            world_.visuals.Edit().gameTextNeonEnabled = false;
+            world_.visuals.Edit().gameTextOutlineEnabled = false;
             appearanceChanged = true;
         }
         if (appearanceChanged) {
@@ -159,7 +162,7 @@ void GameplayEditor::DrawGameTextLook()
 void GameplayEditor::DrawStageSurfaceLook()
 {
     if (ImGui::CollapsingHeader("Phase 1.5 / 床・連続壁", ImGuiTreeNodeFlags_DefaultOpen)) {
-        auto& surface = world_.presentation.stageSurface_;
+        auto& surface = world_.visuals.Edit().stageSurface;
         ImGui::Checkbox("新しいステージ表現を使用", &surface.enabled);
         if (ImGui::Button("従来表示へ戻す")) {
             surface.enabled = false;
@@ -187,8 +190,8 @@ void GameplayEditor::DrawStageSurfaceLook()
         ImGui::SliderFloat("床の局所光半径", &surface.floorLocalRadius, 2, 24);
         ImGui::SliderFloat("光源の高さ（XY平面基準）", &surface.floorLocalHeight, .5f, 8);
         ImGui::SliderFloat("床の法線ディテール（実験）", &surface.floorDetail, 0, .2f);
-        ImGui::Checkbox("開発用 / 軽く傾けた視点", &world_.presentation.developerStageTilt_);
-        ImGui::SliderFloat("比較視点の角度", &world_.presentation.developerStageTiltDegrees_, 5, 28);
+        ImGui::Checkbox("開発用 / 軽く傾けた視点", &world_.developerView.Edit().developerStageTilt);
+        ImGui::SliderFloat("比較視点の角度", &world_.developerView.Edit().developerStageTiltDegrees, 5, 28);
         ImGui::Checkbox("不透明3D床", &surface.floorEnabled);
         ImGui::ColorEdit3("床の色", &surface.floorColor.x);
         ImGui::SliderFloat("床の金属度", &surface.floorMetallic, 0.0f, 1.0f);
@@ -210,17 +213,17 @@ void GameplayEditor::DrawStageSurfaceLook()
         const char* stageDebugViews[] = {"エンジン設定に従う", "最終表示",       "Scene Color",  "Bloom Only", "線形深度",
                                          "Depth Edge",         "深度からの法線", "法線バッファ", "SSAO",       "SSR",
                                          "SSR Mask",           "粗さ",           "金属度",       "AO材質",     "材質分類"};
-        int stageDebugView = world_.presentation.developerStageSurfaceDebugView_ + 1;
+        int stageDebugView = world_.developerView->developerStageSurfaceDebugView + 1;
         if (ImGui::Combo("ステージ診断表示", &stageDebugView, stageDebugViews, IM_ARRAYSIZE(stageDebugViews))) {
-            world_.presentation.developerStageSurfaceDebugView_ = stageDebugView - 1;
+            world_.developerView.Edit().developerStageSurfaceDebugView = stageDebugView - 1;
         }
         const char* resolveModes[] = {"エンジン設定", "OFF", "ON"};
-        int ao = world_.presentation.developerStageSurfaceSSAO_ + 1, ssr = world_.presentation.developerStageSurfaceSSR_ + 1;
+        int ao = world_.developerView->developerStageSurfaceSSAO + 1, ssr = world_.developerView->developerStageSurfaceSSR + 1;
         if (ImGui::Combo("SSAO 比較", &ao, resolveModes, IM_ARRAYSIZE(resolveModes))) {
-            world_.presentation.developerStageSurfaceSSAO_ = ao - 1;
+            world_.developerView.Edit().developerStageSurfaceSSAO = ao - 1;
         }
         if (ImGui::Combo("SSR 比較", &ssr, resolveModes, IM_ARRAYSIZE(resolveModes))) {
-            world_.presentation.developerStageSurfaceSSR_ = ssr - 1;
+            world_.developerView.Edit().developerStageSurfaceSSR = ssr - 1;
         }
         ImGui::TextDisabled("衝突・移動・弾道を保持。傾斜視点は開発比較専用。保存は上の見た目設定ボタン。");
     }
@@ -229,94 +232,94 @@ void GameplayEditor::DrawStageSurfaceLook()
 void GameplayEditor::DrawNeonLook()
 {
     if (ImGui::CollapsingHeader("ネオングリッド", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::Checkbox("背景グリッドを表示", &world_.presentation.showNeonGrid_);
-        ImGui::Checkbox("キャラ周辺グリッドを表示", &world_.presentation.showActorLocalGrid_);
-        ImGui::Checkbox("グリッドにポストエフェクト", &world_.presentation.enableNeonGridPostEffect_);
-        ImGui::DragFloat("背景グリッド間隔", &world_.presentation.worldGridSpacing_, 0.05f, 0.25f, 8.0f);
-        ImGui::DragFloat("背景グリッド線幅", &world_.presentation.worldGridLineWidth_, 0.005f, 0.005f, 0.5f);
-        ImGui::ColorEdit4("背景グリッド色", &world_.presentation.worldGridColor_.x);
-        ImGui::DragFloat("キャラ周辺グリッド半径", &world_.presentation.actorGridRadius_, 0.05f, 0.5f, 16.0f);
-        ImGui::DragFloat("キャラ周辺グリッド間隔", &world_.presentation.actorGridSpacing_, 0.025f, 0.2f, 3.0f);
-        ImGui::DragFloat("キャラ周辺グリッド線幅", &world_.presentation.actorGridLineWidth_, 0.005f, 0.005f, 0.5f);
-        ImGui::DragFloat("ネオンライン外縁フェード", &world_.presentation.neonLineSoftEdgeRatio_, 0.01f, 0.0f, 0.95f);
-        ImGui::DragFloat("ネオンライン芯の明るさ", &world_.presentation.neonLineCoreIntensity_, 0.01f, 0.0f, 3.0f);
+        ImGui::Checkbox("背景グリッドを表示", &world_.visuals.Edit().showNeonGrid);
+        ImGui::Checkbox("キャラ周辺グリッドを表示", &world_.visuals.Edit().showActorLocalGrid);
+        ImGui::Checkbox("グリッドにポストエフェクト", &world_.visuals.Edit().enableNeonGridPostEffect);
+        ImGui::DragFloat("背景グリッド間隔", &world_.visuals.Edit().worldGridSpacing, 0.05f, 0.25f, 8.0f);
+        ImGui::DragFloat("背景グリッド線幅", &world_.visuals.Edit().worldGridLineWidth, 0.005f, 0.005f, 0.5f);
+        ImGui::ColorEdit4("背景グリッド色", &world_.visuals.Edit().worldGridColor.x);
+        ImGui::DragFloat("キャラ周辺グリッド半径", &world_.visuals.Edit().actorGridRadius, 0.05f, 0.5f, 16.0f);
+        ImGui::DragFloat("キャラ周辺グリッド間隔", &world_.visuals.Edit().actorGridSpacing, 0.025f, 0.2f, 3.0f);
+        ImGui::DragFloat("キャラ周辺グリッド線幅", &world_.visuals.Edit().actorGridLineWidth, 0.005f, 0.005f, 0.5f);
+        ImGui::DragFloat("ネオンライン外縁フェード", &world_.visuals.Edit().neonLineSoftEdgeRatio, 0.01f, 0.0f, 0.95f);
+        ImGui::DragFloat("ネオンライン芯の明るさ", &world_.visuals.Edit().neonLineCoreIntensity, 0.01f, 0.0f, 3.0f);
         ImGui::SeparatorText("ネオン三角形パーティクル");
         const char* triangleEffectModes[] = {"枠線ネオン", "旧モデル粒子", "ハイブリッド"};
-        if (ImGui::Combo("三角形演出方式", &world_.presentation.neonTriangleEffectMode_, triangleEffectModes,
+        if (ImGui::Combo("三角形演出方式", &world_.visuals.Edit().neonTriangleEffectMode, triangleEffectModes,
                          IM_ARRAYSIZE(triangleEffectModes))) {
             myEngine::ParticleManager::GetInstance()->SetNeonTriangleEffectMode(
-                static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(world_.presentation.neonTriangleEffectMode_));
+                static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(world_.visuals->neonTriangleEffectMode));
         }
         bool useGpuParticleUpdate = myEngine::ParticleManager::GetInstance()->IsUseGpuUpdate();
         if (ImGui::Checkbox("GPUパーティクル更新", &useGpuParticleUpdate)) {
             myEngine::ParticleManager::GetInstance()->SetUseGpuUpdate(useGpuParticleUpdate);
         }
         ImGui::TextDisabled("OFF: 旧CPU行列生成（枠線比較用）");
-        ImGui::DragFloat("三角形 外光幅倍率", &world_.presentation.neonParticleTriangleGlowWidthScale_, 0.05f, 1.0f, 8.0f);
-        ImGui::DragFloat("三角形 白芯幅倍率", &world_.presentation.neonParticleTriangleCoreWidthScale_, 0.01f, 0.01f, 1.0f);
-        ImGui::DragFloat("三角形 発光強度", &world_.presentation.neonParticleTriangleBrightness_, 0.05f, 0.0f, 5.0f);
-        ImGui::DragInt("三角形 残像数", &world_.presentation.neonParticleTriangleTrailCopies_, 1.0f, 0, 8);
-        ImGui::DragFloat("三角形 残像間隔", &world_.presentation.neonParticleTriangleTrailSpacing_, 0.01f, 0.0f, 2.0f);
-        ImGui::DragFloat("三角形 出現時サイズ", &world_.presentation.neonParticleTriangleBirthScale_, 0.01f, 0.05f, 1.0f);
-        ImGui::ColorEdit4("プレイヤーグリッド色", &world_.presentation.playerGridColor_.x);
-        ImGui::ColorEdit4("ボスグリッド色", &world_.presentation.enemyGridColor_.x);
-        ImGui::ColorEdit4("経験値敵グリッド色", &world_.presentation.expEnemyGridColor_.x);
-        ImGui::Checkbox("画面外の周辺グリッドを省略", &world_.presentation.cullActorLocalGrid_);
-        ImGui::DragInt("経験値敵グリッド最大数", &world_.presentation.maxExpEnemyLocalGrids_, 1.0f, 0, 60);
+        ImGui::DragFloat("三角形 外光幅倍率", &world_.visuals.Edit().neonParticleTriangleGlowWidthScale, 0.05f, 1.0f, 8.0f);
+        ImGui::DragFloat("三角形 白芯幅倍率", &world_.visuals.Edit().neonParticleTriangleCoreWidthScale, 0.01f, 0.01f, 1.0f);
+        ImGui::DragFloat("三角形 発光強度", &world_.visuals.Edit().neonParticleTriangleBrightness, 0.05f, 0.0f, 5.0f);
+        ImGui::DragInt("三角形 残像数", &world_.visuals.Edit().neonParticleTriangleTrailCopies, 1.0f, 0, 8);
+        ImGui::DragFloat("三角形 残像間隔", &world_.visuals.Edit().neonParticleTriangleTrailSpacing, 0.01f, 0.0f, 2.0f);
+        ImGui::DragFloat("三角形 出現時サイズ", &world_.visuals.Edit().neonParticleTriangleBirthScale, 0.01f, 0.05f, 1.0f);
+        ImGui::ColorEdit4("プレイヤーグリッド色", &world_.visuals.Edit().playerGridColor.x);
+        ImGui::ColorEdit4("ボスグリッド色", &world_.visuals.Edit().enemyGridColor.x);
+        ImGui::ColorEdit4("経験値敵グリッド色", &world_.visuals.Edit().expEnemyGridColor.x);
+        ImGui::Checkbox("画面外の周辺グリッドを省略", &world_.visuals.Edit().cullActorLocalGrid);
+        ImGui::DragInt("経験値敵グリッド最大数", &world_.visuals.Edit().maxExpEnemyLocalGrids, 1.0f, 0, 60);
         ImGui::SeparatorText("ステージブロック枠線");
-        ImGui::Checkbox("通常ブロックに3Dネオン枠線", &world_.presentation.showStageBlockNeonOutlines_);
-        ImGui::Checkbox("通常ブロック本体を表示", &world_.presentation.showStageNormalBlockBodies_);
-        ImGui::DragFloat("共通ブロック枠線幅", &world_.presentation.stageBlockNeonLineWidth_, 0.005f, 0.005f, 0.5f);
-        ImGui::DragFloat("共通ブロック枠線の深度オフセット", &world_.presentation.stageBlockNeonDepthBias_, 0.001f, 0.0f, 0.2f);
-        ImGui::ColorEdit4("通常ブロック枠線色", &world_.presentation.stageBlockNeonColor_.x);
-        ImGui::Checkbox("ダメージブロックに3Dネオン枠線", &world_.presentation.showStageDamageBlockNeonOutlines_);
-        ImGui::ColorEdit4("ダメージブロック枠線色", &world_.presentation.stageDamageBlockNeonColor_.x);
-        ImGui::DragFloat("ダメージブロック点滅速度", &world_.presentation.stageDamageBlockPulseSpeed_, 0.1f, 0.0f, 30.0f);
-        ImGui::DragFloatRange2("ダメージブロック点滅輝度", &world_.presentation.stageDamageBlockPulseMin_,
-                               &world_.presentation.stageDamageBlockPulseMax_, 0.01f, 0.0f, 4.0f, "最小 %.2f", "最大 %.2f");
+        ImGui::Checkbox("通常ブロックに3Dネオン枠線", &world_.visuals.Edit().showStageBlockNeonOutlines);
+        ImGui::Checkbox("通常ブロック本体を表示", &world_.visuals.Edit().showStageNormalBlockBodies);
+        ImGui::DragFloat("共通ブロック枠線幅", &world_.visuals.Edit().stageBlockNeonLineWidth, 0.005f, 0.005f, 0.5f);
+        ImGui::DragFloat("共通ブロック枠線の深度オフセット", &world_.visuals.Edit().stageBlockNeonDepthBias, 0.001f, 0.0f, 0.2f);
+        ImGui::ColorEdit4("通常ブロック枠線色", &world_.visuals.Edit().stageBlockNeonColor.x);
+        ImGui::Checkbox("ダメージブロックに3Dネオン枠線", &world_.visuals.Edit().showStageDamageBlockNeonOutlines);
+        ImGui::ColorEdit4("ダメージブロック枠線色", &world_.visuals.Edit().stageDamageBlockNeonColor.x);
+        ImGui::DragFloat("ダメージブロック点滅速度", &world_.visuals.Edit().stageDamageBlockPulseSpeed, 0.1f, 0.0f, 30.0f);
+        ImGui::DragFloatRange2("ダメージブロック点滅輝度", &world_.visuals.Edit().stageDamageBlockPulseMin,
+                               &world_.visuals.Edit().stageDamageBlockPulseMax, 0.01f, 0.0f, 4.0f, "最小 %.2f", "最大 %.2f");
         ImGui::SeparatorText("経験値敵ネオン表示");
         const char* expEnemyNeonModes[] = {"3Dモデル", "ビルボード枠線", "3D枠線", "黒塗り+3D枠線"};
-        ImGui::Combo("経験値敵の表示", &world_.presentation.expEnemyNeonRenderMode_, expEnemyNeonModes,
+        ImGui::Combo("経験値敵の表示", &world_.visuals.Edit().expEnemyNeonRenderMode, expEnemyNeonModes,
                      IM_ARRAYSIZE(expEnemyNeonModes));
-        ImGui::DragFloat("四角敵ネオンサイズ", &world_.presentation.expEnemyNeonSquareSize_, 0.025f, 0.2f, 4.0f);
-        ImGui::DragFloat("三角敵ネオン半径", &world_.presentation.expEnemyNeonTriangleRadius_, 0.025f, 0.2f, 4.0f);
-        ImGui::DragFloat("五角敵ネオン半径", &world_.presentation.expEnemyNeonPentagonRadius_, 0.025f, 0.2f, 4.0f);
-        ImGui::DragFloat("射撃敵ネオン半径", &world_.presentation.expEnemyNeonShooterRadius_, 0.025f, 0.2f, 4.0f);
-        ImGui::DragFloat("敵ネオン線幅", &world_.presentation.expEnemyNeonLineWidth_, 0.005f, 0.01f, 0.5f);
+        ImGui::DragFloat("四角敵ネオンサイズ", &world_.visuals.Edit().expEnemyNeonSquareSize, 0.025f, 0.2f, 4.0f);
+        ImGui::DragFloat("三角敵ネオン半径", &world_.visuals.Edit().expEnemyNeonTriangleRadius, 0.025f, 0.2f, 4.0f);
+        ImGui::DragFloat("五角敵ネオン半径", &world_.visuals.Edit().expEnemyNeonPentagonRadius, 0.025f, 0.2f, 4.0f);
+        ImGui::DragFloat("射撃敵ネオン半径", &world_.visuals.Edit().expEnemyNeonShooterRadius, 0.025f, 0.2f, 4.0f);
+        ImGui::DragFloat("敵ネオン線幅", &world_.visuals.Edit().expEnemyNeonLineWidth, 0.005f, 0.01f, 0.5f);
         ImGui::SeparatorText("プレイヤー / ボス ネオン表示");
         const char* actorNeonModes[] = {"3Dモデル", "ビルボード枠線"};
-        ImGui::Combo("プレイヤー表示", &world_.presentation.playerNeonRenderMode_, actorNeonModes, IM_ARRAYSIZE(actorNeonModes));
-        ImGui::Combo("ボス表示", &world_.presentation.bossNeonRenderMode_, actorNeonModes, IM_ARRAYSIZE(actorNeonModes));
-        ImGui::DragFloat("プレイヤー板ポリ半径", &world_.presentation.playerNeonBillboardRadius_, 0.025f, 0.2f, 4.0f);
-        ImGui::DragFloat("ボス板ポリ半径", &world_.presentation.bossNeonBillboardRadius_, 0.025f, 0.2f, 5.0f);
-        ImGui::DragFloat("プレイヤー/ボス線幅", &world_.presentation.actorNeonBillboardLineWidth_, 0.005f, 0.01f, 0.5f);
+        ImGui::Combo("プレイヤー表示", &world_.visuals.Edit().playerNeonRenderMode, actorNeonModes, IM_ARRAYSIZE(actorNeonModes));
+        ImGui::Combo("ボス表示", &world_.visuals.Edit().bossNeonRenderMode, actorNeonModes, IM_ARRAYSIZE(actorNeonModes));
+        ImGui::DragFloat("プレイヤー板ポリ半径", &world_.visuals.Edit().playerNeonBillboardRadius, 0.025f, 0.2f, 4.0f);
+        ImGui::DragFloat("ボス板ポリ半径", &world_.visuals.Edit().bossNeonBillboardRadius, 0.025f, 0.2f, 5.0f);
+        ImGui::DragFloat("プレイヤー/ボス線幅", &world_.visuals.Edit().actorNeonBillboardLineWidth, 0.005f, 0.01f, 0.5f);
         ImGui::SeparatorText("ボス砲塔位置");
-        ImGui::DragFloat("ボス砲塔 前後位置", &world_.presentation.bossNeonBarrelForwardOffset_, 0.01f, -2.0f, 3.0f);
-        ImGui::DragFloat("ボス砲塔 横位置", &world_.presentation.bossNeonBarrelSideOffset_, 0.01f, -2.0f, 2.0f);
-        ImGui::DragFloat("ボス砲塔 長さ", &world_.presentation.bossNeonBarrelLengthScale_, 0.01f, 0.1f, 4.0f);
-        ImGui::DragFloat("ボス砲塔 太さ", &world_.presentation.bossNeonBarrelWidthScale_, 0.01f, 0.05f, 2.0f);
-        ImGui::DragFloat("ボス砲塔 角度補正", &world_.presentation.bossNeonBarrelAngleDeg_, 0.25f, -180.0f, 180.0f);
+        ImGui::DragFloat("ボス砲塔 前後位置", &world_.visuals.Edit().bossNeonBarrelForwardOffset, 0.01f, -2.0f, 3.0f);
+        ImGui::DragFloat("ボス砲塔 横位置", &world_.visuals.Edit().bossNeonBarrelSideOffset, 0.01f, -2.0f, 2.0f);
+        ImGui::DragFloat("ボス砲塔 長さ", &world_.visuals.Edit().bossNeonBarrelLengthScale, 0.01f, 0.1f, 4.0f);
+        ImGui::DragFloat("ボス砲塔 太さ", &world_.visuals.Edit().bossNeonBarrelWidthScale, 0.01f, 0.05f, 2.0f);
+        ImGui::DragFloat("ボス砲塔 角度補正", &world_.visuals.Edit().bossNeonBarrelAngleDeg, 0.25f, -180.0f, 180.0f);
         ImGui::SeparatorText("板ポリ本体の塗り");
-        ImGui::Checkbox("プレイヤー/ボス本体を暗く塗る", &world_.presentation.fillActorNeonBodies_);
-        ImGui::ColorEdit4("本体の塗り色", &world_.presentation.actorNeonBodyFillColor_.x, ImGuiColorEditFlags_Float);
-        ImGui::SliderFloat("ダッシュ中の本体濃度", &world_.presentation.playerDashCurrentAlpha_, 0.05f, 1.0f);
-        ImGui::SliderFloat("残像の濃度", &world_.presentation.playerAfterimageAlpha_, 0.05f, 1.0f);
-        ImGui::DragFloat("残像の生成間隔", &world_.presentation.playerAfterimageInterval_, 0.005f, 0.01f, 0.25f);
-        ImGui::DragFloat("残像の寿命", &world_.presentation.playerAfterimageLifetime_, 0.01f, 0.05f, 1.0f);
+        ImGui::Checkbox("プレイヤー/ボス本体を暗く塗る", &world_.visuals.Edit().fillActorNeonBodies);
+        ImGui::ColorEdit4("本体の塗り色", &world_.visuals.Edit().actorNeonBodyFillColor.x, ImGuiColorEditFlags_Float);
+        ImGui::SliderFloat("ダッシュ中の本体濃度", &world_.visuals.Edit().playerDashCurrentAlpha, 0.05f, 1.0f);
+        ImGui::SliderFloat("残像の濃度", &world_.visuals.Edit().playerAfterimageAlpha, 0.05f, 1.0f);
+        ImGui::DragFloat("残像の生成間隔", &world_.visuals.Edit().playerAfterimageInterval, 0.005f, 0.01f, 0.25f);
+        ImGui::DragFloat("残像の寿命", &world_.visuals.Edit().playerAfterimageLifetime, 0.01f, 0.05f, 1.0f);
         ImGui::SeparatorText("ネオン三角形デモ");
-        ImGui::Checkbox("ネオン三角形デモを表示", &world_.presentation.showNeonTriangleDemo_);
-        ImGui::DragFloat3("ネオン三角形 位置", &world_.presentation.neonTriangleDemoCenter_.x, 0.05f);
-        ImGui::DragFloat("ネオン三角形 半径", &world_.presentation.neonTriangleDemoRadius_, 0.05f, 0.1f, 12.0f);
-        ImGui::DragFloat("ネオン三角形 線幅", &world_.validation.neonTriangleDemoLineWidth_, 0.005f, 0.005f, 1.0f);
-        ImGui::DragFloat("ネオン三角形 回転速度", &world_.validation.neonTriangleDemoRotateSpeed_, 0.01f, -5.0f, 5.0f);
-        ImGui::ColorEdit4("ネオン三角形 色", &world_.validation.neonTriangleDemoColor_.x);
+        ImGui::Checkbox("ネオン三角形デモを表示", &world_.visuals.Edit().showNeonTriangleDemo);
+        ImGui::DragFloat3("ネオン三角形 位置", &world_.visuals.Edit().neonTriangleDemoCenter.x, 0.05f);
+        ImGui::DragFloat("ネオン三角形 半径", &world_.visuals.Edit().neonTriangleDemoRadius, 0.05f, 0.1f, 12.0f);
+        ImGui::DragFloat("ネオン三角形 線幅", &world_.visuals.Edit().neonTriangleDemoLineWidth, 0.005f, 0.005f, 1.0f);
+        ImGui::DragFloat("ネオン三角形 回転速度", &world_.visuals.Edit().neonTriangleDemoRotateSpeed, 0.01f, -5.0f, 5.0f);
+        ImGui::ColorEdit4("ネオン三角形 色", &world_.visuals.Edit().neonTriangleDemoColor.x);
     }
 }
 
 void GameplayEditor::DrawBulletTrailLook()
 {
     if (ImGui::CollapsingHeader("弾の軌跡", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::Checkbox("弾軌跡にポストエフェクト", &world_.presentation.enableBulletTrailPostEffect_);
+        ImGui::Checkbox("弾軌跡にポストエフェクト", &world_.visuals.Edit().enableBulletTrailPostEffect);
         BulletTrailSettings bulletTrail = world_.resources.bulletManager_->GetTrailSettings();
         ImGui::DragFloat("プレイヤー軌跡半幅", &bulletTrail.playerHalfWidth, 0.01f, 0.01f, 1.5f);
         ImGui::DragFloat("敵軌跡半幅", &bulletTrail.enemyHalfWidth, 0.01f, 0.01f, 1.5f);
@@ -367,40 +370,40 @@ void GameplayEditor::DrawPostTab()
     }
     ImGui::Separator();
     if (ImGui::Button("全ポスト有効")) {
-        world_.presentation.enableNeonGridPostEffect_ = true;
-        world_.presentation.enableStagePostEffect_ = true;
-        world_.presentation.enableBulletTrailPostEffect_ = true;
-        world_.presentation.enableParticlePostEffect_ = true;
-        world_.combat.enablePlayerPostEffect_ = true;
-        world_.combat.enableEnemyPostEffect_ = true;
-        world_.presentation.enableExpEnemyPostEffect_ = true;
+        world_.visuals.Edit().enableNeonGridPostEffect = true;
+        world_.visuals.Edit().enableStagePostEffect = true;
+        world_.visuals.Edit().enableBulletTrailPostEffect = true;
+        world_.visuals.Edit().enableParticlePostEffect = true;
+        world_.visuals.Edit().enablePlayerPostEffect = true;
+        world_.visuals.Edit().enableEnemyPostEffect = true;
+        world_.visuals.Edit().enableExpEnemyPostEffect = true;
     }
     ImGui::SameLine();
     if (ImGui::Button("全ポスト無効")) {
-        world_.presentation.enableNeonGridPostEffect_ = false;
-        world_.presentation.enableStagePostEffect_ = false;
-        world_.presentation.enableBulletTrailPostEffect_ = false;
-        world_.presentation.enableParticlePostEffect_ = false;
-        world_.combat.enablePlayerPostEffect_ = false;
-        world_.combat.enableEnemyPostEffect_ = false;
-        world_.presentation.enableExpEnemyPostEffect_ = false;
+        world_.visuals.Edit().enableNeonGridPostEffect = false;
+        world_.visuals.Edit().enableStagePostEffect = false;
+        world_.visuals.Edit().enableBulletTrailPostEffect = false;
+        world_.visuals.Edit().enableParticlePostEffect = false;
+        world_.visuals.Edit().enablePlayerPostEffect = false;
+        world_.visuals.Edit().enableEnemyPostEffect = false;
+        world_.visuals.Edit().enableExpEnemyPostEffect = false;
     }
     if (ImGui::CollapsingHeader("プレイヤー", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::Checkbox("プレイヤーポストを有効", &world_.combat.enablePlayerPostEffect_);
+        ImGui::Checkbox("プレイヤーポストを有効", &world_.visuals.Edit().enablePlayerPostEffect);
         world_.gameplaySettings->DrawPostEffectParamControls("Player", world_.resources.playerPostEffect_->GetParam());
     }
     if (ImGui::CollapsingHeader("ボス敵")) {
-        ImGui::Checkbox("ボス敵ポストを有効", &world_.combat.enableEnemyPostEffect_);
+        ImGui::Checkbox("ボス敵ポストを有効", &world_.visuals.Edit().enableEnemyPostEffect);
         world_.gameplaySettings->DrawPostEffectParamControls("Enemy", world_.resources.enemyPostEffect_->GetParam());
     }
     if (ImGui::CollapsingHeader("経験値敵")) {
-        ImGui::Checkbox("経験値敵ポストを有効", &world_.presentation.enableExpEnemyPostEffect_);
+        ImGui::Checkbox("経験値敵ポストを有効", &world_.visuals.Edit().enableExpEnemyPostEffect);
         world_.gameplaySettings->DrawPostEffectParamControls("ExpEnemy", world_.resources.expEnemyPostEffect_->GetParam());
-        ImGui::DragFloat("ポスト省略範囲 半幅", &world_.presentation.expEnemyPostVisibleHalfWidth_, 0.5f, 10.0f, 80.0f);
-        ImGui::DragFloat("ポスト省略範囲 半高さ", &world_.presentation.expEnemyPostVisibleHalfHeight_, 0.5f, 10.0f, 60.0f);
+        ImGui::DragFloat("ポスト省略範囲 半幅", &world_.visuals.Edit().expEnemyPostVisibleHalfWidth, 0.5f, 10.0f, 80.0f);
+        ImGui::DragFloat("ポスト省略範囲 半高さ", &world_.visuals.Edit().expEnemyPostVisibleHalfHeight, 0.5f, 10.0f, 60.0f);
     }
     if (ImGui::CollapsingHeader("ステージ")) {
-        ImGui::Checkbox("ステージポストを有効", &world_.presentation.enableStagePostEffect_);
+        ImGui::Checkbox("ステージポストを有効", &world_.visuals.Edit().enableStagePostEffect);
         world_.gameplaySettings->DrawPostEffectParamControls("Stage", world_.resources.stagePostEffect_->GetParam());
         ImGui::Text("ステージは軽量化のためブルーム加算のみを使います。");
     }
@@ -418,17 +421,17 @@ void GameplayEditor::DrawPostTab()
 void GameplayEditor::DrawBloomComparison()
 {
     const char* bloomModes[] = {"Engine setting", "Bloom OFF", "Legacy Bloom", "Quality Bloom", "Light Bloom"};
-    int bloomSelection = world_.presentation.developerBloomComparisonMode_ + 1;
+    int bloomSelection = world_.developerView->developerBloomComparisonMode + 1;
     ImGui::BeginDisabled(myEngine::RuntimeProfiler::Get().IsCaptureActive());
     if (ImGui::Combo("Developer Bloom comparison", &bloomSelection, bloomModes, 5)) {
-        world_.presentation.developerBloomComparisonMode_ = bloomSelection - 1;
+        world_.developerView.Edit().developerBloomComparisonMode = bloomSelection - 1;
     }
     const char* toneModes[] = {"Engine tone mapping", "Legacy ACES", "Hue-preserving shoulder"};
-    int toneSelection = world_.presentation.developerToneMappingMode_ < 0 ? 0 : world_.presentation.developerToneMappingMode_;
+    int toneSelection = world_.developerView->developerToneMappingMode < 0 ? 0 : world_.developerView->developerToneMappingMode;
     if (ImGui::Combo("Developer tone mapping", &toneSelection, toneModes, 3)) {
-        world_.presentation.developerToneMappingMode_ = toneSelection == 0 ? -1 : toneSelection;
+        world_.developerView.Edit().developerToneMappingMode = toneSelection == 0 ? -1 : toneSelection;
     }
-    ImGui::Checkbox("Freeze game for Bloom comparison", &world_.presentation.developerBloomFreeze_);
+    ImGui::Checkbox("Freeze game for Bloom comparison", &world_.developerView.Edit().developerBloomFreeze);
     ImGui::EndDisabled();
     ImGui::TextWrapped(
         "Developer-only temporary comparison. OFF/Legacy/Quality/Light affects local object and global Bloom; source cores, camera and gameplay remain unchanged. Text glow uses its own display-safe additive route after tone mapping. Engine setting restores the normal configuration.");
@@ -462,12 +465,12 @@ void GameplayEditor::DrawBloomComparison()
 void GameplayEditor::DrawGridAndTrailPost()
 {
     if (ImGui::CollapsingHeader("グリッド / 弾軌跡 / パーティクル")) {
-        ImGui::Checkbox("グリッドポストを有効", &world_.presentation.enableNeonGridPostEffect_);
+        ImGui::Checkbox("グリッドポストを有効", &world_.visuals.Edit().enableNeonGridPostEffect);
         myEngine::BloomParam& gridPost = world_.resources.neonGridPostEffect_->GetParam();
         ImGui::DragFloat("グリッド発光強度", &gridPost.intensity, 0.01f, 0.0f, 6.0f);
         ImGui::DragFloat("グリッドQuality Gain", &gridPost.bloomGain, 0.01f, 0.0f, 2.0f);
         ImGui::DragFloat("グリッド発光しきい値", &gridPost.threshold, 0.01f, 0.0f, 2.0f);
-        ImGui::Checkbox("弾軌跡ポストを有効", &world_.presentation.enableBulletTrailPostEffect_);
+        ImGui::Checkbox("弾軌跡ポストを有効", &world_.visuals.Edit().enableBulletTrailPostEffect);
         myEngine::BloomParam& bulletTrailPost = world_.resources.bulletTrailPostEffect_->GetParam();
         ImGui::DragFloat("弾軌跡発光強度", &bulletTrailPost.intensity, 0.01f, 0.0f, 8.0f);
         ImGui::DragFloat("弾軌跡Quality Gain", &bulletTrailPost.bloomGain, 0.01f, 0.0f, 2.0f);
@@ -483,7 +486,7 @@ void GameplayEditor::DrawGridAndTrailPost()
             world_.resources.neonProjectileRenderer_->SetParams(head);
         }
         ImGui::TextWrapped("Head controls are session-only. Bullet movement and collision are unchanged.");
-        ImGui::Checkbox("三角パーティクルポストを有効", &world_.presentation.enableParticlePostEffect_);
+        ImGui::Checkbox("三角パーティクルポストを有効", &world_.visuals.Edit().enableParticlePostEffect);
         myEngine::BloomParam& particlePost = world_.resources.particlePostEffect_->GetParam();
         ImGui::DragFloat("三角パーティクル発光強度", &particlePost.intensity, 0.01f, 0.0f, 8.0f);
         ImGui::DragFloat("パーティクルQuality Gain", &particlePost.bloomGain, 0.01f, 0.0f, 2.0f);
@@ -494,13 +497,13 @@ void GameplayEditor::DrawGridAndTrailPost()
 void GameplayEditor::DrawDeathPulsePost()
 {
     if (ImGui::CollapsingHeader("死亡チャージ / 衝撃波")) {
-        ImGui::Checkbox("死亡時の画面衝撃波を有効", &world_.presentation.enableDeathPostPulse_);
-        ImGui::DragFloat("衝撃波の時間", &world_.presentation.deathPostPulseDuration_, 0.01f, 0.1f, 2.0f);
-        ImGui::DragFloat("死亡時ブルーム増幅", &world_.presentation.deathPostBloomBoost_, 0.05f, 0.0f, 6.0f);
-        ImGui::DragFloat("死亡時色収差", &world_.presentation.deathPostChromAbAmount_, 0.001f, 0.0f, 0.2f);
-        ImGui::DragFloat("衝撃波の歪み", &world_.presentation.deathPostShockwaveStrength_, 0.001f, 0.0f, 0.15f);
-        ImGui::DragFloat("衝撃波リング幅", &world_.presentation.deathPostShockwaveWidth_, 0.001f, 0.005f, 0.25f);
-        ImGui::DragFloat("衝撃波の到達半径", &world_.presentation.deathPostShockwaveMaxRadius_, 0.01f, 0.1f, 1.5f);
+        ImGui::Checkbox("死亡時の画面衝撃波を有効", &world_.visuals.Edit().enableDeathPostPulse);
+        ImGui::DragFloat("衝撃波の時間", &world_.visuals.Edit().deathPostPulseDuration, 0.01f, 0.1f, 2.0f);
+        ImGui::DragFloat("死亡時ブルーム増幅", &world_.visuals.Edit().deathPostBloomBoost, 0.05f, 0.0f, 6.0f);
+        ImGui::DragFloat("死亡時色収差", &world_.visuals.Edit().deathPostChromAbAmount, 0.001f, 0.0f, 0.2f);
+        ImGui::DragFloat("衝撃波の歪み", &world_.visuals.Edit().deathPostShockwaveStrength, 0.001f, 0.0f, 0.15f);
+        ImGui::DragFloat("衝撃波リング幅", &world_.visuals.Edit().deathPostShockwaveWidth, 0.001f, 0.005f, 0.25f);
+        ImGui::DragFloat("衝撃波の到達半径", &world_.visuals.Edit().deathPostShockwaveMaxRadius, 0.01f, 0.1f, 1.5f);
     }
 }
 
@@ -508,21 +511,21 @@ void GameplayEditor::DrawSlowMotionPost()
 {
     if (ImGui::CollapsingHeader("スローモーション")) {
         ImGui::Text("スロー中: %s", world_.presentation.slowMotionPostActive_ ? "はい" : "いいえ");
-        ImGui::Checkbox("スロー中もプレイヤー色を維持", &world_.presentation.keepPlayerColorDuringSlow_);
-        ImGui::DragFloat("スロー時 プレイヤー色収差", &world_.presentation.slowPlayerChromAbAmount_, 0.001f, 0.0f, 0.2f);
-        ImGui::DragFloat("スロー時 プレイヤー歪み", &world_.presentation.slowPlayerDistortionAmount_, 0.001f, 0.0f, 0.2f);
-        ImGui::DragFloat("スロー時 プレイヤーグリッチ", &world_.presentation.slowPlayerGlitchAmount_, 0.001f, 0.0f, 0.2f);
+        ImGui::Checkbox("スロー中もプレイヤー色を維持", &world_.visuals.Edit().keepPlayerColorDuringSlow);
+        ImGui::DragFloat("スロー時 プレイヤー色収差", &world_.visuals.Edit().slowPlayerChromAbAmount, 0.001f, 0.0f, 0.2f);
+        ImGui::DragFloat("スロー時 プレイヤー歪み", &world_.visuals.Edit().slowPlayerDistortionAmount, 0.001f, 0.0f, 0.2f);
+        ImGui::DragFloat("スロー時 プレイヤーグリッチ", &world_.visuals.Edit().slowPlayerGlitchAmount, 0.001f, 0.0f, 0.2f);
     }
 }
 
 void GameplayEditor::DrawToolsTab()
 {
-    ImGui::Checkbox("パーティクルエディタを開く", &world_.presentation.showParticleEditor_);
+    ImGui::Checkbox("パーティクルエディタを開く", &world_.developerView.Edit().showParticleEditor);
     ImGui::Separator();
     ImGui::Text("弾耐久デバッグ");
-    ImGui::Checkbox("画面上ラベル", &world_.presentation.showBulletStatusDebugOverlay_);
-    ImGui::Checkbox("ライブ表", &world_.presentation.showBulletStatusDebugTable_);
-    ImGui::DragInt("画面上ラベル最大数", &world_.presentation.bulletStatusDebugMaxLabels_, 1.0f, 1, 200);
+    ImGui::Checkbox("画面上ラベル", &world_.developerView.Edit().showBulletStatusDebugOverlay);
+    ImGui::Checkbox("ライブ表", &world_.developerView.Edit().showBulletStatusDebugTable);
+    ImGui::DragInt("画面上ラベル最大数", &world_.developerView.Edit().bulletStatusDebugMaxLabels, 1.0f, 1, 200);
     DrawBulletStatusDebugTable();
     ImGui::Separator();
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
@@ -531,12 +534,6 @@ void GameplayEditor::DrawToolsTab()
     }
     ImGui::Separator();
 #endif
-    if (world_.combat.shotGide) {
-        myEngine::Vector2 guidePosition = world_.combat.shotGide->GetPosition();
-        if (ImGui::SliderFloat2("射撃ガイド位置", &guidePosition.x, 0.0f, 3000.0f, "%.1f")) {
-            world_.combat.shotGide->SetPosition(guidePosition);
-        }
-    }
 }
 #endif
 } // namespace gameplay

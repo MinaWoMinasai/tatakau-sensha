@@ -53,7 +53,6 @@ void LevelRuntime::ReloadLevelData(bool resetSpawnPositions)
     }
 
     ApplyLevelData(levelData);
-    world_.presentation.stagePostCacheValid_ = false;
     std::cerr << "[Level Editor] Reloaded: " << levelData.levelName << std::endl;
 }
 

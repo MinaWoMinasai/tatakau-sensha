@@ -114,10 +114,7 @@ private:
             std::uniform_real_distribution<float> offset(-2.5f, 2.5f);
             scene.world.combatEffects->TriggerDeathPostPulse(scene.anchor + myEngine::Vector3{offset(scene.random), offset(scene.random), 0.0f},
                                                              1.1f + 0.2f * static_cast<float>(bursts_));
-            auto& presentation = scene.world.presentation;
-            presentation.cameraShakeDuration_ = 0.3f;
-            presentation.cameraShakeTimer_ = presentation.cameraShakeDuration_;
-            presentation.cameraShakePower_ = 0.5f;
+            scene.world.cameraShake.Start(0.3f, 0.5f);
             ++bursts_;
         }
     }

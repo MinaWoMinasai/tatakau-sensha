@@ -686,7 +686,6 @@ void SurvivorRunController::SpawnRival()
     auto progress = rival.GetEnemyProgressConfig();
     progress.levelingModeEnabled = false;
     rival.SetEnemyProgressConfig(progress);
-    world_.combat.previousBossHp_ = rival.GetHp();
     world_.combat.bossDefeatHandled_ = false;
     world_.combat.screenEffectDirector_.TriggerBossEntry();
     // 試作では、立体の宿敵の頭を常に画面の上へ向け、少し大きく置く（照準へ頭を向けると横に寝て見えるため）。
@@ -712,9 +711,7 @@ void SurvivorRunController::OnRivalDefeated()
     rivalDefeatedAt_ = elapsed_;
     cinematic_.StartRivalDefeat(position);
     world_.combatEffects->TriggerDeathPostPulse(position, 1.55f);
-    world_.presentation.cameraShakeDuration_ = 0.5f;
-    world_.presentation.cameraShakeTimer_ = world_.presentation.cameraShakeDuration_;
-    world_.presentation.cameraShakePower_ = 0.9f;
+    world_.cameraShake.Start(0.5f, 0.9f);
     world_.combatFlow->SetEventCallout("宿敵を撃破", 1.4f);
 }
 

@@ -54,13 +54,6 @@ using ScreenEffectState = IScene::ScreenEffectState;
 using DeveloperShowcaseState = IScene::DeveloperShowcaseState;
 using RenderProfile = IScene::RenderProfile;
 
-/// @brief 対象を追従するHPバーの描画資源と表示状態を保持する。
-struct FollowHpBar {
-    std::unique_ptr<myEngine::Sprite> outline;
-    std::unique_ptr<myEngine::Sprite> background;
-    std::unique_ptr<myEngine::Sprite> fill;
-};
-
 /// @brief レベル配置オブジェクトの描画資源と姿勢を保持する。
 struct LevelVisualObject {
     std::string name;

@@ -56,7 +56,7 @@ bool BossPresentation::UseNeonBossVisual() const
 
 bool BossPresentation::UsesBossTank() const
 {
-    return world_.presentation.runNeonLook_.bossTank;
+    return world_.runLook->bossTank;
 }
 
 void BossPresentation::DrawNeonBossVisual()

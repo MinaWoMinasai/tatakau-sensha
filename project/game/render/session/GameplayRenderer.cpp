@@ -43,20 +43,20 @@ void GameplayRenderer::DrawPostEffect3D()
         return;
     }
 #endif
-    ExpEnemy::SetShapeNeonRenderMode(world_.presentation.expEnemyNeonRenderMode_);
+    ExpEnemy::SetShapeNeonRenderMode(world_.visuals->expEnemyNeonRenderMode);
     if (world_.resources.skybox_) {
     }
     myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
     const bool useGridPost =
-        world_.presentation.enableNeonGridPostEffect_ && world_.performanceMonitor->IsPostProfileCategoryEnabled("Grid");
+        world_.visuals->enableNeonGridPostEffect && world_.performanceMonitor->IsPostProfileCategoryEnabled("Grid");
     const bool useStagePost =
-        world_.presentation.enableStagePostEffect_ && world_.performanceMonitor->IsPostProfileCategoryEnabled("Stage");
+        world_.visuals->enableStagePostEffect && world_.performanceMonitor->IsPostProfileCategoryEnabled("Stage");
     const bool useBulletTrailPost =
-        world_.presentation.enableBulletTrailPostEffect_ && world_.performanceMonitor->IsPostProfileCategoryEnabled("BulletTrail");
-    const bool usePlayerPost = world_.combat.enablePlayerPostEffect_ && world_.performanceMonitor->IsPostProfileCategoryEnabled("Player");
-    const bool useEnemyPost = world_.combat.enableEnemyPostEffect_ && world_.performanceMonitor->IsPostProfileCategoryEnabled("Enemy");
+        world_.visuals->enableBulletTrailPostEffect && world_.performanceMonitor->IsPostProfileCategoryEnabled("BulletTrail");
+    const bool usePlayerPost = world_.visuals->enablePlayerPostEffect && world_.performanceMonitor->IsPostProfileCategoryEnabled("Player");
+    const bool useEnemyPost = world_.visuals->enableEnemyPostEffect && world_.performanceMonitor->IsPostProfileCategoryEnabled("Enemy");
     const bool useExpEnemyPost =
-        world_.presentation.enableExpEnemyPostEffect_ && world_.performanceMonitor->IsPostProfileCategoryEnabled("ExpEnemy");
+        world_.visuals->enableExpEnemyPostEffect && world_.performanceMonitor->IsPostProfileCategoryEnabled("ExpEnemy");
     auto profile = [this](const char* name, bool active, auto&& drawFunc) {
         myEngine::RuntimeProfiler::GpuScope gpuScope(name);
         const auto start = std::chrono::steady_clock::now();
@@ -67,12 +67,12 @@ void GameplayRenderer::DrawPostEffect3D()
         myEngine::RuntimeProfiler::Get().AddCpu(name, ms);
     };
 
-    stagesurface::Settings surface = world_.presentation.stageSurface_;
+    stagesurface::Settings surface = world_.visuals->stageSurface;
     surface.enabled = surface.enabled;
     stagesurface::Sanitize(surface);
     // 床の明かり（自機のまわりの光）も、ランの見た目で弱められる（計画書 p9 の H1）。
-    surface.floorLocalIntensity *= world_.presentation.runNeonLook_.floorLight;
-    surface.floorLightIntensity *= world_.presentation.runNeonLook_.floorLight;
+    surface.floorLocalIntensity *= world_.runLook->floorLight;
+    surface.floorLightIntensity *= world_.runLook->floorLight;
     if (world_.resources.player_ && world_.resources.player_->IsDead()) {
         surface.floorLocalIntensity = 0.0f;
     }
@@ -84,7 +84,7 @@ void GameplayRenderer::DrawPostEffect3D()
             const auto lightPosition = world_.resources.player_ ? world_.resources.player_->GetWorldPosition() : center;
             const auto floors = world_.resources.stage_->DrawSurfaceFloor(surface, center, 38.0f, 24.0f, lightPosition);
             const auto blocks =
-                world_.resources.stage_->DrawSurfaceBlocks(surface, center, 38.0f, 24.0f, world_.presentation.showStageNormalBlockBodies_);
+                world_.resources.stage_->DrawSurfaceBlocks(surface, center, 38.0f, 24.0f, world_.visuals->showStageNormalBlockBodies);
             auto& diagnostics = myEngine::RuntimeProfiler::Get();
             diagnostics.SetCounter("Stage surface floor draws", floors);
             diagnostics.SetCounter("Stage surface block draws", blocks);
@@ -96,7 +96,7 @@ void GameplayRenderer::DrawPostEffect3D()
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
 #endif
 
-    if (world_.presentation.expEnemyNeonRenderMode_ == 3) {
+    if (world_.visuals->expEnemyNeonRenderMode == 3) {
         profile("Exp Fill", true, [&]() {
             myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
             world_.resourceNeonRenderer->DrawExpEnemyNeonFillModels();
@@ -122,8 +122,8 @@ void GameplayRenderer::DrawPostEffect3D()
             myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
         });
     }
-    if (world_.presentation.fillActorNeonBodies_ &&
-        (world_.presentation.playerNeonRenderMode_ == 1 || world_.presentation.bossNeonRenderMode_ == 1)) {
+    if (world_.visuals->fillActorNeonBodies &&
+        (world_.visuals->playerNeonRenderMode == 1 || world_.visuals->bossNeonRenderMode == 1)) {
         profile("Actor Bodies", true, [&]() {
             // Bloomをかけた線の上に黒い光沢の球を描き、その上にもう一度リングを描く。
             world_.actorNeonRenderer->DrawActorNeonBodyFillPass(true, ActorNeonRenderer::BodySet::RoundActors);
@@ -133,21 +133,21 @@ void GameplayRenderer::DrawPostEffect3D()
     world_.performanceMonitor->AddPostProfileEntry("Actor Neon Fill", 0.0f, false);
 
     profile("Base Objects", true, [&]() {
-        world_.resources.player_->Draw(world_.presentation.playerNeonRenderMode_ == 0);
+        world_.resources.player_->Draw(world_.visuals->playerNeonRenderMode == 0);
         if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() &&
             world_.combat.combatFlow_.GetState() != GameFlowState::BossDefeatSequence) {
-            world_.resources.enemy_->Draw(world_.presentation.bossNeonRenderMode_ == 0);
+            world_.resources.enemy_->Draw(world_.visuals->bossNeonRenderMode == 0);
         }
         world_.resources.enemyManager_->Draw(true);
         world_.resources.bulletManager_->Draw();
         world_.levelRuntime->DrawLevelItems();
         if (!surfaceBlocks) {
             world_.resources.stage_->DrawVisible(world_.resourceNeonRenderer->GetFloorVisibilityCenter(), 38.0f, 24.0f,
-                                                 world_.presentation.showStageNormalBlockBodies_);
+                                                 world_.visuals->showStageNormalBlockBodies);
         }
     });
     world_.performanceMonitor->AddPostProfileEntry("Stage Glow", 0.0f, useStagePost);
-    if (world_.presentation.showStageBlockNeonOutlines_ || world_.presentation.showStageDamageBlockNeonOutlines_) {
+    if (world_.visuals->showStageBlockNeonOutlines || world_.visuals->showStageDamageBlockNeonOutlines) {
         if (useGridPost) {
             profile("Stage Block Neon", true, [&]() {
                 world_.resources.neonGridPostEffect_->BeginCaptureWithCurrentDepth(surface.enabled);
@@ -201,7 +201,7 @@ void GameplayRenderer::DrawPostEffect3D()
     }
 
     const bool useSharedObjectBloom =
-        useStagePost || (usePlayerPost && !(world_.presentation.slowMotionPostActive_ && world_.presentation.keepPlayerColorDuringSlow_)) ||
+        useStagePost || (usePlayerPost && !(world_.presentation.slowMotionPostActive_ && world_.visuals->keepPlayerColorDuringSlow)) ||
         useEnemyPost || useExpEnemyPost;
     if (useSharedObjectBloom) {
         profile("Shared Glow", true, [&]() {
@@ -209,19 +209,19 @@ void GameplayRenderer::DrawPostEffect3D()
             world_.resources.sharedObjectBloomPostEffect_->BeginCapture();
             myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
             if (useStagePost && !surfaceBlocks) {
-                world_.resources.stage_->DrawVisible(currentCameraPos, 38.0f, 24.0f, world_.presentation.showStageNormalBlockBodies_);
+                world_.resources.stage_->DrawVisible(currentCameraPos, 38.0f, 24.0f, world_.visuals->showStageNormalBlockBodies);
             }
-            if (usePlayerPost && world_.presentation.playerNeonRenderMode_ == 0 &&
-                !(world_.presentation.slowMotionPostActive_ && world_.presentation.keepPlayerColorDuringSlow_)) {
+            if (usePlayerPost && world_.visuals->playerNeonRenderMode == 0 &&
+                !(world_.presentation.slowMotionPostActive_ && world_.visuals->keepPlayerColorDuringSlow)) {
                 world_.resources.player_->DrawBodyOnly();
             }
             if (useEnemyPost && !world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() &&
-                world_.presentation.bossNeonRenderMode_ == 0 && world_.combat.combatFlow_.GetState() != GameFlowState::BossDefeatSequence) {
+                world_.visuals->bossNeonRenderMode == 0 && world_.combat.combatFlow_.GetState() != GameFlowState::BossDefeatSequence) {
                 world_.resources.enemy_->DrawBodyOnly();
             }
             if (useExpEnemyPost) {
-                world_.resources.enemyManager_->DrawBodyOnlyVisible(currentCameraPos, world_.presentation.expEnemyPostVisibleHalfWidth_,
-                                                                    world_.presentation.expEnemyPostVisibleHalfHeight_);
+                world_.resources.enemyManager_->DrawBodyOnlyVisible(currentCameraPos, world_.visuals->expEnemyPostVisibleHalfWidth,
+                                                                    world_.visuals->expEnemyPostVisibleHalfHeight);
             }
             world_.resources.sharedObjectBloomPostEffect_->EndCaptureBloomOnly();
             myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
@@ -230,7 +230,7 @@ void GameplayRenderer::DrawPostEffect3D()
         world_.performanceMonitor->AddPostProfileEntry("Shared Glow", 0.0f, false);
     }
 
-    if (world_.presentation.showCollisionDebug_) {
+    if (world_.developerView->showCollisionDebug) {
         myEngine::Matrix4x4 vp = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
                                      ? world_.resources.debugCamera->GetViewProjectionMatrix()
                                      : world_.resources.camera->GetViewProjectionMatrix();
@@ -240,7 +240,7 @@ void GameplayRenderer::DrawPostEffect3D()
     }
 
     const bool hasDrawableParticles = myEngine::ParticleManager::GetInstance()->HasDrawableParticles();
-    if (world_.presentation.enableParticlePostEffect_ && hasDrawableParticles) {
+    if (world_.visuals->enableParticlePostEffect && hasDrawableParticles) {
         profile("Particle Glow", true, [&]() {
             world_.resources.particlePostEffect_->BeginCaptureWithCurrentDepth(surface.enabled);
             myEngine::ParticleManager::GetInstance()->Draw();
@@ -275,7 +275,7 @@ void GameplayRenderer::DrawAfterPostEffect3D()
     }
     world_.gameplayHud->DrawGameTextBloom();
     if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() && world_.combat.combatFlow_.GetState() == GameFlowState::BossDefeatSequence &&
-        world_.combat.enableEnemyPostEffect_ && world_.presentation.bossNeonRenderMode_ == 0) {
+        world_.visuals->enableEnemyPostEffect && world_.visuals->bossNeonRenderMode == 0) {
         myEngine::BloomParam savedBossParam = world_.resources.enemyPostEffect_->GetParam();
         myEngine::BloomParam defeatParam = savedBossParam;
         const float progress =
@@ -297,22 +297,22 @@ void GameplayRenderer::DrawAfterPostEffect3D()
         world_.resources.enemyPostEffect_->SetParam(savedBossParam);
     }
 
-    if (!world_.combat.enablePlayerPostEffect_ || world_.presentation.playerNeonRenderMode_ != 0 ||
-        !world_.presentation.slowMotionPostActive_ || !world_.presentation.keepPlayerColorDuringSlow_ ||
+    if (!world_.visuals->enablePlayerPostEffect || world_.visuals->playerNeonRenderMode != 0 ||
+        !world_.presentation.slowMotionPostActive_ || !world_.visuals->keepPlayerColorDuringSlow ||
         world_.combat.combatFlow_.GetState() != GameFlowState::Playing) {
         return;
     }
 
     myEngine::BloomParam savedParam = world_.resources.playerPostEffect_->GetParam();
     myEngine::BloomParam slowParam = savedParam;
-    if (slowParam.chromAbAmount < world_.presentation.slowPlayerChromAbAmount_) {
-        slowParam.chromAbAmount = world_.presentation.slowPlayerChromAbAmount_;
+    if (slowParam.chromAbAmount < world_.visuals->slowPlayerChromAbAmount) {
+        slowParam.chromAbAmount = world_.visuals->slowPlayerChromAbAmount;
     }
-    if (slowParam.distortionAmount < world_.presentation.slowPlayerDistortionAmount_) {
-        slowParam.distortionAmount = world_.presentation.slowPlayerDistortionAmount_;
+    if (slowParam.distortionAmount < world_.visuals->slowPlayerDistortionAmount) {
+        slowParam.distortionAmount = world_.visuals->slowPlayerDistortionAmount;
     }
-    if (slowParam.glitchAmount < world_.presentation.slowPlayerGlitchAmount_) {
-        slowParam.glitchAmount = world_.presentation.slowPlayerGlitchAmount_;
+    if (slowParam.glitchAmount < world_.visuals->slowPlayerGlitchAmount) {
+        slowParam.glitchAmount = world_.visuals->slowPlayerGlitchAmount;
     }
     world_.resources.playerPostEffect_->SetParam(slowParam);
 

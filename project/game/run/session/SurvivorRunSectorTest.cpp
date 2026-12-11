@@ -647,7 +647,7 @@ void SurvivorRunController::ApplyPlannedDamage()
         test_.deathAt = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_DEATH", death, 16) > 0 ? static_cast<float>(_wtof(death)) : 1.0e9f;
     }
     if (!player.IsDead() && elapsed_ >= test_.deathAt) {
-        world_.presentation.debugPlayerNoDamage_ = false;
+        world_.resources.player_->SetDebugNoDamage(false);
         player.SetDebugNoDamage(false);
         // 機体の遊び方では1回の被弾に上限があるので、無敵を外して敵に倒されるのを待つ（死因も本物になる）。
     }
@@ -657,7 +657,7 @@ void SurvivorRunController::ApplyPlannedDamage()
         test_.drainAt = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_DRAIN", drain, 16) > 0 ? static_cast<float>(_wtof(drain)) : 1.0e9f;
     }
     if (!player.IsDead() && elapsed_ >= test_.drainAt) {
-        world_.presentation.debugPlayerNoDamage_ = false;
+        world_.resources.player_->SetDebugNoDamage(false);
         player.SetDebugNoDamage(false);
         player.TakeDamage(10, 0.0f);
     }
