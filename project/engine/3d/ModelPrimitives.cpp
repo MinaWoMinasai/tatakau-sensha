@@ -160,7 +160,6 @@ ModelData BuildBox(const Vector3& size)
 
 ModelData BuildFacetedCrystal(float radius, float height, uint32_t sides)
 {
-    constexpr float kPi = 3.14159265358979323846f;
     radius = (std::max)(std::abs(radius), 0.001f);
     height = (std::max)(std::abs(height), 0.001f);
     sides = (std::clamp)(sides, 5u, 16u);
@@ -229,7 +228,6 @@ ModelData BuildFacetedCrystal(float radius, float height, uint32_t sides)
 
 ModelData BuildCylinder(float radius, float height, uint32_t segments)
 {
-    constexpr float kPi = 3.14159265358979323846f;
     radius = (std::max)(radius, 0.001f);
     height = (std::max)(height, 0.001f);
     segments = (std::max)(segments, 3u);
@@ -300,7 +298,6 @@ ModelData BuildCylinder(float radius, float height, uint32_t segments)
 
 ModelData BuildUvSphere(float radius, uint32_t latitudeSegments, uint32_t longitudeSegments)
 {
-    constexpr float kPi = 3.14159265358979323846f;
     latitudeSegments = (std::max)(latitudeSegments, 3u);
     longitudeSegments = (std::max)(longitudeSegments, 3u);
     radius = (std::max)(radius, 0.001f);

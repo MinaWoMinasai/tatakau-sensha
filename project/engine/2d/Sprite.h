@@ -161,6 +161,8 @@ public:
     bool IsHovered(const Vector2& mousePos) const;
 
 private:
+    /// @brief 頂点・インデックス・マテリアル・変換行列のバッファを作り、最初の値を入れる。
+    void CreateBuffers();
     /// @brief 画像の切り出しサイズを適切な状態へ調整する。
     void AdjustTextureSize();
 

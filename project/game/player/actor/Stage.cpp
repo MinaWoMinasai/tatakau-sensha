@@ -631,7 +631,7 @@ void Stage::ResolvePlayerCollision(Player& player, myEngine::AxisXYZ axis)
     }
 }
 
-void Stage::ResolveEnemyCollision(Enemy& enemy, myEngine::AxisXYZ axis)
+template <typename EnemyType> void Stage::PushOutOfWalls(EnemyType& enemy, myEngine::AxisXYZ axis)
 {
     myEngine::AABB enemyAABB = enemy.GetAABB();
     myEngine::Vector3 enemyPos = enemy.GetWorldPosition();
@@ -656,29 +656,14 @@ void Stage::ResolveEnemyCollision(Enemy& enemy, myEngine::AxisXYZ axis)
     }
 }
 
+void Stage::ResolveEnemyCollision(Enemy& enemy, myEngine::AxisXYZ axis)
+{
+    PushOutOfWalls(enemy, axis);
+}
+
 void Stage::ResolveExpEnemyCollision(ExpEnemy& enemy, myEngine::AxisXYZ axis)
 {
-    myEngine::AABB enemyAABB = enemy.GetAABB();
-    myEngine::Vector3 enemyPos = enemy.GetWorldPosition();
-    const float kEpsilon = 0.01f;
-
-    for (const MergedBlock& block : mergedBlocks_) {
-        if (!myEngine::IsCollision(enemyAABB, block.aabb)) {
-            continue;
-        }
-
-        myEngine::Vector3 overlap = {std::min(enemyAABB.max.x, block.aabb.max.x) - std::max(enemyAABB.min.x, block.aabb.min.x),
-                                     std::min(enemyAABB.max.y, block.aabb.max.y) - std::max(enemyAABB.min.y, block.aabb.min.y), 0.0f};
-
-        if (axis == myEngine::X) {
-            enemyPos.x += (enemyAABB.min.x < block.aabb.min.x) ? -(overlap.x + kEpsilon) : +(overlap.x + kEpsilon);
-        } else if (axis == myEngine::Y) {
-            enemyPos.y += (enemyAABB.min.y < block.aabb.min.y) ? -(overlap.y + kEpsilon) : +(overlap.y + kEpsilon);
-        }
-
-        enemy.SetWorldPosition(enemyPos);
-        enemyAABB = enemy.GetAABB();
-    }
+    PushOutOfWalls(enemy, axis);
 }
 
 void Stage::ResolveBulletsCollision(const std::vector<Bullet*>& bullets)

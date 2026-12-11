@@ -29,7 +29,7 @@ Vector3 ParticleManager::Rand(const Vector3& min, const Vector3& max)
 
 Vector3 ParticleManager::RandomUnitVector()
 {
-    const float z = Rand(-1.0f, 1.0f), angle = Rand(0.0f, 2.0f * pi);
+    const float z = Rand(-1.0f, 1.0f), angle = Rand(0.0f, 2.0f * kPi);
     const float radius = std::sqrt((std::max)(0.0f, 1.0f - z * z));
     return {radius * std::cos(angle), radius * std::sin(angle), z};
 }
@@ -398,7 +398,7 @@ void ParticleManager::Update(float deltaTime, Camera* camera, DebugCamera* debug
             float velocityX = Dot(particle.velocity, right);
             float velocityY = Dot(particle.velocity, up);
             if (std::fabs(velocityX) > 0.0001f || std::fabs(velocityY) > 0.0001f) {
-                rotate.z = std::atan2(velocityY, velocityX) - (pi * 0.5f);
+                rotate.z = std::atan2(velocityY, velocityX) - (kPi * 0.5f);
             }
         }
 
@@ -754,14 +754,14 @@ void ParticleManager::EmitHitEffect(const Vector3& position)
     legacyParticles.reserve(useLegacy ? kSparkCount : 0u);
 
     for (uint32_t i = 0; i < kSparkCount; ++i) {
-        float angle = (2.0f * pi * static_cast<float>(i) / static_cast<float>(kSparkCount)) + Rand(-0.18f, 0.18f);
+        float angle = (2.0f * kPi * static_cast<float>(i) / static_cast<float>(kSparkCount)) + Rand(-0.18f, 0.18f);
         Vector3 radial = {std::cos(angle), std::sin(angle), 0.0f};
         Vector3 dir = Normalize(radial * Rand(0.45f, 1.0f) + RandomUnitVector() * Rand(0.55f, 1.15f));
         if (useLegacy) {
             Particle particle = MakeParticle(config);
             particle.velocity = dir * Rand(config.speedMin, config.speedMax);
             particle.transform.translate = position + Rand(Vector3{-0.18f, -0.18f, -0.04f}, Vector3{0.18f, 0.18f, 0.04f});
-            particle.transform.rotate.z = angle - (pi * 0.5f);
+            particle.transform.rotate.z = angle - (kPi * 0.5f);
             particle.angularVelocity = {0.0f, 0.0f, Rand(-10.0f, 10.0f)};
             particle.startScaleVector *= 1.8f;
             particle.endScaleVector *= 1.8f;
@@ -774,7 +774,7 @@ void ParticleManager::EmitHitEffect(const Vector3& position)
         event.position = position + Rand(Vector3{-0.18f, -0.18f, -0.04f}, Vector3{0.18f, 0.18f, 0.04f});
         event.velocity = dir * Rand(config.speedMin, config.speedMax);
         event.radius = Rand(0.12f, 0.28f);
-        event.rotation = angle - (pi * 0.5f);
+        event.rotation = angle - (kPi * 0.5f);
         event.angularVelocity = Rand(-10.0f, 10.0f);
         event.lineWidth = Rand(0.03f, 0.055f);
         event.lifeTime = Rand(config.lifeTimeMin, config.lifeTimeMax);
@@ -876,7 +876,7 @@ void ParticleManager::EmitNeonDeathBurstNow(const Vector3& position, const Vecto
     emit(NeonParticleShape::Ring, {}, size * 0.75f, size * 5.2f, 0.42f, 0.0f, 0.0f, ringColor, true);
     const uint32_t count = static_cast<uint32_t>(std::lround(16.0f + 24.0f * strength));
     for (uint32_t i = 0; i < count; ++i) {
-        const float angle = 2.0f * pi * static_cast<float>(i) / count + Rand(-0.13f, 0.13f);
+        const float angle = 2.0f * kPi * static_cast<float>(i) / count + Rand(-0.13f, 0.13f);
         const Vector3 direction{std::cos(angle), std::sin(angle), Rand(-0.10f, 0.10f)};
         const bool spark = i % 4 == 0;
         const bool sliver = i % 4 == 1;
@@ -885,7 +885,7 @@ void ParticleManager::EmitNeonDeathBurstNow(const Vector3& position, const Vecto
         color.w = spark ? 0.85f : 0.95f;
         const float radius = spark ? Rand(0.34f, 0.70f) : Rand(0.28f, 0.74f) * size;
         emit(shape, direction * (spark ? Rand(12.0f, 23.0f) : Rand(6.5f, 18.0f)), radius, radius * (spark ? 0.05f : 0.58f),
-             spark ? Rand(0.12f, 0.23f) : Rand(0.56f, 1.12f), spark ? angle - pi * 0.5f : Rand(0.0f, 2.0f * pi),
+             spark ? Rand(0.12f, 0.23f) : Rand(0.56f, 1.12f), spark ? angle - kPi * 0.5f : Rand(0.0f, 2.0f * kPi),
              spark ? 0.0f : Rand(-8.0f, 8.0f), color, spark);
     }
     EmitBatch(particles);
@@ -990,7 +990,7 @@ void ParticleManager::EmitNeonImpactEffect(const Vector3& position, const Vector
         event.radius = i % 4 == 0 ? Rand(0.24f, 0.42f) : Rand(0.30f, 0.64f);
         event.endRadius = event.radius * 0.10f;
         event.shape = i % 4 == 0 ? NeonParticleShape::Sliver : NeonParticleShape::Spark;
-        event.rotation = std::atan2(direction.y, direction.x) - pi * 0.5f;
+        event.rotation = std::atan2(direction.y, direction.x) - kPi * 0.5f;
         event.angularVelocity = i % 4 == 0 ? Rand(-8.0f, 8.0f) : 0.0f;
         event.lineWidth = Rand(0.028f, 0.072f);
         event.lifeTime = Rand(0.18f, 0.46f);
@@ -1024,7 +1024,7 @@ void ParticleManager::EmitNeonMovementEffect(const Vector3& position, const Vect
             particle.velocity = backward * Rand(0.8f, 2.4f) + side * Rand(-1.2f, 1.2f);
             particle.startScaleVector *= 2.35f;
             particle.endScaleVector *= 2.35f;
-            particle.transform.rotate.z = std::atan2(backward.y, backward.x) - (pi * 0.5f) + Rand(-0.45f, 0.45f);
+            particle.transform.rotate.z = std::atan2(backward.y, backward.x) - (kPi * 0.5f) + Rand(-0.45f, 0.45f);
             particle.angularVelocity = {0.0f, 0.0f, Rand(-5.0f, 5.0f)};
             EmitBatch({particle});
         }
@@ -1036,7 +1036,7 @@ void ParticleManager::EmitNeonMovementEffect(const Vector3& position, const Vect
     event.position = position + side * Rand(-0.32f, 0.32f) + Vector3{0.0f, 0.0f, Rand(-0.08f, 0.08f)};
     event.velocity = backward * Rand(0.8f, 2.4f) + side * Rand(-1.2f, 1.2f);
     event.radius = Rand(0.10f, 0.22f);
-    event.rotation = Rand(0.0f, pi * 2.0f);
+    event.rotation = Rand(0.0f, kPi * 2.0f);
     event.angularVelocity = Rand(-5.0f, 5.0f);
     event.lineWidth = Rand(0.018f, 0.034f);
     event.lifeTime = Rand(0.16f, 0.30f);
@@ -1146,7 +1146,7 @@ ParticleManager::Particle ParticleManager::MakeParticle(const ParticleEmitterCon
     p.startScaleVector = Rand(config.startScaleMin, config.startScaleMax);
     p.endScaleVector = Rand(config.endScaleMin, config.endScaleMax);
     p.transform.scale = p.startScaleVector;
-    p.transform.rotate = {0.0f, 0.0f, Rand(0.0f, 2.0f * pi)};
+    p.transform.rotate = {0.0f, 0.0f, Rand(0.0f, 2.0f * kPi)};
     p.startColor = config.startColor;
     p.endColor = config.endColor;
     p.easingType = config.easingType;
@@ -1155,7 +1155,7 @@ ParticleManager::Particle ParticleManager::MakeParticle(const ParticleEmitterCon
     p.neonRadiance = config.neonRadiance;
     p.neonShape = config.neonShape;
     if (config.alignToVelocity && Length(p.velocity) > 0.0001f) {
-        p.transform.rotate.z = std::atan2(p.velocity.y, p.velocity.x) - (pi * 0.5f);
+        p.transform.rotate.z = std::atan2(p.velocity.y, p.velocity.x) - (kPi * 0.5f);
     }
     return p;
 }

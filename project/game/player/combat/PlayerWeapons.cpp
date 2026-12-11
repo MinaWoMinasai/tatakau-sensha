@@ -14,7 +14,7 @@ constexpr float kMuzzleFlashSeconds = 0.06f;
 /// @brief 向きをXY平面でangleDeg度回す。Z成分はそのまま。
 myEngine::Vector3 RotateDirection(const myEngine::Vector3& direction, float angleDeg)
 {
-    const float rad = angleDeg * 3.1415926535f / 180.0f;
+    const float rad = myEngine::ToRadians(angleDeg);
     return {direction.x * cosf(rad) - direction.y * sinf(rad), direction.x * sinf(rad) + direction.y * cosf(rad), direction.z};
 }
 } // namespace
@@ -380,7 +380,7 @@ void PlayerWeapons::SteerBullets(const TankRunModifiers& modifiers, bool jammed,
         // ここでは位置を進めない。設定した速度による位置更新はBullet::Updateが行う。
         const float turn = (std::min)(std::acos(dot), targetTurn * deltaTime);
         const float cross = direction.x * targetDirection.y - direction.y * targetDirection.x;
-        const float signedDegrees = turn * (cross < 0.0f ? -1.0f : 1.0f) * (180.0f / 3.1415926535f);
+        const float signedDegrees = turn * (cross < 0.0f ? -1.0f : 1.0f) * (180.0f / myEngine::kPi);
         bullet->SetVelocity(RotateDirection(direction, signedDegrees) * speed);
     }
 }

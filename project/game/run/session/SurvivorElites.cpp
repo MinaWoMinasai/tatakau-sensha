@@ -8,7 +8,6 @@
 namespace gameplay {
 namespace {
 constexpr float kRingSeconds = 0.45f;
-constexpr float kTwoPi = 6.2831853f;
 constexpr myEngine::Vector4 kErraticColor{0.45f, 0.85f, 1.0f, 1.0f};
 } // namespace
 
@@ -23,7 +22,7 @@ void SurvivorElites::Reset(const Numbers& numbers)
 
 void SurvivorElites::MakeErratic(const Numbers& numbers, ExpEnemy& enemy)
 {
-    std::uniform_real_distribution<float> phase(0.0f, kTwoPi);
+    std::uniform_real_distribution<float> phase(0.0f, myEngine::kTwoPi);
     enemy.SetWobble(numbers.erraticStrength, numbers.erraticFrequency, phase(random_));
     enemy.SetBaseColor(kErraticColor);
     ++stats_.erratic;
@@ -129,8 +128,8 @@ void SurvivorElites::Queue(const Numbers& numbers, float elapsed, myEngine::Neon
     auto circle = [&](const myEngine::Vector3& at, float radius, int segments, int step, float width, const myEngine::Vector4& color) {
         const myEngine::Vector3 center = at + myEngine::Vector3{0.0f, 0.0f, 0.3f};
         for (int i = 0; i < segments; i += step) {
-            const float a = kTwoPi * static_cast<float>(i) / static_cast<float>(segments);
-            const float b = kTwoPi * static_cast<float>(i + 1) / static_cast<float>(segments);
+            const float a = myEngine::kTwoPi * static_cast<float>(i) / static_cast<float>(segments);
+            const float b = myEngine::kTwoPi * static_cast<float>(i + 1) / static_cast<float>(segments);
             renderer.QueueCameraFacingLine(center + myEngine::Vector3{std::cos(a) * radius, std::sin(a) * radius, 0.0f},
                                            center + myEngine::Vector3{std::cos(b) * radius, std::sin(b) * radius, 0.0f}, width, color,
                                            cameraForward);

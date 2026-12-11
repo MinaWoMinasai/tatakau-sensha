@@ -205,14 +205,14 @@ void NeonGridGeometry::QueueContourLine(const Vector3& a, const Vector3& b, floa
     }
     // この半円キャップは本体の端の断面とまったく同じ形を共有する。
     // 円を重ねる方式と違い、両端で発光が二重にならない。
-    constexpr float kContourPi = 3.14159265359f;
     for (int cap = 0; cap < 2; ++cap) {
         const Vector3 center = cap == 0 ? a : b;
         const Vector3 outward = direction * (cap == 0 ? -1.0f : 1.0f);
         for (uint32_t segment = 0; segment < kContourCapSegments; ++segment) {
-            const float angle0 = -kContourPi * 0.5f + kContourPi * static_cast<float>(segment) / static_cast<float>(kContourCapSegments);
+            const float angle0 =
+                -myEngine::kPi * 0.5f + myEngine::kPi * static_cast<float>(segment) / static_cast<float>(kContourCapSegments);
             const float angle1 =
-                -kContourPi * 0.5f + kContourPi * static_cast<float>(segment + 1) / static_cast<float>(kContourCapSegments);
+                -myEngine::kPi * 0.5f + myEngine::kPi * static_cast<float>(segment + 1) / static_cast<float>(kContourCapSegments);
             const Vector3 radial0 = outward * std::cos(angle0) + normal * std::sin(angle0);
             const Vector3 radial1 = outward * std::cos(angle1) + normal * std::sin(angle1);
             triangle(center, profile.colors[0], center + radial0 * profile.radii[0], profile.colors[0], center + radial1 * profile.radii[0],
@@ -379,10 +379,9 @@ void NeonGridGeometry::QueueBillboardContourTriangle(const Vector3& center, floa
         !std::isfinite(rotationRad)) {
         return;
     }
-    constexpr float twoPi = 6.28318530718f;
     Vector3 points[3]{};
     for (int point = 0; point < 3; ++point) {
-        const float angle = -twoPi * 0.25f + rotationRad + static_cast<float>(point) * twoPi / 3.0f;
+        const float angle = -myEngine::kTwoPi * 0.25f + rotationRad + static_cast<float>(point) * myEngine::kTwoPi / 3.0f;
         points[point] = center + cameraRight * (std::cos(angle) * radius) + cameraUp * (std::sin(angle) * radius);
     }
     QueueContourPolygon(points, 3, lineWidth, color, cameraForward, style);
@@ -419,11 +418,10 @@ void NeonGridGeometry::QueueBillboardTriangle(const Vector3& center, float radiu
         return;
     }
 
-    constexpr float kTwoPi = 6.28318530718f;
-    constexpr float kStartAngle = -kTwoPi * 0.25f;
+    constexpr float kStartAngle = -myEngine::kTwoPi * 0.25f;
     Vector3 points[3]{};
     for (int i = 0; i < 3; ++i) {
-        const float angle = kStartAngle + rotationRad + static_cast<float>(i) * (kTwoPi / 3.0f);
+        const float angle = kStartAngle + rotationRad + static_cast<float>(i) * (myEngine::kTwoPi / 3.0f);
         const float x = std::cos(angle) * radius;
         const float y = std::sin(angle) * radius;
         points[i] = center + cameraRight * x + cameraUp * y;
@@ -471,10 +469,9 @@ void NeonGridGeometry::QueueBillboardDisc(const Vector3& center, float radius, c
         return;
     }
 
-    constexpr float kTwoPi = 6.28318530718f;
     for (int i = 0; i < segments; ++i) {
-        const float angle0 = static_cast<float>(i) * kTwoPi / static_cast<float>(segments);
-        const float angle1 = static_cast<float>(i + 1) * kTwoPi / static_cast<float>(segments);
+        const float angle0 = static_cast<float>(i) * myEngine::kTwoPi / static_cast<float>(segments);
+        const float angle1 = static_cast<float>(i + 1) * myEngine::kTwoPi / static_cast<float>(segments);
         const Vector3 p0 = center + cameraRight * (std::cos(angle0) * radius) + cameraUp * (std::sin(angle0) * radius);
         const Vector3 p1 = center + cameraRight * (std::cos(angle1) * radius) + cameraUp * (std::sin(angle1) * radius);
         PushVertex(center, color, {0.5f, 0.5f});
@@ -550,10 +547,9 @@ void NeonGridGeometry::QueueBillboardRegularPolygonFill(const Vector3& center, i
         return;
     }
 
-    constexpr float kTwoPi = 6.28318530718f;
     for (int i = 0; i < segments; ++i) {
-        const float angle0 = rotationRad + static_cast<float>(i) * kTwoPi / static_cast<float>(segments);
-        const float angle1 = rotationRad + static_cast<float>(i + 1) * kTwoPi / static_cast<float>(segments);
+        const float angle0 = rotationRad + static_cast<float>(i) * myEngine::kTwoPi / static_cast<float>(segments);
+        const float angle1 = rotationRad + static_cast<float>(i + 1) * myEngine::kTwoPi / static_cast<float>(segments);
         const Vector3 p0 = center + cameraRight * (std::cos(angle0) * radius * scale.x) + cameraUp * (std::sin(angle0) * radius * scale.y);
         const Vector3 p1 = center + cameraRight * (std::cos(angle1) * radius * scale.x) + cameraUp * (std::sin(angle1) * radius * scale.y);
         PushVertex(center, color, {0.5f, 0.5f});
@@ -690,20 +686,20 @@ void NeonGridGeometry::QueueShadedBody(const Vector3* points, uint32_t count, co
         if (!round) {
             return kPolygonScale[static_cast<size_t>(ring)];
         }
-        return std::cos(1.5707963f * static_cast<float>(ring) / static_cast<float>(kRoundRings - 1));
+        return std::cos(myEngine::kHalfPi * static_cast<float>(ring) / static_cast<float>(kRoundRings - 1));
     };
     auto ringHeight = [&](int ring) {
         if (!round) {
             return kPolygonHeight[static_cast<size_t>(ring)] * radius;
         }
-        return std::sin(1.5707963f * static_cast<float>(ring) / static_cast<float>(kRoundRings - 1)) * domeHeight;
+        return std::sin(myEngine::kHalfPi * static_cast<float>(ring) / static_cast<float>(kRoundRings - 1)) * domeHeight;
     };
     auto position = [&](uint32_t i, int ring) {
         return center + (points[i % count] - center) * ringScale(ring) + up * ringHeight(ring);
     };
     auto roundNormal = [&](uint32_t i, int ring) {
         // ドーム形状の解析的な法線: radial * dh/dt - up * |p - c| * ds/dt。
-        const float t = 1.5707963f * static_cast<float>(ring) / static_cast<float>(kRoundRings - 1);
+        const float t = myEngine::kHalfPi * static_cast<float>(ring) / static_cast<float>(kRoundRings - 1);
         const Vector3 radial = points[i % count] - center;
         const float length = Length(radial);
         const Vector3 direction = length > 0.0001f ? radial / length : Vector3{};

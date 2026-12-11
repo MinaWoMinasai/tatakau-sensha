@@ -1603,7 +1603,7 @@ void NeonSkinnedPreview::DrawShowcaseImGui()
     ImGui::Combo("Showcase framing", &showcaseFraming_, framings, 5);
     const char* views[] = {"Front", "Three-quarter (45 deg)", "Side (90 deg)"};
     if (ImGui::Combo("Showcase view", &showcaseView_, views, 3)) {
-        showcaseYaw_ = static_cast<float>(showcaseView_) * myEngine::pi * 0.25f;
+        showcaseYaw_ = static_cast<float>(showcaseView_) * myEngine::kPi * 0.25f;
         showcaseOrbit_ = false;
     }
     ImGui::Checkbox("Camera orbit (independent of animation)", &showcaseOrbit_);

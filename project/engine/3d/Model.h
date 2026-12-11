@@ -48,8 +48,6 @@ public:
     /// @brief 専用メッシュを描画する。
     void DrawOnlyMesh();
 
-    /// @brief 材質のテンプレートファイルを読み込む。
-    static MaterialData LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename);
 
     /// @brief OBJ形式ファイルを読み込む。
     static ModelData LoadObjFile(const std::string& directoryPath, const std::string& filename);

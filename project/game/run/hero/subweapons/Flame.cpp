@@ -4,7 +4,6 @@
 
 namespace gameplay::subweapon {
 namespace {
-constexpr float kDegToRad = 3.14159265f / 180.0f;
 // 自機のすぐそばは、向きに関わらず当てる（自機の縁からの距離）。
 constexpr float kCloseRange = 0.6f;
 // 見た目：炎の筋の数、自機からの離れ、芯と外の色と太さ。
@@ -54,7 +53,7 @@ public:
             return;
         }
         tick_ += numbers.hitInterval;
-        const float cosHalf = std::cos(t.halfAngle * kDegToRad);
+        const float cosHalf = std::cos(t.halfAngle * myEngine::kDegToRad);
         const uint32_t amount = DamageAmount(host.SubDamageUnit(t.damage));
         const float burn = host.SubDamageUnit(t.burn);
         const float reach = t.range * host.AreaScale();
@@ -95,7 +94,7 @@ public:
         const myEngine::Vector3 self = draw.self;
         const myEngine::Vector3 floor{0.0f, 0.0f, HeroPartDraw::kFloorOffset};
         const float base = std::atan2(direction_.y, direction_.x);
-        const float half = t.halfAngle * kDegToRad;
+        const float half = t.halfAngle * myEngine::kDegToRad;
         for (int n = 0; n < kStreaks; ++n) {
             // 時間と筋の番号から、ゆらぎを作る。
             const float wobble = std::sin(age_ * 23.0f + static_cast<float>(n) * 2.7f);

@@ -62,7 +62,7 @@ public:
             // 覚醒：まわりに小さな爆発が続く。
             if (IsAwakened(tier)) {
                 for (int i = 0; i < numbers.clusterCount; ++i) {
-                    const float a = host.SpinAngle() + HeroPartDraw::kTwoPi * static_cast<float>(i) / static_cast<float>(numbers.clusterCount);
+                    const float a = host.SpinAngle() + myEngine::kTwoPi * static_cast<float>(i) / static_cast<float>(numbers.clusterCount);
                     const myEngine::Vector3 offset{std::cos(a) * mineRadius * numbers.clusterDistance, std::sin(a) * mineRadius * numbers.clusterDistance, 0.0f};
                     player.TriggerBlastAt(it->position + offset, mineRadius * numbers.clusterRadius, t.damage * numbers.clusterDamage * host.SubShotPower(), kMineColor,
                                           kClusterDelay + kClusterStep * static_cast<float>(i));
@@ -78,7 +78,7 @@ public:
         for (const Placed& mine : mines_) {
             const bool armed = mine.age >= host.SubNumbers().mine.armSeconds;
             const float blink = armed ? 0.55f + 0.45f * std::sin(mine.age * 10.0f) : 0.35f;
-            draw.Circle(mine.position, kMineSize, 0.14f, {kMineColor.x, kMineColor.y, kMineColor.z, blink}, 0.785398f, 4);
+            draw.Circle(mine.position, kMineSize, 0.14f, {kMineColor.x, kMineColor.y, kMineColor.z, blink}, myEngine::kHalfPi * 0.5f, 4);
         }
     }
 

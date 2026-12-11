@@ -919,7 +919,7 @@ void SurvivorRunController::QueueWorldVisuals()
         const myEngine::Vector4 color{1.8f, 0.18f, 0.22f, 0.45f + 0.55f * blink};
         constexpr int kDashes = 48;
         for (int n = 0; n < kDashes; n += 2) {
-            const float a = 6.2831853f * static_cast<float>(n) / kDashes, b = 6.2831853f * static_cast<float>(n + 1) / kDashes;
+            const float a = myEngine::kTwoPi * static_cast<float>(n) / kDashes, b = myEngine::kTwoPi * static_cast<float>(n + 1) / kDashes;
             world_.resources.neonGridRenderer_->QueueLine(center + myEngine::Vector3{std::cos(a) * radius, std::sin(a) * radius, -0.3f},
                                                           center + myEngine::Vector3{std::cos(b) * radius, std::sin(b) * radius, -0.3f},
                                                           0.16f, color);

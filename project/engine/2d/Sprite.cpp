@@ -8,7 +8,27 @@ void Sprite::Initialize(SpriteCommon* spriteCommon, const std::string& textureFi
     textureFilePath_ = textureFilePath;
     isRenderTexture_ = false;
 
-    // 用の頂点リソースを作る
+    CreateBuffers();
+
+    TextureManager::GetInstance()->LoadTexture(textureFilePath_);
+    textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(textureFilePath_);
+
+    AdjustTextureSize();
+}
+
+void Sprite::Initialize(SpriteCommon* spriteCommon, uint32_t srvIndex, SrvManager* srvManager)
+{
+    spriteCommon_ = spriteCommon;
+    textureIndex = srvIndex;
+    isRenderTexture_ = true;
+    srvManager_ = srvManager;
+
+    CreateBuffers();
+}
+
+void Sprite::CreateBuffers()
+{
+    // 頂点4つ分のバッファを作る
     vertexResource = texture.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(VertexData) * 4);
 
     // リソースの先端のアドレスから使う
@@ -58,73 +78,6 @@ void Sprite::Initialize(SpriteCommon* spriteCommon, const std::string& textureFi
 
     // 変換行列用の定数バッファを作る。スプライトは Object3d.VS を使い、その変換行列には
     // LightWVP も含まれるので、TransformationMatrixWithShadow（256バイト）分を確保する。
-    transformationMatrixResource =
-        texture.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(TransformationMatrixWithShadow));
-    // 書き込むためのアドレスを取得
-    transformationMatrixResource->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixData));
-    // 単位行列を書き込んでおく
-    transformationMatrixData->WVP = MakeIdentity4x4();
-    transformationMatrixData->World = MakeIdentity4x4();
-    transformationMatrixData->WorldInverseTranspose = MakeIdentity4x4();
-    transformationMatrixData->LightWVP = MakeIdentity4x4();
-
-    // 単位行列を書き込んでおく
-    TextureManager::GetInstance()->LoadTexture(textureFilePath_);
-    textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(textureFilePath_);
-
-    AdjustTextureSize();
-}
-
-void Sprite::Initialize(SpriteCommon* spriteCommon, uint32_t srvIndex, SrvManager* srvManager)
-{
-    spriteCommon_ = spriteCommon;
-    textureIndex = srvIndex;
-    isRenderTexture_ = true;
-    srvManager_ = srvManager;
-
-    vertexResource = texture.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(VertexData) * 4);
-
-    vertexBufferView.BufferLocation = vertexResource->GetGPUVirtualAddress();
-    vertexBufferView.SizeInBytes = sizeof(VertexData) * 4;
-    vertexBufferView.StrideInBytes = sizeof(VertexData);
-
-    vertexResource->Map(0, nullptr, reinterpret_cast<void**>(&vertexData));
-
-    vertexData[0].position = {0, 1, 0, 1};
-    vertexData[0].texcoord = {0, 1};
-    vertexData[1].position = {0, 0, 0, 1};
-    vertexData[1].texcoord = {0, 0};
-    vertexData[2].position = {1, 1, 0, 1};
-    vertexData[2].texcoord = {1, 1};
-    vertexData[3].position = {1, 0, 0, 1};
-    vertexData[3].texcoord = {1, 0};
-
-    // Index用の頂点リソースを作る
-    indexResource = texture.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(uint32_t) * 6);
-
-    // リソースの先端のアドレスから使う
-    indexBufferView.BufferLocation = indexResource->GetGPUVirtualAddress();
-    // 使用するリソースのサイズは頂点6つ分のサイズ
-    indexBufferView.SizeInBytes = sizeof(uint32_t) * 6;
-    // 1頂点あたりのサイズ
-    indexBufferView.Format = DXGI_FORMAT_R32_UINT;
-
-    // インデックスリソースにデータを書きこむ
-    indexResource->Map(0, nullptr, reinterpret_cast<void**>(&indexData));
-    indexData[0] = 0;
-    indexData[1] = 1;
-    indexData[2] = 2;
-    indexData[3] = 1;
-    indexData[4] = 3;
-    indexData[5] = 2;
-
-    // マテリアル用のリソースを作る。今回はcolor1つ分のサイズを用意する
-    materialResource = texture.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(Material));
-    // 書き込むためのアドレスを取得
-    materialResource->Map(0, nullptr, reinterpret_cast<void**>(&materialData));
-    *materialData = MakeDefaultMaterial();
-
-    // 用のTransformationMatrix用のリソースを作る。Matrix4x41つ分のサイズを用意する
     transformationMatrixResource =
         texture.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(TransformationMatrixWithShadow));
     // 書き込むためのアドレスを取得

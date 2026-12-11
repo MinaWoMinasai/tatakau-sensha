@@ -12,6 +12,7 @@
 #include "Audio.h"
 #include "game/ui/NeonTextEffect.h"
 #include "ObjectPostEffect.h"
+#include "Easing.h"
 #include <algorithm>
 #include <cmath>
 #include <chrono>
@@ -27,15 +28,6 @@
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
 #endif
-
-namespace {
-/// @brief 係数を0〜1に制限し、2つのRGBA色を線形補間して返す。
-myEngine::Vector4 LerpColor(const myEngine::Vector4& a, const myEngine::Vector4& b, float t)
-{
-    t = (std::clamp)(t, 0.0f, 1.0f);
-    return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t};
-}
-} // namespace
 
 void Player::Draw(bool drawBody)
 {
@@ -79,7 +71,7 @@ void Player::DrawBodyOnly()
                 if (damageFeedbackTimer_ > 0.0f) {
                     myEngine::Transform drawTransform = worldTransform_;
                     const float t = damageFeedbackTimer_ / damageFeedbackDuration_;
-                    const float pulse = std::sin(t * 3.14159265f) * 0.10f;
+                    const float pulse = std::sin(t * myEngine::kPi) * 0.10f;
                     drawTransform.scale = worldTransform_.scale * (1.0f + pulse);
                     object_->SetTransform(drawTransform);
                     object_->Update();
@@ -93,7 +85,7 @@ void Player::DrawBodyOnly()
         if (damageFeedbackTimer_ > 0.0f) {
             myEngine::Transform drawTransform = worldTransform_;
             const float t = damageFeedbackTimer_ / damageFeedbackDuration_;
-            const float pulse = std::sin(t * 3.14159265f) * 0.10f;
+            const float pulse = std::sin(t * myEngine::kPi) * 0.10f;
             drawTransform.scale = worldTransform_.scale * (1.0f + pulse);
             object_->SetTransform(drawTransform);
             object_->Update();
@@ -139,7 +131,7 @@ void Player::UpdateBarrelLayout()
                              myEngine::Vector3{0.0f, 0.0f, barrelConfig.offset.z};
         barrel.transform.translate = worldTransform_.translate + barrel.localOffset;
         barrel.transform.rotate = worldTransform_.rotate;
-        barrel.transform.rotate.z += barrelConfig.angleDeg * 3.1415926535f / 180.0f;
+        barrel.transform.rotate.z += myEngine::ToRadians(barrelConfig.angleDeg);
         barrel.transform.scale = barrelConfig.scale;
         barrel.object->SetTransform(barrel.transform);
         barrel.object->Update();
@@ -160,12 +152,12 @@ void Player::SetVehicleAlpha(float alpha)
         const float t = damageFeedbackTimer_ / damageFeedbackDuration_;
         flash = t * t * 0.75f;
     }
-    myEngine::Vector4 vehicleColor = LerpColor(baseVehicleColor_, {1.0f, 1.0f, 1.0f, baseVehicleColor_.w}, flash);
+    myEngine::Vector4 vehicleColor = myEngine::LerpColor(baseVehicleColor_, {1.0f, 1.0f, 1.0f, baseVehicleColor_.w}, flash);
     vehicleColor.w = alpha;
     object_->SetColor(vehicleColor);
     for (BarrelModel& barrel : barrels_) {
         if (barrel.object) {
-            myEngine::Vector4 barrelColor = LerpColor(baseBarrelColor_, {1.0f, 1.0f, 1.0f, baseBarrelColor_.w}, flash);
+            myEngine::Vector4 barrelColor = myEngine::LerpColor(baseBarrelColor_, {1.0f, 1.0f, 1.0f, baseBarrelColor_.w}, flash);
             barrelColor.w = alpha;
             barrel.object->SetColor(barrelColor);
         }
@@ -210,7 +202,7 @@ std::vector<Player::NeonBarrelLayout> Player::GetNeonBarrelLayouts() const
         NeonBarrelLayout layout{};
         layout.offset = barrel.offset;
         layout.scale = barrel.scale;
-        layout.angleRad = barrel.angleDeg * 3.1415926535f / 180.0f;
+        layout.angleRad = myEngine::ToRadians(barrel.angleDeg);
         layout.shape = barrel.shape;
         layout.recoilOffset = weapons_.GetBarrelRecoil(i);
         layout.muzzleFlashRatio = weapons_.GetMuzzleFlashRatio(i);

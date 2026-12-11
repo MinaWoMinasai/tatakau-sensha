@@ -22,7 +22,6 @@ namespace gameplay {
 using namespace survivorrun;
 
 namespace {
-constexpr float kPi = 3.14159265f;
 constexpr float kMortalEndSeconds = 600.0f;
 constexpr float kSampleSeconds = 30.0f;
 // 人の遅れ：0.2秒ごとに見て決め、決めた動きは次に見たときから始める。狙いは少しずれ、向きを変えるのに時間がかかる。
@@ -33,7 +32,7 @@ constexpr int kDirections = 16;
 // 先読み：始めの向き × 途中で曲がる向き（-60度・まっすぐ・+60度）の道を、この刻みで進めてくらべる。
 constexpr float kStepSeconds = 0.2f;
 constexpr int kSteps = 12, kTurnStep = 4;
-constexpr float kTurnAngle = kPi / 3.0f;
+constexpr float kTurnAngle = myEngine::kPi / 3.0f;
 // 部屋の端に近いと、逃げ場が減るので避ける。
 constexpr float kWallMargin = 15.0f;
 constexpr float kWallWeight = 1.6f;
@@ -159,7 +158,7 @@ void SurvivorRunController::DriveMortalPlayer(float dt)
         ThinkMortal(self);
     }
     // 照準は、決めた向きへ少しずつ回す。
-    const float turn = std::remainder(m.wantedAim - m.aim, 2.0f * kPi);
+    const float turn = std::remainder(m.wantedAim - m.aim, 2.0f * myEngine::kPi);
     m.aim += (std::clamp)(turn, -kAimTurnPerSecond * dt, kAimTurnPerSecond * dt);
     player.SetDemoInput(true, m.move, self + myEngine::Vector3{std::cos(m.aim) * 8.0f, std::sin(m.aim) * 8.0f, 0.0f}, true, false);
 }
@@ -307,7 +306,7 @@ void SurvivorRunController::ThinkMortal(const myEngine::Vector3& self)
     myEngine::Vector2 bestMove{};
     float best = cost(bestMove, 0.0f) + 0.5f;
     for (int i = 0; i < kDirections; ++i) {
-        const float angle = 2.0f * kPi * static_cast<float>(i) / kDirections;
+        const float angle = 2.0f * myEngine::kPi * static_cast<float>(i) / kDirections;
         const myEngine::Vector2 direction{std::cos(angle), std::sin(angle)};
         for (const float turn : {0.0f, -kTurnAngle, kTurnAngle}) {
             const float value = cost(direction, turn);

@@ -88,9 +88,8 @@ void Bullet::Update(float deltaTime)
         const myEngine::Vector3 toTarget = homingTarget_->GetWorldPosition() - GetWorldPosition();
         const float speed = std::sqrt(velocity_.x * velocity_.x + velocity_.y * velocity_.y);
         if (speed > 0.0001f && toTarget.x * toTarget.x + toTarget.y * toTarget.y > 0.0001f) {
-            constexpr float kTwoPi = 6.28318531f;
             const float current = std::atan2(velocity_.y, velocity_.x);
-            const float difference = std::remainder(std::atan2(toTarget.y, toTarget.x) - current, kTwoPi);
+            const float difference = std::remainder(std::atan2(toTarget.y, toTarget.x) - current, myEngine::kTwoPi);
             const float limit = homingTurn_ * deltaTime;
             const float next = current + (std::clamp)(difference, -limit, limit);
             velocity_.x = std::cos(next) * speed;
@@ -165,7 +164,7 @@ void Bullet::ConfigureSpecial(SpecialKind kind, float radius, float lifetime)
 void Bullet::ConfigureHoming(const Collider* target, float turnDeg, float lifetime)
 {
     homingTarget_ = target;
-    homingTurn_ = (std::max)(0.0f, turnDeg) * 0.0174532925f;
+    homingTurn_ = (std::max)(0.0f, turnDeg) * myEngine::kDegToRad;
     if (lifetime > 0.0f) {
         deathTimer_ = (std::clamp)(lifetime, .05f, 10.0f);
     }

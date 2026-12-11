@@ -53,7 +53,7 @@ public:
         const float strength = trait.limit > 0.0f ? guard_ / trait.limit : 0.0f;
         if (strength > 0.05f) {
             const myEngine::Vector4 color = host.HeroColor();
-            draw.Circle(draw.self, 1.55f, 0.05f, {color.x, color.y, color.z, 0.15f + 0.55f * strength}, HeroPartDraw::kTwoPi / 16.0f, 8);
+            draw.Circle(draw.self, 1.55f, 0.05f, {color.x, color.y, color.z, 0.15f + 0.55f * strength}, myEngine::kTwoPi / 16.0f, 8);
         }
     }
 

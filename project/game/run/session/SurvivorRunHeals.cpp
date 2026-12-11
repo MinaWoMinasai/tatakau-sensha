@@ -104,16 +104,16 @@ void SurvivorRunController::QueueHealPickups(myEngine::NeonGridRenderer& rendere
         const float headRadius = 0.27f;
         const float gap = 0.75f;
         for (int n = 0; n < kHeadSides; ++n) {
-            const float a = gap + (6.2831853f - 2.0f * gap) * static_cast<float>(n) / kHeadSides;
-            const float b = gap + (6.2831853f - 2.0f * gap) * static_cast<float>(n + 1) / kHeadSides;
+            const float a = gap + (myEngine::kTwoPi - 2.0f * gap) * static_cast<float>(n) / kHeadSides;
+            const float b = gap + (myEngine::kTwoPi - 2.0f * gap) * static_cast<float>(n + 1) / kHeadSides;
             renderer.QueueLine(point(0.42f + std::cos(a) * headRadius, std::sin(a) * headRadius),
                                point(0.42f + std::cos(b) * headRadius, std::sin(b) * headRadius), 0.13f * s, kHealColor);
         }
         // 尻：小さな輪。
         constexpr int kTailSides = 8;
         for (int n = 0; n < kTailSides; ++n) {
-            const float a = 6.2831853f * static_cast<float>(n) / kTailSides;
-            const float b = 6.2831853f * static_cast<float>(n + 1) / kTailSides;
+            const float a = myEngine::kTwoPi * static_cast<float>(n) / kTailSides;
+            const float b = myEngine::kTwoPi * static_cast<float>(n + 1) / kTailSides;
             renderer.QueueLine(point(-0.6f + std::cos(a) * 0.12f, std::sin(a) * 0.12f), point(-0.6f + std::cos(b) * 0.12f, std::sin(b) * 0.12f),
                                0.08f * s, kHealColor);
         }
@@ -122,8 +122,8 @@ void SurvivorRunController::QueueHealPickups(myEngine::NeonGridRenderer& rendere
         const float halo = 0.95f * s + 0.1f * std::sin(heal.age * 3.0f);
         const myEngine::Vector4 haloColor{kHealColor.x * 0.6f, kHealColor.y * 0.6f, kHealColor.z * 0.6f, 0.35f};
         for (int n = 0; n < kHaloSides; ++n) {
-            const float a = 6.2831853f * static_cast<float>(n) / kHaloSides;
-            const float b = 6.2831853f * static_cast<float>(n + 1) / kHaloSides;
+            const float a = myEngine::kTwoPi * static_cast<float>(n) / kHaloSides;
+            const float b = myEngine::kTwoPi * static_cast<float>(n + 1) / kHaloSides;
             renderer.QueueLine(center + myEngine::Vector3{std::cos(a) * halo, std::sin(a) * halo, 0.0f},
                                center + myEngine::Vector3{std::cos(b) * halo, std::sin(b) * halo, 0.0f}, 0.05f, haloColor);
         }

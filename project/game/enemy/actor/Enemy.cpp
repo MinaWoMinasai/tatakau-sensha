@@ -6,39 +6,30 @@
 #include "ExpEnemy.h"
 #include "Player.h"
 #include <array>
+#include "Easing.h"
 #include <algorithm>
 #include <cmath>
-#include <DirectXMath.h>
 #include <limits>
 #include <queue>
 #include "ParticleManager.h"
 #include "Stage.h"
-using namespace DirectX;
 
 namespace {
-/// @brief 係数を0〜1に制限し、2つのRGBA色を線形補間して返す。
-myEngine::Vector4 LerpColor(const myEngine::Vector4& a, const myEngine::Vector4& b, float t)
-{
-    t = (std::clamp)(t, 0.0f, 1.0f);
-    return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t};
-}
-
 /// @brief XY方向をangleDeg（度）だけ回転して返す。Z成分は保持する。
 myEngine::Vector3 RotateDirection2D(const myEngine::Vector3& dir, float angleDeg)
 {
-    const float rad = angleDeg * 3.1415926535f / 180.0f;
+    const float rad = myEngine::ToRadians(angleDeg);
     return {dir.x * std::cos(rad) - dir.y * std::sin(rad), dir.x * std::sin(rad) + dir.y * std::cos(rad), dir.z};
 }
 
 /// @brief ラジアン角を-π～πの範囲へ折り返す。両端はそのまま含む。
 float NormalizeAngleRad(float angle)
 {
-    constexpr float twoPi = 6.283185307f;
-    while (angle > 3.1415926535f) {
-        angle -= twoPi;
+    while (angle > myEngine::kPi) {
+        angle -= myEngine::kTwoPi;
     }
-    while (angle < -3.1415926535f) {
-        angle += twoPi;
+    while (angle < -myEngine::kPi) {
+        angle += myEngine::kTwoPi;
     }
     return angle;
 }
@@ -620,7 +611,7 @@ void Enemy::DrawBodyOnly()
 
         const float progress =
             deathChargeDuration_ > 0.0f ? (std::clamp)(1.0f - deathChargeTimer_ / deathChargeDuration_, 0.0f, 1.0f) : 1.0f;
-        const float charge = deathChargeTimer_ > 0.0f ? std::sin(progress * 3.1415926535f) : 0.0f;
+        const float charge = deathChargeTimer_ > 0.0f ? std::sin(progress * myEngine::kPi) : 0.0f;
         myEngine::Transform chargeTransform = worldTransform_;
         chargeTransform.scale = worldTransform_.scale * (1.0f + charge * 0.18f);
         const myEngine::Vector4 savedColor = object_->GetColor();
@@ -763,7 +754,7 @@ void Enemy::ApplyDamageFeedback(float deltaTime)
 
     worldTransform_.scale = baseScale_ * (1.0f + impact * 0.07f);
 
-    object_->SetColor(LerpColor(baseColor_, {1.0f, 1.0f, 1.0f, baseColor_.w}, (std::min)(1.0f, impact * 0.95f)));
+    object_->SetColor(myEngine::LerpColor(baseColor_, {1.0f, 1.0f, 1.0f, baseColor_.w}, (std::min)(1.0f, impact * 0.95f)));
 }
 
 void Enemy::AIStateMovePower()
@@ -851,7 +842,7 @@ void Enemy::RotateTowardTarget(const myEngine::Vector3& targetPos, float deltaTi
     const float currentAngle = worldTransform_.rotate.z;
     const float angleDiff = NormalizeAngleRad(targetAngle - currentAngle);
     const float halfTurnSeconds = (std::max)(0.05f, enemyProgressConfig_.aimTurnHalfSeconds);
-    const float maxStep = 3.1415926535f * (deltaTime / halfTurnSeconds);
+    const float maxStep = myEngine::kPi * (deltaTime / halfTurnSeconds);
     const float step = (std::clamp)(angleDiff, -maxStep, maxStep);
     worldTransform_.rotate.z = NormalizeAngleRad(currentAngle + step);
     object_->SetRotate(worldTransform_.rotate);
@@ -1242,14 +1233,7 @@ void Enemy::UpdateAIState()
 
 myEngine::AABB Enemy::GetAABB()
 {
-    myEngine::Vector3 worldPos = GetWorldPosition();
-
-    myEngine::AABB aabb;
-
-    aabb.min = {worldPos.x - kWidth / 2.0f, worldPos.y - kHeight / 2.0f, worldPos.z - kWidth / 2.0f};
-    aabb.max = {worldPos.x + kWidth / 2.0f, worldPos.y + kHeight / 2.0f, worldPos.z + kWidth / 2.0f};
-
-    return aabb;
+    return myEngine::MakeAABB(GetWorldPosition(), kWidth, kHeight);
 }
 
 myEngine::Segment Enemy::MakeForwardRay(float length) const

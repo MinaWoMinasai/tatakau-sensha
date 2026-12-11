@@ -100,7 +100,7 @@ void SurvivorCompactHud::Update(float dt, const State& state)
     auto mark = [&](float x, float y) {
         std::array<myEngine::Vector2, 5> points{};
         for (size_t i = 0; i < points.size(); ++i) {
-            const float angle = -1.5707964f + 6.2831853f * static_cast<float>(i) / 5.0f;
+            const float angle = -myEngine::kHalfPi + myEngine::kTwoPi * static_cast<float>(i) / 5.0f;
             points[i] = {x + std::cos(angle) * 14.0f, y + std::sin(angle) * 14.0f};
         }
         for (size_t i = 0; i < points.size(); ++i) {

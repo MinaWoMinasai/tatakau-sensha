@@ -153,7 +153,7 @@ void NeonBossVisual::UpdatePlacement(const NeonBossVisualInput& input)
         return;
     }
     const auto placed =
-        myEngine::MakeAffineMatrix(myEngine::Vector3{scale, scale, scale}, myEngine::Vector3{0.35f, 0.0f, aim - myEngine::pi * 0.5f},
+        myEngine::MakeAffineMatrix(myEngine::Vector3{scale, scale, scale}, myEngine::Vector3{0.35f, 0.0f, aim - myEngine::kPi * 0.5f},
                                    myEngine::Vector3{input.position.x, input.position.y, input.position.z - 0.45f});
     world_ = myEngine::Multiply(centered, placed);
 }

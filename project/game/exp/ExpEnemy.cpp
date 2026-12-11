@@ -7,17 +7,12 @@
 #include "Stage.h"
 #include "game/render/neon/NeonGridRenderer.h"
 #include "ExpEnemyNavigation.h"
+#include "Calculation.h"
+#include "Easing.h"
 #include <algorithm>
 #include <cmath>
 
 namespace {
-/// @brief 係数を0〜1に制限し、2つのRGBA色を線形補間して返す。
-myEngine::Vector4 LerpColor(const myEngine::Vector4& a, const myEngine::Vector4& b, float t)
-{
-    t = (std::clamp)(t, 0.0f, 1.0f);
-    return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t};
-}
-
 // 倒れた敵の Object3d の置き場。湧くたびに定数バッファ（GPU の資源）を作ると、まとめて倒して湧き直す場面で重い。
 // フレームは同時に1つしか進まない（CPU は毎フレーム GPU の終わりを待つ）ので、次のフレームで使い回してよい。
 constexpr size_t kObjectPoolMax = 320;
@@ -704,7 +699,7 @@ void ExpEnemy::UpdateCombatRole(Stage& stage, float deltaTime)
             // 盾の照準は最短の角度差を1.65ラジアン/秒以内で回す。
             const float oldAngle = std::atan2(aimDirection_.y, aimDirection_.x);
             const float goalAngle = std::atan2(desiredDirection.y, desiredDirection.x);
-            const float turn = std::remainder(goalAngle - oldAngle, 6.28318531f);
+            const float turn = std::remainder(goalAngle - oldAngle, myEngine::kTwoPi);
             const float angle = oldAngle + (std::clamp)(turn, -1.65f * dt, 1.65f * dt);
             aimDirection_ = {std::cos(angle), std::sin(angle), 0};
         } else {
@@ -912,7 +907,7 @@ void ExpEnemy::UpdateCombatRole(Stage& stage, float deltaTime)
                                   : flanker ? 11.5f
                                             : 24.0f);
     if (GetCombatPhase() == ExpEnemyCombatPhase::Recovery) {
-        visualColor_ = LerpColor(visualColor_, {0.25f, 0.70f, 0.85f, 1}, 0.65f);
+        visualColor_ = myEngine::LerpColor(visualColor_, {0.25f, 0.70f, 0.85f, 1}, 0.65f);
         object_->SetColor(visualColor_);
     }
 }
@@ -954,11 +949,10 @@ void ExpEnemy::QueueCombatVisuals(myEngine::NeonGridRenderer& renderer, const my
         const bool warning = supportPulse_.IsWarning();
         const float charge = supportPulse_.WarningRatio();
         const myEngine::Vector4 signal = emp ? myEngine::Vector4{0.35f, 1.3f, 2.0f, 0.80f} : myEngine::Vector4{1.65f, 0.45f, 2.0f, 0.80f};
-        constexpr float tau = 6.283185307f;
         const int sides = emp ? 4 : 6;
         myEngine::Vector3 bodyPoints[6]{};
         for (int i = 0; i < sides; ++i) {
-            const float a = tau * static_cast<float>(i) / sides;
+            const float a = myEngine::kTwoPi * static_cast<float>(i) / sides;
             bodyPoints[i] = arcPoint(a, 0.90f);
         }
         bodyPolygon(bodyPoints, static_cast<uint32_t>(sides), visualColor_);
@@ -966,7 +960,7 @@ void ExpEnemy::QueueCombatVisuals(myEngine::NeonGridRenderer& renderer, const my
             return;
         }
         for (int i = 0; i < sides; ++i) {
-            const float a = tau * static_cast<float>(i) / sides;
+            const float a = myEngine::kTwoPi * static_cast<float>(i) / sides;
             contour(arcPoint(a, 0.55f), arcPoint(a, 1.20f + charge * 0.20f), width, signal);
         }
         // 支援役の予告は既存の線描画へ積み、ここで専用の演出アクター・メッシュ・テクスチャを生成しない。
@@ -976,8 +970,8 @@ void ExpEnemy::QueueCombatVisuals(myEngine::NeonGridRenderer& renderer, const my
             const float growing = warning ? 0.25f + 0.75f * charge : 1.0f;
             constexpr int segments = 32;
             for (int i = 0; i < segments; ++i) {
-                const float a = tau * static_cast<float>(i) / segments;
-                const float b = tau * static_cast<float>(i + 1) / segments;
+                const float a = myEngine::kTwoPi * static_cast<float>(i) / segments;
+                const float b = myEngine::kTwoPi * static_cast<float>(i + 1) / segments;
                 line(arcPoint(a, radius), arcPoint(b, radius), width * (0.65f + flash),
                      {signal.x, signal.y, signal.z, warning ? 0.30f + 0.30f * charge : flash * 0.7f});
                 if (warning) {
@@ -987,7 +981,7 @@ void ExpEnemy::QueueCombatVisuals(myEngine::NeonGridRenderer& renderer, const my
             }
             if (!emp) {
                 for (int i = 0; i < 3; ++i) {
-                    const float angle = tau * static_cast<float>(i) / 3.0f;
+                    const float angle = myEngine::kTwoPi * static_cast<float>(i) / 3.0f;
                     const myEngine::Vector3 marker = arcPoint(angle, radius);
                     line(marker - side * 0.30f, marker + side * 0.30f, width, signal);
                     line(marker - forward * 0.30f, marker + forward * 0.30f, width, signal);
@@ -1080,7 +1074,7 @@ void ExpEnemy::QueueCombatVisuals(myEngine::NeonGridRenderer& renderer, const my
                                                               : 6;
         myEngine::Vector3 bodyPoints[6]{};
         for (int i = 0; i < sides; ++i) {
-            const float a = static_cast<float>(i) * 2 * myEngine::pi / static_cast<float>(sides);
+            const float a = static_cast<float>(i) * 2 * myEngine::kPi / static_cast<float>(sides);
             bodyPoints[i] = center + (side * std::cos(a) + forward * std::sin(a)) * (0.82f * pulse);
         }
         bodyPolygon(bodyPoints, static_cast<uint32_t>(sides), visualColor_);
@@ -1410,19 +1404,12 @@ void ExpEnemy::ApplyDamageFeedback(float deltaTime)
 
     worldTransform_.scale = baseScale_ * (1.0f + impact * (isRunResource_ ? 0.22f : 0.10f));
 
-    visualColor_ = LerpColor(baseColor_, {1.0f, 1.0f, 1.0f, baseColor_.w}, (std::min)(1.0f, impact));
+    visualColor_ = myEngine::LerpColor(baseColor_, {1.0f, 1.0f, 1.0f, baseColor_.w}, (std::min)(1.0f, impact));
 
     object_->SetColor(visualColor_);
 }
 
 myEngine::AABB ExpEnemy::GetAABB()
 {
-    myEngine::Vector3 worldPos = GetWorldPosition();
-
-    myEngine::AABB aabb;
-
-    aabb.min = {worldPos.x - kWidth / 2.0f, worldPos.y - kHeight / 2.0f, worldPos.z - kWidth / 2.0f};
-    aabb.max = {worldPos.x + kWidth / 2.0f, worldPos.y + kHeight / 2.0f, worldPos.z + kWidth / 2.0f};
-
-    return aabb;
+    return myEngine::MakeAABB(GetWorldPosition(), kWidth, kHeight);
 }

@@ -1,9 +1,7 @@
 #include "game/weapon/CombatTypes.h"
 #include "AttackController.h"
-#include <DirectXMath.h>
 #include <algorithm>
 #include <cmath>
-using namespace DirectX;
 
 void AttackController::Fire(const myEngine::Vector3& origin, const myEngine::Vector3& baseDir, const AttackParam& param, BulletOwner owner)
 {
@@ -39,7 +37,7 @@ void AttackController::FireInternal(const myEngine::Vector3& origin, const myEng
         }
 
         // 三角関数へ渡すときだけラジアンへ変換し、XY方向を回転する。Z成分は保つ。
-        float rad = XMConvertToRadians(angleOffset);
+        float rad = myEngine::ToRadians(angleOffset);
 
         myEngine::Vector3 dirRotated;
         dirRotated.x = dirNorm.x * cosf(rad) - dirNorm.y * sinf(rad);

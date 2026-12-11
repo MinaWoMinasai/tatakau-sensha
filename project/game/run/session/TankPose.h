@@ -45,7 +45,7 @@ private:
 
     myEngine::Vector3 lastPosition_{};
     bool ready_ = false;
-    float hullAngle_ = -1.5707963f;
+    float hullAngle_ = -myEngine::kHalfPi;
     float treadLeft_ = 0.0f;
     float treadRight_ = 0.0f;
     float speed_ = 0.0f;

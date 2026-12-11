@@ -17,7 +17,6 @@ constexpr std::array<const char*, 3> kPrefabs{"Square", "Triangle", "Pentagon"};
 #if defined(USE_IMGUI)
 constexpr std::array<const char*, 3> kPrefabNames{"四角", "三角", "五角"};
 #endif
-constexpr float kPi = 3.14159265f;
 /// @brief 倒れない的の HP（毎フレーム満タンに戻す）。
 constexpr int kImmortalHp = 1000000;
 /// @brief 1秒あたりの威力を数える長さ（秒）。
@@ -58,7 +57,7 @@ void SurvivorPractice::PlaceTargets()
     // 自機の上（画面の奥）に、扇に並べる。1つなら真上。
     for (int i = 0; i < count; ++i) {
         const float t = count == 1 ? 0.5f : static_cast<float>(i) / static_cast<float>(count - 1);
-        const float angle = kPi * 0.5f + (t - 0.5f) * spread_ * kPi / 180.0f;
+        const float angle = myEngine::kPi * 0.5f + (t - 0.5f) * spread_ * myEngine::kPi / 180.0f;
         PlaceEnemy(self + myEngine::Vector3{std::cos(angle) * distance_, std::sin(angle) * distance_, 0.0f});
     }
 }

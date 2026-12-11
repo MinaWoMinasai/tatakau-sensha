@@ -64,7 +64,7 @@ public:
         auto& player = *host.HostWorld().resources.player_;
         left_ = (std::max)(0.0f, left_ - dt);
         age_ += dt;
-        angle_ = std::fmod(angle_ + kSpinSpeed * dt, HeroPartDraw::kTwoPi);
+        angle_ = std::fmod(angle_ + kSpinSpeed * dt, myEngine::kTwoPi);
         self_ = player.GetWorldPosition();
         count_ = (std::clamp)(static_cast<int>(std::lround(ability.count)), 1, 16);
         shotTimer_ -= dt;
@@ -127,7 +127,7 @@ private:
     }
     myEngine::Vector3 DirectionOf(int index) const
     {
-        const float a = angle_ + HeroPartDraw::kTwoPi * static_cast<float>(index) / static_cast<float>(count_);
+        const float a = angle_ + myEngine::kTwoPi * static_cast<float>(index) / static_cast<float>(count_);
         return {std::cos(a), std::sin(a), 0.0f};
     }
     myEngine::Vector3 PositionOf(int index) const

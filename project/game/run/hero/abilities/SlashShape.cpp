@@ -2,7 +2,6 @@
 
 namespace gameplay::ability {
 namespace {
-constexpr float kPi = 3.14159265f;
 // 三日月の太さ（届く距離に対する割合）と、両端の細り方。
 constexpr float kThickness = 0.34f;
 constexpr float kTaper = 0.8f;
@@ -22,7 +21,7 @@ constexpr float kGlowLead = 0.16f;
 /// @brief 真ん中の向きから見た、敵のいる角度（振る向きを正にして -π〜π）。
 float LocalAngle(const Slash& slash, const myEngine::Vector3& to)
 {
-    return slash.turn * std::remainder(std::atan2(to.y, to.x) - slash.angle, 2.0f * kPi);
+    return slash.turn * std::remainder(std::atan2(to.y, to.x) - slash.angle, 2.0f * myEngine::kPi);
 }
 
 /// @brief 円の内側の、先端がもう通った所にあるか。
@@ -89,14 +88,14 @@ void DrawSlash(const Slash& slash, const myEngine::Vector4& color, survivor::Sla
     }
     const float progress = slash.Progress();
     const float alpha = (std::clamp)((1.0f - progress) / 0.3f, 0.0f, 1.0f);
-    const float bulge = slash.reach * (1.0f - std::cos((std::min)(kPi, slash.half * (lead - tail))));
+    const float bulge = slash.reach * (1.0f - std::cos((std::min)(myEngine::kPi, slash.half * (lead - tail))));
     const float thick = (std::min)({kMaxThickness, slash.reach * kThickness, bulge * kBulgeShare}) * (slash.IsFlying() ? 0.8f : 1.0f);
     const int points = (std::clamp)(static_cast<int>(2.0f * slash.half * (lead - tail) / kPointStep) + 1, 8, kMaxPoints);
     std::array<myEngine::Vector3, kMaxPoints> outer, inner;
     for (int i = 0; i < points; ++i) {
         const float w = static_cast<float>(i) / static_cast<float>(points - 1);
         const float a = slash.AngleAt(tail + (lead - tail) * w);
-        const float width = thick * std::pow(std::sin(kPi * w), kTaper);
+        const float width = thick * std::pow(std::sin(myEngine::kPi * w), kTaper);
         const myEngine::Vector3 direction{std::cos(a), std::sin(a), 0.0f};
         const myEngine::Vector3 floor{0.0f, 0.0f, HeroPartDraw::kFloorOffset};
         outer[static_cast<size_t>(i)] = slash.center + direction * slash.reach + floor;

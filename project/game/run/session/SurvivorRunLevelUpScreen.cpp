@@ -302,7 +302,7 @@ void SurvivorRunController::QueueLevelUpBurst(myEngine::NeonGridRenderer& render
                                                   : myEngine::Vector4{1.6f * light, 1.7f * light, 1.8f * light, 1.0f};
         constexpr int kSides = 48;
         for (int n = 0; n < kSides; ++n) {
-            const float a = 6.2831853f * static_cast<float>(n) / kSides, b = 6.2831853f * static_cast<float>(n + 1) / kSides;
+            const float a = myEngine::kTwoPi * static_cast<float>(n) / kSides, b = myEngine::kTwoPi * static_cast<float>(n + 1) / kSides;
             renderer.QueueLine(levelUpBurstAt_ + myEngine::Vector3{std::cos(a) * radius, std::sin(a) * radius, -0.3f},
                                levelUpBurstAt_ + myEngine::Vector3{std::cos(b) * radius, std::sin(b) * radius, -0.3f}, ring == 0 ? 0.16f : 0.08f, color);
         }

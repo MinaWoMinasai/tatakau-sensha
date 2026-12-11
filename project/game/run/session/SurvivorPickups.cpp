@@ -14,7 +14,7 @@ void SurvivorPickups::Drop(const myEngine::Vector3& position, uint32_t value, st
     const int perShard = (std::max)(1, config_.valuePerShard);
     int remaining = static_cast<int>(value);
     const int count = (remaining + perShard - 1) / perShard;
-    std::uniform_real_distribution<float> angle(0.0f, 6.2831853f);
+    std::uniform_real_distribution<float> angle(0.0f, myEngine::kTwoPi);
     std::uniform_real_distribution<float> speed(2.0f, 6.0f);
     for (int i = 0; i < count; ++i) {
         const int shardValue = (std::min)(perShard, remaining);

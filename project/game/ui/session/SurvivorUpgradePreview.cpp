@@ -7,7 +7,6 @@ namespace gameplay {
 
 namespace {
 using Color = myEngine::Vector4;
-constexpr float kTau = 6.2831853f;
 constexpr Color kShotColor{0.79f, 1.0f, 0.94f, 1.0f};
 constexpr Color kSubColor{0.24f, 1.0f, 0.66f, 1.0f};
 constexpr Color kPerkColor{0.37f, 0.78f, 1.0f, 1.0f};
@@ -125,7 +124,7 @@ void SurvivorUpgradePreview::SpawnEnemy(bool outside)
     enemy.hp = enemy.type == 2 ? 36.0f : 24.0f;
     enemy.x = outside ? area_.x + area_.width + Random(0.0f, 40.0f) : Random(tankX_ + 130.0f, area_.x + area_.width - 24.0f);
     enemy.y = Random(area_.y + 36.0f, area_.y + area_.height - 36.0f);
-    enemy.rotation = Random(0.0f, kTau);
+    enemy.rotation = Random(0.0f, myEngine::kTwoPi);
     enemy.spin = Random(-1.0f, 1.0f);
     enemies_.push_back(enemy);
 }
@@ -228,7 +227,7 @@ void SurvivorUpgradePreview::Swing(float half, float radius, float life, float d
     swingTurn_ = -swingTurn_;
     for (size_t i = 0; i < enemies_.size(); ++i) {
         const float dx = enemies_[i].x - tankX_, dy = enemies_[i].y - tankY_, d = (std::max)(1.0f, std::hypot(dx, dy));
-        if (d > radius + kEnemyRadius || std::abs(std::remainder(std::atan2(dy, dx) - aim_, kTau)) > half + 0.2f) {
+        if (d > radius + kEnemyRadius || std::abs(std::remainder(std::atan2(dy, dx) - aim_, myEngine::kTwoPi)) > half + 0.2f) {
             continue;
         }
         enemies_[i].x += dx / d * push;
@@ -249,14 +248,14 @@ void SurvivorUpgradePreview::QueueSlash(const Slash& slash)
         return;
     }
     const int steps = slash.half > 2.0f ? 26 : 12;
-    const float bulge = slash.radius * (1.0f - std::cos((std::min)(kTau * 0.5f, slash.half * (lead - tail))));
+    const float bulge = slash.radius * (1.0f - std::cos((std::min)(myEngine::kTwoPi * 0.5f, slash.half * (lead - tail))));
     const float thick = (std::min)({slash.radius * 0.3f, 40.0f, bulge * 0.62f});
     const Color color = Linear(Dim(heroColor_, fade_));
     myEngine::Vector2 outer{}, inner{};
     for (int i = 0; i <= steps; ++i) {
         const float w = static_cast<float>(i) / static_cast<float>(steps);
         const float a = slash.angle + slash.turn * slash.half * (2.0f * (tail + (lead - tail) * w) - 1.0f);
-        const float r = slash.radius - thick * std::pow((std::max)(0.0f, std::sin(kTau * 0.5f * w)), 0.8f);
+        const float r = slash.radius - thick * std::pow((std::max)(0.0f, std::sin(myEngine::kTwoPi * 0.5f * w)), 0.8f);
         const myEngine::Vector2 nextOuter{tankX_ + std::cos(a) * slash.radius, tankY_ + std::sin(a) * slash.radius};
         const myEngine::Vector2 nextInner{tankX_ + std::cos(a) * r, tankY_ + std::sin(a) * r};
         if (i > 0) {
@@ -411,7 +410,7 @@ void SurvivorUpgradePreview::Update(float dt)
     const int target = Nearest(tankX_, tankY_);
     if (target >= 0) {
         const float wanted = std::atan2(enemies_[static_cast<size_t>(target)].y - tankY_, enemies_[static_cast<size_t>(target)].x - tankX_);
-        aim_ += std::remainder(wanted - aim_, kTau) * (std::min)(1.0f, dt * 9.0f);
+        aim_ += std::remainder(wanted - aim_, myEngine::kTwoPi) * (std::min)(1.0f, dt * 9.0f);
     }
     UpdatePrimary(dt);
 
@@ -421,7 +420,7 @@ void SurvivorUpgradePreview::Update(float dt)
         const int count = awaken_ ? 4 : tier_ >= 3 ? 3 : 2;
         const float radius = awaken_ ? 104.0f : tier_ >= 4 ? 92.0f : 76.0f;
         for (int n = 0; n < count; ++n) {
-            const float a = time_ * 2.6f + kTau * static_cast<float>(n) / static_cast<float>(count);
+            const float a = time_ * 2.6f + myEngine::kTwoPi * static_cast<float>(n) / static_cast<float>(count);
             const float x = tankX_ + std::cos(a) * radius, y = tankY_ + std::sin(a) * radius;
             for (size_t i = 0; i < enemies_.size(); ++i) {
                 if (enemies_[i].touch <= 0.0f && std::hypot(enemies_[i].x - x, enemies_[i].y - y) < 30.0f) {
@@ -472,7 +471,7 @@ void SurvivorUpgradePreview::Update(float dt)
     } else if (Is("sub_drone")) {
         const int count = awaken_ ? 3 : tier_ >= 3 ? 2 : 1;
         for (int n = 0; n < count; ++n) {
-            const float a = time_ * 1.3f + kTau * static_cast<float>(n) / 3.0f;
+            const float a = time_ * 1.3f + myEngine::kTwoPi * static_cast<float>(n) / 3.0f;
             auto& drone = drones_[static_cast<size_t>(n)];
             drone[0] += (tankX_ - 20.0f + std::cos(a) * 76.0f - drone[0]) * (std::min)(1.0f, dt * 3.0f);
             drone[1] += (tankY_ + std::sin(a) * 76.0f - drone[1]) * (std::min)(1.0f, dt * 3.0f);
@@ -494,7 +493,7 @@ void SurvivorUpgradePreview::Update(float dt)
             const float reach = awaken_ ? 210.0f : 150.0f + 12.0f * static_cast<float>(tier_), width = awaken_ ? 0.62f : 0.42f;
             for (size_t i = 0; i < enemies_.size(); ++i) {
                 const float dx = enemies_[i].x - tankX_, dy = enemies_[i].y - tankY_;
-                if (std::hypot(dx, dy) < reach && std::abs(std::remainder(std::atan2(dy, dx) - aim_, kTau)) < width) {
+                if (std::hypot(dx, dy) < reach && std::abs(std::remainder(std::atan2(dy, dx) - aim_, myEngine::kTwoPi)) < width) {
                     enemies_[i].burn = 1.6f;
                     Damage(static_cast<int>(i), 3.0f, false);
                 }
@@ -512,13 +511,13 @@ void SurvivorUpgradePreview::Update(float dt)
         }
     } else if (Is("ult_spin") && actionTimer_ <= 0.0f) {
         actionTimer_ = awaken_ && phase_++ % 2 == 0 ? 0.45f : 2.0f;
-        Swing(kTau * 0.5f, 150.0f + 8.0f * static_cast<float>(tier_), 0.45f, 30.0f, 90.0f);
+        Swing(myEngine::kTwoPi * 0.5f, 150.0f + 8.0f * static_cast<float>(tier_), 0.45f, 30.0f, 90.0f);
     } else if (Is("ult_sweep")) {
         // 全方位掃射：しばらく、8機が回りながら外へ撃つ。
         if (std::fmod(time_, 3.2f) < 1.8f && sideTimer_ <= 0.0f) {
             sideTimer_ = 0.16f;
             for (int n = 0; n < 8; ++n) {
-                const float a = time_ * 2.2f + kTau * static_cast<float>(n) / 8.0f;
+                const float a = time_ * 2.2f + myEngine::kTwoPi * static_cast<float>(n) / 8.0f;
                 Shoot(tankX_ + std::cos(a) * 92.0f, tankY_ + std::sin(a) * 92.0f, a, 560.0f, 6.0f, heroColor_, 0.75f, awaken_ ? 2 : 0);
             }
         }
@@ -683,7 +682,7 @@ void SurvivorUpgradePreview::Queue(SurvivorQuadBatch& batch, float fade)
     }
     if (Is("ult_sweep") && std::fmod(time_, 3.2f) < 1.8f) {
         for (int n = 0; n < 8; ++n) {
-            const float a = time_ * 2.2f + kTau * static_cast<float>(n) / 8.0f;
+            const float a = time_ * 2.2f + myEngine::kTwoPi * static_cast<float>(n) / 8.0f;
             Quad(Drone, tankX_ + std::cos(a) * 92.0f, tankY_ + std::sin(a) * 92.0f, 36.0f, 36.0f, a, tankColor);
         }
     }
@@ -699,7 +698,7 @@ void SurvivorUpgradePreview::Queue(SurvivorQuadBatch& batch, float fade)
         const float radius = awaken_ ? 104.0f : tier_ >= 4 ? 92.0f : 76.0f;
         Quad(Dash, tankX_, tankY_, radius * 2.29f, radius * 2.29f, time_ * 0.4f, Dim(kSubColor, 0.35f));
         for (int n = 0; n < count; ++n) {
-            const float a = time_ * 2.6f + kTau * static_cast<float>(n) / static_cast<float>(count);
+            const float a = time_ * 2.6f + myEngine::kTwoPi * static_cast<float>(n) / static_cast<float>(count);
             Quad(Dot, tankX_ + std::cos(a) * radius, tankY_ + std::sin(a) * radius, 44.0f, 44.0f, 0.0f, kSubColor);
         }
     } else if (Is("sub_turret")) {
@@ -729,7 +728,7 @@ void SurvivorUpgradePreview::Queue(SurvivorQuadBatch& batch, float fade)
     } else if (Is("perk_ultCharge") || Is("ultimate")) {
         const float ratio = Is("ultimate") ? (std::fmod(time_, 3.2f) < 1.8f ? 1.0f - std::fmod(time_, 3.2f) / 1.8f : 0.0f) : gauge_;
         for (int i = 0; i < 16; ++i) {
-            const float part = (static_cast<float>(i) + 0.5f) / 16.0f, a = -kTau * 0.25f + kTau * part;
+            const float part = (static_cast<float>(i) + 0.5f) / 16.0f, a = -myEngine::kTwoPi * 0.25f + myEngine::kTwoPi * part;
             Quad(Dot, tankX_ + std::cos(a) * 56.0f, tankY_ + std::sin(a) * 56.0f, 16.0f, 16.0f, 0.0f, part <= ratio ? kGold : Dim(kGold, 0.12f));
         }
     }

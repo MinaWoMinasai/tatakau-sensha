@@ -137,7 +137,7 @@ void SurvivorCinematic::ApplyCamera()
     }
     // 床の注視点を画面の中央に置いたまま、手前へ傾けて引く（開発用のステージの傾きと同じ置き方）。
     const float distance = arenacamera::Distance() * shot_.distance;
-    const float angle = shot_.tilt * 3.14159265f / 180.0f;
+    const float angle = myEngine::ToRadians(shot_.tilt);
     myEngine::Vector3 eye{shot_.focus.x, shot_.focus.y + std::sin(angle) * distance, -std::cos(angle) * distance};
     // 画面の揺れ（残り時間は追従カメラの処理が減らしている）。
     if (world_.cameraShake.IsActive()) {

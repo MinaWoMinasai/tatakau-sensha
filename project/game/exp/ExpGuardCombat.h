@@ -6,10 +6,10 @@
 
 // 敵戦闘の既存テストからも利用する、描画資源を持たない小さな戦闘規則。
 namespace expguard {
-inline constexpr float kShieldHalfAngle = 55.0f * 3.14159265f / 180.0f;
-inline constexpr float kBladeHalfAngle = 55.0f * 3.14159265f / 180.0f;
+inline constexpr float kShieldHalfAngle = myEngine::ToRadians(55.0f);
+inline constexpr float kBladeHalfAngle = myEngine::ToRadians(55.0f);
 inline constexpr float kBladeReach = 3.3f;
-inline constexpr float kReflectHalfAngle = 50.0f * 3.14159265f / 180.0f;
+inline constexpr float kReflectHalfAngle = myEngine::ToRadians(50.0f);
 inline constexpr float kEmpRadius = 8.0f;
 inline constexpr int kSummonAliveLimit = 3;
 inline constexpr int kSummonLifetimeLimit = 6;

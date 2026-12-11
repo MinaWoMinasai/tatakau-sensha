@@ -114,6 +114,9 @@ public:
     const std::vector<std::vector<Block>>& GetBlocks() const;
 
 private:
+    /// @brief 敵が壁に重なっていたら、axis の向きに押し出す。
+    template <typename EnemyType> void PushOutOfWalls(EnemyType& enemy, myEngine::AxisXYZ axis);
+
     /// @brief 表面描画用のモデルを用意する。
     void InitializeSurfaceModels();
     std::unique_ptr<myEngine::Object3d> surfaceFloor_;

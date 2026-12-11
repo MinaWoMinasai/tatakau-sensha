@@ -870,8 +870,7 @@ void Bloom::ApplyArenaLook()
     bloomParam_.arenaChromAb = (std::clamp)(look.chromAbAmount, 0.0f, 0.05f);
     bloomParam_.arenaVignette = (std::max)(0.0f, look.vignetteIntensity * (std::max)(look.vignetteScale, 0.0f));
     bloomParam_.arenaScanlineIntensity = (std::clamp)(look.scanlineIntensity, 0.0f, 1.0f);
-    bloomParam_.arenaScanlineFrequency =
-        6.2831853f * static_cast<float>(WinApp::kRenderHeight) / (std::max)(1.0f, look.scanlinePeriodPixels);
+    bloomParam_.arenaScanlineFrequency = kTwoPi * static_cast<float>(WinApp::kRenderHeight) / (std::max)(1.0f, look.scanlinePeriodPixels);
     bloomParam_.noiseIntensity = (std::max)(bloomParam_.noiseIntensity, look.noiseIntensity);
     bloomParam_.arenaGrainIntensity = (std::max)(0.0f, look.grainIntensity);
     bloomParam_.arenaPhosphorDecay = (std::clamp)(look.phosphorDecay, 0.0f, 0.97f);

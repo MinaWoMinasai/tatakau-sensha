@@ -190,7 +190,6 @@ ExpEnemy* SurvivorRunController::SpawnChaser(const std::string& prefab, const my
 
 float SurvivorRunController::PickRingGap(float radius)
 {
-    constexpr float kTurn = 6.2831853f;
     const myEngine::Vector3 self = world_.resources.player_->GetWorldPosition();
     std::uniform_real_distribution<float> unit(0.0f, 1.0f);
     const bool moving = myEngine::Length(playerVelocity_) > 1.0f;
@@ -198,7 +197,7 @@ float SurvivorRunController::PickRingGap(float radius)
     float angle = 0.0f;
     for (int attempt = 0; attempt < 12; ++attempt) {
         // 進む向きの左右60度を除いた、残りの240度から選ぶ。止まっているときは、どこでもよい。
-        angle = moving ? heading + kTurn * (1.0f / 6.0f + unit(random_) * 2.0f / 3.0f) : unit(random_) * kTurn;
+        angle = moving ? heading + myEngine::kTwoPi * (1.0f / 6.0f + unit(random_) * 2.0f / 3.0f) : unit(random_) * myEngine::kTwoPi;
         const float x = self.x + std::cos(angle) * radius, y = self.y + std::sin(angle) * radius;
         if (x > kSpawnMinX && x < kSpawnMaxX && y > kSpawnMinY && y < kSpawnMaxY) {
             break;
@@ -218,14 +217,14 @@ void SurvivorRunController::QueueRingWarning(myEngine::NeonGridRenderer& rendere
     const float left = (std::clamp)((ringWarning_.at - elapsed_) / (std::max)(0.1f, ringWarning_.lead), 0.0f, 1.0f);
     const float blink = 0.5f + 0.5f * std::sin(elapsed_ * (10.0f + 14.0f * (1.0f - left)));
     const myEngine::Vector4 color{1.8f, 0.18f, 0.22f, 0.45f + 0.55f * blink};
-    const float half = ringWarning_.gap * 0.5f * 3.1415927f / 180.0f;
+    const float half = myEngine::ToRadians(ringWarning_.gap * 0.5f);
     auto at = [&](float angle, float r) {
         return center + myEngine::Vector3{std::cos(angle) * r, std::sin(angle) * r, -0.3f};
     };
     constexpr int kDots = 44;
     for (int n = 0; n < kDots; ++n) {
-        const float angle = 6.2831853f * static_cast<float>(n) / kDots;
-        if (std::abs(std::remainder(angle - ringWarning_.angle, 6.2831853f)) <= half) {
+        const float angle = myEngine::kTwoPi * static_cast<float>(n) / kDots;
+        if (std::abs(std::remainder(angle - ringWarning_.angle, myEngine::kTwoPi)) <= half) {
             continue;
         }
         renderer.QueueLine(at(angle - 0.012f, radius), at(angle + 0.012f, radius), 0.24f, color);
@@ -298,14 +297,14 @@ void SurvivorRunController::RunTimelineEvent(const survivor::SpawnConfig::Timeli
     } else if (event.kind == "ring") {
         // 輪：自機のまわりに等間隔に並べ、いっせいに寄らせる。
         const int count = (std::max)(1, event.count);
-        std::uniform_real_distribution<float> turn(0.0f, 6.2831853f);
+        std::uniform_real_distribution<float> turn(0.0f, myEngine::kTwoPi);
         const float start = turn(random_);
         const bool gap = event.gap > 0.0f;
         const float gapAngle = !gap ? 0.0f : ringWarning_.at >= 0.0f ? ringWarning_.angle : PickRingGap(event.radius);
         ringWarning_.at = -1.0f;
         for (int i = 0; i < count; ++i) {
-            const float angle = start + 6.2831853f * static_cast<float>(i) / static_cast<float>(count);
-            if (gap && std::abs(std::remainder(angle - gapAngle, 6.2831853f)) <= event.gap * 0.5f * 3.1415927f / 180.0f) {
+            const float angle = start + myEngine::kTwoPi * static_cast<float>(i) / static_cast<float>(count);
+            if (gap && std::abs(std::remainder(angle - gapAngle, myEngine::kTwoPi)) <= myEngine::ToRadians(event.gap * 0.5f)) {
                 continue;
             }
             SpawnChaser(event.shape, {player.x + std::cos(angle) * event.radius, player.y + std::sin(angle) * event.radius, 0.0f}, event.speed);
@@ -487,7 +486,7 @@ std::optional<myEngine::Vector3> SurvivorRunController::FindSpawnPosition(float 
     const myEngine::Vector3 camera = world_.resources.camera->GetTranslate();
     const float halfHeight = arenacamera::HalfViewHeight() + 2.0f;
     const float halfWidth = arenacamera::HalfViewHeight() * arenacamera::kAspect + 2.0f;
-    std::uniform_real_distribution<float> angle(0.0f, 6.2831853f);
+    std::uniform_real_distribution<float> angle(0.0f, myEngine::kTwoPi);
     std::uniform_real_distribution<float> distance(minDistance, maxDistance);
     std::uniform_real_distribution<float> anyX(kSpawnMinX, kSpawnMaxX), anyY(kSpawnMinY, kSpawnMaxY);
     // 画面のすぐ外から（計画書 p7 の E5。設定の spawnRing.screenEdge）：上下左右の縁を、縁の長さに比例して選び、縁に沿ってばらける。
@@ -501,13 +500,13 @@ std::optional<myEngine::Vector3> SurvivorRunController::FindSpawnPosition(float 
             for (int attempt = 0; attempt < 16; ++attempt) {
                 const float pick = unit(random_) * weightSum;
                 int sector = 2;
-                float offset = 3.1415927f + (unit(random_) - 0.5f) * 1.5707964f;
+                float offset = myEngine::kPi + (unit(random_) - 0.5f) * myEngine::kHalfPi;
                 if (pick < config_.spawnForward) {
                     sector = 0;
-                    offset = (unit(random_) - 0.5f) * 1.5707964f;
+                    offset = (unit(random_) - 0.5f) * myEngine::kHalfPi;
                 } else if (pick < config_.spawnForward + config_.spawnSide) {
                     sector = 1;
-                    offset = (unit(random_) < 0.5f ? 1.0f : -1.0f) * (0.7853982f + unit(random_) * 1.5707964f);
+                    offset = (unit(random_) < 0.5f ? 1.0f : -1.0f) * (myEngine::kHalfPi * 0.5f + unit(random_) * myEngine::kHalfPi);
                 }
                 const float a = heading + offset;
                 const float dx = std::cos(a), dy = std::sin(a);
@@ -623,11 +622,11 @@ void SurvivorRunController::SpawnRing(int count)
 {
     // 輪の上の点のうち、部屋の中で壁と柱に重ならないところにだけ置く。一部が欠けても、残りで囲む。
     const myEngine::Vector3 center = world_.resources.player_->GetWorldPosition();
-    std::uniform_real_distribution<float> turn(0.0f, 6.2831853f);
+    std::uniform_real_distribution<float> turn(0.0f, myEngine::kTwoPi);
     const float start = turn(random_);
     int placed = 0;
     for (int i = 0; i < count; ++i) {
-        const float angle = start + 6.2831853f * static_cast<float>(i) / static_cast<float>(count);
+        const float angle = start + myEngine::kTwoPi * static_cast<float>(i) / static_cast<float>(count);
         const myEngine::Vector3 position{center.x + std::cos(angle) * config_.threat.ringRadius,
                                          center.y + std::sin(angle) * config_.threat.ringRadius, 0.0f};
         if (position.x < kSpawnMinX || position.x > kSpawnMaxX || position.y < kSpawnMinY || position.y > kSpawnMaxY ||

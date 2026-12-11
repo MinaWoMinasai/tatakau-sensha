@@ -14,7 +14,7 @@ constexpr size_t kColumns = 5;
 // 右の説明の板。
 constexpr float kPanelLeft = 650.0f, kPanelTop = 110.0f, kPanelWidth = 560.0f, kPanelHeight = 500.0f;
 constexpr float kLockSeconds = 0.12f;
-constexpr float kUp = -1.5707963f;
+constexpr float kUp = -myEngine::kHalfPi;
 
 myEngine::Vector2 CellOrigin(size_t index)
 {

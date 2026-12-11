@@ -6,7 +6,6 @@
 namespace gameplay::ability {
 namespace {
 using survivor::AbilityDefinition;
-constexpr float kPi = 3.14159265f;
 
 class SpinSlashAbility final : public AbilityBehavior {
 public:
@@ -85,7 +84,7 @@ private:
         slash_.center = player.GetWorldPosition();
         // 向いている方の後ろから始めて、一周して後ろへ戻る。
         slash_.angle = std::atan2(aim.y, aim.x);
-        slash_.half = kPi;
+        slash_.half = myEngine::kPi;
         slash_.reach = ability.radius * host.AreaScale();
         slash_.turn = turn_;
         slash_.life = (std::max)(0.05f, ability.duration);

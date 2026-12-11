@@ -65,11 +65,10 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
 
     auto queueTriangularPyramid = [&](const myEngine::Vector3& center, float radius, const myEngine::Vector3& rotate,
                                       const myEngine::Vector3& scale, float lineWidth, const myEngine::Vector4& color) {
-        constexpr float kTwoPi = 6.28318530718f;
         const float depth = radius * 0.75f;
         myEngine::Vector3 points[4]{};
         for (int i = 0; i < 3; ++i) {
-            const float angle = -kTwoPi * 0.25f + static_cast<float>(i) * (kTwoPi / 3.0f);
+            const float angle = -myEngine::kTwoPi * 0.25f + static_cast<float>(i) * (myEngine::kTwoPi / 3.0f);
             points[i] = transformLocalPoint({std::cos(angle) * radius, std::sin(angle) * radius, -depth * 0.35f}, center, rotate, scale);
         }
         points[3] = transformLocalPoint({0.0f, 0.0f, depth * 0.65f}, center, rotate, scale);
@@ -83,11 +82,10 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
 
     auto queuePentagonalPrism = [&](const myEngine::Vector3& center, float radius, const myEngine::Vector3& rotate,
                                     const myEngine::Vector3& scale, float lineWidth, const myEngine::Vector4& color) {
-        constexpr float kTwoPi = 6.28318530718f;
         const float depth = radius * 0.85f;
         myEngine::Vector3 points[10]{};
         for (int i = 0; i < 5; ++i) {
-            const float angle = -kTwoPi * 0.25f + static_cast<float>(i) * (kTwoPi / 5.0f);
+            const float angle = -myEngine::kTwoPi * 0.25f + static_cast<float>(i) * (myEngine::kTwoPi / 5.0f);
             const myEngine::Vector3 front = {std::cos(angle) * radius, std::sin(angle) * radius, -depth * 0.5f};
             const myEngine::Vector3 back = {front.x, front.y, depth * 0.5f};
             points[i] = transformLocalPoint(front, center, rotate, scale);
@@ -103,11 +101,10 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
 
     auto queueCircle3D = [&](const myEngine::Vector3& center, float radius, const myEngine::Vector3& rotate, const myEngine::Vector3& scale,
                              int axis, float lineWidth, const myEngine::Vector4& color) {
-        constexpr float kTwoPi = 6.28318530718f;
         constexpr int kSegments = 20;
         myEngine::Vector3 previous{};
         for (int i = 0; i <= kSegments; ++i) {
-            const float angle = static_cast<float>(i) * (kTwoPi / static_cast<float>(kSegments));
+            const float angle = static_cast<float>(i) * (myEngine::kTwoPi / static_cast<float>(kSegments));
             myEngine::Vector3 local{};
             if (axis == 0) {
                 local = {0.0f, std::cos(angle) * radius, std::sin(angle) * radius};
@@ -152,13 +149,13 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
 
     auto queueBillboardPolygon = [&](const myEngine::Vector3& center, int sides, float radius, float rotation, float lineWidth,
                                      const myEngine::Vector4& color, bool luminous = true, const myEngine::NeonContourStyle* style = nullptr) {
-        constexpr float kTwoPi = 6.28318530718f;
         if (sides < 3 || sides > 48) {
             return;
         }
         myEngine::Vector3 points[48]{};
         for (int i = 0; i < sides; ++i) {
-            const float angle = rotation - kTwoPi * 0.25f + static_cast<float>(i) * (kTwoPi / static_cast<float>(sides));
+            const float angle =
+                rotation - myEngine::kTwoPi * 0.25f + static_cast<float>(i) * (myEngine::kTwoPi / static_cast<float>(sides));
             points[i] = center + cameraRight * (std::cos(angle) * radius) + cameraUp * (std::sin(angle) * radius);
         }
         if (luminous) {

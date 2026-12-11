@@ -88,7 +88,7 @@ inline void Circle(myEngine::NeonGridRenderer& renderer, const Look& look, const
     myEngine::Vector3 points[48]{};
     const int count = (std::clamp)(sides, 3, 48);
     for (int i = 0; i < count; ++i) {
-        const float angle = phase + 6.2831853f * static_cast<float>(i) / static_cast<float>(count);
+        const float angle = phase + myEngine::kTwoPi * static_cast<float>(i) / static_cast<float>(count);
         points[i] = center + myEngine::Vector3{std::cos(angle) * radius, std::sin(angle) * radius, -0.3f};
     }
     if (look.effectGlow > 0.0f && look.nearGlow > 0.0f) {

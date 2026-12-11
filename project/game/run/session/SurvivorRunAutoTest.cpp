@@ -303,8 +303,9 @@ bool SurvivorRunController::UpdateLookDemo()
             const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - test_.lookDemoClock).count();
             if (seconds >= 5.0) {
                 std::ofstream(std::string(kAutoTestDirectory) + "/look_fps.json")
-                    << "{\"fps\":" << static_cast<double>(test_.drawnFrames - test_.lookDemoFrames) / seconds << ",\"alive\":" << CountAlive().total
-                    << ",\"hullTurn\":" << std::fabs(std::remainder(neonLook_.PlayerHullAngle() - test_.lookDemoHull, 6.2831853f))
+                    << "{\"fps\":" << static_cast<double>(test_.drawnFrames - test_.lookDemoFrames) / seconds
+                    << ",\"alive\":" << CountAlive().total
+                    << ",\"hullTurn\":" << std::fabs(std::remainder(neonLook_.PlayerHullAngle() - test_.lookDemoHull, myEngine::kTwoPi))
                     << ",\"pushed\":" << myEngine::Length(self - test_.lookDemoSelf) << "}\n";
                 shoot("mass");
             }

@@ -1,6 +1,18 @@
 #pragma once
+#include <numbers>
 
 namespace myEngine {
+
+constexpr float kPi = std::numbers::pi_v<float>;
+constexpr float kTwoPi = 2.0f * kPi;  // 1周
+constexpr float kHalfPi = 0.5f * kPi; // 直角
+constexpr float kDegToRad = kPi / 180.0f;
+
+/// @brief 度をラジアンにする。
+constexpr float ToRadians(float degrees)
+{
+    return degrees * kPi / 180.0f;
+}
 
 /// @brief 2成分の座標・方向・大きさを表す値型。
 struct Vector2 {

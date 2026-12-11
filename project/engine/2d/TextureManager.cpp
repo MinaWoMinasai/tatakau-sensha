@@ -35,7 +35,24 @@ struct Float4 {
     float w;
 };
 
-constexpr float kPi = 3.14159265358979323846f;
+constexpr size_t kCubeFaces = 6;
+constexpr size_t kIrradianceSize = 32; // 拡散の環境光はなだらかなので、小さくてよい
+constexpr size_t kPrefilterSize = 128;
+constexpr size_t kPrefilterMipLevels = 8;
+constexpr float kMinimumRoughness = 0.04f;
+constexpr float kBlurriestSky = 7.0f; // 計算で作る空の、一番ぼかしたときの段
+
+/// @brief 色の画像は sRGB、数値の画像（法線など）はそのままの値として読む。
+DirectX::WIC_FLAGS WicFlags(TextureManager::TextureColorSpace colorSpace)
+{
+    return colorSpace == TextureManager::TextureColorSpace::LinearData ? DirectX::WIC_FLAGS_NONE : DirectX::WIC_FLAGS_FORCE_SRGB;
+}
+
+/// @brief ミップマップを作るときの色の扱い。
+DirectX::TEX_FILTER_FLAGS MipFilter(TextureManager::TextureColorSpace colorSpace)
+{
+    return colorSpace == TextureManager::TextureColorSpace::LinearData ? DirectX::TEX_FILTER_DEFAULT : DirectX::TEX_FILTER_SRGB;
+}
 
 /// @brief 入力値を0〜1の範囲へ制限する。
 float Saturate(float value)
@@ -43,22 +60,22 @@ float Saturate(float value)
     return (std::min)((std::max)(value, 0.0f), 1.0f);
 }
 
-Float3 operator+(Float3 lhs, Float3 rhs)
+Float3 operator+(const Float3& lhs, const Float3& rhs)
 {
     return {lhs.x + rhs.x, lhs.y + rhs.y, lhs.z + rhs.z};
 }
 
-Float3 operator-(Float3 lhs, Float3 rhs)
+Float3 operator-(const Float3& lhs, const Float3& rhs)
 {
     return {lhs.x - rhs.x, lhs.y - rhs.y, lhs.z - rhs.z};
 }
 
-Float3 operator*(Float3 value, float scale)
+Float3 operator*(const Float3& value, float scale)
 {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-Float3 operator/(Float3 value, float scale)
+Float3 operator/(const Float3& value, float scale)
 {
     if (std::abs(scale) <= 0.00001f) {
         return {};
@@ -67,27 +84,27 @@ Float3 operator/(Float3 value, float scale)
     return value * invScale;
 }
 
-Float3 Lerp(Float3 a, Float3 b, float t)
+Float3 Lerp(const Float3& a, const Float3& b, float t)
 {
     return a * (1.0f - t) + b * t;
 }
 
-Float4 Lerp(Float4 a, Float4 b, float t)
+Float4 Lerp(const Float4& a, const Float4& b, float t)
 {
     return {a.x * (1.0f - t) + b.x * t, a.y * (1.0f - t) + b.y * t, a.z * (1.0f - t) + b.z * t, a.w * (1.0f - t) + b.w * t};
 }
 
-float Dot(Float3 lhs, Float3 rhs)
+float Dot(const Float3& lhs, const Float3& rhs)
 {
     return lhs.x * rhs.x + lhs.y * rhs.y + lhs.z * rhs.z;
 }
 
-Float3 Cross(Float3 lhs, Float3 rhs)
+Float3 Cross(const Float3& lhs, const Float3& rhs)
 {
     return {lhs.y * rhs.z - lhs.z * rhs.y, lhs.z * rhs.x - lhs.x * rhs.z, lhs.x * rhs.y - lhs.y * rhs.x};
 }
 
-Float3 Normalize(Float3 value)
+Float3 Normalize(const Float3& value)
 {
     const float length = std::sqrt((std::max)(Dot(value, value), 0.0f));
     if (length <= 0.00001f) {
@@ -98,7 +115,7 @@ Float3 Normalize(Float3 value)
 }
 
 /// @brief 接空間の方向を指定した法線のワールド空間へ変換する。
-Float3 TangentToWorld(Float3 localDirection, Float3 normal)
+Float3 TangentToWorld(const Float3& localDirection, const Float3& normal)
 {
     const Float3 up = std::fabs(normal.z) < 0.999f ? Float3{0.0f, 0.0f, 1.0f} : Float3{1.0f, 0.0f, 0.0f};
     const Float3 tangent = Normalize(Cross(up, normal));
@@ -124,7 +141,7 @@ Float2 Hammersley(uint32_t index, uint32_t sampleCount)
 }
 
 /// @brief anceサンプルGGXを取り込む。
-Float3 ImportanceSampleGGX(Float2 xi, Float3 normal, float roughness)
+Float3 ImportanceSampleGGX(Float2 xi, const Float3& normal, float roughness)
 {
     const float a = roughness * roughness;
     const float a2 = a * a;
@@ -138,7 +155,7 @@ Float3 ImportanceSampleGGX(Float2 xi, Float3 normal, float roughness)
 }
 
 /// @brief 余弦で重み付けした半球方向をサンプリングする。
-Float3 CosineSampleHemisphere(Float2 xi, Float3 normal)
+Float3 CosineSampleHemisphere(Float2 xi, const Float3& normal)
 {
     const float radius = std::sqrt(xi.x);
     const float phi = 2.0f * kPi * xi.y;
@@ -170,7 +187,7 @@ Float3 TexelDirectionForCubeFace(size_t face, size_t x, size_t y, size_t width, 
 }
 
 /// @brief ProceduralPBR環境をサンプリングする。
-Float3 SampleProceduralPbrEnvironment(Float3 direction, float lod)
+Float3 SampleProceduralPbrEnvironment(const Float3& direction, float lod)
 {
     const Float3 dir = Normalize(direction);
     const float horizon = Saturate(dir.y * 0.5f + 0.5f);
@@ -183,7 +200,7 @@ Float3 SampleProceduralPbrEnvironment(Float3 direction, float lod)
     const float lowMist = std::pow(1.0f - horizon, 2.8f);
     const float zenithFade = std::pow(horizon, 1.25f);
 
-    auto lerpFloat3 = [](Float3 a, Float3 b, float t) {
+    auto lerpFloat3 = [](const Float3& a, const Float3& b, float t) {
         return a * (1.0f - t) + b * t;
     };
     auto smoothstep = [](float edge0, float edge1, float value) {
@@ -205,7 +222,7 @@ Float3 SampleProceduralPbrEnvironment(Float3 direction, float lod)
 }
 
 /// @brief キューブマップの指定画素へ浮動小数の色を書き込む。
-void StoreFloatCubePixel(const DirectX::Image* imageData, size_t x, size_t y, Float3 color)
+void StoreFloatCubePixel(const DirectX::Image* imageData, size_t x, size_t y, const Float3& color)
 {
     assert(imageData != nullptr);
     uint8_t* row = imageData->pixels + imageData->rowPitch * y;
@@ -216,74 +233,8 @@ void StoreFloatCubePixel(const DirectX::Image* imageData, size_t x, size_t y, Fl
     pixel[3] = 1.0f;
 }
 
-/// @brief 浮動小数のキューブマップから1画素を読み取る。
-Float3 ReadFloatCubePixel(const DirectX::Image* imageData, size_t x, size_t y)
-{
-    assert(imageData != nullptr);
-    const size_t safeX = (std::min)(x, imageData->width - 1);
-    const size_t safeY = (std::min)(y, imageData->height - 1);
-    const uint8_t* row = imageData->pixels + imageData->rowPitch * safeY;
-    const float* pixel = reinterpret_cast<const float*>(row + safeX * sizeof(float) * 4);
-    return {pixel[0], pixel[1], pixel[2]};
-}
-
-/// @brief 浮動小数キューブ画像双線形補間をサンプリングする。
-Float3 SampleFloatCubeImageBilinear(const DirectX::Image* imageData, float u, float v)
-{
-    assert(imageData != nullptr);
-    if (imageData->width == 0 || imageData->height == 0) {
-        return {};
-    }
-
-    const float texelX = Saturate(u * 0.5f + 0.5f) * static_cast<float>(imageData->width - 1);
-    const float texelY = Saturate(v * 0.5f + 0.5f) * static_cast<float>(imageData->height - 1);
-    const size_t x0 = static_cast<size_t>(std::floor(texelX));
-    const size_t y0 = static_cast<size_t>(std::floor(texelY));
-    const size_t x1 = (std::min)(x0 + 1, imageData->width - 1);
-    const size_t y1 = (std::min)(y0 + 1, imageData->height - 1);
-    const float tx = texelX - static_cast<float>(x0);
-    const float ty = texelY - static_cast<float>(y0);
-
-    const Float3 c00 = ReadFloatCubePixel(imageData, x0, y0);
-    const Float3 c10 = ReadFloatCubePixel(imageData, x1, y0);
-    const Float3 c01 = ReadFloatCubePixel(imageData, x0, y1);
-    const Float3 c11 = ReadFloatCubePixel(imageData, x1, y1);
-    return Lerp(Lerp(c00, c10, tx), Lerp(c01, c11, tx), ty);
-}
-
-/// @brief 浮動小数2D画像双線形補間をサンプリングする。
-Float3 SampleFloat2DImageBilinear(const DirectX::Image* imageData, float u, float v, bool wrapU)
-{
-    assert(imageData != nullptr);
-    if (imageData->width == 0 || imageData->height == 0) {
-        return {};
-    }
-
-    if (wrapU) {
-        u = u - std::floor(u);
-    } else {
-        u = Saturate(u);
-    }
-    v = Saturate(v);
-
-    const float texelX = u * static_cast<float>(imageData->width - 1);
-    const float texelY = v * static_cast<float>(imageData->height - 1);
-    const size_t x0 = static_cast<size_t>(std::floor(texelX));
-    const size_t y0 = static_cast<size_t>(std::floor(texelY));
-    const size_t x1 = wrapU ? ((x0 + 1) % imageData->width) : (std::min)(x0 + 1, imageData->width - 1);
-    const size_t y1 = (std::min)(y0 + 1, imageData->height - 1);
-    const float tx = texelX - static_cast<float>(x0);
-    const float ty = texelY - static_cast<float>(y0);
-
-    const Float3 c00 = ReadFloatCubePixel(imageData, x0, y0);
-    const Float3 c10 = ReadFloatCubePixel(imageData, x1, y0);
-    const Float3 c01 = ReadFloatCubePixel(imageData, x0, y1);
-    const Float3 c11 = ReadFloatCubePixel(imageData, x1, y1);
-    return Lerp(Lerp(c00, c10, tx), Lerp(c01, c11, tx), ty);
-}
-
-/// @brief 浮動小数4Pixelを読み取る。
-Float4 ReadFloat4Pixel(const DirectX::Image* imageData, size_t x, size_t y)
+/// @brief 浮動小数の画像から1画素を読み取る。
+Float4 ReadPixel(const DirectX::Image* imageData, size_t x, size_t y)
 {
     assert(imageData != nullptr);
     const size_t safeX = (std::min)(x, imageData->width - 1);
@@ -293,34 +244,38 @@ Float4 ReadFloat4Pixel(const DirectX::Image* imageData, size_t x, size_t y)
     return {pixel[0], pixel[1], pixel[2], pixel[3]};
 }
 
-/// @brief 浮動小数4画像双線形補間をサンプリングする。
-Float4 SampleFloat4ImageBilinear(const DirectX::Image* imageData, float u, float v)
+/// @brief 浮動小数の画像から、まわりの4画素をなめらかに混ぜた色を返す。
+/// @param wrapU 横の端を反対側の端とつなげるか（全方位の画像で使う）。
+Float4 SampleBilinear(const DirectX::Image* imageData, float u, float v, bool wrapU = false)
 {
     assert(imageData != nullptr);
     if (imageData->width == 0 || imageData->height == 0) {
         return {};
     }
 
-    u = Saturate(u);
-    v = Saturate(v);
-    const float texelX = u * static_cast<float>(imageData->width - 1);
-    const float texelY = v * static_cast<float>(imageData->height - 1);
+    const float texelX = (wrapU ? u - std::floor(u) : Saturate(u)) * static_cast<float>(imageData->width - 1);
+    const float texelY = Saturate(v) * static_cast<float>(imageData->height - 1);
     const size_t x0 = static_cast<size_t>(std::floor(texelX));
     const size_t y0 = static_cast<size_t>(std::floor(texelY));
-    const size_t x1 = (std::min)(x0 + 1, imageData->width - 1);
+    const size_t x1 = wrapU ? (x0 + 1) % imageData->width : (std::min)(x0 + 1, imageData->width - 1);
     const size_t y1 = (std::min)(y0 + 1, imageData->height - 1);
     const float tx = texelX - static_cast<float>(x0);
     const float ty = texelY - static_cast<float>(y0);
 
-    const Float4 c00 = ReadFloat4Pixel(imageData, x0, y0);
-    const Float4 c10 = ReadFloat4Pixel(imageData, x1, y0);
-    const Float4 c01 = ReadFloat4Pixel(imageData, x0, y1);
-    const Float4 c11 = ReadFloat4Pixel(imageData, x1, y1);
+    const Float4 c00 = ReadPixel(imageData, x0, y0);
+    const Float4 c10 = ReadPixel(imageData, x1, y0);
+    const Float4 c01 = ReadPixel(imageData, x0, y1);
+    const Float4 c11 = ReadPixel(imageData, x1, y1);
     return Lerp(Lerp(c00, c10, tx), Lerp(c01, c11, tx), ty);
 }
 
+Float3 ToColor(const Float4& pixel)
+{
+    return {pixel.x, pixel.y, pixel.z};
+}
+
 /// @brief チャンネルを選択する。
-float SelectChannel(Float4 value, float channel)
+float SelectChannel(const Float4& value, float channel)
 {
     if (channel < 0.5f) {
         return value.x;
@@ -340,66 +295,65 @@ uint8_t FloatToByte(float value)
     return static_cast<uint8_t>(std::lround(Saturate(value) * 255.0f));
 }
 
-/// @brief テクスチャ2DAs浮動小数を読み込む。
-bool LoadTexture2DAsFloat(const std::string& filePath, DirectX::ScratchImage& outImage)
+/// @brief 画像ファイルを読む。DDS とそれ以外で読み方が違う。
+HRESULT LoadImageFile(const std::string& filePath, DirectX::WIC_FLAGS wicFlags, DirectX::ScratchImage& image)
 {
-    if (filePath.empty()) {
-        return false;
-    }
-
-    DirectX::ScratchImage loaded{};
-    DirectX::TexMetadata metadata{};
     const std::wstring filePathW = LogWrite().ConvertString(filePath);
-    HRESULT hr = E_FAIL;
     if (Utf8ToPath(filePath).extension() == ".dds") {
-        hr = DirectX::LoadFromDDSFile(filePathW.c_str(), DirectX::DDS_FLAGS_NONE, &metadata, loaded);
-    } else {
-        hr = DirectX::LoadFromWICFile(filePathW.c_str(), DirectX::WIC_FLAGS_NONE, &metadata, loaded);
+        return DirectX::LoadFromDDSFile(filePathW.c_str(), DirectX::DDS_FLAGS_NONE, nullptr, image);
     }
-    if (FAILED(hr)) {
+    return DirectX::LoadFromWICFile(filePathW.c_str(), wicFlags, nullptr, image);
+}
+
+/// @brief 画像ファイルを読み、計算に使う浮動小数の形にする。
+bool LoadImageAsFloat(const std::string& filePath, DirectX::WIC_FLAGS wicFlags, DirectX::ScratchImage& outImage)
+{
+    DirectX::ScratchImage working{};
+    if (FAILED(LoadImageFile(filePath, wicFlags, working))) {
         return false;
     }
+    const bool isSrgb = wicFlags == DirectX::WIC_FLAGS_FORCE_SRGB && DirectX::IsSRGB(working.GetMetadata().format);
+    const DirectX::TEX_FILTER_FLAGS convertFilter = isSrgb ? DirectX::TEX_FILTER_SRGB_IN : DirectX::TEX_FILTER_DEFAULT;
 
-    DirectX::ScratchImage working{};
-    if (DirectX::IsCompressed(metadata.format)) {
+    if (DirectX::IsCompressed(working.GetMetadata().format)) {
         DirectX::ScratchImage decompressed{};
-        hr = DirectX::Decompress(loaded.GetImages(), loaded.GetImageCount(), metadata, DXGI_FORMAT_R8G8B8A8_UNORM, decompressed);
-        if (FAILED(hr)) {
+        if (FAILED(DirectX::Decompress(working.GetImages(), working.GetImageCount(), working.GetMetadata(), DXGI_FORMAT_R8G8B8A8_UNORM,
+                                       decompressed))) {
             return false;
         }
         working = std::move(decompressed);
-    } else {
-        working = std::move(loaded);
     }
-
-    DirectX::TexMetadata workingMetadata = working.GetMetadata();
-    if (workingMetadata.dimension != DirectX::TEX_DIMENSION_TEXTURE2D || workingMetadata.arraySize == 0) {
-        return false;
-    }
-
-    if (workingMetadata.format != DXGI_FORMAT_R32G32B32A32_FLOAT) {
+    if (working.GetMetadata().format != DXGI_FORMAT_R32G32B32A32_FLOAT) {
         DirectX::ScratchImage converted{};
-        hr = DirectX::Convert(working.GetImages(), working.GetImageCount(), workingMetadata, DXGI_FORMAT_R32G32B32A32_FLOAT,
-                              DirectX::TEX_FILTER_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT, converted);
-        if (FAILED(hr)) {
+        if (FAILED(DirectX::Convert(working.GetImages(), working.GetImageCount(), working.GetMetadata(), DXGI_FORMAT_R32G32B32A32_FLOAT,
+                                    convertFilter, DirectX::TEX_THRESHOLD_DEFAULT, converted))) {
             return false;
         }
         working = std::move(converted);
     }
-
     outImage = std::move(working);
     return true;
 }
 
+/// @brief 2Dのテクスチャを、計算に使う浮動小数の形で読み込む。
+bool LoadTexture2DAsFloat(const std::string& filePath, DirectX::ScratchImage& outImage)
+{
+    if (filePath.empty() || !LoadImageAsFloat(filePath, DirectX::WIC_FLAGS_NONE, outImage)) {
+        return false;
+    }
+    const DirectX::TexMetadata& metadata = outImage.GetMetadata();
+    return metadata.dimension == DirectX::TEX_DIMENSION_TEXTURE2D && metadata.arraySize > 0;
+}
+
 /// @brief LatLong環境をサンプリングする。
-Float3 SampleLatLongEnvironment(const DirectX::Image* imageData, Float3 direction)
+Float3 SampleLatLongEnvironment(const DirectX::Image* imageData, const Float3& direction)
 {
     const Float3 dir = Normalize(direction);
     const float phi = std::atan2(dir.z, dir.x);
     const float theta = std::acos((std::min)((std::max)(dir.y, -1.0f), 1.0f));
     const float u = phi / (2.0f * kPi) + 0.5f;
     const float v = theta / kPi;
-    return SampleFloat2DImageBilinear(imageData, u, v, true);
+    return ToColor(SampleBilinear(imageData, u, v, true));
 }
 
 /// @brief 正距円筒（LatLong）画像からキューブマップを組み立てる。
@@ -417,7 +371,7 @@ bool BuildCubeFromLatLongTexture(const DirectX::ScratchImage& latLongImage, Dire
         return false;
     }
 
-    for (size_t face = 0; face < 6; ++face) {
+    for (size_t face = 0; face < kCubeFaces; ++face) {
         const DirectX::Image* imageData = baseCube.GetImage(0, face, 0);
         assert(imageData != nullptr);
         for (size_t y = 0; y < kCubeSize; ++y) {
@@ -436,7 +390,7 @@ bool BuildCubeFromLatLongTexture(const DirectX::ScratchImage& latLongImage, Dire
 }
 
 /// @brief 方向ベクトルをキューブマップの面とUVへ変換する。
-bool DirectionToCubeFaceUv(Float3 direction, size_t& face, float& u, float& v)
+bool DirectionToCubeFaceUv(const Float3& direction, size_t& face, float& u, float& v)
 {
     const Float3 dir = Normalize(direction);
     const float absX = std::fabs(dir.x);
@@ -482,7 +436,7 @@ bool DirectionToCubeFaceUv(Float3 direction, size_t& face, float& u, float& v)
 }
 
 /// @brief 浮動小数のキューブマップの指定ミップを、方向からサンプリングする。
-Float3 SampleFloatCubeMip(const DirectX::ScratchImage& cubeImage, Float3 direction, size_t mip)
+Float3 SampleFloatCubeMip(const DirectX::ScratchImage& cubeImage, const Float3& direction, size_t mip)
 {
     const DirectX::TexMetadata& metadata = cubeImage.GetMetadata();
     if (metadata.arraySize < 6 || metadata.mipLevels == 0) {
@@ -498,11 +452,11 @@ Float3 SampleFloatCubeMip(const DirectX::ScratchImage& cubeImage, Float3 directi
 
     const size_t safeMip = (std::min)(mip, metadata.mipLevels - 1);
     const DirectX::Image* imageData = cubeImage.GetImage(safeMip, face, 0);
-    return SampleFloatCubeImageBilinear(imageData, u, v);
+    return ToColor(SampleBilinear(imageData, u * 0.5f + 0.5f, v * 0.5f + 0.5f));
 }
 
 /// @brief 浮動小数キューブをサンプリングする。
-Float3 SampleFloatCube(const DirectX::ScratchImage& cubeImage, Float3 direction, float mipLevel)
+Float3 SampleFloatCube(const DirectX::ScratchImage& cubeImage, const Float3& direction, float mipLevel)
 {
     const DirectX::TexMetadata& metadata = cubeImage.GetMetadata();
     if (metadata.mipLevels == 0) {
@@ -526,7 +480,7 @@ bool BuildProceduralEnvironmentCube(DirectX::ScratchImage& outCube, size_t cubeS
         return false;
     }
 
-    for (size_t face = 0; face < 6; ++face) {
+    for (size_t face = 0; face < kCubeFaces; ++face) {
         const DirectX::Image* imageData = baseCube.GetImage(0, face, 0);
         assert(imageData != nullptr);
         for (size_t y = 0; y < cubeSize; ++y) {
@@ -552,7 +506,7 @@ bool IsOptionalSkyboxTexture(const std::string& filePath)
 }
 
 /// @brief 単色色キューブを組み立てる。
-bool BuildSolidColorCube(Float3 color, size_t cubeSize, size_t mipLevels, DirectX::ScratchImage& outCube)
+bool BuildSolidColorCube(const Float3& color, size_t cubeSize, size_t mipLevels, DirectX::ScratchImage& outCube)
 {
     HRESULT hr = outCube.InitializeCube(DXGI_FORMAT_R32G32B32A32_FLOAT, cubeSize, cubeSize, 1, mipLevels);
     if (FAILED(hr)) {
@@ -561,7 +515,7 @@ bool BuildSolidColorCube(Float3 color, size_t cubeSize, size_t mipLevels, Direct
 
     const DirectX::TexMetadata& metadata = outCube.GetMetadata();
     for (size_t mip = 0; mip < metadata.mipLevels; ++mip) {
-        for (size_t face = 0; face < 6; ++face) {
+        for (size_t face = 0; face < kCubeFaces; ++face) {
             const DirectX::Image* imageData = outCube.GetImage(mip, face, 0);
             assert(imageData != nullptr);
             for (size_t y = 0; y < imageData->height; ++y) {
@@ -578,45 +532,11 @@ bool BuildSolidColorCube(Float3 color, size_t cubeSize, size_t mipLevels, Direct
 /// @brief 環境キューブマップを浮動小数の形式で読み込む。
 bool LoadEnvironmentCubeAsFloat(const std::string& filePath, DirectX::ScratchImage& outImage)
 {
-    DirectX::ScratchImage loaded{};
-    DirectX::TexMetadata metadata{};
-    const std::wstring filePathW = LogWrite().ConvertString(filePath);
-
-    HRESULT hr = E_FAIL;
-    if (Utf8ToPath(filePath).extension() == ".dds") {
-        hr = DirectX::LoadFromDDSFile(filePathW.c_str(), DirectX::DDS_FLAGS_NONE, &metadata, loaded);
-    } else {
-        hr = DirectX::LoadFromWICFile(filePathW.c_str(), DirectX::WIC_FLAGS_FORCE_SRGB, &metadata, loaded);
-    }
-    if (FAILED(hr)) {
+    DirectX::ScratchImage working{};
+    if (!LoadImageAsFloat(filePath, DirectX::WIC_FLAGS_FORCE_SRGB, working)) {
         return false;
     }
-
-    DirectX::ScratchImage working{};
-    if (DirectX::IsCompressed(metadata.format)) {
-        DirectX::ScratchImage decompressed{};
-        hr = DirectX::Decompress(loaded.GetImages(), loaded.GetImageCount(), metadata, DXGI_FORMAT_R8G8B8A8_UNORM, decompressed);
-        if (FAILED(hr)) {
-            return false;
-        }
-        working = std::move(decompressed);
-    } else {
-        working = std::move(loaded);
-    }
-
-    DirectX::TexMetadata workingMetadata = working.GetMetadata();
-    if (workingMetadata.format != DXGI_FORMAT_R32G32B32A32_FLOAT) {
-        DirectX::ScratchImage converted{};
-        const DirectX::TEX_FILTER_FLAGS convertFilter =
-            DirectX::IsSRGB(metadata.format) ? DirectX::TEX_FILTER_SRGB_IN : DirectX::TEX_FILTER_DEFAULT;
-        hr = DirectX::Convert(working.GetImages(), working.GetImageCount(), workingMetadata, DXGI_FORMAT_R32G32B32A32_FLOAT, convertFilter,
-                              DirectX::TEX_THRESHOLD_DEFAULT, converted);
-        if (FAILED(hr)) {
-            return false;
-        }
-        working = std::move(converted);
-        workingMetadata = working.GetMetadata();
-    }
+    const DirectX::TexMetadata workingMetadata = working.GetMetadata();
 
     if ((workingMetadata.miscFlags & DirectX::TEX_MISC_TEXTURECUBE) != 0 && workingMetadata.arraySize >= 6) {
         outImage = std::move(working);
@@ -634,6 +554,71 @@ bool LoadEnvironmentCubeAsFloat(const std::string& filePath, DirectX::ScratchIma
     return false;
 }
 
+/// @brief 向き（と粗さ）から、その方向の光の色を返す関数。
+using SampleLight = std::function<Float3(const Float3& direction, float roughness)>;
+
+/// @brief 拡散の環境光のキューブマップを作る。向きごとに、半球から来る光を平均する。
+bool BuildIrradianceCube(size_t size, uint32_t sampleCount, const SampleLight& sampleLight, DirectX::ScratchImage& outCube)
+{
+    if (FAILED(outCube.InitializeCube(DXGI_FORMAT_R32G32B32A32_FLOAT, size, size, 1, 1))) {
+        return false;
+    }
+    for (size_t face = 0; face < kCubeFaces; ++face) {
+        const DirectX::Image* imageData = outCube.GetImage(0, face, 0);
+        for (size_t y = 0; y < size; ++y) {
+            for (size_t x = 0; x < size; ++x) {
+                const Float3 normal = TexelDirectionForCubeFace(face, x, y, size, size);
+                Float3 color{};
+                for (uint32_t sampleIndex = 0; sampleIndex < sampleCount; ++sampleIndex) {
+                    color = color + sampleLight(CosineSampleHemisphere(Hammersley(sampleIndex, sampleCount), normal), 1.0f);
+                }
+                StoreFloatCubePixel(imageData, x, y, color / static_cast<float>(sampleCount));
+            }
+        }
+    }
+    return true;
+}
+
+/// @brief 鏡面の環境光の1画素を計算する。粗いほど、広い範囲の光を混ぜる。
+Float3 PrefilterReflection(const Float3& reflection, float roughness, uint32_t sampleCount, const SampleLight& sampleLight)
+{
+    Float3 color{};
+    float totalWeight = 0.0f;
+    for (uint32_t sampleIndex = 0; sampleIndex < sampleCount; ++sampleIndex) {
+        const Float3 halfVector =
+            ImportanceSampleGGX(Hammersley(sampleIndex, sampleCount), reflection, (std::max)(roughness, kMinimumRoughness));
+        const Float3 light = Normalize(halfVector * (2.0f * Dot(reflection, halfVector)) - reflection);
+        const float nDotL = Saturate(Dot(reflection, light));
+        if (nDotL > 0.0f) {
+            color = color + sampleLight(light, roughness) * nDotL;
+            totalWeight += nDotL;
+        }
+    }
+    return totalWeight > 0.00001f ? color / totalWeight : color;
+}
+
+/// @brief 鏡面の環境光のキューブマップを作る。ミップが小さいほど粗い面の分になる。
+bool BuildPrefilteredCube(size_t size, size_t mipLevels, uint32_t sampleCount, const SampleLight& sampleLight,
+                          DirectX::ScratchImage& outCube)
+{
+    if (FAILED(outCube.InitializeCube(DXGI_FORMAT_R32G32B32A32_FLOAT, size, size, 1, mipLevels))) {
+        return false;
+    }
+    for (size_t mip = 0; mip < mipLevels; ++mip) {
+        const float roughness = static_cast<float>(mip) / static_cast<float>(mipLevels - 1);
+        for (size_t face = 0; face < kCubeFaces; ++face) {
+            const DirectX::Image* imageData = outCube.GetImage(mip, face, 0);
+            for (size_t y = 0; y < imageData->height; ++y) {
+                for (size_t x = 0; x < imageData->width; ++x) {
+                    const Float3 reflection = TexelDirectionForCubeFace(face, x, y, imageData->width, imageData->height);
+                    StoreFloatCubePixel(imageData, x, y, PrefilterReflection(reflection, roughness, sampleCount, sampleLight));
+                }
+            }
+        }
+    }
+    return true;
+}
+
 /// @brief 環境光用のSchlick-GGXによる幾何減衰を求める。
 float GeometrySchlickGGXForIBL(float nDotV, float roughness)
 {
@@ -643,7 +628,7 @@ float GeometrySchlickGGXForIBL(float nDotV, float roughness)
 }
 
 /// @brief 環境光用のSmithによる遮蔽・マスキング項を求める。
-float GeometrySmithForIBL(Float3 normal, Float3 view, Float3 light, float roughness)
+float GeometrySmithForIBL(const Float3& normal, const Float3& view, const Float3& light, float roughness)
 {
     const float nDotV = Saturate(Dot(normal, view));
     const float nDotL = Saturate(Dot(normal, light));
@@ -766,7 +751,7 @@ void TextureManager::CreateBlackCausticsTexture()
     imageData->pixels[2] = 0;
     imageData->pixels[3] = 255;
 
-    StoreGeneratedTexture(filePath, TextureColorSpace::LinearData, image, false);
+    StoreGeneratedTexture(filePath, TextureColorSpace::LinearData, image);
 }
 
 void TextureManager::Finalize()
@@ -788,9 +773,8 @@ std::shared_ptr<DirectX::ScratchImage> BuildDecodedTexture(DirectX::ScratchImage
     if (DirectX::IsCompressed(image.GetMetadata().format)) {
         *result = std::move(image);
     } else {
-        const auto filter =
-            colorSpace == TextureManager::TextureColorSpace::LinearData ? DirectX::TEX_FILTER_DEFAULT : DirectX::TEX_FILTER_SRGB;
-        if (FAILED(DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), filter, 0, *result))) {
+        if (FAILED(DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), MipFilter(colorSpace), 0,
+                                            *result))) {
             throw std::runtime_error("Texture mip generation failed");
         }
     }
@@ -801,8 +785,7 @@ std::shared_ptr<DirectX::ScratchImage> BuildDecodedTexture(DirectX::ScratchImage
 std::shared_ptr<DirectX::ScratchImage> TextureManager::DecodeTextureMemory(const void* data, size_t size, TextureColorSpace colorSpace)
 {
     DirectX::ScratchImage image;
-    const auto flags = colorSpace == TextureColorSpace::LinearData ? DirectX::WIC_FLAGS_NONE : DirectX::WIC_FLAGS_FORCE_SRGB;
-    if (FAILED(DirectX::LoadFromWICMemory(static_cast<const uint8_t*>(data), size, flags, nullptr, image))) {
+    if (FAILED(DirectX::LoadFromWICMemory(static_cast<const uint8_t*>(data), size, WicFlags(colorSpace), nullptr, image))) {
         throw std::runtime_error("Embedded texture decode failed");
     }
     return BuildDecodedTexture(std::move(image), colorSpace);
@@ -821,12 +804,7 @@ void TextureManager::PreloadTexture(const std::string& path, TextureColorSpace c
     auto result = BackgroundLoader::Get().Submit([path, colorSpace] {
         StartupTrace::Scope scope("FileThread.Texture." + path);
         DirectX::ScratchImage image;
-        const auto wide = LogWrite().ConvertString(path);
-        const auto flags = colorSpace == TextureColorSpace::LinearData ? DirectX::WIC_FLAGS_NONE : DirectX::WIC_FLAGS_FORCE_SRGB;
-        const HRESULT hr = Utf8ToPath(path).extension() == ".dds"
-                               ? DirectX::LoadFromDDSFile(wide.c_str(), DirectX::DDS_FLAGS_NONE, nullptr, image)
-                               : DirectX::LoadFromWICFile(wide.c_str(), flags, nullptr, image);
-        if (FAILED(hr)) {
+        if (FAILED(LoadImageFile(path, WicFlags(colorSpace), image))) {
             throw std::runtime_error("Cannot decode " + path);
         }
         return BuildDecodedTexture(std::move(image), colorSpace);
@@ -839,7 +817,7 @@ void TextureManager::RegisterPreparedTexture(const std::string& key, TextureColo
     if (textureDatas.contains(MakeTextureKey(key, colorSpace))) {
         return;
     }
-    StoreGeneratedTexture(key, colorSpace, image, (image.GetMetadata().miscFlags & DirectX::TEX_MISC_TEXTURECUBE) != 0);
+    StoreGeneratedTexture(key, colorSpace, image);
 }
 
 void TextureManager::PumpPreloads(unsigned maxUploads)
@@ -894,22 +872,11 @@ void TextureManager::LoadTexture(const std::string& filePath, TextureColorSpace 
     assert(textureDatas.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
 
     DirectX::ScratchImage image{};
-    std::wstring filePathW = LogWrite().ConvertString(filePath);
-    HRESULT hr;
-    const bool linearData = colorSpace == TextureColorSpace::LinearData;
-    const DirectX::WIC_FLAGS wicFlags = linearData ? DirectX::WIC_FLAGS_NONE : DirectX::WIC_FLAGS_FORCE_SRGB;
-    const DirectX::TEX_FILTER_FLAGS mipFilter = linearData ? DirectX::TEX_FILTER_DEFAULT : DirectX::TEX_FILTER_SRGB;
-
-    // 拡張子で読み込み方法を分岐
-    if (Utf8ToPath(filePath).extension() == ".dds") {
-        hr = DirectX::LoadFromDDSFile(filePathW.c_str(), DirectX::DDS_FLAGS_NONE, nullptr, image);
-    } else {
-        hr = DirectX::LoadFromWICFile(filePathW.c_str(), wicFlags, nullptr, image);
-    }
+    HRESULT hr = LoadImageFile(filePath, WicFlags(colorSpace), image);
     if (FAILED(hr) && IsOptionalSkyboxTexture(filePath)) {
         DirectX::ScratchImage fallbackCube{};
         if (BuildProceduralEnvironmentCube(fallbackCube, 64)) {
-            StoreGeneratedTexture(filePath, colorSpace, fallbackCube, true);
+            StoreGeneratedTexture(filePath, colorSpace, fallbackCube);
             LogWrite().Log("[TextureManager] Optional skybox was not found; using a generated fallback cubemap: " + filePath + "\n");
             return;
         }
@@ -925,36 +892,15 @@ void TextureManager::LoadTexture(const std::string& filePath, TextureColorSpace 
         // 圧縮フォーマットの場合はそのまま使用
         mipImages = std::move(image);
     } else {
-        hr = DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), mipFilter, 0, mipImages);
+        hr = DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), MipFilter(colorSpace), 0, mipImages);
         assert(SUCCEEDED(hr));
     }
 
-    TextureData& textureData = textureDatas[textureKey];
-    textureData.metaData = mipImages.GetMetadata();
-    textureData.resource = texture.CreateResource(dxCommon_->GetDevice(), textureData.metaData);
-    textureData.srvIndex = srvManager_->Allocate();
-    textureData.srvHandleCPU = srvManager_->GetCPUDescriptorHandle(textureData.srvIndex);
-    textureData.srvHandleGPU = srvManager_->GetGPUDescriptorHandle(textureData.srvIndex);
-
-    // CubeMapかどうかの判定
-    if (textureData.metaData.miscFlags & DirectX::TEX_MISC_TEXTURECUBE) {
-        srvManager_->CreateSRVforTextureCube(textureData.srvIndex, textureData.resource.Get(), textureData.metaData.format,
-                                             static_cast<UINT>(textureData.metaData.mipLevels));
-    } else {
-        srvManager_->CreateSRVforTexture2D(textureData.srvIndex, textureData.resource.Get(), textureData.metaData.format,
-                                           static_cast<UINT>(textureData.metaData.mipLevels));
-    }
-
-    auto intermediateResource = texture.UploadData(textureData.resource, mipImages, dxCommon_->GetDevice(), dxCommon_->GetList());
-
-    // GPUの完了を待つ。この関数が終わるまで intermediateResource は生存し続ける。
-    dxCommon_->ExecuteCommandListAndWait();
+    StoreTexture(textureKey, mipImages);
 }
 
-void TextureManager::StoreGeneratedTexture(const std::string& filePath, TextureColorSpace colorSpace, const DirectX::ScratchImage& image,
-                                           bool textureCube)
+void TextureManager::StoreTexture(const std::string& textureKey, const DirectX::ScratchImage& image)
 {
-    const std::string textureKey = MakeTextureKey(filePath, colorSpace);
     auto it = textureDatas.find(textureKey);
     if (it == textureDatas.end()) {
         assert(textureDatas.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
@@ -968,16 +914,21 @@ void TextureManager::StoreGeneratedTexture(const std::string& filePath, TextureC
     TextureData& textureData = it->second;
     textureData.metaData = image.GetMetadata();
     textureData.resource = texture.CreateResource(dxCommon_->GetDevice(), textureData.metaData);
-    if (textureCube) {
-        srvManager_->CreateSRVforTextureCube(textureData.srvIndex, textureData.resource.Get(), textureData.metaData.format,
-                                             static_cast<UINT>(textureData.metaData.mipLevels));
+    const UINT mipLevels = static_cast<UINT>(textureData.metaData.mipLevels);
+    if (textureData.metaData.IsCubemap()) {
+        srvManager_->CreateSRVforTextureCube(textureData.srvIndex, textureData.resource.Get(), textureData.metaData.format, mipLevels);
     } else {
-        srvManager_->CreateSRVforTexture2D(textureData.srvIndex, textureData.resource.Get(), textureData.metaData.format,
-                                           static_cast<UINT>(textureData.metaData.mipLevels));
+        srvManager_->CreateSRVforTexture2D(textureData.srvIndex, textureData.resource.Get(), textureData.metaData.format, mipLevels);
     }
 
+    // GPU の完了を待つ。この関数が終わるまで intermediateResource は生きている。
     auto intermediateResource = texture.UploadData(textureData.resource, image, dxCommon_->GetDevice(), dxCommon_->GetList());
     dxCommon_->ExecuteCommandListAndWait();
+}
+
+void TextureManager::StoreGeneratedTexture(const std::string& filePath, TextureColorSpace colorSpace, const DirectX::ScratchImage& image)
+{
+    StoreTexture(MakeTextureKey(filePath, colorSpace), image);
 }
 
 bool TextureManager::CreatePbrEnvironmentTexturesFromCubeMap(const std::string& sourceCubePath)
@@ -991,79 +942,28 @@ bool TextureManager::CreatePbrEnvironmentTexturesFromCubeMap(const std::string& 
     if (!sourceLoaded && !BuildProceduralEnvironmentCube(sourceCube)) {
         return false;
     }
-    StoreGeneratedTexture(GetPbrEnvironmentTexturePath(), TextureColorSpace::LinearData, sourceCube, true);
+    StoreGeneratedTexture(GetPbrEnvironmentTexturePath(), TextureColorSpace::LinearData, sourceCube);
 
-    constexpr size_t kIrradianceSize = 32;
-    constexpr uint32_t kIrradianceSampleCount = 128;
+    constexpr uint32_t kSampleCount = 128;
     DirectX::ScratchImage irradianceImage{};
-    HRESULT hr = irradianceImage.InitializeCube(DXGI_FORMAT_R32G32B32A32_FLOAT, kIrradianceSize, kIrradianceSize, 1, 1);
-    if (FAILED(hr)) {
+    const auto sampleSource = [&sourceCube](const Float3& direction, float) {
+        return SampleFloatCube(sourceCube, direction, 0.0f);
+    };
+    if (!BuildIrradianceCube(kIrradianceSize, kSampleCount, sampleSource, irradianceImage)) {
         return false;
     }
 
-    for (size_t face = 0; face < 6; ++face) {
-        const DirectX::Image* imageData = irradianceImage.GetImage(0, face, 0);
-        assert(imageData != nullptr);
-        for (size_t y = 0; y < kIrradianceSize; ++y) {
-            for (size_t x = 0; x < kIrradianceSize; ++x) {
-                const Float3 normal = TexelDirectionForCubeFace(face, x, y, kIrradianceSize, kIrradianceSize);
-                Float3 color{};
-                for (uint32_t sampleIndex = 0; sampleIndex < kIrradianceSampleCount; ++sampleIndex) {
-                    const Float2 xi = Hammersley(sampleIndex, kIrradianceSampleCount);
-                    const Float3 sampleDirection = CosineSampleHemisphere(xi, normal);
-                    color = color + SampleFloatCube(sourceCube, sampleDirection, 0.0f);
-                }
-                StoreFloatCubePixel(imageData, x, y, color / static_cast<float>(kIrradianceSampleCount));
-            }
-        }
-    }
-
-    constexpr size_t kPrefilterSize = 128;
-    constexpr size_t kPrefilterMipLevels = 8;
-    constexpr uint32_t kPrefilterSampleCount = 128;
     const float sourceMaxMip = static_cast<float>((std::max)(sourceCube.GetMetadata().mipLevels, size_t{1}) - 1);
+    const auto sampleSourceByRoughness = [&](const Float3& direction, float roughness) {
+        return SampleFloatCube(sourceCube, direction, roughness * sourceMaxMip);
+    };
     DirectX::ScratchImage prefilteredImage{};
-    hr = prefilteredImage.InitializeCube(DXGI_FORMAT_R32G32B32A32_FLOAT, kPrefilterSize, kPrefilterSize, 1, kPrefilterMipLevels);
-    if (FAILED(hr)) {
+    if (!BuildPrefilteredCube(kPrefilterSize, kPrefilterMipLevels, kSampleCount, sampleSourceByRoughness, prefilteredImage)) {
         return false;
     }
 
-    for (size_t mip = 0; mip < kPrefilterMipLevels; ++mip) {
-        const float roughness = static_cast<float>(mip) / static_cast<float>(kPrefilterMipLevels - 1);
-        for (size_t face = 0; face < 6; ++face) {
-            const DirectX::Image* imageData = prefilteredImage.GetImage(mip, face, 0);
-            assert(imageData != nullptr);
-            for (size_t y = 0; y < imageData->height; ++y) {
-                for (size_t x = 0; x < imageData->width; ++x) {
-                    const Float3 reflection = TexelDirectionForCubeFace(face, x, y, imageData->width, imageData->height);
-                    const Float3 normal = reflection;
-                    const Float3 view = reflection;
-                    Float3 color{};
-                    float totalWeight = 0.0f;
-
-                    for (uint32_t sampleIndex = 0; sampleIndex < kPrefilterSampleCount; ++sampleIndex) {
-                        const Float2 xi = Hammersley(sampleIndex, kPrefilterSampleCount);
-                        const Float3 halfVector = ImportanceSampleGGX(xi, normal, (std::max)(roughness, 0.04f));
-                        const Float3 light = Normalize(halfVector * (2.0f * Dot(view, halfVector)) - view);
-                        const float nDotL = Saturate(Dot(normal, light));
-                        if (nDotL > 0.0f) {
-                            const float sourceLod = roughness * sourceMaxMip;
-                            color = color + SampleFloatCube(sourceCube, light, sourceLod) * nDotL;
-                            totalWeight += nDotL;
-                        }
-                    }
-
-                    if (totalWeight > 0.00001f) {
-                        color = color / totalWeight;
-                    }
-                    StoreFloatCubePixel(imageData, x, y, color);
-                }
-            }
-        }
-    }
-
-    StoreGeneratedTexture(GetPbrIrradianceTexturePath(), TextureColorSpace::LinearData, irradianceImage, true);
-    StoreGeneratedTexture(GetPbrPrefilteredEnvironmentTexturePath(), TextureColorSpace::LinearData, prefilteredImage, true);
+    StoreGeneratedTexture(GetPbrIrradianceTexturePath(), TextureColorSpace::LinearData, irradianceImage);
+    StoreGeneratedTexture(GetPbrPrefilteredEnvironmentTexturePath(), TextureColorSpace::LinearData, prefilteredImage);
     pbrEnvironmentSourcePath_ = sourceCubePath;
     pbrEnvironmentBuilt_ = true;
     pbrEnvironmentLoadedFromSource_ = sourceLoaded;
@@ -1082,14 +982,14 @@ bool TextureManager::CreatePbrSolidColorEnvironmentTextures(float red, float gre
     DirectX::ScratchImage environmentImage{};
     DirectX::ScratchImage irradianceImage{};
     DirectX::ScratchImage prefilteredImage{};
-    if (!BuildSolidColorCube(color, 256, 9, environmentImage) || !BuildSolidColorCube(color, 32, 1, irradianceImage) ||
-        !BuildSolidColorCube(color, 128, 8, prefilteredImage)) {
+    if (!BuildSolidColorCube(color, 256, 9, environmentImage) || !BuildSolidColorCube(color, kIrradianceSize, 1, irradianceImage) ||
+        !BuildSolidColorCube(color, kPrefilterSize, kPrefilterMipLevels, prefilteredImage)) {
         return false;
     }
 
-    StoreGeneratedTexture(GetPbrEnvironmentTexturePath(), TextureColorSpace::LinearData, environmentImage, true);
-    StoreGeneratedTexture(GetPbrIrradianceTexturePath(), TextureColorSpace::LinearData, irradianceImage, true);
-    StoreGeneratedTexture(GetPbrPrefilteredEnvironmentTexturePath(), TextureColorSpace::LinearData, prefilteredImage, true);
+    StoreGeneratedTexture(GetPbrEnvironmentTexturePath(), TextureColorSpace::LinearData, environmentImage);
+    StoreGeneratedTexture(GetPbrIrradianceTexturePath(), TextureColorSpace::LinearData, irradianceImage);
+    StoreGeneratedTexture(GetPbrPrefilteredEnvironmentTexturePath(), TextureColorSpace::LinearData, prefilteredImage);
     pbrEnvironmentSourcePath_ = sourceKey;
     pbrEnvironmentBuilt_ = true;
     pbrEnvironmentLoadedFromSource_ = false;
@@ -1156,12 +1056,11 @@ std::string TextureManager::CreatePackedPbrMaterialTexture(const std::string& me
         const float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(height);
         for (size_t x = 0; x < width; ++x) {
             const float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(width);
-            const float metallic =
-                metallicSource ? SelectChannel(SampleFloat4ImageBilinear(metallicSource, u, v), metallicChannel) : metallicFallback;
+            const float metallic = metallicSource ? SelectChannel(SampleBilinear(metallicSource, u, v), metallicChannel) : metallicFallback;
             const float roughness =
-                roughnessSource ? SelectChannel(SampleFloat4ImageBilinear(roughnessSource, u, v), roughnessChannel) : roughnessFallback;
+                roughnessSource ? SelectChannel(SampleBilinear(roughnessSource, u, v), roughnessChannel) : roughnessFallback;
             const float occlusion =
-                occlusionSource ? SelectChannel(SampleFloat4ImageBilinear(occlusionSource, u, v), occlusionChannel) : occlusionFallback;
+                occlusionSource ? SelectChannel(SampleBilinear(occlusionSource, u, v), occlusionChannel) : occlusionFallback;
 
             uint8_t* pixel = row + x * 4;
             pixel[0] = FloatToByte(occlusion);
@@ -1175,9 +1074,9 @@ std::string TextureManager::CreatePackedPbrMaterialTexture(const std::string& me
     hr = DirectX::GenerateMipMaps(packedImage.GetImages(), packedImage.GetImageCount(), packedImage.GetMetadata(),
                                   DirectX::TEX_FILTER_DEFAULT, 0, mipImages);
     if (SUCCEEDED(hr)) {
-        StoreGeneratedTexture(generatedPath, TextureColorSpace::LinearData, mipImages, false);
+        StoreGeneratedTexture(generatedPath, TextureColorSpace::LinearData, mipImages);
     } else {
-        StoreGeneratedTexture(generatedPath, TextureColorSpace::LinearData, packedImage, false);
+        StoreGeneratedTexture(generatedPath, TextureColorSpace::LinearData, packedImage);
     }
     return generatedPath;
 }
@@ -1210,17 +1109,7 @@ void TextureManager::CreateFlatNormalTexture()
         }
     }
 
-    TextureData& textureData = textureDatas[textureKey];
-    textureData.metaData = image.GetMetadata();
-    textureData.resource = texture.CreateResource(dxCommon_->GetDevice(), textureData.metaData);
-    textureData.srvIndex = srvManager_->Allocate();
-    textureData.srvHandleCPU = srvManager_->GetCPUDescriptorHandle(textureData.srvIndex);
-    textureData.srvHandleGPU = srvManager_->GetGPUDescriptorHandle(textureData.srvIndex);
-    srvManager_->CreateSRVforTexture2D(textureData.srvIndex, textureData.resource.Get(), textureData.metaData.format,
-                                       static_cast<UINT>(textureData.metaData.mipLevels));
-
-    auto intermediateResource = texture.UploadData(textureData.resource, image, dxCommon_->GetDevice(), dxCommon_->GetList());
-    dxCommon_->ExecuteCommandListAndWait();
+    StoreTexture(textureKey, image);
 }
 
 void TextureManager::CreateBrdfLutTexture()
@@ -1260,17 +1149,7 @@ void TextureManager::CreateBrdfLutTexture()
         GeneratedTextureCache::Store(L"brdf-lut", image);
     }
 
-    TextureData& textureData = textureDatas[textureKey];
-    textureData.metaData = image.GetMetadata();
-    textureData.resource = texture.CreateResource(dxCommon_->GetDevice(), textureData.metaData);
-    textureData.srvIndex = srvManager_->Allocate();
-    textureData.srvHandleCPU = srvManager_->GetCPUDescriptorHandle(textureData.srvIndex);
-    textureData.srvHandleGPU = srvManager_->GetGPUDescriptorHandle(textureData.srvIndex);
-    srvManager_->CreateSRVforTexture2D(textureData.srvIndex, textureData.resource.Get(), textureData.metaData.format,
-                                       static_cast<UINT>(textureData.metaData.mipLevels));
-
-    auto intermediateResource = texture.UploadData(textureData.resource, image, dxCommon_->GetDevice(), dxCommon_->GetList());
-    dxCommon_->ExecuteCommandListAndWait();
+    StoreTexture(textureKey, image);
 }
 
 void TextureManager::CreatePbrIrradianceTexture()
@@ -1284,45 +1163,22 @@ void TextureManager::CreatePbrIrradianceTexture()
 
     assert(textureDatas.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
 
-    constexpr size_t kTextureSize = 32;
     constexpr uint32_t kSampleCount = 96;
     DirectX::ScratchImage image{};
-    if (!GeneratedTextureCache::Load(L"irradiance", kTextureSize, 1, true, image)) {
+    if (!GeneratedTextureCache::Load(L"irradiance", kIrradianceSize, 1, true, image)) {
         StartupTrace::Count("Textures.GeneratedCache.Generated");
-        HRESULT hr = image.InitializeCube(DXGI_FORMAT_R32G32B32A32_FLOAT, kTextureSize, kTextureSize, 1, 1);
-        assert(SUCCEEDED(hr));
-
-        for (size_t face = 0; face < 6; ++face) {
-            const DirectX::Image* imageData = image.GetImage(0, face, 0);
-            assert(imageData != nullptr);
-            for (size_t y = 0; y < kTextureSize; ++y) {
-                for (size_t x = 0; x < kTextureSize; ++x) {
-                    const Float3 normal = TexelDirectionForCubeFace(face, x, y, kTextureSize, kTextureSize);
-                    Float3 color{};
-                    for (uint32_t sampleIndex = 0; sampleIndex < kSampleCount; ++sampleIndex) {
-                        const Float2 xi = Hammersley(sampleIndex, kSampleCount);
-                        const Float3 sampleDirection = CosineSampleHemisphere(xi, normal);
-                        color = color + SampleProceduralPbrEnvironment(sampleDirection, 7.0f);
-                    }
-                    StoreFloatCubePixel(imageData, x, y, color / static_cast<float>(kSampleCount));
-                }
-            }
+        const auto sampleSky = [](const Float3& direction, float) {
+            return SampleProceduralPbrEnvironment(direction, kBlurriestSky);
+        };
+        const bool built = BuildIrradianceCube(kIrradianceSize, kSampleCount, sampleSky, image);
+        assert(built);
+        if (!built) {
+            return;
         }
-
         GeneratedTextureCache::Store(L"irradiance", image);
     }
 
-    TextureData& textureData = textureDatas[textureKey];
-    textureData.metaData = image.GetMetadata();
-    textureData.resource = texture.CreateResource(dxCommon_->GetDevice(), textureData.metaData);
-    textureData.srvIndex = srvManager_->Allocate();
-    textureData.srvHandleCPU = srvManager_->GetCPUDescriptorHandle(textureData.srvIndex);
-    textureData.srvHandleGPU = srvManager_->GetGPUDescriptorHandle(textureData.srvIndex);
-    srvManager_->CreateSRVforTextureCube(textureData.srvIndex, textureData.resource.Get(), textureData.metaData.format,
-                                         static_cast<UINT>(textureData.metaData.mipLevels));
-
-    auto intermediateResource = texture.UploadData(textureData.resource, image, dxCommon_->GetDevice(), dxCommon_->GetList());
-    dxCommon_->ExecuteCommandListAndWait();
+    StoreTexture(textureKey, image);
 }
 
 void TextureManager::CreatePbrPrefilteredEnvironmentTexture()
@@ -1336,61 +1192,22 @@ void TextureManager::CreatePbrPrefilteredEnvironmentTexture()
 
     assert(textureDatas.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
 
-    constexpr size_t kTextureSize = 128;
-    constexpr size_t kMipLevels = 8;
     constexpr uint32_t kSampleCount = 96;
     DirectX::ScratchImage image{};
-    if (!GeneratedTextureCache::Load(L"prefiltered-environment", kTextureSize, kMipLevels, true, image)) {
+    if (!GeneratedTextureCache::Load(L"prefiltered-environment", kPrefilterSize, kPrefilterMipLevels, true, image)) {
         StartupTrace::Count("Textures.GeneratedCache.Generated");
-        HRESULT hr = image.InitializeCube(DXGI_FORMAT_R32G32B32A32_FLOAT, kTextureSize, kTextureSize, 1, kMipLevels);
-        assert(SUCCEEDED(hr));
-
-        for (size_t mip = 0; mip < kMipLevels; ++mip) {
-            const float roughness = static_cast<float>(mip) / static_cast<float>(kMipLevels - 1);
-            for (size_t face = 0; face < 6; ++face) {
-                const DirectX::Image* imageData = image.GetImage(mip, face, 0);
-                assert(imageData != nullptr);
-                for (size_t y = 0; y < imageData->height; ++y) {
-                    for (size_t x = 0; x < imageData->width; ++x) {
-                        const Float3 reflection = TexelDirectionForCubeFace(face, x, y, imageData->width, imageData->height);
-                        const Float3 normal = reflection;
-                        const Float3 view = reflection;
-                        Float3 color{};
-                        float totalWeight = 0.0f;
-                        for (uint32_t sampleIndex = 0; sampleIndex < kSampleCount; ++sampleIndex) {
-                            const Float2 xi = Hammersley(sampleIndex, kSampleCount);
-                            const Float3 halfVector = ImportanceSampleGGX(xi, normal, (std::max)(roughness, 0.04f));
-                            const Float3 light = Normalize(halfVector * (2.0f * Dot(view, halfVector)) - view);
-                            const float nDotL = Saturate(Dot(normal, light));
-                            if (nDotL > 0.0f) {
-                                color = color + SampleProceduralPbrEnvironment(light, roughness * 7.0f) * nDotL;
-                                totalWeight += nDotL;
-                            }
-                        }
-
-                        if (totalWeight > 0.00001f) {
-                            color = color / totalWeight;
-                        }
-                        StoreFloatCubePixel(imageData, x, y, color);
-                    }
-                }
-            }
+        const auto sampleSky = [](const Float3& direction, float roughness) {
+            return SampleProceduralPbrEnvironment(direction, roughness * kBlurriestSky);
+        };
+        const bool built = BuildPrefilteredCube(kPrefilterSize, kPrefilterMipLevels, kSampleCount, sampleSky, image);
+        assert(built);
+        if (!built) {
+            return;
         }
-
         GeneratedTextureCache::Store(L"prefiltered-environment", image);
     }
 
-    TextureData& textureData = textureDatas[textureKey];
-    textureData.metaData = image.GetMetadata();
-    textureData.resource = texture.CreateResource(dxCommon_->GetDevice(), textureData.metaData);
-    textureData.srvIndex = srvManager_->Allocate();
-    textureData.srvHandleCPU = srvManager_->GetCPUDescriptorHandle(textureData.srvIndex);
-    textureData.srvHandleGPU = srvManager_->GetGPUDescriptorHandle(textureData.srvIndex);
-    srvManager_->CreateSRVforTextureCube(textureData.srvIndex, textureData.resource.Get(), textureData.metaData.format,
-                                         static_cast<UINT>(textureData.metaData.mipLevels));
-
-    auto intermediateResource = texture.UploadData(textureData.resource, image, dxCommon_->GetDevice(), dxCommon_->GetList());
-    dxCommon_->ExecuteCommandListAndWait();
+    StoreTexture(textureKey, image);
 }
 
 bool TextureManager::LoadTextureFromMemory(const std::string& textureKey, const void* data, size_t size, TextureColorSpace colorSpace)
@@ -1406,31 +1223,18 @@ bool TextureManager::LoadTextureFromMemory(const std::string& textureKey, const 
     assert(textureDatas.size() + kSRVIndexTop < SrvManager::kMaxSrvCount);
 
     DirectX::ScratchImage image{};
-    const bool linearData = colorSpace == TextureColorSpace::LinearData;
-    const DirectX::WIC_FLAGS wicFlags = linearData ? DirectX::WIC_FLAGS_NONE : DirectX::WIC_FLAGS_FORCE_SRGB;
-    const DirectX::TEX_FILTER_FLAGS mipFilter = linearData ? DirectX::TEX_FILTER_DEFAULT : DirectX::TEX_FILTER_SRGB;
-    HRESULT hr = DirectX::LoadFromWICMemory(static_cast<const uint8_t*>(data), size, wicFlags, nullptr, image);
+    HRESULT hr = DirectX::LoadFromWICMemory(static_cast<const uint8_t*>(data), size, WicFlags(colorSpace), nullptr, image);
     if (FAILED(hr)) {
         return false;
     }
 
     DirectX::ScratchImage mipImages{};
-    hr = DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), mipFilter, 0, mipImages);
+    hr = DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), MipFilter(colorSpace), 0, mipImages);
     if (FAILED(hr)) {
         return false;
     }
 
-    TextureData& textureData = textureDatas[resolvedTextureKey];
-    textureData.metaData = mipImages.GetMetadata();
-    textureData.resource = texture.CreateResource(dxCommon_->GetDevice(), textureData.metaData);
-    textureData.srvIndex = srvManager_->Allocate();
-    textureData.srvHandleCPU = srvManager_->GetCPUDescriptorHandle(textureData.srvIndex);
-    textureData.srvHandleGPU = srvManager_->GetGPUDescriptorHandle(textureData.srvIndex);
-    srvManager_->CreateSRVforTexture2D(textureData.srvIndex, textureData.resource.Get(), textureData.metaData.format,
-                                       static_cast<UINT>(textureData.metaData.mipLevels));
-
-    auto intermediateResource = texture.UploadData(textureData.resource, mipImages, dxCommon_->GetDevice(), dxCommon_->GetList());
-    dxCommon_->ExecuteCommandListAndWait();
+    StoreTexture(resolvedTextureKey, mipImages);
     return true;
 }
 

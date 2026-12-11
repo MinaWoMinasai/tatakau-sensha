@@ -8,7 +8,6 @@ namespace gameplay::ability {
 namespace {
 using survivor::AbilityDefinition;
 using survivor::HeroSkill;
-constexpr float kDegToRad = 3.14159265f / 180.0f;
 constexpr float kShotSpeed = 1.3f;
 
 /// @brief 強化の段を効かせた後の値。
@@ -132,7 +131,7 @@ public:
             shotTimer_ += 1.0f / (std::max)(0.5f, stats.rate);
             // 向いている方から ±spreadDeg 度ばらける。
             const float unit = static_cast<float>(host.NextRandom() & 0xFFFFu) / 65535.0f * 2.0f - 1.0f;
-            const float angle = unit * stats.spreadDeg * kDegToRad;
+            const float angle = unit * stats.spreadDeg * myEngine::kDegToRad;
             const float c = std::cos(angle), s = std::sin(angle);
             Player::SurvivorShot shot;
             shot.direction = myEngine::Vector3{aim.x * c - aim.y * s, aim.x * s + aim.y * c, 0.0f};

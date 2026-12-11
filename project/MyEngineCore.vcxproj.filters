@@ -111,6 +111,9 @@
     <ClCompile Include="engine\3d\ModelPrimitives.cpp">
       <Filter>engine\3d</Filter>
     </ClCompile>
+    <ClCompile Include="engine\3d\ModelMaterials.cpp">
+      <Filter>engine\3d</Filter>
+    </ClCompile>
     <ClCompile Include="engine\3d\ModelTangents.cpp">
       <Filter>engine\3d</Filter>
     </ClCompile>

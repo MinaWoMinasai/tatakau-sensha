@@ -337,7 +337,7 @@ void CombatFramePipeline::ApplyStageTilt()
     if (world_.developerView->developerStageTilt && !world_.titleDemoController->IsTitleDemo() && !world_.resources.UsesDebugCamera()) {
         developerStageBaseCamera_ = world_.resources.camera->GetTranslate();
         developerStageBaseRotation_ = world_.resources.camera->GetRotate();
-        const float angle = (std::clamp)(world_.developerView->developerStageTiltDegrees, 5.0f, 28.0f) * 3.14159265f / 180.0f;
+        const float angle = (std::clamp)(world_.developerView->developerStageTiltDegrees, 5.0f, 28.0f) * myEngine::kPi / 180.0f;
         const float distance = std::abs(developerStageBaseCamera_.z);
         auto eye = developerStageBaseCamera_;
         eye.y += std::sin(angle) * distance;

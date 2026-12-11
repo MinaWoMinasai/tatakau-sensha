@@ -79,7 +79,7 @@ std::vector<myEngine::Animation> CreateAnimations(const myEngine::Skeleton& skel
     idle.name = kClips[1];
     idle.duration = 3.0f;
     for (int i = 0; i <= 8; ++i) {
-        const float wave = (i == 0 || i == 8) ? 0.0f : std::sin(static_cast<float>(i) * myEngine::pi / 4.0f);
+        const float wave = (i == 0 || i == 8) ? 0.0f : std::sin(static_cast<float>(i) * myEngine::kPi / 4.0f);
         AddPose(idle, skeleton, 3.0f * static_cast<float>(i) / 8.0f, IdleAngles(wave));
     }
     myEngine::Animation attack;

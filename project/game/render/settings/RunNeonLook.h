@@ -81,7 +81,7 @@ struct RunNeonLook {
     /// @brief 自機の車体の形の名前（空なら標準の形）。
     std::string tankShape;
     /// @brief 車体の向き（ラジアン）、左右の履帯が進んだ長さ、今の速さ。
-    float tankHullAngle = -1.5707963f;
+    float tankHullAngle = -myEngine::kHalfPi;
     float tankTreadLeft = 0.0f;
     float tankTreadRight = 0.0f;
     float tankSpeed = 0.0f;
@@ -90,7 +90,7 @@ struct RunNeonLook {
     float bossTankScale = 1.8f;
     float bossTankBrightness = 1.0f;
     myEngine::Vector4 bossTankColor{2.0f, 0.25f, 0.2f, 1.0f};
-    float bossHullAngle = -1.5707963f;
+    float bossHullAngle = -myEngine::kHalfPi;
     float bossTreadLeft = 0.0f;
     float bossTreadRight = 0.0f;
     float bossSpeed = 0.0f;

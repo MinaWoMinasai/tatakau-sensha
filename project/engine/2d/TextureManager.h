@@ -111,8 +111,9 @@ private:
     /// @brief テクスチャキーを作成して返す。
     static std::string MakeTextureKey(const std::string& filePath, TextureColorSpace colorSpace);
     /// @brief 生成した画像をGPUテクスチャとして登録し、参照用の識別子を返す。
-    void StoreGeneratedTexture(const std::string& filePath, TextureColorSpace colorSpace, const DirectX::ScratchImage& image,
-                               bool textureCube);
+    void StoreGeneratedTexture(const std::string& filePath, TextureColorSpace colorSpace, const DirectX::ScratchImage& image);
+    /// @brief 画像を GPU へ送り、textureKey の名前で使えるようにする。同じ名前があれば中身を入れ替える。
+    void StoreTexture(const std::string& textureKey, const DirectX::ScratchImage& image);
 
     TextureManager() = default;
     ~TextureManager() = default;

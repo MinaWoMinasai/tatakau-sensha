@@ -203,81 +203,34 @@ Vector3 Cross(const Vector3& v1, const Vector3& v2)
 Matrix4x4 Add(const Matrix4x4& m1, const Matrix4x4& m2)
 {
     Matrix4x4 result;
-
-    result.m[0][0] = m1.m[0][0] + m2.m[0][0];
-    result.m[0][1] = m1.m[0][1] + m2.m[0][1];
-    result.m[0][2] = m1.m[0][2] + m2.m[0][2];
-    result.m[0][3] = m1.m[0][3] + m2.m[0][3];
-
-    result.m[1][0] = m1.m[1][0] + m2.m[1][0];
-    result.m[1][1] = m1.m[1][1] + m2.m[1][1];
-    result.m[1][2] = m1.m[1][2] + m2.m[1][2];
-    result.m[1][3] = m1.m[1][3] + m2.m[1][3];
-
-    result.m[2][0] = m1.m[2][0] + m2.m[2][0];
-    result.m[2][1] = m1.m[2][1] + m2.m[2][1];
-    result.m[2][2] = m1.m[2][2] + m2.m[2][2];
-    result.m[2][3] = m1.m[2][3] + m2.m[2][3];
-
-    result.m[3][0] = m1.m[3][0] + m2.m[3][0];
-    result.m[3][1] = m1.m[3][1] + m2.m[3][1];
-    result.m[3][2] = m1.m[3][2] + m2.m[3][2];
-    result.m[3][3] = m1.m[3][3] + m2.m[3][3];
-
+    for (int row = 0; row < 4; ++row) {
+        for (int column = 0; column < 4; ++column) {
+            result.m[row][column] = m1.m[row][column] + m2.m[row][column];
+        }
+    }
     return result;
 }
 
 Matrix4x4 Subtract(const Matrix4x4& m1, const Matrix4x4& m2)
 {
     Matrix4x4 result;
-
-    result.m[0][0] = m1.m[0][0] - m2.m[0][0];
-    result.m[0][1] = m1.m[0][1] - m2.m[0][1];
-    result.m[0][2] = m1.m[0][2] - m2.m[0][2];
-    result.m[0][3] = m1.m[0][3] - m2.m[0][3];
-
-    result.m[1][0] = m1.m[1][0] - m2.m[1][0];
-    result.m[1][1] = m1.m[1][1] - m2.m[1][1];
-    result.m[1][2] = m1.m[1][2] - m2.m[1][2];
-    result.m[1][3] = m1.m[1][3] - m2.m[1][3];
-
-    result.m[2][0] = m1.m[2][0] - m2.m[2][0];
-    result.m[2][1] = m1.m[2][1] - m2.m[2][1];
-    result.m[2][2] = m1.m[2][2] - m2.m[2][2];
-    result.m[2][3] = m1.m[2][3] - m2.m[2][3];
-
-    result.m[3][0] = m1.m[3][0] - m2.m[3][0];
-    result.m[3][1] = m1.m[3][1] - m2.m[3][1];
-    result.m[3][2] = m1.m[3][2] - m2.m[3][2];
-    result.m[3][3] = m1.m[3][3] - m2.m[3][3];
-
+    for (int row = 0; row < 4; ++row) {
+        for (int column = 0; column < 4; ++column) {
+            result.m[row][column] = m1.m[row][column] - m2.m[row][column];
+        }
+    }
     return result;
 }
 
 Matrix4x4 Multiply(const Matrix4x4& m1, const Matrix4x4& m2)
 {
     Matrix4x4 result;
-
-    result.m[0][0] = m1.m[0][0] * m2.m[0][0] + m1.m[0][1] * m2.m[1][0] + m1.m[0][2] * m2.m[2][0] + m1.m[0][3] * m2.m[3][0];
-    result.m[0][1] = m1.m[0][0] * m2.m[0][1] + m1.m[0][1] * m2.m[1][1] + m1.m[0][2] * m2.m[2][1] + m1.m[0][3] * m2.m[3][1];
-    result.m[0][2] = m1.m[0][0] * m2.m[0][2] + m1.m[0][1] * m2.m[1][2] + m1.m[0][2] * m2.m[2][2] + m1.m[0][3] * m2.m[3][2];
-    result.m[0][3] = m1.m[0][0] * m2.m[0][3] + m1.m[0][1] * m2.m[1][3] + m1.m[0][2] * m2.m[2][3] + m1.m[0][3] * m2.m[3][3];
-
-    result.m[1][0] = m1.m[1][0] * m2.m[0][0] + m1.m[1][1] * m2.m[1][0] + m1.m[1][2] * m2.m[2][0] + m1.m[1][3] * m2.m[3][0];
-    result.m[1][1] = m1.m[1][0] * m2.m[0][1] + m1.m[1][1] * m2.m[1][1] + m1.m[1][2] * m2.m[2][1] + m1.m[1][3] * m2.m[3][1];
-    result.m[1][2] = m1.m[1][0] * m2.m[0][2] + m1.m[1][1] * m2.m[1][2] + m1.m[1][2] * m2.m[2][2] + m1.m[1][3] * m2.m[3][2];
-    result.m[1][3] = m1.m[1][0] * m2.m[0][3] + m1.m[1][1] * m2.m[1][3] + m1.m[1][2] * m2.m[2][3] + m1.m[1][3] * m2.m[3][3];
-
-    result.m[2][0] = m1.m[2][0] * m2.m[0][0] + m1.m[2][1] * m2.m[1][0] + m1.m[2][2] * m2.m[2][0] + m1.m[2][3] * m2.m[3][0];
-    result.m[2][1] = m1.m[2][0] * m2.m[0][1] + m1.m[2][1] * m2.m[1][1] + m1.m[2][2] * m2.m[2][1] + m1.m[2][3] * m2.m[3][1];
-    result.m[2][2] = m1.m[2][0] * m2.m[0][2] + m1.m[2][1] * m2.m[1][2] + m1.m[2][2] * m2.m[2][2] + m1.m[2][3] * m2.m[3][2];
-    result.m[2][3] = m1.m[2][0] * m2.m[0][3] + m1.m[2][1] * m2.m[1][3] + m1.m[2][2] * m2.m[2][3] + m1.m[2][3] * m2.m[3][3];
-
-    result.m[3][0] = m1.m[3][0] * m2.m[0][0] + m1.m[3][1] * m2.m[1][0] + m1.m[3][2] * m2.m[2][0] + m1.m[3][3] * m2.m[3][0];
-    result.m[3][1] = m1.m[3][0] * m2.m[0][1] + m1.m[3][1] * m2.m[1][1] + m1.m[3][2] * m2.m[2][1] + m1.m[3][3] * m2.m[3][1];
-    result.m[3][2] = m1.m[3][0] * m2.m[0][2] + m1.m[3][1] * m2.m[1][2] + m1.m[3][2] * m2.m[2][2] + m1.m[3][3] * m2.m[3][2];
-    result.m[3][3] = m1.m[3][0] * m2.m[0][3] + m1.m[3][1] * m2.m[1][3] + m1.m[3][2] * m2.m[2][3] + m1.m[3][3] * m2.m[3][3];
-
+    for (int row = 0; row < 4; ++row) {
+        for (int column = 0; column < 4; ++column) {
+            result.m[row][column] = m1.m[row][0] * m2.m[0][column] + m1.m[row][1] * m2.m[1][column] + m1.m[row][2] * m2.m[2][column] +
+                                    m1.m[row][3] * m2.m[3][column];
+        }
+    }
     return result;
 }
 
@@ -351,108 +304,39 @@ Matrix4x4 Inverse(const Matrix4x4& m)
 Matrix4x4 Transpose(const Matrix4x4& m)
 {
     Matrix4x4 result;
-
-    result.m[0][0] = m.m[0][0];
-    result.m[0][1] = m.m[1][0];
-    result.m[0][2] = m.m[2][0];
-    result.m[0][3] = m.m[3][0];
-
-    result.m[1][0] = m.m[0][1];
-    result.m[1][1] = m.m[1][1];
-    result.m[1][2] = m.m[2][1];
-    result.m[1][3] = m.m[3][1];
-
-    result.m[2][0] = m.m[0][2];
-    result.m[2][1] = m.m[1][2];
-    result.m[2][2] = m.m[2][2];
-    result.m[2][3] = m.m[3][2];
-
-    result.m[3][0] = m.m[0][3];
-    result.m[3][1] = m.m[1][3];
-    result.m[3][2] = m.m[2][3];
-    result.m[3][3] = m.m[3][3];
-
+    for (int row = 0; row < 4; ++row) {
+        for (int column = 0; column < 4; ++column) {
+            result.m[row][column] = m.m[column][row];
+        }
+    }
     return result;
 }
 
 Matrix4x4 MakeIdentity4x4()
 {
-    Matrix4x4 result;
-
-    result.m[0][0] = 1.0f;
-    result.m[0][1] = 0.0f;
-    result.m[0][2] = 0.0f;
-    result.m[0][3] = 0.0f;
-
-    result.m[1][0] = 0.0f;
-    result.m[1][1] = 1.0f;
-    result.m[1][2] = 0.0f;
-    result.m[1][3] = 0.0f;
-
-    result.m[2][0] = 0.0f;
-    result.m[2][1] = 0.0f;
-    result.m[2][2] = 1.0f;
-    result.m[2][3] = 0.0f;
-
-    result.m[3][0] = 0.0f;
-    result.m[3][1] = 0.0f;
-    result.m[3][2] = 0.0f;
-    result.m[3][3] = 1.0f;
-
-    return result;
+    return {{
+        {1.0f, 0.0f, 0.0f, 0.0f},
+        {0.0f, 1.0f, 0.0f, 0.0f},
+        {0.0f, 0.0f, 1.0f, 0.0f},
+        {0.0f, 0.0f, 0.0f, 1.0f},
+    }};
 }
 
 Matrix4x4 MakeTranslateMatrix(const Vector3& translate)
 {
-    Matrix4x4 result;
-
-    result.m[0][0] = 1.0f;
-    result.m[0][1] = 0.0f;
-    result.m[0][2] = 0.0f;
-    result.m[0][3] = 0.0f;
-
-    result.m[1][0] = 0.0f;
-    result.m[1][1] = 1.0f;
-    result.m[1][2] = 0.0f;
-    result.m[1][3] = 0.0f;
-
-    result.m[2][0] = 0.0f;
-    result.m[2][1] = 0.0f;
-    result.m[2][2] = 1.0f;
-    result.m[2][3] = 0.0f;
-
+    Matrix4x4 result = MakeIdentity4x4();
     result.m[3][0] = translate.x;
     result.m[3][1] = translate.y;
     result.m[3][2] = translate.z;
-    result.m[3][3] = 1.0f;
-
     return result;
 }
 
 Matrix4x4 MakeScaleMatrix(const Vector3& scale)
 {
-    Matrix4x4 result;
-
+    Matrix4x4 result = MakeIdentity4x4();
     result.m[0][0] = scale.x;
-    result.m[0][1] = 0.0f;
-    result.m[0][2] = 0.0f;
-    result.m[0][3] = 0.0f;
-
-    result.m[1][0] = 0.0f;
     result.m[1][1] = scale.y;
-    result.m[1][2] = 0.0f;
-    result.m[1][3] = 0.0f;
-
-    result.m[2][0] = 0.0f;
-    result.m[2][1] = 0.0f;
     result.m[2][2] = scale.z;
-    result.m[2][3] = 0.0f;
-
-    result.m[3][0] = 0.0f;
-    result.m[3][1] = 0.0f;
-    result.m[3][2] = 0.0f;
-    result.m[3][3] = 1.0f;
-
     return result;
 }
 
@@ -492,82 +376,31 @@ Vector4 TransformMatrix(const Vector4& vector, const Matrix4x4& matrix)
 
 Matrix4x4 MakeRotateXMatrix(float radian)
 {
-    Matrix4x4 result;
-
-    result.m[0][0] = 1.0f;
-    result.m[0][1] = 0.0f;
-    result.m[0][2] = 0.0f;
-    result.m[0][3] = 0.0f;
-
-    result.m[1][0] = 0.0f;
+    Matrix4x4 result = MakeIdentity4x4();
     result.m[1][1] = std::cos(radian);
     result.m[1][2] = std::sin(radian);
-    result.m[1][3] = 0.0f;
-
-    result.m[2][0] = 0.0f;
     result.m[2][1] = -std::sin(radian);
     result.m[2][2] = std::cos(radian);
-    result.m[2][3] = 0.0f;
-
-    result.m[3][0] = 0.0f;
-    result.m[3][1] = 0.0f;
-    result.m[3][2] = 0.0f;
-    result.m[3][3] = 1.0f;
-
     return result;
 }
 
 Matrix4x4 MakeRotateYMatrix(float radian)
 {
-    Matrix4x4 result;
-
+    Matrix4x4 result = MakeIdentity4x4();
     result.m[0][0] = std::cos(radian);
-    result.m[0][1] = 0.0f;
     result.m[0][2] = -std::sin(radian);
-    result.m[0][3] = 0.0f;
-
-    result.m[1][0] = 0.0f;
-    result.m[1][1] = 1.0f;
-    result.m[1][2] = 0.0f;
-    result.m[1][3] = 0.0f;
-
     result.m[2][0] = std::sin(radian);
-    result.m[2][1] = 0.0f;
     result.m[2][2] = std::cos(radian);
-    result.m[2][3] = 0.0f;
-
-    result.m[3][0] = 0.0f;
-    result.m[3][1] = 0.0f;
-    result.m[3][2] = 0.0f;
-    result.m[3][3] = 1.0f;
-
     return result;
 }
 
 Matrix4x4 MakeRotateZMatrix(float radian)
 {
-    Matrix4x4 result;
-
+    Matrix4x4 result = MakeIdentity4x4();
     result.m[0][0] = std::cos(radian);
     result.m[0][1] = std::sin(radian);
-    result.m[0][2] = 0.0f;
-    result.m[0][3] = 0.0f;
-
     result.m[1][0] = -std::sin(radian);
     result.m[1][1] = std::cos(radian);
-    result.m[1][2] = 0.0f;
-    result.m[1][3] = 0.0f;
-
-    result.m[2][0] = 0.0f;
-    result.m[2][1] = 0.0f;
-    result.m[2][2] = 1.0f;
-    result.m[2][3] = 0.0f;
-
-    result.m[3][0] = 0.0f;
-    result.m[3][1] = 0.0f;
-    result.m[3][2] = 0.0f;
-    result.m[3][3] = 1.0f;
-
     return result;
 }
 
@@ -671,7 +504,6 @@ bool DecomposeAffineMatrix(const Matrix4x4& matrix, Vector3& scale, Vector3& rot
 
 Vector3 NearestEulerAngles(const Vector3& rotate, const Vector3& reference)
 {
-    constexpr float kPi = 3.14159265358979323846f;
     constexpr float kTwoPi = 2.0f * kPi;
     // 各成分に 2π の整数倍を足して、reference に最も近い値にする。
     const auto wrapNear = [kTwoPi](float angle, float target) {
@@ -874,52 +706,16 @@ Vector3 ScreenToWorld2D(const Vector2& screenPos, const Matrix4x4& viewMatrix, c
 Vector3 ScreenToWorldOnZ0(const Vector2& screenPos, const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, float windowWidth,
                           float windowHeight)
 {
-    // 1. マウス座標をNDCに変換
-    float x = (2.0f * screenPos.x / windowWidth) - 1.0f;
-    float y = 1.0f - (2.0f * screenPos.y / windowHeight);
-
-    // 2. Near/Far平面上の点を求める
-    Vector4 nearPos = {x, y, 0.0f, 1.0f};
-    Vector4 farPos = {x, y, 1.0f, 1.0f};
-
-    Matrix4x4 invViewProj = Inverse(viewMatrix * projectionMatrix);
-
-    nearPos = TransformMatrix(nearPos, invViewProj);
-    farPos = TransformMatrix(farPos, invViewProj);
-
-    nearPos /= nearPos.w;
-    farPos /= farPos.w;
-
-    // 3. レイを作る
-    Vector3 rayOrigin = {nearPos.x, nearPos.y, nearPos.z};
-    Vector3 rayDir = Normalize(Vector3{farPos.x - nearPos.x, farPos.y - nearPos.y, farPos.z - nearPos.z});
-
-    // 4. Z=0平面と交差するtを求める（rayOrigin + t * rayDir）
-    float t = -rayOrigin.z / rayDir.z;
-    Vector3 hitPos = rayOrigin + rayDir * t;
-
-    return hitPos; // これがz=0平面上のマウス位置！
+    const Ray ray = ScreenPointToRay(screenPos, viewMatrix, projectionMatrix, windowWidth, windowHeight);
+    const float distance = -ray.origin.z / ray.diff.z;
+    return ray.origin + ray.diff * distance;
 }
 
 Vector3 ScreenToWorld3D(const Vector2& screenPos, const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, float windowWidth,
                         float windowHeight, float distanceFromCamera)
 {
-    float x = (2.0f * screenPos.x / windowWidth) - 1.0f;
-    float y = 1.0f - (2.0f * screenPos.y / windowHeight);
-
-    Vector4 nearPos = {x, y, 0.0f, 1.0f};
-    Vector4 farPos = {x, y, 1.0f, 1.0f};
-
-    Matrix4x4 invViewProj = Inverse(viewMatrix * projectionMatrix);
-    nearPos = TransformMatrix(nearPos, invViewProj);
-    farPos = TransformMatrix(farPos, invViewProj);
-    nearPos /= nearPos.w;
-    farPos /= farPos.w;
-
-    Vector3 rayOrigin = {nearPos.x, nearPos.y, nearPos.z};
-    Vector3 rayDir = Normalize(Vector3{farPos.x - nearPos.x, farPos.y - nearPos.y, farPos.z - nearPos.z});
-
-    return rayOrigin + rayDir * distanceFromCamera;
+    const Ray ray = ScreenPointToRay(screenPos, viewMatrix, projectionMatrix, windowWidth, windowHeight);
+    return ray.origin + ray.diff * distanceFromCamera;
 }
 
 Ray ScreenPointToRay(const Vector2& screenPos, const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, float screenWidth,
@@ -1130,9 +926,15 @@ bool IsCollision(const Segment& seg, const Sphere& sphere, float capsuleRadius)
     return dist <= (sphere.radius + capsuleRadius);
 }
 
+AABB MakeAABB(const Vector3& center, float width, float height)
+{
+    const Vector3 half = {width / 2.0f, height / 2.0f, width / 2.0f};
+    return {center - half, center + half};
+}
+
 Vector3 RandomUnitVector()
 {
-    float theta = Rand(0.0f, 2.0f * pi);  // 0〜2π の角度
+    float theta = Rand(0.0f, 2.0f * kPi); // 0〜2π の角度
     float phi = acosf(Rand(-1.0f, 1.0f)); // -1〜1を使ってφを決定
 
     Vector3 dir;

@@ -16,7 +16,7 @@ struct RingEffectConfig {
     float endRadius = 16.0f;
     float startWidth = 0.8f;
     float endWidth = 2.2f;
-    Vector3 rotate = {pi * 0.5f, 0.0f, 0.0f};
+    Vector3 rotate = {kPi * 0.5f, 0.0f, 0.0f};
     Vector4 startColor = {0.2f, 0.85f, 1.0f, 1.0f};
     Vector4 endColor = {0.2f, 0.85f, 1.0f, 0.0f};
     uint32_t divisions = 96;
@@ -53,8 +53,6 @@ private:
 
     /// @brief 補間係数にEaseOutのイージング曲線を適用する。動きの加減速を調整するために使う。
     static float EaseOut(float t);
-    /// @brief 始点と終点を係数tで線形補間した値を返す。tの範囲外の扱いは呼び出し先の実装に従う。
-    static Vector4 Lerp(const Vector4& start, const Vector4& end, float t);
     /// @brief 点を座標変換する。
     static Vector3 TransformPoint(const Vector3& point, const Matrix4x4& matrix);
 

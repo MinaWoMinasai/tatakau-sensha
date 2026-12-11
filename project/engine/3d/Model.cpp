@@ -79,44 +79,8 @@ void Model::InitializeFromModelData(DirectXCommon* dxCommon, const ModelData& mo
         });
     }
 
-    auto prepareMaterial = [](MaterialData& material) {
-        if (material.textureFilePath.empty()) {
-            material.textureFilePath = ResourcePaths::DefaultWhiteTexture();
-        }
-
-        if (!material.metallicTextureFilePath.empty() || !material.roughnessTextureFilePath.empty()) {
-            const std::string packedMaterialPath = TextureManager::GetInstance()->CreatePackedPbrMaterialTexture(
-                material.metallicTextureFilePath, material.metallicMapChannel, material.roughnessTextureFilePath,
-                material.roughnessMapChannel, material.occlusionTextureFilePath, material.occlusionMapChannel, material.metallicFactor,
-                material.roughnessFactor, material.ambientOcclusionFactor);
-            if (!packedMaterialPath.empty()) {
-                material.metallicRoughnessTextureFilePath = packedMaterialPath;
-                material.hasMetallicRoughnessTexture = material.hasMetallicTexture || material.hasRoughnessTexture;
-                material.metallicMapChannel = 2.0f;
-                material.roughnessMapChannel = 1.0f;
-                if (material.hasOcclusionTexture) {
-                    material.occlusionTextureFilePath = packedMaterialPath;
-                    material.occlusionMapChannel = 0.0f;
-                }
-            }
-        }
-
-        if (!material.hasNormalTexture || material.normalTextureFilePath.empty()) {
-            material.normalTextureFilePath = TextureManager::GetFlatNormalTexturePath();
-            material.hasNormalTexture = false;
-        }
-        if (!material.hasMetallicRoughnessTexture || material.metallicRoughnessTextureFilePath.empty()) {
-            material.metallicRoughnessTextureFilePath = TextureManager::GetFlatNormalTexturePath();
-            material.hasMetallicRoughnessTexture = false;
-        }
-        if (!material.hasOcclusionTexture || material.occlusionTextureFilePath.empty()) {
-            material.occlusionTextureFilePath = TextureManager::GetFlatNormalTexturePath();
-            material.hasOcclusionTexture = false;
-        }
-    };
-
     for (MaterialData& material : modelData_.materials) {
-        prepareMaterial(material);
+        PrepareMaterialForGpu(material);
     }
     modelData_.material = modelData_.materials.front();
 
@@ -125,25 +89,7 @@ void Model::InitializeFromModelData(DirectXCommon* dxCommon, const ModelData& mo
     CreateGpuResources();
 
     for (MaterialData& material : modelData_.materials) {
-        TextureManager::GetInstance()->LoadTexture(material.textureFilePath);
-        if (material.hasNormalTexture) {
-            TextureManager::GetInstance()->LoadTexture(material.normalTextureFilePath, TextureManager::TextureColorSpace::LinearData);
-        }
-        if (material.hasMetallicRoughnessTexture) {
-            TextureManager::GetInstance()->LoadTexture(material.metallicRoughnessTextureFilePath,
-                                                       TextureManager::TextureColorSpace::LinearData);
-        }
-        if (material.hasOcclusionTexture) {
-            TextureManager::GetInstance()->LoadTexture(material.occlusionTextureFilePath, TextureManager::TextureColorSpace::LinearData);
-        }
-
-        material.textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(material.textureFilePath);
-        material.normalTextureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(
-            material.normalTextureFilePath, TextureManager::TextureColorSpace::LinearData);
-        material.metallicRoughnessTextureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(
-            material.metallicRoughnessTextureFilePath, TextureManager::TextureColorSpace::LinearData);
-        material.occlusionTextureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(
-            material.occlusionTextureFilePath, TextureManager::TextureColorSpace::LinearData);
+        LoadMaterialTextures(material);
     }
     modelData_.material = modelData_.materials.front();
 }

@@ -18,7 +18,7 @@ inline void Ring(myEngine::NeonGridRenderer& renderer, const myEngine::Vector3& 
 {
     auto previous = at + myEngine::Vector3{radius, 0, 0};
     for (int i = 1; i <= 24; ++i) {
-        const auto p = at + Direction(i * 6.2831853f / 24) * radius;
+        const auto p = at + Direction(i * myEngine::kTwoPi / 24) * radius;
         renderer.QueueLine(previous, p, width, color);
         previous = p;
     }

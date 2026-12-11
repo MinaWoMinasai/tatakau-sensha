@@ -64,7 +64,7 @@ void PlayerAttackEffects::SpawnPlayerMine(const Player::MineDropEvent& event)
     mine.life = (std::max)(0.1f, event.lifeTime);
     mine.maxLife = mine.life;
     mine.damage = event.damage;
-    mine.rotation = myEngine::Rand(0.0f, 6.28318530718f);
+    mine.rotation = myEngine::Rand(0.0f, myEngine::kTwoPi);
     mine.color = event.color;
     playerMines_.push_back(mine);
     world_.resources.particles->EmitNeonImpactEffect(mine.position, {0.0f, 1.0f, 0.0f}, mine.color, 5);
@@ -154,7 +154,7 @@ void PlayerAttackEffects::QueuePlayerMines(const myEngine::Vector3& cameraRight,
         const int segments = 36;
         myEngine::Vector3 previous = center + cameraRight * radius;
         for (int i = 1; i <= segments; ++i) {
-            const float angle = 6.28318530718f * static_cast<float>(i) / static_cast<float>(segments);
+            const float angle = myEngine::kTwoPi * static_cast<float>(i) / static_cast<float>(segments);
             const myEngine::Vector3 current = center + (cameraRight * std::cos(angle) + cameraUp * std::sin(angle)) * radius;
             world_.resources.neonGridRenderer_->QueueLine(previous, current, lineWidth, color);
             previous = current;
@@ -268,7 +268,7 @@ void PlayerAttackEffects::QueueSpecialCombatPresentation()
                           world_.resources.player_->GetRailChargeRatio(), world_.combatFramePipeline->GetPlayTime());
     for (const auto& mark : world_.resources.bulletManager_->GetMarkVisuals()) {
         for (int i = 0; i < mark.stacks; ++i) {
-            const float angle = world_.combatFramePipeline->GetPlayTime() * 1.6f + static_cast<float>(i) * 1.5707963f;
+            const float angle = world_.combatFramePipeline->GetPlayTime() * 1.6f + static_cast<float>(i) * myEngine::kHalfPi;
             const auto p = mark.position + myEngine::Vector3{std::cos(angle) * 1.3f, std::sin(angle) * 1.3f, .04f};
             tankspecialfx::Ring(*world_.resources.neonGridRenderer_, p, .13f, .04f, {1.4f, .45f, .9f, .7f});
         }

@@ -66,7 +66,6 @@ struct HeroPartDraw {
     /// @brief 自機の位置。
     myEngine::Vector3 self;
 
-    static constexpr float kTwoPi = 6.2831853f;
     /// @brief 線を床より少し手前に出す量（床の格子に埋もれないように）。
     static constexpr float kFloorOffset = -0.3f;
 
@@ -78,8 +77,8 @@ struct HeroPartDraw {
             return;
         }
         for (int n = 0; n < sides; ++n) {
-            const float a = phase + kTwoPi * static_cast<float>(n) / static_cast<float>(sides),
-                        b = phase + kTwoPi * static_cast<float>(n + 1) / static_cast<float>(sides);
+            const float a = phase + myEngine::kTwoPi * static_cast<float>(n) / static_cast<float>(sides),
+                        b = phase + myEngine::kTwoPi * static_cast<float>(n + 1) / static_cast<float>(sides);
             renderer.QueueLine(center + myEngine::Vector3{std::cos(a) * radius, std::sin(a) * radius, kFloorOffset},
                                center + myEngine::Vector3{std::cos(b) * radius, std::sin(b) * radius, kFloorOffset}, width, color);
         }
@@ -91,13 +90,13 @@ struct HeroPartDraw {
     {
         constexpr float kRadius = 2.6f;
         constexpr int kSides = 48;
-        constexpr float kTop = 1.5707964f;
+        constexpr float kTop = myEngine::kHalfPi;
         Circle(self, kRadius, 0.1f, {color.x, color.y, color.z, 0.18f}, 0.0f, 40);
         left = (std::clamp)(left, 0.0f, 1.0f);
         const int lit = static_cast<int>(std::ceil(static_cast<float>(kSides) * left));
         for (int n = 0; n < lit; ++n) {
-            const float a = kTop + kTwoPi * static_cast<float>(n) / kSides;
-            const float b = kTop + kTwoPi * (std::min)(static_cast<float>(n + 1), static_cast<float>(kSides) * left) / kSides;
+            const float a = kTop + myEngine::kTwoPi * static_cast<float>(n) / kSides;
+            const float b = kTop + myEngine::kTwoPi * (std::min)(static_cast<float>(n + 1), static_cast<float>(kSides) * left) / kSides;
             const myEngine::Vector3 from = self + myEngine::Vector3{std::cos(a) * kRadius, std::sin(a) * kRadius, kFloorOffset};
             const myEngine::Vector3 to = self + myEngine::Vector3{std::cos(b) * kRadius, std::sin(b) * kRadius, kFloorOffset};
             if (tubes) {

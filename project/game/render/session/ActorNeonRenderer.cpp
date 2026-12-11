@@ -57,7 +57,6 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
                                   const myEngine::Vector4& color, const Player::NeonBodyLayout* bodyLayout,
                                   const std::vector<Player::NeonBarrelLayout>* barrelLayouts,
                                   bool allowMuzzleFlash, float emission) {
-        constexpr float kTwoPi = 6.28318530718f;
         auto queueBodyPolygon = [&](int segments, float rotation, const myEngine::Vector4& outlineColor) {
             myEngine::Vector4 emitted = outlineColor;
             emitted.x *= emission;
@@ -91,10 +90,10 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
             }
             switch (body.shape) {
             case Player::BodyShape::Box:
-                queueBodyPolygon(4, mainRotation + kTwoPi * 0.125f, outlineColor);
+                queueBodyPolygon(4, mainRotation + myEngine::kTwoPi * 0.125f, outlineColor);
                 break;
             case Player::BodyShape::Pentagon:
-                queueBodyPolygon(5, mainRotation - kTwoPi * 0.25f, outlineColor);
+                queueBodyPolygon(5, mainRotation - myEngine::kTwoPi * 0.25f, outlineColor);
                 break;
             case Player::BodyShape::Circle:
             default:
@@ -133,7 +132,7 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
                 auto queueMuzzleRing = [&](float ringRadius, int segments, float ringLineWidth, const myEngine::Vector4& ringColor) {
                     myEngine::Vector3 previous{};
                     for (int i = 0; i <= segments; ++i) {
-                        const float angle = static_cast<float>(i % segments) * (kTwoPi / static_cast<float>(segments));
+                        const float angle = static_cast<float>(i % segments) * (myEngine::kTwoPi / static_cast<float>(segments));
                         const myEngine::Vector3 current =
                             tip + cameraRight * (std::cos(angle) * ringRadius) + cameraUp * (std::sin(angle) * ringRadius);
                         if (i > 0) {
@@ -189,7 +188,7 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
     if (world_.visuals->playerNeonRenderMode == 1 && world_.resources.player_ && !world_.resources.player_->IsDead()) {
         myEngine::Vector4 color = world_.visuals->playerGridColor;
         const float feedback = world_.resources.player_->GetDamageFeedbackRatio();
-        const float pulse = std::sin(feedback * 3.14159265f) * 0.10f;
+        const float pulse = std::sin(feedback * myEngine::kPi) * 0.10f;
         color = lerpColor(color, {1.8f, 1.8f, 1.8f, color.w}, feedback * feedback * 0.75f);
         if (world_.resources.player_->IsDashing()) {
             color.w *= world_.visuals->playerDashCurrentAlpha;
@@ -260,7 +259,7 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
             if (ultimate >= 0.0f && world_.runLook->playerUltimateArc) {
                 const float glow = ultimate >= 1.0f ? heroUltimateGlow_ : 0.75f;
                 const myEngine::Vector4 lit{2.2f * glow, 1.6f * glow, 0.35f * glow, 1.0f};
-                queueSegmentedArc(radius * 1.82f, 3.14159265f, 2.05f, 16, ultimate, lit, radius * (ultimate >= 1.0f ? 0.18f : 0.13f));
+                queueSegmentedArc(radius * 1.82f, myEngine::kPi, 2.05f, 16, ultimate, lit, radius * (ultimate >= 1.0f ? 0.18f : 0.13f));
             }
             // 熱は主砲のまわりの輪。真上から時計回りに、熱の割合だけ光る。オーバーヒートの間は赤く点滅する。
             const PlayerHeat& heat = world_.resources.player_->GetHeat();
@@ -274,11 +273,11 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
                     const float blink = 0.5f + 0.5f * std::sin(ratio * 40.0f);
                     lit = {2.0f, 0.30f, 0.22f, 0.45f + 0.55f * blink};
                 }
-                const float step = 6.2831853f / static_cast<float>(kHeatSegments);
+                const float step = myEngine::kTwoPi / static_cast<float>(kHeatSegments);
                 for (int i = 0; i < kHeatSegments; ++i) {
                     const bool on = (static_cast<float>(i) + 0.5f) / static_cast<float>(kHeatSegments) < ratio;
                     // 角度0を真上にし、時計回りに進める。
-                    const float angle = 3.14159265f - step * (static_cast<float>(i) + 0.5f);
+                    const float angle = myEngine::kPi - step * (static_cast<float>(i) + 0.5f);
                     const myEngine::Vector3 radial = cameraRight * std::sin(angle) - cameraUp * std::cos(angle);
                     const myEngine::Vector3 tangent = cameraRight * std::cos(angle) + cameraUp * std::sin(angle);
                     const myEngine::Vector3 middle = center + radial * ringRadius;
@@ -291,7 +290,7 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
             if (world_.visuals->showPlayerStaminaBar && world_.runLook->playerStaminaArcs) {
                 const Player::PlayerStats& stats = world_.resources.player_->GetStats();
                 const float staminaRatio = stats.maxStamina > 0.0f ? stats.stamina / stats.maxStamina : 0.0f;
-                queueSegmentedArc(radius * 1.52f, 3.14159265f, 1.15f, 6, staminaRatio, {1.75f, 1.45f, 0.35f, 1.0f}, radius * 0.20f);
+                queueSegmentedArc(radius * 1.52f, myEngine::kPi, 1.15f, 6, staminaRatio, {1.75f, 1.45f, 0.35f, 1.0f}, radius * 0.20f);
             }
         }
     }
@@ -308,7 +307,7 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
         bossBarrel.offset = {world_.visuals->bossNeonBarrelForwardOffset, world_.visuals->bossNeonBarrelSideOffset, 0.0f};
         bossBarrel.scale = {world_.visuals->bossNeonBarrelLengthScale, world_.visuals->bossNeonBarrelWidthScale,
                             world_.visuals->bossNeonBarrelWidthScale};
-        bossBarrel.angleRad = world_.visuals->bossNeonBarrelAngleDeg * 3.1415926535f / 180.0f;
+        bossBarrel.angleRad = myEngine::ToRadians(world_.visuals->bossNeonBarrelAngleDeg);
         bossBarrel.outlineColor = color;
         const std::vector<Player::NeonBarrelLayout> bossBarrels = {bossBarrel};
         queueTankBillboard(world_.resources.enemy_->GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f},
@@ -347,13 +346,13 @@ void ActorNeonRenderer::DrawPlayerTank(const myEngine::Vector3& cameraForward, c
     const float feedback = player.GetDamageFeedbackRatio();
     TankDraw tank;
     tank.center = player.GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f};
-    tank.scale = look.tankScale * (1.0f + std::sin(feedback * 3.14159265f) * 0.10f);
+    tank.scale = look.tankScale * (1.0f + std::sin(feedback * myEngine::kPi) * 0.10f);
     tank.color = TankColor(look.tankColor, feedback, look.tankBrightness);
     // ダッシュ中は薄くする。
     if (player.IsDashing()) {
         tank.color.w *= world_.visuals->playerDashCurrentAlpha;
     }
-    tank.aim = AngleOf(player.GetDirection(), -1.5707963f);
+    tank.aim = AngleOf(player.GetDirection(), -myEngine::kHalfPi);
     tank.hull = look.tankHullAngle;
     tank.treadLeft = look.tankTreadLeft;
     tank.treadRight = look.tankTreadRight;
@@ -387,7 +386,7 @@ void ActorNeonRenderer::DrawBossTank(const myEngine::Vector3& cameraForward, con
     }
     TankDraw tank;
     tank.center = boss.GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f};
-    tank.scale = look.tankScale * look.bossTankScale * (1.0f + std::sin(feedback * 3.14159265f) * 0.10f);
+    tank.scale = look.tankScale * look.bossTankScale * (1.0f + std::sin(feedback * myEngine::kPi) * 0.10f);
     tank.color = TankColor(look.bossTankColor, feedback, look.bossTankBrightness);
     tank.color.w *= fade;
     tank.aim = AngleOf(boss.GetAimDirection(), look.bossHullAngle);
@@ -597,7 +596,7 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
         constexpr int kSegments = 32;
         myEngine::Vector3 points[kSegments]{};
         for (int i = 0; i < kSegments; ++i) {
-            const float angle = 6.28318530718f * static_cast<float>(i) / static_cast<float>(kSegments);
+            const float angle = myEngine::kTwoPi * static_cast<float>(i) / static_cast<float>(kSegments);
             points[i] = center + cameraRight * (std::cos(angle) * radius) + cameraUp * (std::sin(angle) * radius);
         }
         world_.resources.neonGridRenderer_->QueueBeveledPolygonFill(points, kSegments, world_.visuals->actorNeonBodyFillColor, tint,
@@ -634,18 +633,17 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
     };
     auto queueBodyFill = [&](const myEngine::Vector3& center, const myEngine::Vector3& direction, float radius,
                              const Player::NeonBodyLayout& body, const myEngine::Vector4& fillColor) {
-        constexpr float kTwoPi = 6.28318530718f;
         const float mainRotation = directionToRotation(direction);
         int segments = 32;
         float rotation = mainRotation;
         switch (body.shape) {
         case Player::BodyShape::Box:
             segments = 4;
-            rotation = mainRotation + kTwoPi * 0.125f;
+            rotation = mainRotation + myEngine::kTwoPi * 0.125f;
             break;
         case Player::BodyShape::Pentagon:
             segments = 5;
-            rotation = mainRotation - kTwoPi * 0.25f;
+            rotation = mainRotation - myEngine::kTwoPi * 0.25f;
             break;
         case Player::BodyShape::Circle:
         default:
@@ -654,7 +652,7 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
         }
         myEngine::Vector3 points[32]{};
         for (int i = 0; i < segments; ++i) {
-            const float angle = rotation + kTwoPi * i / segments;
+            const float angle = rotation + myEngine::kTwoPi * i / segments;
             points[i] = center + cameraRight * (std::cos(angle) * radius) + cameraUp * (std::sin(angle) * radius);
         }
         const myEngine::Vector4 tint = body.outlineColor.w > 0.001f ? body.outlineColor : world_.visuals->playerGridColor;
@@ -669,7 +667,7 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
     if (drawRound && world_.visuals->playerNeonRenderMode == 1 && world_.resources.player_ && !world_.resources.player_->IsDead() &&
         !world_.runLook->playerTank) {
         const float feedback = world_.resources.player_->GetDamageFeedbackRatio();
-        const float pulse = std::sin(feedback * 3.14159265f) * 0.10f;
+        const float pulse = std::sin(feedback * myEngine::kPi) * 0.10f;
         queueBarrelBlocks(world_.resources.player_->GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.345f},
                           world_.resources.player_->GetDirection(), world_.visuals->playerNeonBillboardRadius * (1.0f + pulse),
                           world_.resources.player_->GetNeonBarrelLayouts(), world_.visuals->playerGridColor);
@@ -726,11 +724,11 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
                                                                 : world_.visuals->expEnemyNeonSquareSize * 0.70710678f;
             const myEngine::Vector3 visual = enemy->GetVisualScale();
             const float scale = (std::max)({visual.x, visual.y, visual.z});
-            const float rotation = enemy->GetVisualRotation() + (sides == 4 ? 0.78539816f : -1.57079633f);
+            const float rotation = enemy->GetVisualRotation() + (sides == 4 ? myEngine::kHalfPi * 0.5f : -myEngine::kHalfPi);
             myEngine::Vector3 points[20]{};
             const myEngine::Vector3 center = enemy->GetWorldPosition() + myEngine::Vector3{0, 0, 0.345f};
             for (int i = 0; i < sides; ++i) {
-                const float a = rotation + 6.28318530718f * i / sides;
+                const float a = rotation + myEngine::kTwoPi * i / sides;
                 points[i] = center + (cameraRight * std::cos(a) + cameraUp * std::sin(a)) *
                                          (size * scale * (flatBody ? 1.0f : 0.96f));
             }

@@ -23,7 +23,7 @@ public:
         const survivor::OrbitNumbers& numbers = host.SubNumbers().orbit;
         const auto& t = TierOf(numbers.tiers, tier);
         const myEngine::Vector3 self = world.resources.player_->GetWorldPosition();
-        host.SetSpinAngle(std::fmod(host.SpinAngle() + numbers.spinSpeed * dt, HeroPartDraw::kTwoPi));
+        host.SetSpinAngle(std::fmod(host.SpinAngle() + numbers.spinSpeed * dt, myEngine::kTwoPi));
         std::array<myEngine::Vector3, survivor::kMaxOrbitBalls> balls{};
         const size_t count = Positions(host, tier, balls);
         tick_ -= dt;
@@ -88,7 +88,7 @@ public:
                 continue;
             }
             // 中に、回る向きを指す小さな山形を入れる（ただの輪に見えないように）。
-            const float a = std::atan2(balls[i].y - draw.self.y, balls[i].x - draw.self.x) + 1.57079633f;
+            const float a = std::atan2(balls[i].y - draw.self.y, balls[i].x - draw.self.x) + myEngine::kHalfPi;
             const myEngine::Vector3 forward{std::cos(a), std::sin(a), 0.0f}, side{-std::sin(a), std::cos(a), 0.0f};
             const myEngine::Vector3 c = balls[i] + myEngine::Vector3{0.0f, 0.0f, HeroPartDraw::kFloorOffset};
             const myEngine::Vector4 color{0.25f * glow, 0.6f * glow, 0.8f * glow, 0.9f};
@@ -115,7 +115,7 @@ private:
         const auto& t = TierOf(host.SubNumbers().orbit.tiers, tier);
         const myEngine::Vector3 self = host.HostWorld().resources.player_->GetWorldPosition();
         for (int i = 0; i < t.count; ++i) {
-            const float a = host.SpinAngle() + HeroPartDraw::kTwoPi * static_cast<float>(i) / static_cast<float>(t.count);
+            const float a = host.SpinAngle() + myEngine::kTwoPi * static_cast<float>(i) / static_cast<float>(t.count);
             out[static_cast<size_t>(i)] = self + myEngine::Vector3{std::cos(a) * t.ring, std::sin(a) * t.ring, 0.0f};
         }
         return static_cast<size_t>(t.count);

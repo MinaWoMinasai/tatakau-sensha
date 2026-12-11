@@ -14,7 +14,6 @@ namespace {
 constexpr float kUnit = 34.0f; // 絵の大きさ（論理座標）。
 // 操作の絵を、自機の中心からどれだけ上に出すか。
 constexpr float kGuideLift = 3.3f * kUnit;
-constexpr float kPi = 3.14159265f;
 // 動く段で通る2つの輪（段が始まったときの自機からの位置）。
 constexpr std::array<std::array<float, 2>, 2> kMarks{{{7.5f, 2.5f}, {-5.5f, -3.5f}}};
 // 狙う段の止まった四角（段が始まったときの自機からの位置）。
@@ -123,7 +122,7 @@ public:
         scene.host.SetTutorialUltimate(true);
         const myEngine::Vector3 self = PlayerPosition(scene);
         for (int i = 0; i < 10; ++i) {
-            const float angle = static_cast<float>(i) * 2.0f * kPi / 10.0f;
+            const float angle = static_cast<float>(i) * 2.0f * myEngine::kPi / 10.0f;
             scene.host.SpawnTutorialEnemy(static_cast<size_t>(i % 3), self + myEngine::Vector3{std::cos(angle) * 12.0f, std::sin(angle) * 8.5f, 0.0f}, 0.4f, 1);
         }
     }
@@ -221,7 +220,7 @@ public:
     {
         for (const myEngine::Vector3& shard : scene.host.TutorialPickups().GetPositions()) {
             const myEngine::Vector2 at = scene.world.gameplayHud->WorldToScreen(shard);
-            Arrow(scene.kit, at.x, at.y - (1.2f + 0.2f * frame.pulse) * kUnit, kPi * 0.5f, menucolor::kCyan);
+            Arrow(scene.kit, at.x, at.y - (1.2f + 0.2f * frame.pulse) * kUnit, myEngine::kPi * 0.5f, menucolor::kCyan);
             EdgeArrow(scene.kit, frame.self, at, menucolor::kCyan);
         }
     }
@@ -314,7 +313,7 @@ private:
         scene.kit.Tube({bx, y - 0.62f * kUnit}, {bx, y - 0.24f * kUnit}, manual ? 4.0f + 2.0f * frame.pulse : 3.0f, menucolor::Core(menucolor::kGreen),
                        menucolor::kGreen, 1.0f, 14.0f);
         Arrow(scene.kit, mx + 1.25f * kUnit, y, 0.0f, menucolor::kGreen);
-        Arrow(scene.kit, mx - 1.25f * kUnit, y, kPi, menucolor::kGreen);
+        Arrow(scene.kit, mx - 1.25f * kUnit, y, myEngine::kPi, menucolor::kGreen);
     }
 
     std::vector<myEngine::Vector3> places_;

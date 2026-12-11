@@ -28,10 +28,10 @@ public:
         const myEngine::Vector3 self = player.GetWorldPosition();
         const survivor::DroneNumbers& numbers = host.SubNumbers().drone;
         const auto& t = TierOf(numbers.tiers, tier);
-        angle_ = std::fmod(angle_ + kSpinSpeed * dt, HeroPartDraw::kTwoPi);
+        angle_ = std::fmod(angle_ + kSpinSpeed * dt, myEngine::kTwoPi);
         const float follow = 1.0f - std::exp(-kFollowSpeed * dt);
         for (int i = 0; i < t.count; ++i) {
-            const float a = angle_ + HeroPartDraw::kTwoPi * static_cast<float>(i) / static_cast<float>(t.count);
+            const float a = angle_ + myEngine::kTwoPi * static_cast<float>(i) / static_cast<float>(t.count);
             const myEngine::Vector3 goal = self + myEngine::Vector3{std::cos(a) * numbers.ring, std::sin(a) * numbers.ring, 0.0f};
             myEngine::Vector3& position = positions_[static_cast<size_t>(i)];
             position = placed_ ? position + (goal - position) * follow : goal;

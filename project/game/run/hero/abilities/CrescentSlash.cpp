@@ -6,7 +6,6 @@
 namespace gameplay::ability {
 namespace {
 using survivor::AbilityDefinition;
-constexpr float kDegToRad = 3.14159265f / 180.0f;
 // 段で増える物：切り返し（2振り目）までの秒と威力、飛ぶ斬撃の威力・速さ・続く秒。
 constexpr float kReturnDelay = 0.16f;
 constexpr float kReturnPower = 0.6f;
@@ -103,7 +102,7 @@ private:
         Slash slash;
         slash.center = player.GetWorldPosition();
         slash.angle = std::atan2(aim.y, aim.x);
-        slash.half = ability.angle * 0.5f * kDegToRad;
+        slash.half = ability.angle * 0.5f * myEngine::kDegToRad;
         slash.reach = ability.radius * host.AreaScale();
         slash.turn = turn_;
         slash.life = ability.duration;
@@ -126,7 +125,7 @@ private:
     void Throw(const HeroHost& host, const AbilityDefinition& ability)
     {
         Slash slash = Make(host, ability, kFlyingPower);
-        slash.half = (std::min)(slash.half, 50.0f * kDegToRad);
+        slash.half = (std::min)(slash.half, 50.0f * myEngine::kDegToRad);
         slash.reach *= kFlyingReach;
         slash.life = kFlyingSeconds;
         slash.cutsBullets = true;

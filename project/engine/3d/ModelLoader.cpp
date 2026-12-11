@@ -18,6 +18,7 @@
 #include <fstream>
 #include <stdexcept>
 #include <sstream>
+#include <string_view>
 #include <utility>
 
 namespace myEngine {
@@ -25,11 +26,6 @@ namespace myEngine {
 using namespace modelDetail;
 
 namespace {
-/// @brief 入力を0〜1の範囲に制限して返す。
-float Clamp01(float value);
-/// @brief ベクトルの最大成分を返す。
-float MaxComponent(const Vector3& value);
-
 /// @brief 材質ファイルの行から、テクスチャのファイル名を読み取る。
 std::string ReadTextureFilename(std::istringstream& stream)
 {
@@ -55,43 +51,6 @@ std::string ResolveTexturePath(const std::string& directoryPath, const std::stri
     return PathToUtf8Generic(Utf8ToPath(directoryPath) / texturePath);
 }
 
-/// @brief マテリアルの名前などから描画用途を推定する。
-MaterialSemantic InferMaterialSemantic(const MaterialData& material)
-{
-    const std::string text = ToLowerAscii(material.materialName + " " + material.textureFilePath + " " + material.normalTextureFilePath +
-                                          " " + material.metallicRoughnessTextureFilePath + " " + material.metallicTextureFilePath + " " +
-                                          material.roughnessTextureFilePath + " " + material.occlusionTextureFilePath);
-
-    if (material.hasEmissive || ContainsToken(text, "emissive") || ContainsToken(text, "emit")) {
-        return MaterialSemantic::Emissive;
-    }
-    if (ContainsToken(text, "eye") || ContainsToken(text, "iris") || ContainsToken(text, "pupil")) {
-        return MaterialSemantic::CharacterEye;
-    }
-    if (ContainsToken(text, "hair") || ContainsToken(text, "brow") || ContainsToken(text, "lash")) {
-        return MaterialSemantic::CharacterHair;
-    }
-    if (ContainsToken(text, "skin") || ContainsToken(text, "face") || ContainsToken(text, "body") || ContainsToken(text, "hand") ||
-        ContainsToken(text, "arm") || ContainsToken(text, "leg") || ContainsToken(text, "head") || ContainsToken(text, "neck") ||
-        ContainsToken(text, "mouth") || ContainsToken(text, "lip")) {
-        return MaterialSemantic::CharacterSkin;
-    }
-    if (ContainsToken(text, "cloth") || ContainsToken(text, "clothes") || ContainsToken(text, "dress") || ContainsToken(text, "shirt") ||
-        ContainsToken(text, "skirt") || ContainsToken(text, "sleeve") || ContainsToken(text, "uniform") || ContainsToken(text, "wear") ||
-        ContainsToken(text, "shoe") || ContainsToken(text, "sock") || ContainsToken(text, "ribbon")) {
-        return MaterialSemantic::CharacterCloth;
-    }
-    if (ContainsToken(text, "glass") || ContainsToken(text, "transparent") || ContainsToken(text, "window") ||
-        (material.hasBaseColorFactor && material.baseColorFactor.w < 0.75f)) {
-        return MaterialSemantic::Glass;
-    }
-    if (ContainsToken(text, "metal") || ContainsToken(text, "steel") || ContainsToken(text, "iron") || ContainsToken(text, "gold") ||
-        ContainsToken(text, "silver") || ContainsToken(text, "chrome") || material.hasMetallicTexture || material.metallicFactor > 0.65f) {
-        return MaterialSemantic::Metal;
-    }
-    return MaterialSemantic::GenericPbr;
-}
-
 /// @brief LowerExtensionを返す。
 std::string GetLowerExtension(const std::string& filename)
 {
@@ -115,208 +74,6 @@ namespace {
 Vector4 ConvertAssimpPosition(const aiVector3D& position)
 {
     return {-position.x, position.y, position.z, 1.0f};
-}
-
-/// @brief Assimp方向を変換する。
-Vector3 ConvertAssimpDirection(const aiVector3D& direction)
-{
-    return {-direction.x, direction.y, direction.z};
-}
-
-/// @brief Assimpテクスチャキーを作成して返す。
-std::string MakeAssimpTextureKey(const std::filesystem::path& sourcePath, const aiString& texturePath,
-                                 TextureManager::TextureColorSpace colorSpace)
-{
-    std::string key = PathToUtf8Generic(sourcePath) + "#embedded/" + texturePath.C_Str();
-    if (colorSpace == TextureManager::TextureColorSpace::LinearData) {
-        key += "#linear";
-    }
-    return key;
-}
-
-/// @brief Assimpテクスチャパスを解決する。
-std::string ResolveAssimpTexturePath(const aiScene& scene, const std::filesystem::path& sourcePath, const aiString& texturePath,
-                                     TextureManager::TextureColorSpace colorSpace)
-{
-    if (texturePath.length == 0) {
-        return {};
-    }
-
-    const aiTexture* embeddedTexture = scene.GetEmbeddedTexture(texturePath.C_Str());
-    if (embeddedTexture != nullptr) {
-        if (embeddedTexture->mHeight == 0 && embeddedTexture->mWidth > 0) {
-            const std::string textureKey = MakeAssimpTextureKey(sourcePath, texturePath, colorSpace);
-            const auto* encodedBegin = reinterpret_cast<const uint8_t*>(embeddedTexture->pcData);
-            if (TextureManager::GetInstance()->LoadTextureFromMemory(textureKey, encodedBegin, embeddedTexture->mWidth, colorSpace)) {
-                return textureKey;
-            }
-        }
-        return {};
-    }
-
-    std::filesystem::path resolvedPath = Utf8ToPath(texturePath.C_Str());
-    if (!resolvedPath.is_absolute()) {
-        resolvedPath = sourcePath.parent_path() / resolvedPath;
-    }
-    return PathToUtf8Generic(resolvedPath.lexically_normal());
-}
-
-/// @brief Assimp材質テクスチャを返す。
-std::string GetAssimpMaterialTexture(const aiScene& scene, const aiMaterial& sourceMaterial, const std::filesystem::path& sourcePath,
-                                     aiTextureType textureType, TextureManager::TextureColorSpace colorSpace)
-{
-    aiString texturePath;
-    if (sourceMaterial.GetTexture(textureType, 0, &texturePath) != AI_SUCCESS) {
-        return {};
-    }
-    return ResolveAssimpTexturePath(scene, sourcePath, texturePath, colorSpace);
-}
-
-/// @brief Assimp基準色を読み取る。
-void ReadAssimpBaseColor(const aiMaterial& sourceMaterial, MaterialData& materialData)
-{
-    aiColor4D color{};
-    if (aiGetMaterialColor(&sourceMaterial, AI_MATKEY_BASE_COLOR, &color) == AI_SUCCESS ||
-        aiGetMaterialColor(&sourceMaterial, AI_MATKEY_COLOR_DIFFUSE, &color) == AI_SUCCESS) {
-        materialData.baseColorFactor = {color.r, color.g, color.b, color.a};
-        materialData.hasBaseColorFactor = true;
-    }
-}
-
-/// @brief AssimpPBRFactorsを読み取る。
-void ReadAssimpPbrFactors(const aiMaterial& sourceMaterial, MaterialData& materialData)
-{
-    float metallic = 0.0f;
-    if (sourceMaterial.Get(AI_MATKEY_METALLIC_FACTOR, metallic) == AI_SUCCESS) {
-        materialData.metallicFactor = Clamp01(metallic);
-        materialData.hasPbrFactors = true;
-    }
-
-    float roughness = 0.5f;
-    if (sourceMaterial.Get(AI_MATKEY_ROUGHNESS_FACTOR, roughness) == AI_SUCCESS) {
-        materialData.roughnessFactor = Clamp01(roughness);
-        materialData.hasPbrFactors = true;
-    }
-
-    float glossiness = 0.0f;
-    if (sourceMaterial.Get(AI_MATKEY_GLOSSINESS_FACTOR, glossiness) == AI_SUCCESS) {
-        materialData.roughnessFactor = Clamp01(1.0f - glossiness);
-        materialData.hasPbrFactors = true;
-    }
-}
-
-/// @brief Assimp自己発光を読み取る。
-void ReadAssimpEmissive(const aiMaterial& sourceMaterial, MaterialData& materialData)
-{
-    aiColor4D emissive{};
-    if (aiGetMaterialColor(&sourceMaterial, AI_MATKEY_COLOR_EMISSIVE, &emissive) != AI_SUCCESS) {
-        return;
-    }
-
-    const Vector3 emissiveColor = {emissive.r, emissive.g, emissive.b};
-    const float emissiveMax = MaxComponent(emissiveColor);
-    if (emissiveMax <= 0.0001f) {
-        return;
-    }
-
-    float emissiveIntensity = emissiveMax;
-    sourceMaterial.Get(AI_MATKEY_EMISSIVE_INTENSITY, emissiveIntensity);
-
-    materialData.emissiveColor = {
-        emissiveColor.x / emissiveMax,
-        emissiveColor.y / emissiveMax,
-        emissiveColor.z / emissiveMax,
-    };
-    materialData.emissiveIntensity = (std::max)(emissiveIntensity, emissiveMax);
-    materialData.hasEmissive = true;
-}
-
-/// @brief AssimpMaterialsを読み込む。
-std::vector<MaterialData> LoadAssimpMaterials(const aiScene& scene, const std::filesystem::path& sourcePath)
-{
-    std::vector<MaterialData> materials;
-    materials.reserve((std::max)(scene.mNumMaterials, 1u));
-
-    for (uint32_t materialIndex = 0; materialIndex < scene.mNumMaterials; ++materialIndex) {
-        const aiMaterial& sourceMaterial = *scene.mMaterials[materialIndex];
-        MaterialData materialData = MakeDefaultPrimitiveMaterial();
-        aiString materialName;
-        if (sourceMaterial.Get(AI_MATKEY_NAME, materialName) == AI_SUCCESS && materialName.length > 0) {
-            materialData.materialName = materialName.C_Str();
-        } else {
-            materialData.materialName = "material" + std::to_string(materialIndex);
-        }
-
-        ReadAssimpBaseColor(sourceMaterial, materialData);
-        ReadAssimpPbrFactors(sourceMaterial, materialData);
-        ReadAssimpEmissive(sourceMaterial, materialData);
-
-        std::string baseColorTexture =
-            GetAssimpMaterialTexture(scene, sourceMaterial, sourcePath, aiTextureType_BASE_COLOR, TextureManager::TextureColorSpace::SRGB);
-        if (baseColorTexture.empty()) {
-            baseColorTexture =
-                GetAssimpMaterialTexture(scene, sourceMaterial, sourcePath, aiTextureType_DIFFUSE, TextureManager::TextureColorSpace::SRGB);
-        }
-        if (!baseColorTexture.empty()) {
-            materialData.textureFilePath = baseColorTexture;
-        }
-
-        std::string normalTexture = GetAssimpMaterialTexture(scene, sourceMaterial, sourcePath, aiTextureType_NORMALS,
-                                                             TextureManager::TextureColorSpace::LinearData);
-        if (normalTexture.empty()) {
-            normalTexture = GetAssimpMaterialTexture(scene, sourceMaterial, sourcePath, aiTextureType_NORMAL_CAMERA,
-                                                     TextureManager::TextureColorSpace::LinearData);
-        }
-        if (normalTexture.empty()) {
-            normalTexture = GetAssimpMaterialTexture(scene, sourceMaterial, sourcePath, aiTextureType_HEIGHT,
-                                                     TextureManager::TextureColorSpace::LinearData);
-        }
-        if (!normalTexture.empty()) {
-            materialData.normalTextureFilePath = normalTexture;
-            materialData.hasNormalTexture = true;
-        }
-
-        const std::string metallicTexture = GetAssimpMaterialTexture(scene, sourceMaterial, sourcePath, aiTextureType_METALNESS,
-                                                                     TextureManager::TextureColorSpace::LinearData);
-        const std::string roughnessTexture = GetAssimpMaterialTexture(scene, sourceMaterial, sourcePath, aiTextureType_DIFFUSE_ROUGHNESS,
-                                                                      TextureManager::TextureColorSpace::LinearData);
-        if (!metallicTexture.empty() && metallicTexture == roughnessTexture) {
-            materialData.metallicRoughnessTextureFilePath = metallicTexture;
-            materialData.hasMetallicRoughnessTexture = true;
-            materialData.hasMetallicTexture = true;
-            materialData.hasRoughnessTexture = true;
-            materialData.metallicMapChannel = 2.0f;
-            materialData.roughnessMapChannel = 1.0f;
-        } else {
-            if (!metallicTexture.empty()) {
-                materialData.metallicTextureFilePath = metallicTexture;
-                materialData.hasMetallicTexture = true;
-                materialData.metallicMapChannel = 0.0f;
-            }
-            if (!roughnessTexture.empty()) {
-                materialData.roughnessTextureFilePath = roughnessTexture;
-                materialData.hasRoughnessTexture = true;
-                materialData.roughnessMapChannel = 0.0f;
-            }
-        }
-
-        const std::string occlusionTexture = GetAssimpMaterialTexture(scene, sourceMaterial, sourcePath, aiTextureType_AMBIENT_OCCLUSION,
-                                                                      TextureManager::TextureColorSpace::LinearData);
-        if (!occlusionTexture.empty()) {
-            materialData.occlusionTextureFilePath = occlusionTexture;
-            materialData.hasOcclusionTexture = true;
-            materialData.occlusionMapChannel = 0.0f;
-        }
-
-        materialData.semantic = InferMaterialSemantic(materialData);
-        materialData.semanticInferred = true;
-        materials.push_back(std::move(materialData));
-    }
-
-    if (materials.empty()) {
-        materials.push_back(MakeDefaultPrimitiveMaterial());
-    }
-    return materials;
 }
 
 /// @brief Assimpノードメッシュを末尾へ追加する。
@@ -384,18 +141,6 @@ void AppendAssimpNodeMeshes(const aiScene& scene, const aiNode& node, const aiMa
     }
 }
 
-/// @brief 入力を0〜1の範囲に制限して返す。
-float Clamp01(float value)
-{
-    return std::clamp(value, 0.0f, 1.0f);
-}
-
-/// @brief ベクトルの最大成分を返す。
-float MaxComponent(const Vector3& value)
-{
-    return (std::max)((std::max)(value.x, value.y), value.z);
-}
-
 /// @brief MTLの鏡面反射指数を粗さへ変換する。
 float RoughnessFromMtlSpecularPower(float specularPower)
 {
@@ -419,6 +164,68 @@ struct ParsedMaterialData {
     bool hasLegacySpecular = false;
     float legacySpecularStrength = 0.0f;
 };
+
+/// @brief 複数の値を1枚の色チャンネルに分けて入れたテクスチャの、チャンネルの並び。
+struct PackedTextureLayout {
+    std::string_view keyword; // 材質ファイルでの書き方
+    float occlusionChannel;
+    float roughnessChannel;
+    float metallicChannel;
+    bool includesOcclusion;
+};
+
+constexpr PackedTextureLayout kPackedTextureLayouts[] = {
+    {"map_orm", 0.0f, 1.0f, 2.0f, true},
+    {"map_arm", 0.0f, 1.0f, 2.0f, true},
+    {"map_occlusionroughnessmetallic", 0.0f, 1.0f, 2.0f, true},
+    {"map_rma", 2.0f, 0.0f, 1.0f, true},
+    {"map_mra", 2.0f, 1.0f, 0.0f, true},
+    {"map_mr", 0.0f, 1.0f, 2.0f, false},
+    {"map_metallicroughness", 0.0f, 1.0f, 2.0f, false},
+};
+
+/// @brief 材質ファイルのテクスチャの行を、書き方に合う入れ場所へ入れる。
+void AssignMtlTexture(MaterialData& materialData, std::string_view keyword, const std::string& texturePath)
+{
+    for (const PackedTextureLayout& layout : kPackedTextureLayouts) {
+        if (keyword != layout.keyword) {
+            continue;
+        }
+        materialData.metallicRoughnessTextureFilePath = texturePath;
+        materialData.hasMetallicRoughnessTexture = !texturePath.empty();
+        materialData.hasMetallicTexture = materialData.hasMetallicRoughnessTexture;
+        materialData.hasRoughnessTexture = materialData.hasMetallicRoughnessTexture;
+        materialData.metallicMapChannel = layout.metallicChannel;
+        materialData.roughnessMapChannel = layout.roughnessChannel;
+        if (layout.includesOcclusion) {
+            materialData.occlusionTextureFilePath = texturePath;
+            materialData.hasOcclusionTexture = !texturePath.empty();
+            materialData.occlusionMapChannel = layout.occlusionChannel;
+        }
+        return;
+    }
+
+    if (keyword == "map_kd") {
+        materialData.textureFilePath = texturePath;
+    } else if (keyword == "map_bump" || keyword == "map_normal" || keyword == "map_norm" || keyword == "bump" || keyword == "norm") {
+        materialData.normalTextureFilePath = texturePath;
+        materialData.hasNormalTexture = !texturePath.empty();
+    } else if (keyword == "map_ao" || keyword == "map_occlusion") {
+        materialData.occlusionTextureFilePath = texturePath;
+        materialData.hasOcclusionTexture = !texturePath.empty();
+        materialData.occlusionMapChannel = 0.0f;
+    } else if (texturePath.empty()) {
+        return;
+    } else if (keyword == "map_pm" || keyword == "map_metallic" || keyword == "map_metalness") {
+        materialData.metallicTextureFilePath = texturePath;
+        materialData.hasMetallicTexture = true;
+        materialData.metallicMapChannel = 0.0f;
+    } else if (keyword == "map_pr" || keyword == "map_roughness") {
+        materialData.roughnessTextureFilePath = texturePath;
+        materialData.hasRoughnessTexture = true;
+        materialData.roughnessMapChannel = 0.0f;
+    }
+}
 
 /// @brief 読み取ったマテリアルの不足項目を補い、描画用の値へ整える。
 void FinalizeParsedMaterial(ParsedMaterialData& parsedMaterial)
@@ -450,35 +257,6 @@ void ParseMtlMaterialLine(ParsedMaterialData& parsedMaterial, const std::string&
                           std::istringstream& stream)
 {
     MaterialData& materialData = parsedMaterial.material;
-    auto assignPackedMaterialTexture = [&](const std::string& texturePath, float occlusionChannel, float roughnessChannel,
-                                           float metallicChannel, bool includesOcclusion) {
-        materialData.metallicRoughnessTextureFilePath = texturePath;
-        materialData.hasMetallicRoughnessTexture = !texturePath.empty();
-        materialData.hasMetallicTexture = materialData.hasMetallicRoughnessTexture;
-        materialData.hasRoughnessTexture = materialData.hasMetallicRoughnessTexture;
-        materialData.metallicMapChannel = metallicChannel;
-        materialData.roughnessMapChannel = roughnessChannel;
-        if (includesOcclusion) {
-            materialData.occlusionTextureFilePath = texturePath;
-            materialData.hasOcclusionTexture = !texturePath.empty();
-            materialData.occlusionMapChannel = occlusionChannel;
-        }
-    };
-    auto assignSeparateScalarTexture = [&](const std::string& texturePath, bool metallicChannel, float channel) {
-        if (texturePath.empty()) {
-            return;
-        }
-        if (metallicChannel) {
-            materialData.metallicTextureFilePath = texturePath;
-            materialData.hasMetallicTexture = true;
-            materialData.metallicMapChannel = channel;
-        } else {
-            materialData.roughnessTextureFilePath = texturePath;
-            materialData.hasRoughnessTexture = true;
-            materialData.roughnessMapChannel = channel;
-        }
-    };
-
     if (identifierLower == "kd") {
         Vector3 baseColor{};
         if (ReadVector3(stream, baseColor)) {
@@ -545,41 +323,8 @@ void ParseMtlMaterialLine(ParsedMaterialData& parsedMaterial, const std::string&
                 materialData.hasEmissive = true;
             }
         }
-    } else if (identifierLower == "map_kd") {
-        std::string textureFilename = ReadTextureFilename(stream);
-        materialData.textureFilePath = ResolveTexturePath(directoryPath, textureFilename);
-    } else if (identifierLower == "map_bump" || identifierLower == "map_normal" || identifierLower == "map_norm" ||
-               identifierLower == "bump" || identifierLower == "norm") {
-        std::string textureFilename = ReadTextureFilename(stream);
-        materialData.normalTextureFilePath = ResolveTexturePath(directoryPath, textureFilename);
-        materialData.hasNormalTexture = !materialData.normalTextureFilePath.empty();
-    } else if (identifierLower == "map_orm" || identifierLower == "map_arm" || identifierLower == "map_occlusionroughnessmetallic") {
-        std::string textureFilename = ReadTextureFilename(stream);
-        const std::string texturePath = ResolveTexturePath(directoryPath, textureFilename);
-        assignPackedMaterialTexture(texturePath, 0.0f, 1.0f, 2.0f, true);
-    } else if (identifierLower == "map_rma") {
-        std::string textureFilename = ReadTextureFilename(stream);
-        const std::string texturePath = ResolveTexturePath(directoryPath, textureFilename);
-        assignPackedMaterialTexture(texturePath, 2.0f, 0.0f, 1.0f, true);
-    } else if (identifierLower == "map_mra") {
-        std::string textureFilename = ReadTextureFilename(stream);
-        const std::string texturePath = ResolveTexturePath(directoryPath, textureFilename);
-        assignPackedMaterialTexture(texturePath, 2.0f, 1.0f, 0.0f, true);
-    } else if (identifierLower == "map_mr" || identifierLower == "map_metallicroughness") {
-        std::string textureFilename = ReadTextureFilename(stream);
-        const std::string texturePath = ResolveTexturePath(directoryPath, textureFilename);
-        assignPackedMaterialTexture(texturePath, 0.0f, 1.0f, 2.0f, false);
-    } else if (identifierLower == "map_pm" || identifierLower == "map_metallic" || identifierLower == "map_metalness") {
-        std::string textureFilename = ReadTextureFilename(stream);
-        assignSeparateScalarTexture(ResolveTexturePath(directoryPath, textureFilename), true, 0.0f);
-    } else if (identifierLower == "map_pr" || identifierLower == "map_roughness") {
-        std::string textureFilename = ReadTextureFilename(stream);
-        assignSeparateScalarTexture(ResolveTexturePath(directoryPath, textureFilename), false, 0.0f);
-    } else if (identifierLower == "map_ao" || identifierLower == "map_occlusion") {
-        std::string textureFilename = ReadTextureFilename(stream);
-        materialData.occlusionTextureFilePath = ResolveTexturePath(directoryPath, textureFilename);
-        materialData.hasOcclusionTexture = !materialData.occlusionTextureFilePath.empty();
-        materialData.occlusionMapChannel = 0.0f;
+    } else if (identifierLower.starts_with("map_") || identifierLower == "bump" || identifierLower == "norm") {
+        AssignMtlTexture(materialData, identifierLower, ResolveTexturePath(directoryPath, ReadTextureFilename(stream)));
     }
 }
 
@@ -634,181 +379,6 @@ std::vector<std::pair<std::string, MaterialData>> LoadMaterialTemplateLibrary(co
     return materials;
 }
 } // namespace
-
-MaterialData Model::LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename)
-{
-    MaterialData materialData;                                      // 構築するMaterialData
-    std::string line;                                               // ファイルから読んだ一行を格納するもの
-    std::ifstream file(Utf8ToPath(directoryPath + "/" + filename)); // ファイルを開く
-    assert(file.is_open());                                         // 開けなかったらエラー
-    bool hasExplicitRoughness = false;
-    bool hasSpecularPower = false;
-    bool hasLegacySpecular = false;
-    float legacySpecularStrength = 0.0f;
-    auto assignPackedMaterialTexture = [&](const std::string& texturePath, float occlusionChannel, float roughnessChannel,
-                                           float metallicChannel, bool includesOcclusion) {
-        materialData.metallicRoughnessTextureFilePath = texturePath;
-        materialData.hasMetallicRoughnessTexture = !texturePath.empty();
-        materialData.hasMetallicTexture = materialData.hasMetallicRoughnessTexture;
-        materialData.hasRoughnessTexture = materialData.hasMetallicRoughnessTexture;
-        materialData.metallicMapChannel = metallicChannel;
-        materialData.roughnessMapChannel = roughnessChannel;
-        if (includesOcclusion) {
-            materialData.occlusionTextureFilePath = texturePath;
-            materialData.hasOcclusionTexture = !texturePath.empty();
-            materialData.occlusionMapChannel = occlusionChannel;
-        }
-    };
-    auto assignSeparateScalarTexture = [&](const std::string& texturePath, bool metallicChannel, float channel) {
-        if (texturePath.empty()) {
-            return;
-        }
-        if (metallicChannel) {
-            materialData.metallicTextureFilePath = texturePath;
-            materialData.hasMetallicTexture = true;
-            materialData.metallicMapChannel = channel;
-        } else {
-            materialData.roughnessTextureFilePath = texturePath;
-            materialData.hasRoughnessTexture = true;
-            materialData.roughnessMapChannel = channel;
-        }
-    };
-
-    while (std::getline(file, line)) {
-        std::string identifier;
-        std::istringstream s(line);
-        s >> identifier;
-        if (identifier.empty() || identifier[0] == '#') {
-            continue;
-        }
-
-        // identifierに応じた処理
-        const std::string identifierLower = ToLowerAscii(identifier);
-        if (identifierLower == "kd") {
-            Vector3 baseColor{};
-            if (ReadVector3(s, baseColor)) {
-                materialData.baseColorFactor.x = baseColor.x;
-                materialData.baseColorFactor.y = baseColor.y;
-                materialData.baseColorFactor.z = baseColor.z;
-                materialData.hasBaseColorFactor = true;
-            }
-        } else if (identifierLower == "d") {
-            float alpha = 1.0f;
-            if (s >> alpha) {
-                materialData.baseColorFactor.w = Clamp01(alpha);
-                materialData.hasBaseColorFactor = true;
-            }
-        } else if (identifierLower == "tr") {
-            float transparency = 0.0f;
-            if (s >> transparency) {
-                materialData.baseColorFactor.w = Clamp01(1.0f - transparency);
-                materialData.hasBaseColorFactor = true;
-            }
-        } else if (identifierLower == "ks") {
-            Vector3 specularColor{};
-            if (ReadVector3(s, specularColor)) {
-                legacySpecularStrength = Clamp01(MaxComponent(specularColor));
-                hasLegacySpecular = true;
-            }
-        } else if (identifierLower == "ns") {
-            float specularPower = 0.0f;
-            if (s >> specularPower) {
-                materialData.roughnessFactor = RoughnessFromMtlSpecularPower(specularPower);
-                materialData.hasPbrFactors = true;
-                hasSpecularPower = true;
-            }
-        } else if (identifierLower == "pm" || identifierLower == "metallic") {
-            float metallic = 0.0f;
-            if (s >> metallic) {
-                materialData.metallicFactor = Clamp01(metallic);
-                materialData.hasPbrFactors = true;
-            }
-        } else if (identifierLower == "pr" || identifierLower == "roughness") {
-            float roughness = 0.5f;
-            if (s >> roughness) {
-                materialData.roughnessFactor = Clamp01(roughness);
-                materialData.hasPbrFactors = true;
-                hasExplicitRoughness = true;
-            }
-        } else if (identifierLower == "pa" || identifierLower == "ao" || identifierLower == "ambientocclusion") {
-            float occlusion = 1.0f;
-            if (s >> occlusion) {
-                materialData.ambientOcclusionFactor = Clamp01(occlusion);
-                materialData.hasPbrFactors = true;
-            }
-        } else if (identifierLower == "ke") {
-            Vector3 emissive{};
-            if (ReadVector3(s, emissive)) {
-                const float emissiveMax = MaxComponent(emissive);
-                if (emissiveMax > 0.0001f) {
-                    materialData.emissiveColor = {
-                        emissive.x / emissiveMax,
-                        emissive.y / emissiveMax,
-                        emissive.z / emissiveMax,
-                    };
-                    materialData.emissiveIntensity = emissiveMax;
-                    materialData.hasEmissive = true;
-                }
-            }
-        } else if (identifierLower == "map_kd") {
-            std::string textureFilename = ReadTextureFilename(s);
-            // 連結してファイルパスにする
-            materialData.textureFilePath = ResolveTexturePath(directoryPath, textureFilename);
-        } else if (identifierLower == "map_bump" || identifierLower == "map_normal" || identifierLower == "map_norm" ||
-                   identifierLower == "bump" || identifierLower == "norm") {
-            std::string textureFilename = ReadTextureFilename(s);
-            materialData.normalTextureFilePath = ResolveTexturePath(directoryPath, textureFilename);
-            materialData.hasNormalTexture = !materialData.normalTextureFilePath.empty();
-        } else if (identifierLower == "map_orm" || identifierLower == "map_arm" || identifierLower == "map_occlusionroughnessmetallic") {
-            std::string textureFilename = ReadTextureFilename(s);
-            const std::string texturePath = ResolveTexturePath(directoryPath, textureFilename);
-            assignPackedMaterialTexture(texturePath, 0.0f, 1.0f, 2.0f, true);
-        } else if (identifierLower == "map_rma") {
-            std::string textureFilename = ReadTextureFilename(s);
-            const std::string texturePath = ResolveTexturePath(directoryPath, textureFilename);
-            assignPackedMaterialTexture(texturePath, 2.0f, 0.0f, 1.0f, true);
-        } else if (identifierLower == "map_mra") {
-            std::string textureFilename = ReadTextureFilename(s);
-            const std::string texturePath = ResolveTexturePath(directoryPath, textureFilename);
-            assignPackedMaterialTexture(texturePath, 2.0f, 1.0f, 0.0f, true);
-        } else if (identifierLower == "map_mr" || identifierLower == "map_metallicroughness") {
-            std::string textureFilename = ReadTextureFilename(s);
-            const std::string texturePath = ResolveTexturePath(directoryPath, textureFilename);
-            assignPackedMaterialTexture(texturePath, 0.0f, 1.0f, 2.0f, false);
-        } else if (identifierLower == "map_pm" || identifierLower == "map_metallic" || identifierLower == "map_metalness") {
-            std::string textureFilename = ReadTextureFilename(s);
-            assignSeparateScalarTexture(ResolveTexturePath(directoryPath, textureFilename), true, 0.0f);
-        } else if (identifierLower == "map_pr" || identifierLower == "map_roughness") {
-            std::string textureFilename = ReadTextureFilename(s);
-            assignSeparateScalarTexture(ResolveTexturePath(directoryPath, textureFilename), false, 0.0f);
-        } else if (identifierLower == "map_ao" || identifierLower == "map_occlusion") {
-            std::string textureFilename = ReadTextureFilename(s);
-            materialData.occlusionTextureFilePath = ResolveTexturePath(directoryPath, textureFilename);
-            materialData.hasOcclusionTexture = !materialData.occlusionTextureFilePath.empty();
-            materialData.occlusionMapChannel = 0.0f;
-        }
-    }
-
-    if (hasLegacySpecular && !hasSpecularPower && !hasExplicitRoughness) {
-        materialData.roughnessFactor = std::clamp(0.72f - legacySpecularStrength * 0.38f, 0.18f, 0.90f);
-        materialData.hasPbrFactors = true;
-    }
-
-    if (materialData.textureFilePath.empty()) {
-        materialData.textureFilePath = ResourcePaths::DefaultWhiteTexture();
-    }
-    if (!materialData.hasNormalTexture) {
-        materialData.normalTextureFilePath = TextureManager::GetFlatNormalTexturePath();
-    }
-    if (!materialData.hasMetallicRoughnessTexture) {
-        materialData.metallicRoughnessTextureFilePath = TextureManager::GetFlatNormalTexturePath();
-    }
-    if (!materialData.hasOcclusionTexture) {
-        materialData.occlusionTextureFilePath = TextureManager::GetFlatNormalTexturePath();
-    }
-
-    return materialData;
-}
 
 ModelData Model::LoadObjFile(const std::string& directoryPath, const std::string& filename)
 {
@@ -998,7 +568,11 @@ ModelData Model::LoadAssimpFile(const std::string& directoryPath, const std::str
     }
 
     ModelData modelData;
-    modelData.materials = LoadAssimpMaterials(*scene, sourcePath);
+    modelData.materials = LoadAssimpMaterials(
+        *scene, sourcePath,
+        [](const std::string& textureKey, std::span<const uint8_t> encodedData, TextureManager::TextureColorSpace colorSpace) {
+            return TextureManager::GetInstance()->LoadTextureFromMemory(textureKey, encodedData.data(), encodedData.size(), colorSpace);
+        });
     AppendAssimpNodeMeshes(*scene, *scene->mRootNode, aiMatrix4x4{}, modelData);
 
     if (modelData.materials.empty()) {

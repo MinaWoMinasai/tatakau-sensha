@@ -458,14 +458,7 @@ std::vector<Player::DashImpactEvent> Player::ConsumeDashImpactEvents()
 
 myEngine::AABB Player::GetAABB()
 {
-    myEngine::Vector3 worldPos = GetWorldPosition();
-
-    myEngine::AABB aabb;
-
-    aabb.min = {worldPos.x - kWidth / 2.0f, worldPos.y - kHeight / 2.0f, worldPos.z - kWidth / 2.0f};
-    aabb.max = {worldPos.x + kWidth / 2.0f, worldPos.y + kHeight / 2.0f, worldPos.z + kWidth / 2.0f};
-
-    return aabb;
+    return myEngine::MakeAABB(GetWorldPosition(), kWidth, kHeight);
 }
 
 void Player::Damage(uint32_t amount)

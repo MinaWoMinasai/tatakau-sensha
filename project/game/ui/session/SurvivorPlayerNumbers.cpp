@@ -61,7 +61,7 @@ myEngine::InitializationTask SurvivorPlayerNumbers::BuildInitialization()
         edge->SetAnchorPoint({0.5f, 0.5f});
         const bool vertical = i < 2;
         edge->SetSize({vertical ? width : height, kDepth});
-        edge->SetRotation(i == 0 ? 0.0f : i == 1 ? 3.1415927f : i == 2 ? -1.5707964f : 1.5707964f);
+        edge->SetRotation(i == 0 ? 0.0f : i == 1 ? myEngine::kPi : i == 2 ? -myEngine::kHalfPi : myEngine::kHalfPi);
         edge->SetPosition(i == 0   ? myEngine::Vector2{width * 0.5f, kDepth * 0.5f}
                           : i == 1 ? myEngine::Vector2{width * 0.5f, height - kDepth * 0.5f}
                           : i == 2 ? myEngine::Vector2{kDepth * 0.5f, height * 0.5f}

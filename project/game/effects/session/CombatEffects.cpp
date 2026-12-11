@@ -59,7 +59,7 @@ void CombatEffects::UpdateDeathPostPulse(float deltaTime)
 
     deathPostPulseTimer_ = (std::max)(0.0f, deathPostPulseTimer_ - deltaTime);
     const float age = 1.0f - deathPostPulseTimer_ / (std::max)(0.001f, world_.visuals->deathPostPulseDuration);
-    const float impactEnvelope = std::sin(age * myEngine::pi) * (1.0f - age * 0.35f);
+    const float impactEnvelope = std::sin(age * myEngine::kPi) * (1.0f - age * 0.35f);
     const float flashEnvelope = (1.0f - age) * (1.0f - age);
     deathPostPulse_.radius = 0.025f + age * world_.visuals->deathPostShockwaveMaxRadius;
     deathPostPulse_.width = world_.visuals->deathPostShockwaveWidth;
@@ -118,10 +118,10 @@ void CombatEffects::SpawnBrokenTube(const ExpEnemy& enemy)
                           : sides == 5 ? world_.visuals->expEnemyNeonPentagonRadius
                                        : world_.visuals->expEnemyNeonSquareSize * 0.70710678f) *
                          scale;
-    const float offset = rotation + (sides == 4 ? 0.78539816f : -1.57079633f);
+    const float offset = rotation + (sides == 4 ? myEngine::kHalfPi * 0.5f : -myEngine::kHalfPi);
     const myEngine::Vector3 center = enemy.GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f};
     auto corner = [&](int index) {
-        const float angle = offset + 6.28318530718f * static_cast<float>(index) / static_cast<float>(sides);
+        const float angle = offset + myEngine::kTwoPi * static_cast<float>(index) / static_cast<float>(sides);
         return myEngine::Vector3{std::cos(angle) * radius, std::sin(angle) * radius, 0.0f};
     };
     for (int i = 0; i < sides; ++i) {
@@ -135,7 +135,7 @@ void CombatEffects::SpawnBrokenTube(const ExpEnemy& enemy)
         particle.velocity = myEngine::Vector3{out.x * std::cos(turn) - out.y * std::sin(turn), out.x * std::sin(turn) + out.y * std::cos(turn), 0.0f} * speed;
         particle.initialVelocity = particle.velocity;
         // 線の向きは「上の向き」からの角度で持つ（ほかの粒子と同じ）。
-        particle.rotation = std::atan2(along.y, along.x) - 1.57079633f;
+        particle.rotation = std::atan2(along.y, along.x) - myEngine::kHalfPi;
         particle.angularVelocity = random(3.0f, 9.0f) * (random(0.0f, 1.0f) < 0.5f ? -1.0f : 1.0f) * (0.4f + look.edgeVary);
         particle.radius = particle.endRadius = myEngine::Length(along) * 0.5f;
         // 大きい敵は、辺の長さに合わせて光っている秒を少し伸ばす。
@@ -398,7 +398,7 @@ void CombatEffects::QueueNeonTriangleParticles(const myEngine::Vector3& cameraRi
             if (particle.shape == myEngine::NeonParticleShape::Ring) {
                 myEngine::Vector3 points[32]{};
                 for (int i = 0; i < 32; ++i) {
-                    const float a = 6.28318530718f * i / 32.0f;
+                    const float a = myEngine::kTwoPi * i / 32.0f;
                     points[i] = particle.position + (axisU * std::cos(a) + axisV * std::sin(a)) * (radius * 0.52f);
                 }
                 world_.resources.neonGridRenderer_->QueueContourPolygon(points, 32, particle.lineWidth, color, cameraForward, style);
@@ -440,7 +440,7 @@ void CombatEffects::QueueNeonTriangleParticles(const myEngine::Vector3& cameraRi
             const myEngine::Vector3 axisV = {-s * tiltCos, c * tiltCos, tiltSin};
             myEngine::Vector3 points[3]{};
             for (int i = 0; i < 3; ++i) {
-                const float angle = -1.5707963268f + static_cast<float>(i) * 2.0943951024f;
+                const float angle = -myEngine::kHalfPi + static_cast<float>(i) * (myEngine::kTwoPi / 3.0f);
                 points[i] = center + axisU * (std::cos(angle) * radius) + axisV * (std::sin(angle) * radius);
             }
             if (luminous) {

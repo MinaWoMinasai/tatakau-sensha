@@ -111,7 +111,7 @@ bool EnemySeparation::PushApart(uint32_t indexA, uint32_t indexB, float strength
         normal = {ox / distance, oy / distance, 0.0f};
     } else {
         // 完全に重なっているときは、番号から決まる向きに離す。
-        const float angle = static_cast<float>((indexA * 7 + indexB * 13) % 360) * 0.0174533f;
+        const float angle = static_cast<float>((indexA * 7 + indexB * 13) % 360) * myEngine::kDegToRad;
         normal = {std::cos(angle), std::sin(angle), 0.0f};
         gap = 0.0f;
     }

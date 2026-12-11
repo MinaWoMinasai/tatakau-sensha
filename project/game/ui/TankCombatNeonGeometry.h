@@ -11,12 +11,11 @@ inline void QueueBodyOutline(myEngine::NeonGridRenderer& renderer, const myEngin
                              int segments, float rotation, const myEngine::Vector2& scale, const myEngine::Vector4& color,
                              const myEngine::Vector3& cameraRight, const myEngine::Vector3& cameraUp, bool luminousContour = false)
 {
-    constexpr float tau = 6.28318530718f;
     segments = (std::clamp)(segments, 3, 48);
     if (luminousContour) {
         myEngine::Vector3 points[48]{};
         for (int i = 0; i < segments; ++i) {
-            const float angle = rotation + static_cast<float>(i) * tau / static_cast<float>(segments);
+            const float angle = rotation + static_cast<float>(i) * myEngine::kTwoPi / static_cast<float>(segments);
             points[i] = center + cameraRight * (std::cos(angle) * radius * scale.x) + cameraUp * (std::sin(angle) * radius * scale.y);
         }
         renderer.QueueContourPolygon(points, static_cast<uint32_t>(segments), lineWidth, color, myEngine::Cross(cameraRight, cameraUp),
@@ -25,7 +24,7 @@ inline void QueueBodyOutline(myEngine::NeonGridRenderer& renderer, const myEngin
     }
     myEngine::Vector3 previous{};
     for (int i = 0; i <= segments; ++i) {
-        const float angle = rotation + static_cast<float>(i % segments) * tau / static_cast<float>(segments);
+        const float angle = rotation + static_cast<float>(i % segments) * myEngine::kTwoPi / static_cast<float>(segments);
         const myEngine::Vector3 current =
             center + cameraRight * (std::cos(angle) * radius * scale.x) + cameraUp * (std::sin(angle) * radius * scale.y);
         if (i > 0) {

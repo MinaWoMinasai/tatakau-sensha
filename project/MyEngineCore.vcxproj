@@ -175,6 +175,7 @@
     <ClCompile Include="engine\3d\Model.cpp" />
     <ClCompile Include="engine\3d\ModelLoader.cpp" />
     <ClCompile Include="engine\3d\ModelPrimitives.cpp" />
+    <ClCompile Include="engine\3d\ModelMaterials.cpp" />
     <ClCompile Include="engine\3d\ModelTangents.cpp" />
     <ClCompile Include="engine\3d\ModelManager.cpp" />
     <ClCompile Include="engine\graphics\SrvManager.cpp" />

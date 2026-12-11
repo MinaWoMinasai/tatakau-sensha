@@ -311,9 +311,9 @@ void BulletManager::QueueKillBurst(const Bullet& bullet, const myEngine::Vector3
         repeats = killBurstRepeats_;
     }
     // 再発動は向きを半分ずらし、最初の破裂と同じ線に重ならないようにする。
-    const float offset = repeat ? 3.14159265f / tankshooter::kBurstChildren : 0.0f;
+    const float offset = repeat ? myEngine::kPi / tankshooter::kBurstChildren : 0.0f;
     for (int i = 0; i < tankshooter::kBurstChildren; ++i) {
-        const float angle = offset + static_cast<float>(i) * 6.2831853f / tankshooter::kBurstChildren;
+        const float angle = offset + static_cast<float>(i) * myEngine::kTwoPi / tankshooter::kBurstChildren;
         const myEngine::Vector3 direction{std::cos(angle), std::sin(angle), 0};
         pendingBuildShots_.push_back({position + direction * .35f, direction * .30f, damage, false, repeats});
     }

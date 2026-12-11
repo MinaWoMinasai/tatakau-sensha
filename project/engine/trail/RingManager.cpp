@@ -1,4 +1,5 @@
 #include "RingManager.h"
+#include "Easing.h"
 #include "TextureManager.h"
 #include <algorithm>
 #include <cmath>
@@ -80,7 +81,7 @@ void RingManager::DrawAll(const Matrix4x4& viewProjection)
 
         for (uint32_t i = 0; i <= divisions; ++i) {
             const float ratio = static_cast<float>(i) / static_cast<float>(divisions);
-            const float angle = ratio * 2.0f * pi;
+            const float angle = ratio * 2.0f * kPi;
             const float c = std::cos(angle);
             const float s = std::sin(angle);
             const uint32_t vertexIndex = currentVertexOffset + i * 2;
@@ -103,11 +104,6 @@ float RingManager::EaseOut(float t)
 {
     t = std::clamp(t, 0.0f, 1.0f);
     return 1.0f - (1.0f - t) * (1.0f - t);
-}
-
-Vector4 RingManager::Lerp(const Vector4& start, const Vector4& end, float t)
-{
-    return start + (end - start) * std::clamp(t, 0.0f, 1.0f);
 }
 
 Vector3 RingManager::TransformPoint(const Vector3& point, const Matrix4x4& matrix)

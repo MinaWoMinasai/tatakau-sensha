@@ -5,7 +5,6 @@
 namespace gameplay {
 
 namespace {
-constexpr float kTwoPi = 6.2831853f;
 /// @brief 1回の更新でこれ以上離れたら、瞬間移動とみなす（ワールド単位）。
 constexpr float kWarpDistance = 2.0f;
 /// @brief 車体の中心から履帯までの幅。その場で回ったときに履帯が流れる量になる。
@@ -60,8 +59,8 @@ void TankPose::SmoothSpeed(float dt, float speed)
 
 float TankPose::TurnToward(float dt, float heading, float turnRate)
 {
-    const float turned = std::remainder(heading - hullAngle_, kTwoPi) * (1.0f - std::exp(-dt * turnRate));
-    hullAngle_ = std::remainder(hullAngle_ + turned, kTwoPi);
+    const float turned = std::remainder(heading - hullAngle_, myEngine::kTwoPi) * (1.0f - std::exp(-dt * turnRate));
+    hullAngle_ = std::remainder(hullAngle_ + turned, myEngine::kTwoPi);
     return turned;
 }
 

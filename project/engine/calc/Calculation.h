@@ -5,7 +5,6 @@
 
 namespace myEngine {
 
-const float pi = 3.14159265f;
 
 // 加算
 Vector2 Add(const Vector2& v1, const Vector2& v2);
@@ -290,6 +289,9 @@ Ray ScreenPointToRay(const Vector2& screenPos, const Matrix4x4& viewMatrix, cons
 /// @param hitDistance 交点までの距離（ray.diff の長さを単位とする）を受け取る。不要なら nullptr。
 /// @return 交わればtrue。平面と平行なとき、交点が始点より後ろにあるときはfalse。
 bool IntersectRayPlane(const Ray& ray, const Plane& plane, Vector3& hitPoint, float* hitDistance = nullptr);
+
+/// @brief 中心と大きさから、当たり判定の箱を作る。奥行きは幅と同じ。
+AABB MakeAABB(const Vector3& center, float width, float height);
 
 /// @brief 乱数を使って単位方向ベクトルを生成する。
 Vector3 RandomUnitVector();

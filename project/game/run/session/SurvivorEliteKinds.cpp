@@ -106,7 +106,7 @@ private:
     static void Warp(SurvivorEliteScene& scene, ExpEnemy& enemy)
     {
         const float z = enemy.GetWorldPosition().z;
-        std::uniform_real_distribution<float> angle(0.0f, 6.2831853f);
+        std::uniform_real_distribution<float> angle(0.0f, myEngine::kTwoPi);
         for (int attempt = 0; attempt < 8; ++attempt) {
             const float a = angle(scene.random);
             const myEngine::Vector3 target{scene.player.x + std::cos(a) * scene.numbers.warpDistance,
