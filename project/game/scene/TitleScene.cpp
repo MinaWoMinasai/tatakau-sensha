@@ -397,6 +397,9 @@ bool TitleScene::OpenHeroSelect()
     if (!survivor::LoadSpawnConfig(gameplay::survivorrun::ConfigPath(), config, error)) {
         return false;
     }
+    if (!config.heroes.heroSelect) {
+        return false;
+    }
     survivor::HeroSave save;
     survivor::LoadHeroSave(gameplay::survivorrun::kHeroSavePath, save, error);
     std::vector<survivor::HeroDefinition> heroes = config.heroes.heroes;

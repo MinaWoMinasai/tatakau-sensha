@@ -180,6 +180,8 @@ struct HeroesConfig {
     float walkSpeed = 0.0f;
     /// @brief 機体を1台（start）だけにするか（計画書 p11 の D1）。機体選び・解放の画面と文字を出さず、すぐに始める。
     bool single = false;
+    /// @brief タイトルで機体を選ぶ画面を出すか。偽なら選ばせず、いつも start の機体で出撃する。
+    bool heroSelect = true;
     /// @brief 押さなくても向いている方へ主砲を撃ち続けるか（計画書 p7。遊んでいる間も F で切り替え）。
     bool autoFire = false;
     /// @brief 欠片でレベルが上がり、戦闘中に技の強化とパークの3択を選ぶか（計画書 p7 の E3。偽なら今までどおり欠片はレベルポイント）。

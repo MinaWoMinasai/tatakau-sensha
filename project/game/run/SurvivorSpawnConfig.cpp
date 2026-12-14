@@ -425,6 +425,7 @@ void HeroesFields(auto& v, auto& heroes)
     v("start", heroes.start);
     v("moveScale", heroes.moveScale, 0.2f, 2.0f);
     v.Optional("single", heroes.single, false);
+    v.Optional("heroSelect", heroes.heroSelect, true);
     v("autoFire", heroes.autoFire);
     v("levelUps", heroes.levelUps);
     v.Optional("walkSpeed", heroes.walkSpeed, 0.0f, 0.0f, 40.0f);

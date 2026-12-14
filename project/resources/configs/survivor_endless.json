@@ -153,6 +153,7 @@
     "autoFire": true,
     "mainOfferPity": 4,
     "single": true,
+    "heroSelect": false,
     "enabled": true,
     "fillerHeal": 0.3,
     "fillerMaxHp": 10,
