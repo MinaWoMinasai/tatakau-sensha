@@ -6,6 +6,7 @@
 #include "game/run/SurvivorAudioConfig.h"
 #include "game/run/SurvivorForms.h"
 #include "game/run/SurvivorHeroes.h"
+#include "game/run/SurvivorShardRules.h"
 #include "game/run/SurvivorShop.h"
 #include "game/run/SurvivorLoot.h"
 #include "game/run/SurvivorSubWeaponConfig.h"
@@ -213,6 +214,8 @@ struct SpawnConfig {
     float collectRadius = 1.2f;
     int valuePerShard = 30;
     int maxShards = 600;
+    /// @brief 欠片の拾えるまでの間・くっついて育つ段・見た目の動き。
+    ShardRules shards{};
     float levelBase = 25.0f;
     float levelGrowth = 30.0f;
     float levelPower = 1.7f;

@@ -348,6 +348,7 @@
     <ClInclude Include="game\run\SurvivorWeapons.h" />
     <ClInclude Include="game\run\SurvivorHeroes.h" />
     <ClInclude Include="game\run\hero\HeroAbilityCore.h" />
+    <ClInclude Include="game\run\SurvivorShardRules.h" />
     <ClInclude Include="game\run\SurvivorShop.h" />
     <ClInclude Include="game\run\SurvivorSubWeapons.h" />
     <ClInclude Include="game\run\SurvivorHeroSkills.h" />
@@ -369,6 +370,7 @@
     <ClInclude Include="game\render\neon\NeonSkinnedRenderer.h" />
     <ClInclude Include="game\render\neon\NeonGridGeometry.h" />
     <ClInclude Include="game\render\neon\NeonGridRenderer.h" />
+    <ClInclude Include="game\render\neon\RainbowColor.h" />
     <ClInclude Include="game\ui\TankCombatNeonGeometry.h" />
     <ClInclude Include="game\effects\TankSpecialNeonGeometry.h" />
     <ClInclude Include="game\player\TankSpecialCombat.h" />

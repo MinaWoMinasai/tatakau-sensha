@@ -579,6 +579,7 @@ void SurvivorRunController::ConfigurePickups()
     pickups.collectRadius = config_.collectRadius;
     pickups.valuePerShard = config_.valuePerShard;
     pickups.maxShards = static_cast<size_t>((std::max)(1, config_.maxShards));
+    pickups.rules = config_.shards;
     pickups_.SetConfig(pickups);
 }
 

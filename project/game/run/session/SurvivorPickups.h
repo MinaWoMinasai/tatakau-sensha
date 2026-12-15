@@ -1,5 +1,6 @@
 #pragma once
 #include "Struct.h"
+#include "game/run/SurvivorShardRules.h"
 #include <cstdint>
 #include <random>
 #include <vector>
@@ -9,7 +10,8 @@ class NeonGridRenderer;
 }
 
 namespace gameplay {
-/// @brief 育つ戦車の試作の経験値の欠片。撃破で落とし、回収範囲に入ると自機へ吸い寄せ、触れると拾う。
+/// @brief 経験値の欠片。撃破で落とし、少し待ってから、回収範囲に入ると自機へ吸い寄せ、触れると拾う。
+/// 止まっている近い欠片同士はくっつき、量に応じて段（白→緑→青→紫→金→虹）が上がる。
 /// @note 数が多いので、1つずつの Object3d にはしない。ネオンの格子のパスに小さな塗りの多角形として積む。
 class SurvivorPickups {
 public:
@@ -21,6 +23,7 @@ public:
         float pullMaxSpeed = 28.0f;
         int valuePerShard = 30;
         size_t maxShards = 600;
+        survivor::ShardRules rules{};
     };
 
     void SetConfig(const Config& config)
@@ -42,7 +45,7 @@ public:
     /// @param gatherers ここから gatherRadius の中の欠片も、自機へ寄ってくる（機体のドローンの回収）。
     int Update(float dt, const myEngine::Vector3& player, float magnetScale = 1.0f, bool homing = false,
                const std::vector<myEngine::Vector3>& gatherers = {}, float gatherRadius = 0.0f);
-    /// @brief 画面の近くにある欠片を、カメラを向いた小さな菱形として積む。
+    /// @brief 画面の近くにある欠片を、カメラを向いた光る枠（E か、六角形と EXP）として積む。
     void Queue(myEngine::NeonGridRenderer& renderer, const myEngine::Vector3& cameraRight, const myEngine::Vector3& cameraUp,
                const myEngine::Vector3& viewCenter, float halfWidth, float halfHeight) const;
 
@@ -50,6 +53,7 @@ public:
     void Clear()
     {
         shards_.clear();
+        mergeTimer_ = 0.0f;
     }
 
     /// @brief 全部の欠片の位置を返す。
@@ -80,9 +84,32 @@ private:
         int value = 0;
         float age = 0.0f;
         bool attracted = false;
+        /// @brief 段（0 白〜5 虹）と、段が上がったときの弾む演出の残り秒、揺れのずれ（欠片ごとにばらばらに揺らす）。
+        int tier = 0;
+        /// @brief くっついた欠片の数（落ちたときは 1）。段はこの数で決める。
+        int pieces = 1;
+        float pop = 0.0f;
+        float phase = 0.0f;
+        /// @brief 近くの欠片へ寄っていく速度（くっつく前のゆっくりした動き）。
+        myEngine::Vector3 drift{};
     };
+
+    /// @brief くっついた欠片の数から段を求める。
+    int TierOf(int pieces) const;
+    /// @brief 拾ったときの経験値（段の上乗せ込み）。
+    int CollectedValue(const Shard& shard) const;
+    /// @brief 吸い寄せている欠片を、自機へ向けて曲げながら速める。通り過ぎそうなら真を返す（その場で拾う）。
+    bool Pull(Shard& shard, const myEngine::Vector3& toPlayer, float distance, float dt) const;
+    /// @brief 止まっている近い欠片同士をくっつけ、くっつかなかった欠片には、いちばん近い欠片へ寄る向きを決める。
+    void Merge();
+    /// @brief 1つの欠片を、段に合わせた色と形で積む。
+    void QueueShard(myEngine::NeonGridRenderer& renderer, const Shard& shard, const myEngine::Vector3& cameraRight,
+                    const myEngine::Vector3& cameraUp, const myEngine::Vector3& cameraForward) const;
 
     Config config_;
     std::vector<Shard> shards_;
+    float mergeTimer_ = 0.0f;
+    /// @brief 虹の段の色を流すための、経過秒。
+    float time_ = 0.0f;
 };
 } // namespace gameplay

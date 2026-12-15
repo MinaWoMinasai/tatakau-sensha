@@ -52,6 +52,24 @@ bool DrawExperience(SpawnConfig& config)
     changed |= ImGui::DragFloat("growth", &config.levelGrowth, 0.5f, 0.0f, 1000.0f, "%.1f");
     changed |= ImGui::DragFloat("power", &config.levelPower, 0.01f, 0.5f, 3.0f, "%.2f");
     changed |= ImGui::DragInt("欠片1つの経験値", &config.valuePerShard, 0.2f, 1, 500);
+    if (ImGui::TreeNode("欠片の育ち方と見た目")) {
+        auto& shards = config.shards;
+        changed |= ImGui::SliderFloat("拾えるまでの秒", &shards.pickupDelay, 0.0f, 1.0f, "%.2f秒");
+        changed |= ImGui::SliderFloat("くっつく距離（0 でくっつかない）", &shards.mergeRadius, 0.0f, 3.0f, "%.2f");
+        changed |= ImGui::SliderFloat("近くの欠片へ寄る範囲", &shards.gatherRadius, 0.0f, 8.0f, "%.1f");
+        changed |= ImGui::SliderFloat("近くの欠片へ寄る速さ", &shards.gatherSpeed, 0.0f, 6.0f, "%.1f");
+        changed |= ImGui::SliderInt4("緑・青・紫・金になる欠片の数", shards.tierShards.data(), 1, 300);
+        changed |= ImGui::SliderInt("虹になる欠片の数", &shards.tierShards[4], 1, 600);
+        changed |= ImGui::SliderFloat("1段ごとの経験値の上乗せ", &shards.tierBonus, 0.0f, 0.2f, "%.3f");
+        changed |= ImGui::SliderFloat("吸い寄せの曲がりやすさ", &shards.steer, 1.0f, 40.0f, "%.1f");
+        changed |= ImGui::Checkbox("六角形の枠に EXP（切ると E / E+）", &shards.hexagon);
+        changed |= ImGui::SliderFloat("大きさ", &shards.size, 0.5f, 2.5f, "×%.2f");
+        changed |= ImGui::SliderFloat("上下の揺れ", &shards.bob, 0.0f, 0.3f, "%.2f");
+        changed |= ImGui::SliderFloat("揺れの速さ", &shards.bobSpeed, 0.0f, 10.0f, "%.1f");
+        changed |= ImGui::SliderFloat("大きさの脈打ち", &shards.pulse, 0.0f, 0.3f, "%.2f");
+        changed |= ImGui::SliderFloat("虹の流れる速さ", &shards.rainbowSpeed, -3.0f, 3.0f, "%.2f");
+        ImGui::TreePop();
+    }
     changed |= ImGui::DragFloat("引き寄せの半径", &config.magnetRadius, 0.05f, 0.5f, 30.0f, "%.2f");
     changed |= ImGui::DragInt("Lv の上限", &config.maxLevel, 0.2f, 2, 99);
     if (ImGui::BeginTable("levelCurve", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit)) {

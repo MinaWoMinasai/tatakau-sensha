@@ -39,6 +39,28 @@ void SeparationFields(auto& v, auto& separation)
     v("maxPush", separation.maxPush, 0.0f, 2.0f);
 }
 
+void ShardFields(auto& v, auto& shards)
+{
+    v("pickupDelay", shards.pickupDelay, 0.0f, 2.0f);
+    v("mergeRadius", shards.mergeRadius, 0.0f, 4.0f);
+    v("mergeInterval", shards.mergeInterval, 0.02f, 1.0f);
+    v("gatherRadius", shards.gatherRadius, 0.0f, 10.0f);
+    v("gatherSpeed", shards.gatherSpeed, 0.0f, 10.0f);
+    v("tierGreen", shards.tierShards[0], 1, 10000);
+    v("tierBlue", shards.tierShards[1], 1, 10000);
+    v("tierPurple", shards.tierShards[2], 1, 10000);
+    v("tierGold", shards.tierShards[3], 1, 10000);
+    v("tierRainbow", shards.tierShards[4], 1, 10000);
+    v("tierBonus", shards.tierBonus, 0.0f, 1.0f);
+    v("steer", shards.steer, 1.0f, 60.0f);
+    v("hexagon", shards.hexagon);
+    v("size", shards.size, 0.3f, 3.0f);
+    v("bob", shards.bob, 0.0f, 0.5f);
+    v("bobSpeed", shards.bobSpeed, 0.0f, 20.0f);
+    v("pulse", shards.pulse, 0.0f, 0.5f);
+    v("rainbowSpeed", shards.rainbowSpeed, -5.0f, 5.0f);
+}
+
 void TitleDemoFields(auto& v, auto& demo)
 {
     v("from", demo.from);
@@ -242,6 +264,9 @@ void ExperienceFields(auto& v, auto& config)
     v("collectRadius", config.collectRadius);
     v("valuePerShard", config.valuePerShard);
     v("maxShards", config.maxShards);
+    v.Section("shards", [&](auto& section) {
+        ShardFields(section, config.shards);
+    });
     v("maxLevel", config.maxLevel);
     v.Section("levelCurve", [&](auto& curve) {
         curve("base", config.levelBase);

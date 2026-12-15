@@ -1064,6 +1064,9 @@
     <ClInclude Include="game\render\neon\NeonGridGeometry.h">
       <Filter>game\render\neon</Filter>
     </ClInclude>
+    <ClInclude Include="game\render\neon\RainbowColor.h">
+      <Filter>game\render\neon</Filter>
+    </ClInclude>
     <ClInclude Include="game\render\neon\NeonGridRenderer.h">
       <Filter>game\render\neon</Filter>
     </ClInclude>
@@ -1299,6 +1302,9 @@
       <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\run\SurvivorPerks.h">
+      <Filter>game\run</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\SurvivorShardRules.h">
       <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\run\SurvivorShop.h">
