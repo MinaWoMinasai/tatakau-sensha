@@ -110,6 +110,11 @@ bool DrawEndlessNeedleLook(SpawnConfig& config)
         changed |= ImGui::SliderFloat("尾の明るさ", &needle.tailAlpha, 0.0f, 1.0f, "%.2f");
         changed |= ImGui::SliderFloat("弾の色の明るさ", &needle.brightness, 0.2f, 2.0f, "×%.2f");
         changed |= ImGui::SliderFloat("弾の近いにじみ（敵に対して）", &needle.nearGlow, 0.0f, 2.0f, "×%.2f");
+        changed |= ImGui::Checkbox("虹色の弾", &needle.rainbow);
+        changed |= ImGui::SliderFloat("虹色の流れる速さ（1秒に何周）", &needle.rainbowSpeed, -3.0f, 3.0f, "%.2f");
+        changed |= ImGui::SliderFloat("場所による色のずれ（1単位で何周）", &needle.rainbowWave, -0.3f, 0.3f, "%.3f");
+        changed |= ImGui::SliderFloat("尾の色のずれ（尾の端までで何周）", &needle.rainbowTail, -1.0f, 1.0f, "%.2f");
+        changed |= ImGui::SliderFloat("虹色の濃さ", &needle.rainbowSaturation, 0.0f, 1.0f, "%.2f");
         changed |= ImGui::SliderFloat("弾のブルーム", &needle.bloom, 0.0f, 1.0f, "×%.2f");
         ImGui::TreePop();
     }
@@ -148,7 +153,7 @@ bool DrawEndlessEffectLook(SpawnConfig& config)
         changed |= ImGui::SliderFloat("重なった撃破の割り引き", &effects.overlap, 0.0f, 2.0f, "%.2f");
         changed |= ImGui::SliderFloat("色のばらつき（色相の度数）", &effects.hue, 0.0f, 90.0f, "±%.0f°");
         changed |= ImGui::SliderFloat("塵の数（1体あたり、0 で無し）", &effects.dust, 0.0f, 30.0f, "%.1f");
-        changed |= ImGui::SliderFloat("塵の散る速さ", &effects.dustSpeed, 0.0f, 20.0f, "%.1f");
+        changed |= ImGui::SliderFloat("塵の散る速さ", &effects.dustSpeed, 0.0f, 30.0f, "%.1f");
         changed |= ImGui::SliderFloat("塵の減速", &effects.dustDrag, 0.0f, 8.0f, "%.1f");
         changed |= ImGui::SliderFloat("塵の残る秒", &effects.dustLife, 0.2f, 6.0f, "%.1f秒");
         changed |= ImGui::SliderFloat("塵の大きさ", &effects.dustSize, 0.04f, 0.6f, "%.2f");

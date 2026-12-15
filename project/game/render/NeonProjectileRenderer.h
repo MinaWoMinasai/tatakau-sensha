@@ -1,6 +1,6 @@
 #pragma once
-
 #include "game/render/neon/NeonGridRenderer.h"
+#include <chrono>
 #include <cstdint>
 #include <vector>
 
@@ -31,6 +31,13 @@ struct NeonProjectileParams {
         float brightness = 1.0f;
         float nearGlow = 0.0f;
         float nearGlowRadius = 0.4f;
+        /// @brief 虹色の弾：色相を時間で流し（rainbowSpeed は1秒に何周か）、場所でずらし（rainbowWave は1単位で何周か）、
+        /// 尾の先へ行くほどずらす（rainbowTail は尾の端までで何周か）。rainbowSaturation は色の濃さ（0 で白、1 で原色）。
+        bool rainbow = false;
+        float rainbowSpeed = 0.6f;
+        float rainbowWave = 0.05f;
+        float rainbowTail = 0.3f;
+        float rainbowSaturation = 0.85f;
         myEngine::NeonContourStyle style{};
     } needle;
     /// @brief ボス（宿敵）の弾を、自機と同じ針で、色を替えて大きく描く（計画書 p12 の E1）。needle が有効なときだけ効く。当たりは変えない。
@@ -86,6 +93,9 @@ private:
     myEngine::NeonGridRenderer geometry_;
     NeonProjectileParams params_{};
     DrawStats stats_{};
+    /// @brief 虹色を流すための、描き始めてからの秒（見た目だけ。遊びの時間とは別）。
+    std::chrono::steady_clock::time_point start_ = std::chrono::steady_clock::now();
+    float time_ = 0.0f;
     uint64_t preparedFence_ = 0;
     uint64_t lastDrawFence_ = 0;
     bool prepared_ = false;

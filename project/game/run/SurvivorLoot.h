@@ -125,6 +125,13 @@ struct GlowConfig {
         float brightness = 1.0f;
         float nearGlow = 0.6f;
         float bloom = 0.3f;
+        /// @brief 虹色の弾：色相を時間で流し（rainbowSpeed は1秒に何周か）、場所でずらし（rainbowWave は1単位で何周か）、
+        /// 尾の先へ行くほどずらす（rainbowTail は尾の端までで何周か）。rainbowSaturation は色の濃さ（0 で白、1 で原色）。
+        bool rainbow = false;
+        float rainbowSpeed = 0.6f;
+        float rainbowWave = 0.05f;
+        float rainbowTail = 0.3f;
+        float rainbowSaturation = 0.85f;
     } needle;
     /// @brief 爆発・破片・副武器を管の線で描く（計画書 p10 の16章の M3。無限の場）：白い玉を出さず、広がる輪と線だけにする。
     /// 線の太さ・明るさ（倍）、破片と火花の数（割合）、倒したときの輪の大きさ（倍）と、自機のまわりを薄くする半径と残す濃さ。
@@ -163,7 +170,7 @@ struct GlowConfig {
         float soft = 0.7f;
         float softLife = 0.75f;
         float overlap = 0.6f;
-        /// @brief 倒したときに残る塵：1体あたりの粒の数（0 で無し）、散る速さ、減速、残る秒、大きさ、明るさ、場に出ている数の上限。
+        /// @brief 倒したときに飛び散って残る塵（欠けと同じ三角の粒。勢いよく散って、減速で止まりかけながら消える）：1体あたりの粒の数（0 で無し）、散る速さ、減速、残る秒、大きさ、明るさ、場に出ている数の上限。
         float dust = 0.0f;
         float dustSpeed = 6.0f;
         float dustDrag = 1.6f;

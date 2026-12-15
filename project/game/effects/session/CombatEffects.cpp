@@ -32,6 +32,8 @@ constexpr float kDustFadeInSeconds = 0.12f;
 constexpr float kDustDepthSpread = 0.15f;
 // 一度にたくさん倒しても、1体ぶんの塵の数はこの数を超えない。
 constexpr int kMaxDustPerKill = 40;
+// 塵の回転は、速さの減り方のこの割合で弱まる（止まりかけても、ゆっくり回り続ける）。
+constexpr float kDustSpinDragShare = 0.5f;
 
 /// @brief 灰色の軸のまわりに色を回して、色相だけを degrees 度ずらす（明るさはほぼ保つ）。
 myEngine::Vector4 RotateHue(const myEngine::Vector4& color, float degrees)
@@ -125,14 +127,16 @@ void CombatEffects::SpawnDust(const myEngine::Vector3& center, const myEngine::V
         NeonTriangleParticle dust{};
         const float angle = random(0.0f, myEngine::kTwoPi);
         // 速さをばらつかせ、近くに残る粒と遠くまで散る粒を混ぜる。
-        const float speed = look.dustSpeed * random(0.2f, 1.0f);
+        const float speed = look.dustSpeed * random(0.35f, 1.0f);
         dust.position = center + myEngine::Vector3{random(-0.3f, 0.3f), random(-0.3f, 0.3f), 0.0f};
         dust.velocity = myEngine::Vector3{std::cos(angle) * speed, std::sin(angle) * speed, random(-kDustDepthSpread, kDustDepthSpread)};
         dust.initialVelocity = dust.velocity;
         dust.radius = look.dustSize * random(0.6f, 1.4f);
-        dust.endRadius = dust.radius * 0.5f;
+        dust.endRadius = dust.radius * 0.6f;
+        dust.rotation = random(0.0f, myEngine::kTwoPi);
+        dust.angularVelocity = random(-9.0f, 9.0f);
         dust.life = dust.maxLife = look.dustLife * random(0.6f, 1.3f);
-        dust.shape = myEngine::NeonParticleShape::Flash;
+        dust.shape = i % 2 == 0 ? myEngine::NeonParticleShape::Shard : myEngine::NeonParticleShape::Sliver;
         dust.dust = true;
         dust.hueDrift = look.dustHueDrift * random(0.6f, 1.4f);
         dust.color = VaryHue(color, look.hue * 1.5f);
@@ -338,6 +342,9 @@ void CombatEffects::UpdateNeonTriangleParticles(float deltaTime)
         particle.velocity = particle.velocity * std::exp(-drag * deltaTime);
         particle.position += particle.velocity * deltaTime;
         particle.rotation += particle.angularVelocity * deltaTime;
+        if (particle.dust) {
+            particle.angularVelocity *= std::exp(-world_.runLook->dustDrag * kDustSpinDragShare * deltaTime);
+        }
         if (particle.edge) {
             particle.angularVelocity *= std::exp(-1.6f * deltaTime);
         }
@@ -374,16 +381,11 @@ void CombatEffects::QueueNeonTriangleParticles(const myEngine::Vector3& cameraRi
             const float boost = 1.0f + (tubefx::Birth(tubeLook, alive) - 1.0f) * particle.birth;
             auto& renderer = *world_.resources.neonGridRenderer_;
             if (particle.dust) {
-                // 塵：柔らかい小さな光。すぐ明るくなり、ゆっくり薄くなりながら、色相が少しずつ動く。
+                // 塵：欠けと同じ三角の粒で描く。すぐ明るくなり、ゆっくり薄くなりながら、色相が少しずつ動く。
                 const myEngine::Vector4 tint = RotateHue(particle.color, particle.hueDrift * age);
-                const float peak = (std::max)({tint.x, tint.y, tint.z, 0.0001f});
-                const float bright = tubeLook.dustBright / peak;
-                const float fade = (std::min)(1.0f, alive / kDustFadeInSeconds) * (1.0f - age) * (1.0f - age);
-                renderer.QueueSoftEllipse(particle.position, cameraRight * radius, cameraUp * radius,
-                                          {tint.x * bright, tint.y * bright, tint.z * bright,
-                                           fade * particle.color.w * tubefx::Clear(tubeLook, particle.position)},
-                                          0.2f);
-                continue;
+                const float fade = (std::min)(1.0f, alive / kDustFadeInSeconds) * (1.0f - age * age);
+                color = {tint.x * tubeLook.dustBright, tint.y * tubeLook.dustBright, tint.z * tubeLook.dustBright,
+                         fade * particle.color.w * tubefx::Clear(tubeLook, particle.position)};
             }
             if (particle.shape == myEngine::NeonParticleShape::Flash) {
                 const myEngine::Vector4 light = tubefx::GlowColor(tubeLook, particle.color);

@@ -137,6 +137,11 @@ void SurvivorNeonLook::ApplyNeedle(const survivor::SpawnConfig& config)
         out.brightness = look.brightness;
         out.nearGlow = neon.nearGlow * look.nearGlow;
         out.nearGlowRadius = neon.nearGlowRadius;
+        out.rainbow = look.rainbow;
+        out.rainbowSpeed = look.rainbowSpeed;
+        out.rainbowWave = look.rainbowWave;
+        out.rainbowTail = look.rainbowTail;
+        out.rainbowSaturation = look.rainbowSaturation;
         out.style = myEngine::ActorNeonContourStyle();
         out.style.coreWhiteMix = neon.enemyCoreWhite;
         out.style.coreIntensity = neon.enemyCoreIntensity;

@@ -584,6 +584,11 @@ void NeedleLookFields(auto& v, auto& look)
     v("brightness", look.brightness, 0.0f, 4.0f);
     v("nearGlow", look.nearGlow, 0.0f, 4.0f);
     v("bloom", look.bloom, 0.0f, 2.0f);
+    v("rainbow", look.rainbow);
+    v("rainbowSpeed", look.rainbowSpeed, -5.0f, 5.0f);
+    v("rainbowWave", look.rainbowWave, -1.0f, 1.0f);
+    v("rainbowTail", look.rainbowTail, -2.0f, 2.0f);
+    v("rainbowSaturation", look.rainbowSaturation, 0.0f, 1.0f);
 }
 
 void TankLookFields(auto& v, auto& look)

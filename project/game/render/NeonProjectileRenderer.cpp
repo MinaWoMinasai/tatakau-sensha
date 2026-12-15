@@ -31,6 +31,18 @@ struct BulletTint {
     float alpha = 0.0f;
 };
 
+/// @brief 色相（0〜1で1周）と濃さから、一番強い成分が1の色を作る。
+myEngine::Vector3 Rainbow(float hue, float saturation)
+{
+    hue -= std::floor(hue);
+    const auto channel = [hue](float offset) {
+        const float h = std::fmod(hue * 6.0f + offset, 6.0f);
+        return (std::clamp)(std::abs(h - 3.0f) - 1.0f, 0.0f, 1.0f);
+    };
+    const myEngine::Vector3 pure{channel(0.0f), channel(4.0f), channel(2.0f)};
+    return pure * saturation + myEngine::Vector3{1.0f, 1.0f, 1.0f} * (1.0f - saturation);
+}
+
 BulletTint SplitBrightness(const myEngine::Vector4& source)
 {
     const myEngine::Vector3 color{Bounded(source.x, 0, 0, 4), Bounded(source.y, 0, 0, 4), Bounded(source.z, 0, 0, 4)};
@@ -74,6 +86,7 @@ void NeonProjectileRenderer::BeginFrame(const std::vector<Bullet*>& bullets, con
     }
     prepared_ = true;
     preparedFence_ = fence;
+    time_ = std::chrono::duration<float>(std::chrono::steady_clock::now() - start_).count();
     drawn_ = false;
     stats_ = {};
     geometry_.BeginFrame();
@@ -155,10 +168,16 @@ void NeonProjectileRenderer::QueueNeedle(const Bullet& bullet, const myEngine::V
 {
     const auto& needle = params_.needle;
     const myEngine::Vector4 source = boss ? myEngine::Vector4{boss->color.x, boss->color.y, boss->color.z, 1.0f} : bullet.GetVisualColor();
-    const auto [color, peak, alpha] = SplitBrightness(source);
+    auto [color, peak, alpha] = SplitBrightness(source);
     if (peak <= 0.0001f || alpha <= 0.001f) {
         ++stats_.skipped;
         return;
+    }
+    // 虹色（自機の弾だけ）：時間で流れ、場所でずれるので、並んだ弾が波のように色を変える。
+    const bool rainbow = !boss && needle.rainbow;
+    const float hue = time_ * needle.rainbowSpeed + (center.x + center.y) * needle.rainbowWave;
+    if (rainbow) {
+        color = Rainbow(hue, needle.rainbowSaturation);
     }
     // ボスの弾は、決めた色の明るさのまま描く（自機の弾は色の向きだけを使い、明るさは needle.brightness）。
     const float brightness = boss ? peak * needle.brightness : needle.brightness;
@@ -180,6 +199,11 @@ void NeonProjectileRenderer::QueueNeedle(const Bullet& bullet, const myEngine::V
             const float from = static_cast<float>(i) / kSteps, to = static_cast<float>(i + 1) / kSteps;
             const float fade = 1.0f - (from + to) * 0.5f;
             myEngine::Vector4 tail = lit;
+            if (rainbow) {
+                const myEngine::Vector3 shade =
+                    Rainbow(hue - needle.rainbowTail * (from + to) * 0.5f, needle.rainbowSaturation) * brightness;
+                tail = {shade.x, shade.y, shade.z, lit.w};
+            }
             tail.w *= needle.tailAlpha * fade;
             geometry_.QueueContourLine(back + (end - back) * to, back + (end - back) * from, width * needle.tailWidth * (0.4f + 0.6f * fade), tail,
                                        forward, style);
