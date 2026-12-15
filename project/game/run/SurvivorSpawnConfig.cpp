@@ -560,6 +560,15 @@ void EffectLookFields(auto& v, auto& look)
     v("soft", look.soft, 0.0f, 1.5f);
     v("softLife", look.softLife, 0.1f, 2.0f);
     v("overlap", look.overlap, 0.0f, 4.0f);
+    v("dust", look.dust, 0.0f, 40.0f);
+    v("dustSpeed", look.dustSpeed, 0.0f, 30.0f);
+    v("dustDrag", look.dustDrag, 0.0f, 12.0f);
+    v("dustLife", look.dustLife, 0.1f, 8.0f);
+    v("dustSize", look.dustSize, 0.02f, 1.0f);
+    v("dustBright", look.dustBright, 0.0f, 4.0f);
+    v("dustMax", look.dustMax, 0, 2000);
+    v("hue", look.hue, 0.0f, 180.0f);
+    v("dustHueDrift", look.dustHueDrift, -360.0f, 360.0f);
     v("plate", look.plate, 0.0f, 1.0f);
     v("plateFeather", look.plateFeather, 0.0f, 1.0f);
 }

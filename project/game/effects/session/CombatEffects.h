@@ -52,6 +52,10 @@ private:
     std::vector<RecentKill> recentKills_;
     /// @brief 近くで同じ頃に起きた撃破・爆発の数から、生まれた瞬間の強さの割り引きを求める（重なっても白くならないように）。
     float BirthShare(const myEngine::Vector3& position) const;
+    /// @brief 倒した場所に、広く散ってゆっくり消える塵を出す。share は重なった撃破の割り引き（数を減らす）。
+    void SpawnDust(const myEngine::Vector3& center, const myEngine::Vector4& color, float share);
+    /// @brief 色相を -degrees〜+degrees の間でずらした色（見た目の乱数を使う）。
+    myEngine::Vector4 VaryHue(const myEngine::Vector4& color, float degrees);
     /// @brief 割れた辺の速さ・向き・消える時刻の乱数（見た目だけ。遊びの乱数は使わない）。
     std::minstd_rand edgeRandom_{20251125u};
     /// @brief 破片と火花を割合で間引くときの端数（計画書 p10 の16章の M3）。

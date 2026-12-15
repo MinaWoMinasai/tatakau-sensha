@@ -63,6 +63,16 @@ struct RunNeonLook {
     bool calmBlink = false;
     float effectSoft = 1.0f;
     float effectSoftLife = 1.0f;
+    /// @brief 倒したときに残る塵と、色のばらつき（設定の意味は survivor::SpawnConfig の effects と同じ）。
+    float dust = 0.0f;
+    float dustSpeed = 6.0f;
+    float dustDrag = 1.6f;
+    float dustLife = 2.2f;
+    float dustSize = 0.16f;
+    float dustBright = 0.8f;
+    int dustMax = 360;
+    float hue = 0.0f;
+    float dustHueDrift = 0.0f;
     float effectOverlap = 0.0f;
     float tankPlate = 1.0f;
     float tankPlateFeather = 0.0f;

@@ -91,6 +91,15 @@ void SurvivorNeonLook::UpdateEffects(const survivor::SpawnConfig& config)
     out.edgeBright = effects.edgeBright;
     out.edgeDrag = effects.edgeDrag;
     out.edgeLong = effects.edgeLong;
+    out.dust = effects.dust;
+    out.dustSpeed = effects.dustSpeed;
+    out.dustDrag = effects.dustDrag;
+    out.dustLife = effects.dustLife;
+    out.dustSize = effects.dustSize;
+    out.dustBright = effects.dustBright;
+    out.dustMax = effects.dustMax;
+    out.hue = effects.hue;
+    out.dustHueDrift = effects.dustHueDrift;
     out.edgeBlink = effects.edgeBlink;
     out.calmBlink = effects.calmBlink || usersettings::Get().calm;
     out.effectSoft = effects.soft;

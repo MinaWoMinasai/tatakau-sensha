@@ -146,6 +146,15 @@ bool DrawEndlessEffectLook(SpawnConfig& config)
         changed |= ImGui::SliderFloat("輪・欠け・火花の明るさ", &effects.soft, 0.0f, 1.0f, "×%.2f");
         changed |= ImGui::SliderFloat("欠け・火花の寿命", &effects.softLife, 0.2f, 1.5f, "×%.2f");
         changed |= ImGui::SliderFloat("重なった撃破の割り引き", &effects.overlap, 0.0f, 2.0f, "%.2f");
+        changed |= ImGui::SliderFloat("色のばらつき（色相の度数）", &effects.hue, 0.0f, 90.0f, "±%.0f°");
+        changed |= ImGui::SliderFloat("塵の数（1体あたり、0 で無し）", &effects.dust, 0.0f, 30.0f, "%.1f");
+        changed |= ImGui::SliderFloat("塵の散る速さ", &effects.dustSpeed, 0.0f, 20.0f, "%.1f");
+        changed |= ImGui::SliderFloat("塵の減速", &effects.dustDrag, 0.0f, 8.0f, "%.1f");
+        changed |= ImGui::SliderFloat("塵の残る秒", &effects.dustLife, 0.2f, 6.0f, "%.1f秒");
+        changed |= ImGui::SliderFloat("塵の大きさ", &effects.dustSize, 0.04f, 0.6f, "%.2f");
+        changed |= ImGui::SliderFloat("塵の明るさ", &effects.dustBright, 0.0f, 3.0f, "×%.2f");
+        changed |= ImGui::SliderFloat("塵の色の移り（消えるまでの度数）", &effects.dustHueDrift, -180.0f, 180.0f, "%.0f°");
+        changed |= ImGui::SliderInt("塵の上限（場に出ている数）", &effects.dustMax, 0, 1500);
         changed |= ImGui::SliderFloat("敵が多いときの破片と火花", &effects.crowd, 0.0f, 1.0f, "×%.2f");
         changed |= ImGui::Checkbox("自機を光の上にもう一度重ねる", &effects.topMost);
         changed |= ImGui::SliderFloat("自機の黒い面の濃さ", &effects.plate, 0.0f, 1.0f, "%.2f");

@@ -8,6 +8,7 @@
 #include "game/ui/TankCombatNeonGeometry.h"
 #include "game/effects/TankSpecialNeonGeometry.h"
 #include "CollisionConfig.h"
+#include <algorithm>
 #include <cmath>
 #include <cctype>
 #include <cstdio>
@@ -25,6 +26,24 @@
 #include "game/session/GameplayHelpers.h"
 
 namespace gameplay {
+namespace {
+// 塵の動き：生まれてから明るくなりきるまでの秒と、上下（画面の奥行き）へのわずかな散り。
+constexpr float kDustFadeInSeconds = 0.12f;
+constexpr float kDustDepthSpread = 0.15f;
+// 一度にたくさん倒しても、1体ぶんの塵の数はこの数を超えない。
+constexpr int kMaxDustPerKill = 40;
+
+/// @brief 灰色の軸のまわりに色を回して、色相だけを degrees 度ずらす（明るさはほぼ保つ）。
+myEngine::Vector4 RotateHue(const myEngine::Vector4& color, float degrees)
+{
+    const float angle = degrees * myEngine::kPi / 180.0f;
+    const float c = std::cos(angle), s = std::sin(angle) * 0.57735027f, k = (1.0f - c) / 3.0f;
+    const float r = color.x * (c + k) + color.y * (k - s) + color.z * (k + s);
+    const float g = color.x * (k + s) + color.y * (c + k) + color.z * (k - s);
+    const float b = color.x * (k - s) + color.y * (k + s) + color.z * (c + k);
+    return {(std::max)(0.0f, r), (std::max)(0.0f, g), (std::max)(0.0f, b), color.w};
+}
+} // namespace
 
 using namespace detail;
 
@@ -77,6 +96,51 @@ float CombatEffects::BirthShare(const myEngine::Vector3& position) const
     return 1.0f / (1.0f + world_.runLook->effectOverlap * static_cast<float>((std::max)(0, overlapping - 1)));
 }
 
+myEngine::Vector4 CombatEffects::VaryHue(const myEngine::Vector4& color, float degrees)
+{
+    if (degrees <= 0.0f) {
+        return color;
+    }
+    return RotateHue(color, std::uniform_real_distribution<float>(-degrees, degrees)(edgeRandom_));
+}
+
+void CombatEffects::SpawnDust(const myEngine::Vector3& center, const myEngine::Vector4& color, float share)
+{
+    const auto& look = world_.runLook.Get();
+    if (look.dust <= 0.0f || look.dustMax <= 0) {
+        return;
+    }
+    const int alive = static_cast<int>(
+        std::count_if(neonTriangleParticles_.begin(), neonTriangleParticles_.end(), [](const NeonTriangleParticle& particle) {
+            return particle.dust;
+        }));
+    // 端数は確率で1つ足す（1体あたり 2.5 なら、2つか3つ）。
+    auto random = [this](float low, float high) {
+        return std::uniform_real_distribution<float>(low, high)(edgeRandom_);
+    };
+    const float wanted = look.dust * share;
+    int count = static_cast<int>(wanted) + (random(0.0f, 1.0f) < wanted - std::floor(wanted) ? 1 : 0);
+    count = (std::min)({count, kMaxDustPerKill, look.dustMax - alive});
+    for (int i = 0; i < count; ++i) {
+        NeonTriangleParticle dust{};
+        const float angle = random(0.0f, myEngine::kTwoPi);
+        // 速さをばらつかせ、近くに残る粒と遠くまで散る粒を混ぜる。
+        const float speed = look.dustSpeed * random(0.2f, 1.0f);
+        dust.position = center + myEngine::Vector3{random(-0.3f, 0.3f), random(-0.3f, 0.3f), 0.0f};
+        dust.velocity = myEngine::Vector3{std::cos(angle) * speed, std::sin(angle) * speed, random(-kDustDepthSpread, kDustDepthSpread)};
+        dust.initialVelocity = dust.velocity;
+        dust.radius = look.dustSize * random(0.6f, 1.4f);
+        dust.endRadius = dust.radius * 0.5f;
+        dust.life = dust.maxLife = look.dustLife * random(0.6f, 1.3f);
+        dust.shape = myEngine::NeonParticleShape::Flash;
+        dust.dust = true;
+        dust.hueDrift = look.dustHueDrift * random(0.6f, 1.4f);
+        dust.color = VaryHue(color, look.hue * 1.5f);
+        dust.color.w = 1.0f;
+        neonTriangleParticles_.push_back(dust);
+    }
+}
+
 void CombatEffects::SpawnBrokenTube(const ExpEnemy& enemy)
 {
     const auto& look = world_.runLook.Get();
@@ -88,6 +152,7 @@ void CombatEffects::SpawnBrokenTube(const ExpEnemy& enemy)
     color.w = 1.0f;
     recentKills_.push_back({enemy.GetWorldPosition(), color, 0.0f});
     const float share = BirthShare(enemy.GetWorldPosition());
+    SpawnDust(enemy.GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f}, color, share);
     // 閃光：種類の色の広い淡い光を、倒した瞬間に 0.08 秒だけ出す。
     if (look.effectFlash > 0.0f) {
         NeonTriangleParticle flash{};
@@ -142,7 +207,7 @@ void CombatEffects::SpawnBrokenTube(const ExpEnemy& enemy)
         particle.birth = share;
         particle.shape = myEngine::NeonParticleShape::Sliver;
         particle.edge = true;
-        particle.color = color;
+        particle.color = VaryHue(color, look.hue);
         neonTriangleParticles_.push_back(particle);
     }
 }
@@ -157,6 +222,11 @@ void CombatEffects::UpdateNeonTriangleParticles(float deltaTime)
     });
     bool hasImpact = false;
     myEngine::Vector3 lastImpact{};
+    // 塵は自分の上限で数えるので、破片と火花の上限からは外す。
+    const size_t dustAlive = static_cast<size_t>(
+        std::count_if(neonTriangleParticles_.begin(), neonTriangleParticles_.end(), [](const NeonTriangleParticle& particle) {
+            return particle.dust;
+        }));
     for (const myEngine::NeonTriangleEvent& event : world_.resources.particles->ConsumeNeonTriangleEvents()) {
         // 管の線で描くとき（計画書 p10 の16章の M3）：白い玉は出さず、破片と火花は決めた割合だけ出す。
         const auto& look = world_.runLook.Get();
@@ -165,7 +235,7 @@ void CombatEffects::UpdateNeonTriangleParticles(float deltaTime)
                 continue;
             }
             // 一度に出ている数の上限（まとめて倒したときに重くならないように）。輪はいつも出す。
-            if (event.shape != myEngine::NeonParticleShape::Ring && neonTriangleParticles_.size() >= 220) {
+            if (event.shape != myEngine::NeonParticleShape::Ring && neonTriangleParticles_.size() - dustAlive >= 220) {
                 continue;
             }
             const bool spark = event.shape == myEngine::NeonParticleShape::Spark || event.shape == myEngine::NeonParticleShape::Triangle;
@@ -206,6 +276,9 @@ void CombatEffects::UpdateNeonTriangleParticles(float deltaTime)
             for (const RecentKill& kill : recentKills_) {
                 if (myEngine::Length(kill.position - particle.position) < 0.05f) {
                     particle.color = {kill.color.x, kill.color.y, kill.color.z, particle.color.w};
+                    if (particle.shape != myEngine::NeonParticleShape::Ring) {
+                        particle.color = VaryHue(particle.color, look.hue);
+                    }
                     fromKill = true;
                     break;
                 }
@@ -258,7 +331,8 @@ void CombatEffects::UpdateNeonTriangleParticles(float deltaTime)
 
     for (NeonTriangleParticle& particle : neonTriangleParticles_) {
         particle.life -= deltaTime;
-        const float drag = particle.edge                                             ? world_.runLook->edgeDrag
+        const float drag = particle.dust                                             ? world_.runLook->dustDrag
+                           : particle.edge                                           ? world_.runLook->edgeDrag
                            : particle.shape == myEngine::NeonParticleShape::Triangle ? 2.52573f
                                                                                      : myEngine::NeonParticleDrag(particle.shape);
         particle.velocity = particle.velocity * std::exp(-drag * deltaTime);
@@ -299,6 +373,18 @@ void CombatEffects::QueueNeonTriangleParticles(const myEngine::Vector3& cameraRi
             }
             const float boost = 1.0f + (tubefx::Birth(tubeLook, alive) - 1.0f) * particle.birth;
             auto& renderer = *world_.resources.neonGridRenderer_;
+            if (particle.dust) {
+                // 塵：柔らかい小さな光。すぐ明るくなり、ゆっくり薄くなりながら、色相が少しずつ動く。
+                const myEngine::Vector4 tint = RotateHue(particle.color, particle.hueDrift * age);
+                const float peak = (std::max)({tint.x, tint.y, tint.z, 0.0001f});
+                const float bright = tubeLook.dustBright / peak;
+                const float fade = (std::min)(1.0f, alive / kDustFadeInSeconds) * (1.0f - age) * (1.0f - age);
+                renderer.QueueSoftEllipse(particle.position, cameraRight * radius, cameraUp * radius,
+                                          {tint.x * bright, tint.y * bright, tint.z * bright,
+                                           fade * particle.color.w * tubefx::Clear(tubeLook, particle.position)},
+                                          0.2f);
+                continue;
+            }
             if (particle.shape == myEngine::NeonParticleShape::Flash) {
                 const myEngine::Vector4 light = tubefx::GlowColor(tubeLook, particle.color);
                 const float peak = (std::max)({light.x, light.y, light.z, 0.0001f});

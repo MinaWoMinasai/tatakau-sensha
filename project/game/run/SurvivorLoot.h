@@ -163,6 +163,18 @@ struct GlowConfig {
         float soft = 0.7f;
         float softLife = 0.75f;
         float overlap = 0.6f;
+        /// @brief 倒したときに残る塵：1体あたりの粒の数（0 で無し）、散る速さ、減速、残る秒、大きさ、明るさ、場に出ている数の上限。
+        float dust = 0.0f;
+        float dustSpeed = 6.0f;
+        float dustDrag = 1.6f;
+        float dustLife = 2.2f;
+        float dustSize = 0.16f;
+        float dustBright = 0.8f;
+        int dustMax = 360;
+        /// @brief 倒したときの色のばらつき：辺・欠け・塵の色相を、敵の色からこの度数まで左右にずらす（0 で敵の色のまま）。
+        /// dustHueDrift は、塵が消えるまでに色相が動く度数（色のグラデーション）。
+        float hue = 0.0f;
+        float dustHueDrift = 0.0f;
         /// @brief 自機の黒い面の濃さ（1 で真っ黒）と、縁をぼかす幅（ワールド単位）。
         float plate = 0.85f;
         float plateFeather = 0.16f;

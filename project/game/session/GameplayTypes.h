@@ -241,6 +241,9 @@ struct NeonTriangleParticle {
     float birth = 1.0f;
     /// @brief 現れきるまでの秒（撃破の欠けと火花。同じ点に重なっている間は薄くする）。
     float fadeIn = 0.0f;
+    /// @brief 倒したときに残る塵（柔らかい小さな光の粒）か。hueDrift は消えるまでに色相が動く度数。
+    bool dust = false;
+    float hueDrift = 0.0f;
     myEngine::Vector4 color{1.0f, 0.4f, 1.0f, 1.0f};
 };
 } // namespace gameplay
