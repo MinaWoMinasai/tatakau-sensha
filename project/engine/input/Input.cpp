@@ -333,7 +333,7 @@ void Input::TranslateGamepad()
     if (rightTrigger) {
         mouseState_.rgbButtons[0] = 0x80;
     }
-    const Vector2 pointer = GetRightStick();
+    const Vector2 pointer = stickMovesPointer_ ? GetRightStick() : Vector2{};
     if ((pointer.x != 0.0f || pointer.y != 0.0f) && hwnd_ && GetForegroundWindow() == hwnd_) {
         POINT cursor{};
         RECT client{};

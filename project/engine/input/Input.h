@@ -155,6 +155,13 @@ public:
         gameplayContextRequested_ = true;
     }
 
+    /// @brief メニューの間、右スティックで OS のマウスポインターを動かすか（既定は動かす）。
+    /// @note ポインターでしか操作できない画面が無いゲームは切る。切っても、右スティックの照準と RT のクリックは使える。
+    void SetStickMovesPointer(bool enabled)
+    {
+        stickMovesPointer_ = enabled;
+    }
+
     /// @brief 移動入力（左スティック、戦闘中は十字キーも）。半径方向のデッドゾーン処理済み、長さ0〜1。
     Vector2 GetGamepadMove() const;
     /// @brief 右スティックの照準方向。倒していなければfalse。
@@ -194,6 +201,7 @@ private:
     uint32_t promptRevision_ = 0;
     bool gameplayContextRequested_ = false;
     bool gameplayContext_ = false;
+    bool stickMovesPointer_ = true;
     // メニュー操作: 方向の押下状態とオートリピートのタイマー（フレーム単位）。
     uint8_t heldDirections_ = 0;
     uint32_t directionRepeatFrames_ = 0;

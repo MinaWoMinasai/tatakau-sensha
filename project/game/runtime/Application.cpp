@@ -379,6 +379,8 @@ void Application::InitializeEngine()
 
     myEngine::Input::GetInstance()->Initialize(myEngine::WinApp::GetInstance()->GetWindowClass(),
                                                myEngine::WinApp::GetInstance()->GetHwnd());
+    // このゲームの画面はどれもスティックと十字キーで選べるので、右スティックでマウスのポインターを動かさない。
+    myEngine::Input::GetInstance()->SetStickMovesPointer(false);
 }
 
 void Application::InitializeImGui()
