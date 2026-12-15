@@ -257,6 +257,13 @@ struct SpawnConfig {
         float hurtShake = 1.0f;
         /// @brief 主武器の当たった所の爆発と印の起爆（よく起きる爆発）のカメラのゆれの倍率（計画書 p11 の B3）。1 で今まで。光と画面の脈打ちには掛けない。
         float blastShake = 1.0f;
+        /// @brief 敵を倒したときの手ごたえ。killShake はカメラのゆれの強さ、killVibrate は振動の強さ（どちらも 0 で無し）。
+        /// 長さはそれぞれ ...Seconds。続けて倒したときは killInterval 秒あけてから次を出す。
+        float killShake = 0.1f;
+        float killShakeSeconds = 0.06f;
+        float killVibrate = 0.2f;
+        float killVibrateSeconds = 0.05f;
+        float killInterval = 0.12f;
         /// @brief 演出（宿敵の登場・戦闘・撃破・自機が倒れた・進化）のカメラの傾きの倍率（計画書 p12 の E2）。0 で真上から、1 で前の傾き。
         float cinematicTilt = 0.0f;
     } hud;

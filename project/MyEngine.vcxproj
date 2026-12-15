@@ -518,6 +518,7 @@
     <ClCompile Include="game\run\session\SurvivorTuning.cpp" />
     <ClCompile Include="game\run\session\SurvivorTestOptions.cpp" />
     <ClCompile Include="game\run\session\SurvivorStageFlow.cpp" />
+    <ClCompile Include="game\run\session\SurvivorKillFeel.cpp" />
     <ClCompile Include="game\run\session\SurvivorSoundCues.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunRecorder.cpp" />
     <ClCompile Include="game\run\session\SurvivorRunHud.cpp" />
@@ -667,6 +668,7 @@
     <ClInclude Include="game\run\session\SurvivorTuning.h" />
     <ClInclude Include="game\run\session\SurvivorTestOptions.h" />
     <ClInclude Include="game\run\session\SurvivorStageFlow.h" />
+    <ClInclude Include="game\run\session\SurvivorKillFeel.h" />
     <ClInclude Include="game\run\session\SurvivorSoundCues.h" />
     <ClInclude Include="game\run\session\SurvivorRunRecorder.h" />
     <ClInclude Include="game\run\session\SurvivorRunParts.h" />

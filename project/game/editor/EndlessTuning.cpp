@@ -172,6 +172,11 @@ bool DrawEndlessHud(SpawnConfig& config)
         changed |= ImGui::SliderFloat("画面の縁の赤（0 で無し）", &config.hud.hurtEdge, 0.0f, 1.0f, "%.2f");
         changed |= ImGui::SliderFloat("被弾の揺れ", &config.hud.hurtShake, 0.0f, 2.0f, "×%.2f");
         changed |= ImGui::SliderFloat("主武器の爆発の揺れ（光と画面の脈打ちはそのまま）", &config.hud.blastShake, 0.0f, 2.0f, "×%.2f");
+        changed |= ImGui::SliderFloat("倒したときの揺れ（0 で無し）", &config.hud.killShake, 0.0f, 0.6f, "%.2f");
+        changed |= ImGui::SliderFloat("倒したときの揺れの長さ", &config.hud.killShakeSeconds, 0.0f, 0.3f, "%.2f秒");
+        changed |= ImGui::SliderFloat("倒したときの振動（0 で無し）", &config.hud.killVibrate, 0.0f, 1.0f, "%.2f");
+        changed |= ImGui::SliderFloat("倒したときの振動の長さ", &config.hud.killVibrateSeconds, 0.0f, 0.3f, "%.2f秒");
+        changed |= ImGui::SliderFloat("倒したときの揺れ・振動の最短の間", &config.hud.killInterval, 0.0f, 0.5f, "%.2f秒");
         changed |= ImGui::SliderFloat("演出のカメラの傾き（0 で真上から、1 で前の傾き）", &config.hud.cinematicTilt, 0.0f, 1.5f, "×%.2f");
         ImGui::TreePop();
     }

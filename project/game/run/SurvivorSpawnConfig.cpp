@@ -478,6 +478,11 @@ void HudFields(auto& v, auto& hud)
     v("hurtEdge", hud.hurtEdge, 0.0f, 1.0f);
     v("hurtShake", hud.hurtShake, 0.0f, 3.0f);
     v("blastShake", hud.blastShake, 0.0f, 3.0f);
+    v("killShake", hud.killShake, 0.0f, 2.0f);
+    v("killShakeSeconds", hud.killShakeSeconds, 0.0f, 1.0f);
+    v("killVibrate", hud.killVibrate, 0.0f, 1.0f);
+    v("killVibrateSeconds", hud.killVibrateSeconds, 0.0f, 1.0f);
+    v("killInterval", hud.killInterval, 0.0f, 2.0f);
     v("cinematicTilt", hud.cinematicTilt, 0.0f, 2.0f);
 }
 

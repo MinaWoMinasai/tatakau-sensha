@@ -322,6 +322,11 @@
   "hud": {
     "comment": "文字を減らした HUD（計画書 p9 の H4。機体の遊び方だけ）：自機の下に HP・経験値・Lv・Q、上の真ん中に残り時間とボスの印。compact が false なら前の HUD。scale は大きさ、offset は自機からバーまでの縦の間（1280×720 の座標）。hurtNumbers（計画書 p9 の H3）は、被弾・回復・立ち直りを自機の上の数字で出し、「ダメージ」などの文字を出さない。hurtScale は数字の大きさ、hurtEdge は画面の縁の赤の強さ（0 で無し）、hurtShake は被弾の揺れの倍率。levelUpScreen（計画書 p9 の L1）は強化の画面を、右に縦3段の札・左に動くプレビュー・左下に持ち物の形にする（Tab の持ち物の画面も）。levelUpEffect（計画書 p9 の L2）はレベルアップの瞬間に光の輪で敵を押し返し、levelUpSlow 秒ゆっくりにしてから画面を開き、選んだ札を自機へ吸い込ませる。blastShake（計画書 p11 の B3）：主武器の当たった所の爆発と印の起爆のカメラのゆれの倍率。撃破の光と画面の脈打ちには掛けない。1 で今まで。B4 で 0（命中したときの爆発ではゆらさない。被弾のゆれと画面のゆがみはそのまま）。",
     "blastShake": 0.0,
+    "killShake": 0.1,
+    "killShakeSeconds": 0.06,
+    "killVibrate": 0.2,
+    "killVibrateSeconds": 0.05,
+    "killInterval": 0.12,
     "cinematicTilt": 0.0,
     "compact": true,
     "hurtEdge": 0.3,

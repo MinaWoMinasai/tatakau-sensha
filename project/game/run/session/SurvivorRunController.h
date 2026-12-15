@@ -27,6 +27,7 @@
 #include "game/run/session/SurvivorRunParts.h"
 #include "game/run/session/SurvivorRunRecorder.h"
 #include "game/run/session/SurvivorRunState.h"
+#include "game/run/session/SurvivorKillFeel.h"
 #include "game/run/session/SurvivorSoundCues.h"
 #include "game/run/session/SurvivorSpawnWarnings.h"
 #include "game/run/session/SurvivorSpawner.h"
@@ -202,6 +203,7 @@ private:
     SurvivorResultScreen result_;
     SurvivorResultText resultText_;
     SurvivorSoundCues sounds_;
+    SurvivorKillFeel killFeel_;
 
     // 出撃の流れと、当てた・倒したときに起きること。
     SurvivorStageFlow stages_;

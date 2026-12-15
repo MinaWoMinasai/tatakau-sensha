@@ -31,30 +31,52 @@ bool StepBuild(myEngine::InitializationTask& task)
 } // namespace
 
 SurvivorRunController::SurvivorRunController(GameWorld& world)
-    : world_(world), cinematic_(world_), rival_(world_, config_, state_, cinematic_), hero_(world_, config_, state_, rival_), roster_(world_, config_),
-      spawner_(world_, config_, state_, rival_, random_,
-               {[this](Hint hint) { QueueHint(hint); },
-                [this](int rewards) {
-                    if (config_.heroes.levelUps && rewards > 0) {
-                        levelUp_.Add(rewards);
-                    }
-                }}),
+    : world_(world), cinematic_(world_), rival_(world_, config_, state_, cinematic_), hero_(world_, config_, state_, rival_),
+      roster_(world_, config_), spawner_(world_, config_, state_, rival_, random_,
+                                         {[this](Hint hint) {
+                                              QueueHint(hint);
+                                          },
+                                          [this](int rewards) {
+                                              if (config_.heroes.levelUps && rewards > 0) {
+                                                  levelUp_.Add(rewards);
+                                              }
+                                          }}),
       warnings_(world_, config_, state_, spawner_), heals_(world_, config_, random_), look_(world_), pages_(world_, audio_, options_),
       upgradeScreen_(world_, audio_, options_), cards_(config_, hero_),
       levelUp_(world_, config_, state_, hero_, audio_, upgradeScreen_, pages_, random_),
-      inventory_(world_, config_, state_, hero_, upgradeScreen_, pages_),
-      shop_(world_, config_, state_, hero_, pages_, random_, {[this] { stages_.Leave(); }, [this] { stages_.StartNext(); }}),
-      heroSelect_(config_, hero_, roster_, pages_, [this](size_t index) { StartHero(index); }),
+      inventory_(world_, config_, state_, hero_, upgradeScreen_, pages_), shop_(world_, config_, state_, hero_, pages_, random_,
+                                                                                {[this] {
+                                                                                     stages_.Leave();
+                                                                                 },
+                                                                                 [this] {
+                                                                                     stages_.StartNext();
+                                                                                 }}),
+      heroSelect_(config_, hero_, roster_, pages_,
+                  [this](size_t index) {
+                      StartHero(index);
+                  }),
       recorder_(world_, config_, state_, options_, hero_, rival_, spawner_, shop_),
       tutorialActions_({world_, config_, state_, hero_, spawner_, pickups_, heals_, levelUp_, audio_, recorder_, random_}),
-      tutorial_(world_, tutorialActions_), hud_(world_, config_, state_, hero_, rival_, tutorial_),
-      pause_(world_, menuKit_, audio_, cards_, [this](int selection) { LeaveRun(selection); }),
-      result_(world_, config_, state_, menuKit_, audio_, cards_, [this](int selection) { LeaveRun(selection); }),
+      tutorial_(world_, tutorialActions_), hud_(world_, config_, state_, hero_, rival_, tutorial_), pause_(world_, menuKit_, audio_, cards_,
+                                                                                                           [this](int selection) {
+                                                                                                               LeaveRun(selection);
+                                                                                                           }),
+      result_(world_, config_, state_, menuKit_, audio_, cards_,
+              [this](int selection) {
+                  LeaveRun(selection);
+              }),
       resultText_(world_, config_, state_, hero_, roster_, shop_), sounds_(world_, state_, hero_, rival_, spawner_, hud_, audio_),
+      killFeel_(world_, config_),
       stages_({world_, config_, state_, hero_, rival_, spawner_, pickups_, heals_, levelUp_, shop_, hud_, random_}),
       rewards_({world_, config_, state_, hero_, spawner_, pickups_, heals_, hud_, tutorial_, random_}),
-      tuning_(world_, config_, state_, spawner_, levelUp_, recorder_, [this] { ApplyChangedConfig(); }),
-      practice_(world_, [this](const char* prefab, const myEngine::Vector3& position, bool chase) { return spawner_.SpawnShape(prefab, position, chase); }),
+      tuning_(world_, config_, state_, spawner_, levelUp_, recorder_,
+              [this] {
+                  ApplyChangedConfig();
+              }),
+      practice_(world_,
+                [this](const char* prefab, const myEngine::Vector3& position, bool chase) {
+                    return spawner_.SpawnShape(prefab, position, chase);
+                }),
       parts_{world_,
              config_,
              state_,
@@ -83,8 +105,12 @@ SurvivorRunController::SurvivorRunController(GameWorld& world)
              tuning_,
              pause_,
              result_,
-             [this] { return IsPaused(); },
-             [this] { stages_.FinishWave(); }},
+             [this] {
+                 return IsPaused();
+             },
+             [this] {
+                 stages_.FinishWave();
+             }},
       menuFlow_(parts_)
 {
 }
@@ -504,6 +530,7 @@ void SurvivorRunController::UpdateAudio(float dt)
         return;
     }
     sounds_.Update();
+    killFeel_.Update(dt);
     const char* track = state_.stage == 0 ? "stage1" : "stage2";
     if (heroSelect_.IsOpen()) {
         track = "base";

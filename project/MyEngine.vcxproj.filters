@@ -594,6 +594,9 @@
     <ClCompile Include="game\run\session\SurvivorRunRecorder.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorKillFeel.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
     <ClCompile Include="game\run\session\SurvivorSoundCues.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
@@ -1245,6 +1248,9 @@
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\SurvivorRunRecorder.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorKillFeel.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\SurvivorSoundCues.h">
