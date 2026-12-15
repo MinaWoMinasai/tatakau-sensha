@@ -16,6 +16,8 @@ public:
         std::string icon;
         myEngine::Vector4 color{1.0f, 1.0f, 1.0f, 1.0f};
         std::string name;
+        /// @brief 種類の小見出し（主武器・必殺技・副武器など）。札の左上に、札と同じ色で出す。
+        std::string category;
         std::string level;
         std::string badge;
         /// @brief 1行の効果。2つ以上あるときは改行で分ける（3行まで）。

@@ -16,9 +16,11 @@ namespace survivor {
 inline const char* HeroSkillEffect(HeroSkill skill, int tier)
 {
     static constexpr std::array<std::array<const char*, kHeroSkillMaxTier>, kHeroSkillCount> kTexts{{
-        {"落ち着くと主武器の威力 +20%", "威力 +20% → +35%", "威力 +35% → +50%・ばらけ半分"},
-        {"一度の連射 5 → 6発", "一度の連射 6 → 7発", "一度の連射 7 → 8発"},
-        {"倒すと連射 +5%（4つまで）", "重なり 4 → 7つ", "重なり 7 → 10"},
+        {"止まるか、ゆっくり歩いている間\n主武器の威力 +20%", "止まっている間の威力 +20% → +35%",
+         "止まっている間の威力 +35% → +50%\n弾のばらけが半分になる"},
+        {"拡散連射の弾 5 → 6発", "拡散連射の弾 6 → 7発", "拡散連射の弾 7 → 8発"},
+        {"敵を倒すたび2.5秒、連射が5%速くなる\n倒し続けると4回まで重なる（最大 +20%）",
+         "重ねられる回数 4 → 7回\n連射の速さ 最大 +20% → +35%", "重ねられる回数 7 → 10回\n連射の速さ 最大 +35% → +50%"},
     }};
     return kTexts[static_cast<size_t>(skill)][static_cast<size_t>((std::clamp)(tier, 0, kHeroSkillMaxTier - 1))];
 }

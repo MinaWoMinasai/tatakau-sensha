@@ -205,10 +205,11 @@ void SurvivorLevelUpScreen::Layout(float dt)
 {
     batch_.Begin();
     const bool inventory = view_.inventory;
-    const auto title = Style(58.0f, true, "Bahnschrift"), subtitle = Style(22.0f, true, "Bahnschrift"), pending = Style(26.0f, true, "Bahnschrift"),
-               name = Style(inventory ? 19.0f : 27.0f, true, "Meiryo"), level = Style(inventory ? 15.0f : 20.0f, true, "Bahnschrift"),
-               badge = Style(15.0f, true, "Meiryo"), effect = Style(20.0f, false, "Meiryo"), key = Style(15.0f, true, "Bahnschrift"),
-               detail = Style(22.0f, true, "Meiryo"), group = Style(14.0f, false, "Meiryo");
+    const auto title = Style(58.0f, true, "Bahnschrift"), subtitle = Style(22.0f, true, "Bahnschrift"),
+               pending = Style(26.0f, true, "Bahnschrift"), name = Style(inventory ? 19.0f : 27.0f, true, "Meiryo"),
+               level = Style(inventory ? 15.0f : 20.0f, true, "Bahnschrift"), badge = Style(15.0f, true, "Meiryo"),
+               effect = Style(20.0f, false, "Meiryo"), key = Style(15.0f, true, "Bahnschrift"), detail = Style(22.0f, true, "Meiryo"),
+               group = Style(14.0f, false, "Meiryo"), category = Style(15.0f, true, "Meiryo");
     // 閉じる演出（計画書 p9 の L2）：選んだ札は自機へ吸い込まれ、ほかは消える。続けて選ぶときは、地は残す。
     const float close = IsClosing() && view_.closeSeconds > 0.0f ? (std::min)(1.0f, closing_ / view_.closeSeconds) : 0.0f;
     const float shown = (std::min)(1.0f, age_ / 0.18f);
@@ -271,6 +272,8 @@ void SurvivorLevelUpScreen::Layout(float dt)
             Text(card.level, level, rect.x + 72.0f, middle + 15.0f, 0.0f, myEngine::WithAlpha(color, alpha));
             continue;
         }
+        // 左上：種類の小見出し（札と同じ色）。
+        Text(card.category, category, rect.x + 20.0f, rect.y + 17.0f, 0.0f, myEngine::WithAlpha(color, alpha));
         const float size = 98.0f + 6.0f * lift_[i];
         Glow(card.icon, rect.x + 70.0f, middle, size, Dark(color, alpha * (0.75f + 0.25f * lift_[i])));
         const float textX = rect.x + 140.0f;
@@ -299,8 +302,10 @@ void SurvivorLevelUpScreen::Layout(float dt)
     // 左下：今の持ち物（枠と Lv の点）。持ち物の画面では、選んでいる物の効果。
     preview_.Queue(batch_, 1.0f - close);
     if (inventory) {
-        Text(view_.cards.empty() ? std::string("まだ何も持っていない") : view_.cards[selected_].effect, detail, 40.0f, 652.0f, 0.0f,
-             myEngine::WithAlpha(kInk, open));
+        // 札では改行している効果も、ここでは1行にする。
+        std::string text = view_.cards.empty() ? std::string("まだ何も持っていない") : view_.cards[selected_].effect;
+        std::replace(text.begin(), text.end(), '\n', ' ');
+        Text(text, detail, 40.0f, 652.0f, 0.0f, myEngine::WithAlpha(kInk, open));
         batch_.End();
         return;
     }

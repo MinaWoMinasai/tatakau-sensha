@@ -23,6 +23,16 @@ constexpr myEngine::Vector4 kMainColor{1.0f, 0.70f, 0.28f, 1.0f};
 constexpr myEngine::Vector4 kFillerColor{0.82f, 0.80f, 0.92f, 1.0f};
 // 技の強化の対象のうち、画面に出す物：主武器と Q。
 constexpr std::array<int, 2> kShownTargets{0, survivor::kUltimateTarget};
+// 札の左上の小見出し。持ち物の欄の名前（主武器・Q、副武器、パーク）とそろえる。
+constexpr const char* kSubCategory = "副武器";
+constexpr const char* kPerkCategory = "パーク";
+constexpr const char* kSkillCategory = "専用スキル";
+constexpr const char* kFillerCategory = "おまけ";
+
+const char* UpgradeCategory(int target)
+{
+    return target == survivor::kUltimateTarget ? "必殺技（Q）" : "主武器";
+}
 
 std::string LevelChange(int before)
 {
@@ -71,6 +81,7 @@ SurvivorUpgradeCards::Card SurvivorUpgradeCards::FillerCard(const SurvivorOffer&
 {
     Card card;
     card.color = kFillerColor;
+    card.category = kFillerCategory;
     card.name = hero_.Build().OfferName(offer);
     switch (static_cast<Filler>(offer.index)) {
     case Filler::Heal:
@@ -106,6 +117,7 @@ SurvivorUpgradeCards::Card SurvivorUpgradeCards::OfferCard(const SurvivorOffer& 
         before = build.SkillTier(skill);
         card.icon = SkillIcon(skill);
         card.color = kSkillColor;
+        card.category = kSkillCategory;
         card.name = survivor::GetHeroSkillInfo(skill).name;
         card.effect = survivor::HeroSkillEffect(skill, before);
         break;
@@ -115,6 +127,7 @@ SurvivorUpgradeCards::Card SurvivorUpgradeCards::OfferCard(const SurvivorOffer& 
         before = hero_.SubWeaponTier(weapon);
         card.icon = SubIcon(weapon);
         card.color = kSubColor;
+        card.category = kSubCategory;
         card.name = survivor::GetSubWeaponInfo(weapon).name;
         card.effect = survivor::SubWeaponEffect(config_.subWeapons, weapon, before);
         break;
@@ -123,6 +136,7 @@ SurvivorUpgradeCards::Card SurvivorUpgradeCards::OfferCard(const SurvivorOffer& 
         before = build.UpgradeTier(offer.index) + 1; // 技は始めから持っているので、Lv1 が段0
         card.icon = UpgradeIcon(hero_.Hero(), offer.index);
         card.color = kMainColor;
+        card.category = UpgradeCategory(offer.index);
         card.name = UpgradeName(hero_.Hero(), offer.index);
         card.effect = survivor::UpgradeEffect(hero_.Hero(), offer.index, build.UpgradeTier(offer.index));
         break;
@@ -132,6 +146,7 @@ SurvivorUpgradeCards::Card SurvivorUpgradeCards::OfferCard(const SurvivorOffer& 
         single = build.PerkMaxTier(index) <= 1;
         card.icon = perk.Icon();
         card.color = kPerkColor;
+        card.category = kPerkCategory;
         card.name = perk.name;
         card.effect = survivor::PerkChangeText(perk, before);
         break;
