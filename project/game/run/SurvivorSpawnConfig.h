@@ -244,6 +244,8 @@ struct SpawnConfig {
     /// compact が false なら前の HUD（左上の文字と、自機のまわりの弧）。scale は大きさ、offset は自機からバーまでの縦の間（1280×720 の座標）。
     struct HudConfig {
         bool compact = false;
+        /// @brief 経験値のバーを、自機の下ではなく画面の上の端いっぱいに出す。右にレベルの数字。
+        bool topExpBar = false;
         float scale = 1.0f;
         float offset = 52.0f;
         /// @brief 被弾・回復・立ち直りを、自機の上の数字で出す（計画書 p9 の H3）。「ダメージ」「修理」などの文字は出さない。

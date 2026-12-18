@@ -24,6 +24,8 @@ public:
         /// @brief 大きさの倍率と、自機からバーまでの縦の間（論理座標）。
         float scale = 1.0f;
         float offset = 52.0f;
+        /// @brief 経験値のバーを画面の上の端いっぱいに出す（自機の下には HP だけ）。
+        bool topExpBar = false;
     };
 
     void Initialize();
@@ -32,11 +34,16 @@ public:
     void Draw();
 
 private:
+    /// @brief 画面の上の端の経験値のバーと、右のレベルの数字。レベルが上がった直後は虹色に流れる。
+    void QueueTopExpBar(int level);
+
     NeonMenuKit kit_;
     float time_ = 0.0f;
     float shownExp_ = 0.0f;
     float gainFlash_ = 0.0f;
     float levelFlash_ = 0.0f;
+    /// @brief レベルが上がってから、上のバーが虹色に流れる残りの秒。
+    float rainbow_ = 0.0f;
     float lastExp_ = -1.0f;
     int lastLevel_ = -1;
 };

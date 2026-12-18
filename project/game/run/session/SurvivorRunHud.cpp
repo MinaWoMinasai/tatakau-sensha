@@ -111,6 +111,7 @@ void SurvivorRunHud::UpdateCompactHud(float dt)
     }
     state.scale = config_.hud.scale;
     state.offset = config_.hud.offset;
+    state.topExpBar = config_.hud.topExpBar;
     compactHud_.Update(dt, state);
 }
 
