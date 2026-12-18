@@ -11,6 +11,11 @@
 // 宿敵との戦闘中は、ふだんの追従と同じカメラ。傾きは hud.cinematicTilt の倍率を掛ける（既定 0 で真上から）。
 
 namespace gameplay {
+namespace {
+// 上下の黒い帯の高さ（論理座標 1280×720）。
+constexpr float kLetterboxHeight = 86.0f;
+} // namespace
+
 SurvivorCinematic::SurvivorCinematic(GameWorld& world) : world_(world), phase_(MakeIdlePhase()) {}
 
 SurvivorCinematic::~SurvivorCinematic() = default;
@@ -31,22 +36,7 @@ void SurvivorCinematic::CreateUi()
     constexpr myEngine::Vector4 kBarColor{0.0f, 0.0f, 0.0f, 0.92f};
     barTop_ = MakeSolidSprite({}, {}, kBarColor);
     barBottom_ = MakeSolidSprite({}, {}, kBarColor);
-    // 題字は文字ごとに1つ作り、遊んでいる間は文字を変えない。
-    myEngine::TextStyle style{};
-    style.fontFamily = "Meiryo";
-    style.fontSize = 40;
-    style.color = {1.0f, 0.55f, 0.45f, 1.0f};
-    style.outlineThickness = 0;
-    style.padding = 4;
-    auto title = [&](const char* text) {
-        auto label = std::make_unique<myEngine::TextLabel>();
-        label->Initialize(myEngine::SpriteCommon::GetInstance(), text, style);
-        label->SetAnchorPoint({0.5f, 0.5f});
-        label->SetPosition({static_cast<float>(myEngine::WinApp::kClientWidth) * 0.5f, static_cast<float>(myEngine::WinApp::kClientHeight) - 43.0f});
-        return label;
-    };
-    titleIntro_ = title("宿敵　出現");
-    titleDefeat_ = title("宿敵　撃破");
+    overlay_.Initialize();
 }
 
 void SurvivorCinematic::StartRivalIntro()
@@ -104,6 +94,10 @@ SurvivorCinematic::Event SurvivorCinematic::Update(float dt, const Frame& frame,
     shot_.distance += (target.distance - shot_.distance) * follow;
     shot_.tilt += (target.tilt - shot_.tilt) * follow;
     shot_.letterbox += (target.letterbox - shot_.letterbox) * (1.0f - std::exp(-dt * 6.0f));
+    const auto overlayScene = GetMode() == Mode::RivalIntro    ? SurvivorCinematicOverlay::Scene::RivalIntro
+                              : GetMode() == Mode::RivalDefeat ? SurvivorCinematicOverlay::Scene::RivalDefeat
+                                                               : SurvivorCinematicOverlay::Scene::None;
+    overlay_.Update(overlayScene, time_, kLetterboxHeight * shot_.letterbox, shot_.letterbox);
     return result.event;
 }
 
@@ -158,12 +152,12 @@ float SurvivorCinematic::RivalDefeatProgress() const
 
 void SurvivorCinematic::Draw()
 {
-    if (shot_.letterbox < 0.01f || !barTop_ || !barBottom_ || !titleIntro_ || !titleDefeat_) {
+    if (shot_.letterbox < 0.01f || !barTop_ || !barBottom_) {
         return;
     }
     const float width = static_cast<float>(myEngine::WinApp::kClientWidth);
     const float height = static_cast<float>(myEngine::WinApp::kClientHeight);
-    const float bar = 86.0f * shot_.letterbox;
+    const float bar = kLetterboxHeight * shot_.letterbox;
     myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
     barTop_->SetPosition({0.0f, 0.0f});
     barTop_->SetSize({width, bar});
@@ -173,14 +167,7 @@ void SurvivorCinematic::Draw()
     barBottom_->Update();
     barTop_->Draw();
     barBottom_->Draw();
-    // 題字は文字を変えずに2つ持つ。描画の途中で SetText すると文字の画像を作り直し、GPU が使用中の画像を解放して落ちるため。
-    myEngine::TextLabel* title = GetMode() == Mode::RivalIntro    ? titleIntro_.get()
-                                 : GetMode() == Mode::RivalDefeat ? titleDefeat_.get()
-                                                              : nullptr;
-    if (title) {
-        title->SetAlpha(shot_.letterbox);
-        title->Draw();
-    }
+    overlay_.Draw();
 }
 
 } // namespace gameplay

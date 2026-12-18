@@ -475,6 +475,7 @@
     <ClCompile Include="game\ui\session\GameplayHud.cpp" />
     <ClCompile Include="game\ui\session\SurvivorDamageNumbers.cpp" />
     <ClCompile Include="game\ui\session\SurvivorCompactHud.cpp" />
+    <ClCompile Include="game\ui\session\SurvivorCinematicOverlay.cpp" />
     <ClCompile Include="game\debug\MenuFlow.cpp" />
     <ClCompile Include="game\ui\session\NeonMenuKit.cpp" />
     <ClCompile Include="game\settings\UserSettings.cpp" />
@@ -624,6 +625,7 @@
     <ClInclude Include="game\ui\session\GameplayHud.h" />
     <ClInclude Include="game\ui\session\SurvivorDamageNumbers.h" />
     <ClInclude Include="game\ui\session\SurvivorCompactHud.h" />
+    <ClInclude Include="game\ui\session\SurvivorCinematicOverlay.h" />
     <ClInclude Include="game\debug\MenuFlow.h" />
     <ClInclude Include="game\ui\session\NeonMenuKit.h" />
     <ClInclude Include="game\settings\UserSettings.h" />

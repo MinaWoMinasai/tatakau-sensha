@@ -681,6 +681,9 @@
     <ClCompile Include="game\ui\session\SurvivorCompactHud.cpp">
       <Filter>game\ui\session</Filter>
     </ClCompile>
+    <ClCompile Include="game\ui\session\SurvivorCinematicOverlay.cpp">
+      <Filter>game\ui\session</Filter>
+    </ClCompile>
     <ClCompile Include="game\ui\session\SurvivorDamageNumbers.cpp">
       <Filter>game\ui\session</Filter>
     </ClCompile>
@@ -1407,6 +1410,9 @@
       <Filter>game\ui\session</Filter>
     </ClInclude>
     <ClInclude Include="game\ui\session\SurvivorCompactHud.h">
+      <Filter>game\ui\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\ui\session\SurvivorCinematicOverlay.h">
       <Filter>game\ui\session</Filter>
     </ClInclude>
     <ClInclude Include="game\ui\session\SurvivorDamageNumbers.h">

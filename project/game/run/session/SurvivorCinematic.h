@@ -1,6 +1,7 @@
 #pragma once
 #include "Sprite.h"
 #include "TextLabel.h"
+#include "game/ui/session/SurvivorCinematicOverlay.h"
 #include "game/session/GameWorld.h"
 #include <memory>
 #include <random>
@@ -59,7 +60,7 @@ public:
     /// @brief 演出のカメラがあれば、追従カメラの後にカメラの位置と傾きを上書きする。
     /// @note 傾けている間は、自機の照準を床の平面とのレイで求める。演出が終わると元の向きに戻す。
     void ApplyCamera();
-    /// @brief 上下の黒い帯と題字を描く。
+    /// @brief 上下の黒い帯と、警告・名前を描く。
     void Draw();
 
     Mode GetMode() const;
@@ -96,7 +97,7 @@ private:
     myEngine::Vector3 cameraBaseRotation_{};
     std::unique_ptr<myEngine::Sprite> barTop_;
     std::unique_ptr<myEngine::Sprite> barBottom_;
-    std::unique_ptr<myEngine::TextLabel> titleIntro_;
-    std::unique_ptr<myEngine::TextLabel> titleDefeat_;
+    // 帯の上に重ねる警告・名前・閃光。
+    SurvivorCinematicOverlay overlay_;
 };
 } // namespace gameplay
