@@ -267,10 +267,9 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
                 queueSegmentedArc(radius * 1.55f, 0.0f, 2.05f, 12, hpRatio, hpColor, radius * 0.30f, 12 - woundSegments);
             }
             // シールドはHPの弧のすぐ外側に、細い水色の弧として重ねる（試作のモードだけ）。
-            const float shieldMax = world_.resources.player_->GetVitality().GetShieldMax();
-            if (shieldMax > 0.0f) {
-                queueSegmentedArc(radius * 1.82f, 0.0f, 2.05f, 12, world_.resources.player_->GetVitality().GetShield() / shieldMax,
-                                  {0.55f, 1.35f, 1.95f, 1.0f}, radius * 0.13f);
+            const PlayerVitality& vitality = world_.resources.player_->GetVitality();
+            if (vitality.HasShield()) {
+                queueSegmentedArc(radius * 1.82f, 0.0f, 2.05f, 12, vitality.ShieldRatio(), {0.55f, 1.35f, 1.95f, 1.0f}, radius * 0.13f);
             }
             // スタミナはシールドと同じ場所に、細い黄緑の弧として出す。
             if (world_.runLook->playerStaminaArcs) {

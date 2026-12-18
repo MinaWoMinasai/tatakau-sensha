@@ -29,9 +29,9 @@ void PlayerVitality::Update(float deltaTime)
     if (shieldRegenWait_ > 0.0f) {
         shieldRegenWait_ = (std::max)(0.0f, shieldRegenWait_ - deltaTime);
     } else {
-        shield_ += GetShieldMax() * shieldConfig_.regenPerSecond * deltaTime;
+        shield_ += ShieldCapacity() * shieldConfig_.regenPerSecond * deltaTime;
     }
-    shield_ = (std::clamp)(shield_, 0.0f, GetShieldMax());
+    shield_ = (std::clamp)(shield_, 0.0f, ShieldCapacity());
 }
 
 void PlayerVitality::ResetForRoom()
@@ -198,7 +198,7 @@ void PlayerVitality::ConfigureShield(const ShieldConfig& config)
 {
     shieldConfig_ = config;
     shieldRegenWait_ = 0.0f;
-    shield_ = GetShieldMax();
+    shield_ = ShieldCapacity();
 }
 
 void PlayerVitality::ConfigureDamageRules(const DamageRules& rules)

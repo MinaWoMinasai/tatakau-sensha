@@ -132,16 +132,17 @@ public:
         shieldConfig_ = config;
     }
 
-    /// @brief 今のシールドの量。無効なら0。
-    float GetShield() const
+    /// @brief シールドを持っているか（無効か、上限が0なら偽）。
+    bool HasShield() const
     {
-        return shieldConfig_.enabled ? shield_ : 0.0f;
+        return ShieldCapacity() > 0.0f;
     }
 
-    /// @brief シールドの上限。無効なら0。
-    float GetShieldMax() const
+    /// @brief シールドの残りの割合（0〜1）。シールドが無ければ0。
+    float ShieldRatio() const
     {
-        return shieldConfig_.enabled ? static_cast<float>(maxHp_) * shieldConfig_.maxHpRatio : 0.0f;
+        const float capacity = ShieldCapacity();
+        return capacity > 0.0f ? shield_ / capacity : 0.0f;
     }
 
     /// @brief 被弾の決まりを入れ、傷と上限の記録を0に戻す。
@@ -197,6 +198,11 @@ public:
     }
 
 private:
+    /// @brief シールドの上限。無効なら0。
+    float ShieldCapacity() const
+    {
+        return shieldConfig_.enabled ? static_cast<float>(maxHp_) * shieldConfig_.maxHpRatio : 0.0f;
+    }
     /// @brief 被弾の決まりで量を決める。当たらないなら0。
     uint32_t ApplyRules(const Hit& hit);
     /// @brief 同じ相手の間隔か、共通の無敵時間で防ぐか。
