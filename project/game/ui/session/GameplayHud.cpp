@@ -162,8 +162,11 @@ void GameplayHud::DrawSprite()
     if (flowBannerText_ && world_.combatFlow->GetState() != GameFlowState::Playing && !(world_.survivorRunController->UsesResultScreen())) {
         flowBannerText_->Draw();
     }
+    // 明転（ブラウン管の電源が入る動き）の間は、画面の UI を出さず、明転の絵だけを描く。
     if (world_.combatFlow->GetPhase() != Phase::kFadeIn) {
         world_.survivorRunController->DrawUi();
+    }
+    if (!world_.titleDemoController->IsTitleDemo()) {
         world_.combatFlow->DrawFade();
     }
 }
