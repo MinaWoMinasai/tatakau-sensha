@@ -375,8 +375,9 @@ std::vector<Player::NeonBarrelLayout> Player::GetNeonBarrelLayouts() const
         layout.scale = barrels[i].scale;
         layout.angleRad = myEngine::ToRadians(barrels[i].angleDeg);
         layout.shape = barrels[i].shape;
-        layout.recoilOffset = weapons_.GetBarrelRecoil(i);
-        layout.muzzleFlashRatio = weapons_.GetMuzzleFlashRatio(i);
+        const PlayerWeapons::BarrelKickLook kick = weapons_.GetBarrelKick(i);
+        layout.recoilOffset = kick.recoil;
+        layout.muzzleFlashRatio = kick.muzzleFlash;
         layouts.push_back(layout);
     }
     return layouts;

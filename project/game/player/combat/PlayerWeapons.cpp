@@ -130,14 +130,13 @@ void PlayerWeapons::UpdateBarrelKicks(float deltaTime)
     }
 }
 
-float PlayerWeapons::GetBarrelRecoil(size_t barrel) const
+PlayerWeapons::BarrelKickLook PlayerWeapons::GetBarrelKick(size_t barrel) const
 {
-    return barrel < barrelKicks_.size() ? barrelKicks_[barrel].recoil : 0.0f;
-}
-
-float PlayerWeapons::GetMuzzleFlashRatio(size_t barrel) const
-{
-    return barrel < barrelKicks_.size() ? (std::clamp)(barrelKicks_[barrel].flashSeconds / kMuzzleFlashSeconds, 0.0f, 1.0f) : 0.0f;
+    if (barrel >= barrelKicks_.size()) {
+        return {};
+    }
+    const auto& kick = barrelKicks_[barrel];
+    return {kick.recoil, (std::clamp)(kick.flashSeconds / kMuzzleFlashSeconds, 0.0f, 1.0f)};
 }
 
 float PlayerWeapons::RollCrit()

@@ -73,8 +73,8 @@ void PlayerLook::PlaceBarrels(const myEngine::Transform& body, const myEngine::V
     for (size_t i = 0; i < barrels_.size(); ++i) {
         Barrel& barrel = barrels_[i];
         const GunBarrelConfig& config = configs[i];
-        barrel.transform.translate = body.translate + forward * (config.offset.x - weapons.GetBarrelRecoil(i)) + right * config.offset.y +
-                                     myEngine::Vector3{0.0f, 0.0f, config.offset.z};
+        barrel.transform.translate = body.translate + forward * (config.offset.x - weapons.GetBarrelKick(i).recoil) +
+                                     right * config.offset.y + myEngine::Vector3{0.0f, 0.0f, config.offset.z};
         barrel.transform.rotate = body.rotate;
         barrel.transform.rotate.z += myEngine::ToRadians(config.angleDeg);
         barrel.transform.scale = config.scale;

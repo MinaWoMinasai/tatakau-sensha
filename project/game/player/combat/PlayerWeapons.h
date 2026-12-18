@@ -218,10 +218,15 @@ public:
 
     /// @brief 砲身の反動と発光を、時間の分だけ戻す。
     void UpdateBarrelKicks(float deltaTime);
-    /// @brief 砲身の後退（ワールド単位）。
-    float GetBarrelRecoil(size_t barrel) const;
-    /// @brief 発光の残り（0〜1）。
-    float GetMuzzleFlashRatio(size_t barrel) const;
+
+    /// @brief 砲身1本の撃った後の見た目：後退（ワールド単位）と発光の残り（0〜1）。
+    struct BarrelKickLook {
+        float recoil = 0.0f;
+        float muzzleFlash = 0.0f;
+    };
+
+    /// @brief 砲身の撃った後の見た目を返す。範囲の外の砲身は0。
+    BarrelKickLook GetBarrelKick(size_t barrel) const;
 
     std::vector<SpecialCombatEvent> ConsumeSpecialCombatEvents();
 
