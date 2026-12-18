@@ -203,9 +203,8 @@ void SurvivorNeonLook::UpdateBossTank(float dt, const survivor::SpawnConfig& con
     out.bossTreadLeft = bossPose_.TreadLeft();
     out.bossTreadRight = bossPose_.TreadRight();
     out.bossSpeed = bossPose_.Speed();
-    world_.resources.enemy_->SetRivalBulletSpeedScale(look.bulletSpeed);
-    // 弾の当たりを、針の先の長さに合わせる（計画書 p12 の E3。針は中心から front × 大きさだけ前に出る）。
-    world_.resources.enemy_->SetRivalBulletRadius((std::clamp)(config.glow.needle.front * look.bulletScale, 0.2f, 0.8f));
+    // 弾の当たりを、針の先の長さに合わせる（針は中心から front × 大きさだけ前に出る）。
+    world_.resources.enemy_->ShapeRivalBullets({look.bulletSpeed, (std::clamp)(config.glow.needle.front * look.bulletScale, 0.2f, 0.8f)});
 }
 
 } // namespace gameplay

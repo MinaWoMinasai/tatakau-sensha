@@ -216,10 +216,10 @@ void RivalPilot::Fire(const Context& context, const RivalBossCombat::Shot& shot)
     AttackParam param{};
     param.bulletCount = 1;
     param.randomSpread = false;
-    param.bulletSpeed = kBulletSpeed * (shot.pattern == Pattern::FanBurst ? kFanSpeedScale : 1.0f) * bulletSpeedScale_;
+    param.bulletSpeed = kBulletSpeed * (shot.pattern == Pattern::FanBurst ? kFanSpeedScale : 1.0f) * bulletShape_.speedScale;
     param.damage = kBulletDamage;
     param.bossBullet = true;
-    param.bulletRadius = bulletRadius_;
+    param.bulletRadius = bulletShape_.radius;
     // 宿敵の弾には専用の最低耐久度を適用する。ふつうの射撃の弾設定とは別経路。
     param.bulletHp = (std::max)(tankspecial::kBossEnemyBulletHp, context.bulletHp);
     param.bulletPenetration = kBulletPenetration;

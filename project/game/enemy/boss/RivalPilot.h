@@ -44,15 +44,17 @@ public:
     {
         combat_.SetTuning(tuning);
     }
-    /// @brief 弾の速さの倍率。
-    void SetBulletSpeedScale(float scale)
+
+    /// @brief 撃つ弾の形：速さの倍率と、当たりの半径（0なら弾の既定値）。
+    struct BulletShape {
+        float speedScale = 1.0f;
+        float radius = 0.0f;
+    };
+
+    /// @brief 撃つ弾の形を替える。次に撃つ弾から効く。
+    void ShapeBullets(const BulletShape& shape)
     {
-        bulletSpeedScale_ = scale;
-    }
-    /// @brief 弾の半径。0なら弾の既定値。
-    void SetBulletRadius(float radius)
-    {
-        bulletRadius_ = radius;
+        bulletShape_ = shape;
     }
 
     /// @brief 行動を進め、速度（60FPS基準の1フレームあたり）と向きを決める。
@@ -94,7 +96,6 @@ private:
     myEngine::Vector3 pathDirection_{};
     float pathTimer_ = 0.0f;
     float strafeSign_ = 1.0f;
-    float bulletSpeedScale_ = 1.0f;
-    float bulletRadius_ = 0.0f;
+    BulletShape bulletShape_{};
 };
 } // namespace boss

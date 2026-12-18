@@ -167,15 +167,11 @@ public:
     /// @note ResetRunEncounterの後に呼ぶ。有効化時は通常敵への敵対・捕食を止める。無効化だけでは捕食設定を復元しない。
     void EnableRival(bool enabled);
     RivalCombatStatus GetRivalCombatStatus() const;
-    /// @brief 宿敵の弾の速さの倍率。次に撃つ弾から効く。
-    void SetRivalBulletSpeedScale(float scale)
+
+    /// @brief 宿敵の撃つ弾の速さと当たりの半径。次に撃つ弾から効く。
+    void ShapeRivalBullets(const boss::RivalPilot::BulletShape& shape)
     {
-        rival_.SetBulletSpeedScale(scale);
-    }
-    /// @brief 宿敵の弾の当たりの半径（0で既定値）。次に撃つ弾から効く。
-    void SetRivalBulletRadius(float radius)
-    {
-        rival_.SetBulletRadius(radius);
+        rival_.ShapeBullets(shape);
     }
     /// @brief 宿敵の誘導弾と突進の予告の調整。
     void SetRivalTuning(const RivalBossCombat::Tuning& tuning)
