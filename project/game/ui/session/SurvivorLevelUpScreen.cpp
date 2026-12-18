@@ -1,6 +1,7 @@
 #include "game/ui/session/SurvivorLevelUpScreen.h"
 #include "game/run/SurvivorAbilityInfo.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <sstream>
 
@@ -17,6 +18,16 @@ constexpr Color kPerk{0.37f, 0.78f, 1.0f, 1.0f};
 constexpr Color kGold{1.0f, 0.83f, 0.30f, 1.0f};
 constexpr float kWidth = 1280.0f;
 constexpr float kHeight = 720.0f;
+// 選んでいる札の動き：縁が脈打つ強さと速さ、アイコンが揺れる幅と速さ。
+constexpr float kBreatheDepth = 0.18f;
+constexpr float kBreatheSpeed = 5.0f;
+constexpr float kIconBob = 3.0f;
+constexpr float kIconBobSpeed = 3.2f;
+// 選んでいる札の上を、光の帯がときどき横切る：周期（秒）・横切るのにかける秒・帯の幅・濃さ。
+constexpr float kShinePeriod = 1.8f;
+constexpr float kShineSeconds = 0.5f;
+constexpr float kShineWidth = 46.0f;
+constexpr float kShineAlpha = 0.10f;
 const std::string kIconFolder = "resources/endless_ui/";
 const std::string kWhite = "resources/white512x512.png";
 
@@ -189,6 +200,24 @@ void SurvivorLevelUpScreen::Panel(const Rect& rect, const Color& color)
     batch_.Quad(SurvivorQuadBatch::Panel, kWhite, {rect.x + rect.width * 0.5f, rect.y + rect.height * 0.5f}, {rect.width, rect.height}, 0.0f, Linear(color));
 }
 
+void SurvivorLevelUpScreen::QueueShine(const Rect& rect, float alpha)
+{
+    const float phase = std::fmod(time_, kShinePeriod) / kShineSeconds;
+    if (phase >= 1.0f || alpha <= 0.0f) {
+        return;
+    }
+    // 帯は、真ん中が濃く両側が薄い3本の縦の板を重ねる。札の外へははみ出さない。
+    const float center = rect.x - kShineWidth + (rect.width + kShineWidth * 2.0f) * phase;
+    constexpr std::array<float, 3> kShares{1.0f, 0.55f, 0.25f};
+    for (size_t layer = 0; layer < kShares.size(); ++layer) {
+        const float half = kShineWidth * 0.5f * static_cast<float>(layer + 1) / static_cast<float>(kShares.size());
+        const float left = (std::max)(rect.x, center - half), right = (std::min)(rect.x + rect.width, center + half);
+        if (right > left) {
+            Panel({left, rect.y, right - left, rect.height}, {1.0f, 1.0f, 1.0f, kShineAlpha * kShares[layer] * alpha});
+        }
+    }
+}
+
 void SurvivorLevelUpScreen::Glow(const std::string& icon, float x, float y, float size, const Color& color)
 {
     const auto& names = IconNames();
@@ -258,13 +287,18 @@ void SurvivorLevelUpScreen::Layout(float dt)
         const float alpha = enter * (1.0f - close);
         const float tint = 0.05f + 0.09f * lift_[i];
         Panel(rect, {0.045f + color.x * tint, 0.04f + color.y * tint, 0.10f + color.z * tint, 0.97f * alpha});
-        const float edge = 0.30f + 0.70f * lift_[i];
+        // 選んでいる札の縁は、ゆっくり脈打つ。
+        const float breathe = kBreatheDepth * std::sin(time_ * kBreatheSpeed) * lift_[i];
+        const float edge = (std::min)(1.0f, 0.30f + 0.70f * lift_[i] + breathe);
         const float line = selected ? 2.0f : 1.0f;
         const Color border = myEngine::WithAlpha(Dark(color, edge), alpha);
         Panel({rect.x, rect.y, rect.width, line}, border);
         Panel({rect.x, rect.y + rect.height - line, rect.width, line}, border);
         Panel({rect.x + rect.width - line, rect.y, line, rect.height}, border);
         Panel({rect.x, rect.y, view_.inventory ? 4.0f : 7.0f, rect.height}, myEngine::WithAlpha(color, alpha));
+        if (selected && !view_.inventory) {
+            QueueShine(rect, alpha * lift_[i]);
+        }
         const float middle = rect.y + rect.height * 0.5f;
         if (view_.inventory) {
             Glow(card.icon, rect.x + 38.0f, middle, 50.0f, Dark(color, alpha * (0.7f + 0.3f * lift_[i])));
@@ -275,7 +309,9 @@ void SurvivorLevelUpScreen::Layout(float dt)
         // 左上：種類の小見出し（札と同じ色）。
         Text(card.category, category, rect.x + 20.0f, rect.y + 17.0f, 0.0f, myEngine::WithAlpha(color, alpha));
         const float size = 98.0f + 6.0f * lift_[i];
-        Glow(card.icon, rect.x + 70.0f, middle, size, Dark(color, alpha * (0.75f + 0.25f * lift_[i])));
+        // 選んでいる札のアイコンは、ふわふわ上下に揺れる。
+        const float bob = kIconBob * std::sin(time_ * kIconBobSpeed) * lift_[i];
+        Glow(card.icon, rect.x + 70.0f, middle + bob, size, Dark(color, alpha * (0.75f + 0.25f * lift_[i])));
         const float textX = rect.x + 140.0f;
         const float nameWidth = Text(card.name, name, textX, rect.y + 48.0f, 0.0f, myEngine::WithAlpha(kInk, alpha));
         const float levelX = textX + nameWidth + 14.0f;

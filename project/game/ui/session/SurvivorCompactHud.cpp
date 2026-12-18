@@ -17,6 +17,10 @@ Color Track(const Color& color)
     return {color.x * kTrack, color.y * kTrack, color.z * kTrack, 1.0f};
 }
 
+// HP が減ったときの、管の光と揺れの長さ（秒）と揺れの幅・速さ。
+constexpr float kHurtFlashSeconds = 0.3f;
+constexpr float kHurtShake = 3.0f;
+constexpr float kHurtShakeSpeed = 70.0f;
 // 上の経験値のバー：画面の端からの間・縦の位置・太さ、レベルの数字の大きさ。
 constexpr float kTopBarMargin = 40.0f;
 constexpr float kTopBarY = 17.0f;
@@ -59,6 +63,11 @@ void SurvivorCompactHud::Update(float dt, const State& state)
     }
     lastLevel_ = state.level;
     lastExp_ = expRatio;
+    if (lastHp_ >= 0.0f && state.hpRatio < lastHp_ - 0.0001f) {
+        hurtFlash_ = kHurtFlashSeconds;
+    }
+    lastHp_ = state.hpRatio;
+    hurtFlash_ = (std::max)(0.0f, hurtFlash_ - dt);
     gainFlash_ = (std::max)(0.0f, gainFlash_ - dt);
     levelFlash_ = (std::max)(0.0f, levelFlash_ - dt);
     rainbow_ = (std::max)(0.0f, rainbow_ - dt);
@@ -78,13 +87,16 @@ void SurvivorCompactHud::Update(float dt, const State& state)
     // 自機の下：HP・経験値の管と、右に Q の輪（モックの大きさ。1ワールド単位＝32）。
     const float s = state.scale;
     const float width = 96.0f * s;
-    const myEngine::Vector2 anchor{std::round(state.anchor.x), std::round(state.anchor.y)};
+    const float hurt = hurtFlash_ / kHurtFlashSeconds;
+    const float shake = kHurtShake * hurt * std::sin(time_ * kHurtShakeSpeed);
+    const myEngine::Vector2 anchor{std::round(state.anchor.x + shake), std::round(state.anchor.y)};
     const float left = anchor.x - width * 0.5f;
     const float hpY = anchor.y + state.offset + 4.0f * s;
     const float expY = hpY + 10.0f * s;
     const float danger = state.hpRatio < 0.3f ? 0.5f + 0.5f * std::sin(time_ * 10.0f) : 0.0f;
     // HP は緑（計画書 p12 の U1。少なくなったら点滅するのは今までどおり）。
-    tube(left, hpY, width, 3.2f * s, state.hpRatio, Track(menucolor::kGreen), menucolor::kGreen, 0.55f + 0.6f * danger, 0.80f);
+    tube(left, hpY, width, 3.2f * s, state.hpRatio, Track(menucolor::kGreen), menucolor::kGreen, 0.55f + 0.6f * danger + 0.8f * hurt,
+         0.80f + 0.2f * hurt);
     const float wound = width * (std::clamp)(state.woundRatio, 0.0f, 1.0f);
     if (wound > 1.0f) {
         const Color grey{0.5f, 0.5f, 0.56f, 1.0f};

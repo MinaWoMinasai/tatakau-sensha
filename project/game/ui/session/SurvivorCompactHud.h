@@ -46,5 +46,8 @@ private:
     float rainbow_ = 0.0f;
     float lastExp_ = -1.0f;
     int lastLevel_ = -1;
+    /// @brief HP が減った直後に、HP の管が白く光って小刻みに揺れる残りの秒。
+    float hurtFlash_ = 0.0f;
+    float lastHp_ = -1.0f;
 };
 } // namespace gameplay

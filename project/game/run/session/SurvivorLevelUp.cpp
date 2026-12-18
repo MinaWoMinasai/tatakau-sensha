@@ -1,6 +1,7 @@
 #include "game/run/session/SurvivorLevelUp.h"
 #include "Calculation.h"
 #include "game/render/neon/NeonGridRenderer.h"
+#include "game/render/neon/RainbowColor.h"
 #include "game/run/session/SurvivorAudio.h"
 #include "game/run/session/SurvivorHero.h"
 #include "game/run/session/SurvivorItemViews.h"
@@ -27,15 +28,21 @@ constexpr float kCloseSeconds = 0.24f;
 /// @brief 覚醒の手前の札の金色。
 constexpr myEngine::Vector4 kAwakenColor{1.9f, 1.5f, 0.4f, 1.0f};
 
-/// @brief 広がる輪1つ：広がりきったときの半径・線の太さ・光の色。
+/// @brief 広がる輪1つ：広がりきったときの半径・線の太さ・光の色。rainbow なら、色の代わりに輪のまわりで虹色に流れる（color.x が明るさ）。
 struct BurstRing {
     float radius;
     float width;
     myEngine::Vector3 color;
+    bool rainbow = false;
 };
 
-// 水色の大きな輪と、少し遅れて広がる白い輪。
-constexpr std::array<BurstRing, 2> kBurstRings{{{7.0f, 0.16f, {0.55f, 1.5f, 2.4f}}, {4.6f, 0.08f, {1.6f, 1.7f, 1.8f}}}};
+// 虹色の大きな輪と、少し遅れて広がる白い輪。
+constexpr std::array<BurstRing, 2> kBurstRings{{{7.0f, 0.16f, {2.2f, 0.0f, 0.0f}, true}, {4.6f, 0.08f, {1.6f, 1.7f, 1.8f}}}};
+// 虹色の輪の色が、輪のまわりで何周するかと、広がる間に色が回る量（周）。
+constexpr float kBurstRainbowWaves = 2.0f;
+constexpr float kBurstRainbowTurn = 0.6f;
+// 虹色の濃さ（1 で原色）。
+constexpr float kBurstRainbowSaturation = 0.85f;
 } // namespace
 
 void SurvivorLevelUp::Add(int count)
@@ -235,7 +242,13 @@ void SurvivorLevelUp::QueueBurst(myEngine::NeonGridRenderer& renderer) const
             return burstAt_ + myEngine::Vector3{std::cos(angle) * radius, std::sin(angle) * radius, kBurstHeight};
         };
         for (int n = 0; n < kBurstSides; ++n) {
-            renderer.QueueLine(at(n), at(n + 1), ring.width, color);
+            if (!ring.rainbow) {
+                renderer.QueueLine(at(n), at(n + 1), ring.width, color);
+                continue;
+            }
+            const float hue = kBurstRainbowWaves * static_cast<float>(n) / kBurstSides + kBurstRainbowTurn * t;
+            const myEngine::Vector3 rgb = RainbowColor(hue, kBurstRainbowSaturation) * (ring.color.x * light);
+            renderer.QueueLine(at(n), at(n + 1), ring.width, {rgb.x, rgb.y, rgb.z, 1.0f});
         }
     }
 }

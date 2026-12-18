@@ -110,6 +110,8 @@ private:
     };
     Rect CardRect(size_t index) const;
     void Panel(const Rect& rect, const myEngine::Vector4& color);
+    /// @brief 選んでいる札の上を横切る光の帯。
+    void QueueShine(const Rect& rect, float alpha);
     void Glow(const std::string& icon, float x, float y, float size, const myEngine::Vector4& color);
     /// @brief 文字を積み、幅を返す。
     float Text(const std::string& text, const myEngine::TextStyle& style, float x, float y, float anchorX, const myEngine::Vector4& color);
