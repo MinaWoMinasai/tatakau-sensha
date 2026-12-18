@@ -306,7 +306,7 @@ void BulletManager::QueueKillBurst(const Bullet& bullet, const myEngine::Vector3
     } else {
         ++shooterStats_.burstTriggers;
         damage = tankshooter::Damage(bullet.GetDamage(), .35f, bullet.GetShooterAbilities().burstPower);
-        repeats = killBurstRepeats_;
+        repeats = rules_.killBurstRepeats;
     }
     // 再発動は向きを半分ずらし、最初の破裂と同じ線に重ならないようにする。
     const float offset = repeat ? myEngine::kPi / tankshooter::kBurstChildren : 0.0f;
@@ -340,7 +340,7 @@ void BulletManager::NotifyPlayerHit(Bullet& bullet, Collider& target, bool kille
     // 試作の榴弾砲：当たった場所で爆発し、まわりの敵にも当てる。弾ごとの爆発（機体のロケット）があれば、そちらを使う。
     const Bullet::Blast& blast = bullet.GetBlast();
     const bool ownBlast = blast.radius > 0.0f;
-    const float blastRadius = ownBlast ? blast.radius : impactBlastRadius_;
+    const float blastRadius = ownBlast ? blast.radius : rules_.impactBlast.radius;
     if (ownBlast && killed) {
         ++shooterStats_.bulletBlastKills;
     }
@@ -348,14 +348,15 @@ void BulletManager::NotifyPlayerHit(Bullet& bullet, Collider& target, bool kille
         const auto center = target.GetWorldPosition();
         ++(ownBlast ? shooterStats_.bulletBlasts : shooterStats_.impactBlasts);
         BuildEventAt(BuildEventKind::Detonation, center, center, blastRadius);
-        myEngine::ParticleManager::GetInstance()->EmitNeonDeathEffect(center, impactBlastColor_, {1.6f, 1.1f, 0.4f, 0.0f}, 1.1f, blastShake_);
+        myEngine::ParticleManager::GetInstance()->EmitNeonDeathEffect(center, rules_.impactBlastColor, {1.6f, 1.1f, 0.4f, 0.0f}, 1.1f,
+                                                                      blastShake_);
         for (auto* candidate : LiveCombatTargets()) {
             if (myEngine::Length(candidate->GetWorldPosition() - center) > blastRadius + candidate->GetRadius() ||
                 !HasClearLink(center, candidate->GetWorldPosition())) {
                 continue;
             }
-            const float scale =
-                candidate == &target ? (ownBlast ? blast.center : impactBlastCenter_) : (ownBlast ? blast.splash : impactBlastSplash_);
+            const float scale = candidate == &target ? (ownBlast ? blast.center : rules_.impactBlast.center)
+                                                     : (ownBlast ? blast.splash : rules_.impactBlast.splash);
             if (scale > 0.0f && DamageBuildTarget(candidate, tankshooter::Damage(bullet.GetDamage(), scale), center)) {
                 QueueKillBurst(bullet, candidate->GetWorldPosition());
                 if (ownBlast) {
@@ -367,12 +368,12 @@ void BulletManager::NotifyPlayerHit(Bullet& bullet, Collider& target, bool kille
     // 1回の連鎖内で同じ衝突IDを選び直さない。各段で生存対象を取り直し、前段の撃破を反映する。
     if (ability.chain) {
         myEngine::Vector3 from = target.GetWorldPosition();
-        // 届く数と距離は、雷鳴（SetChainBoost）で伸びる。
+        // 届く数と距離は、雷鳴（ShotRules の chainExtraTargets）で伸びる。
         std::array<uint64_t, 1 + tankshooter::kChainTargets + 5> visited{target.GetCollisionId()};
-        const int hops = tankshooter::kChainTargets + chainExtraTargets_;
+        const int hops = tankshooter::kChainTargets + rules_.chainExtraTargets;
         for (int hop = 0; hop < hops; ++hop) {
             Collider* nearest = nullptr;
-            float distance = tankshooter::kChainRadius * chainRadiusScale_;
+            float distance = tankshooter::kChainRadius * rules_.chainRadiusScale;
             for (auto* candidate : LiveCombatTargets()) {
                 if (std::find(visited.begin(), visited.end(), candidate->GetCollisionId()) != visited.end()) {
                     continue;
@@ -398,13 +399,14 @@ void BulletManager::NotifyPlayerHit(Bullet& bullet, Collider& target, bool kille
         }
     }
     // 起爆は命中の蓄積が条件を満たしたときだけ（試作の狙撃は、倒したときにも起爆する）。中心・周囲・ボスの倍率を分け、撃破時の破裂も予約する。
-    if (ability.mark && (killed ? markOnKill_
-                                : marks_.Hit(target.GetCollisionId(), ColliderCast<Enemy>(&target) != nullptr, markNeeded_, markNeededBoss_))) {
+    if (ability.mark &&
+        (killed ? rules_.markOnKill
+                : marks_.Hit(target.GetCollisionId(), ColliderCast<Enemy>(&target) != nullptr, rules_.markNeeded, rules_.markNeededBoss))) {
         const auto center = target.GetWorldPosition();
         ++shooterStats_.detonations;
         BuildEventAt(BuildEventKind::Detonation, center, center, 2.8f);
         // 試作の狙撃（倒したときも起爆）は、よく起きるので、輪に加えて光の粒で爆発を見せる。
-        if (markOnKill_) {
+        if (rules_.markOnKill) {
             myEngine::ParticleManager::GetInstance()->EmitNeonDeathEffect(center, {1.8f, 0.35f, 0.30f, 1.0f}, {1.6f, 1.1f, 0.4f, 0.0f}, 1.3f, blastShake_);
         }
         for (auto* candidate : LiveCombatTargets()) {

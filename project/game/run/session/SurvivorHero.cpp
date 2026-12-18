@@ -153,13 +153,17 @@ void SurvivorHero::ApplyWeaponEffects()
     auto& player = *world_.resources.player_;
     TankRunModifiers modifiers{};
     modifiers.enabled = true;
+    BulletManager::ShotRules rules{};
     // 形態の固有の能力：狙撃の印の爆破、反射砲の跳ね返り。
     if (form_ != survivor::FormId::Count) {
         const auto& form = config_.forms[static_cast<size_t>(form_)];
         modifiers.markDetonation = form.markDetonation;
         modifiers.survivorWallBounces = form.wallBounces;
-        world_.resources.bulletManager_->SetMarkThreshold(form.markDetonation ? form.markHits : 4,
-                                                          form.markDetonation ? form.markHits + 1 : 6, form.markDetonation);
+        if (form.markDetonation) {
+            rules.markNeeded = form.markHits;
+            rules.markNeededBoss = form.markHits + 1;
+            rules.markOnKill = true;
+        }
     }
     // 武器の誘導：弾が近くの敵へ曲がる。
     if (const survivor::WeaponDefinition* weapon = ActiveWeapon(); weapon && weapon->homingPower > 0.0f) {
@@ -167,23 +171,19 @@ void SurvivorHero::ApplyWeaponEffects()
         modifiers.homingPower = weapon->homingPower;
     }
     player.SetRunModifiers(modifiers);
-    world_.resources.bulletManager_->SetKillBurstRepeats(0);
-    // 雷砲（形態）：放電の届く数と距離を伸ばす（届く数は SetChainBoost が5まで）。
-    int chainExtra = 0;
-    float chainRadius = 1.0f;
+    // 雷砲（形態）：放電の届く数と距離を伸ばす（届く数は5まで）。
     if (form_ != survivor::FormId::Count) {
-        chainExtra += config_.forms[static_cast<size_t>(form_)].chainExtraTargets;
-        chainRadius *= config_.forms[static_cast<size_t>(form_)].chainRadiusScale;
+        rules.chainExtraTargets = config_.forms[static_cast<size_t>(form_)].chainExtraTargets;
+        rules.chainRadiusScale = config_.forms[static_cast<size_t>(form_)].chainRadiusScale;
     }
-    world_.resources.bulletManager_->SetChainBoost(chainExtra, chainRadius);
     // 榴弾砲や、ショップの強化の小さな爆発：当たった場所で爆発する。
-    const survivor::WeaponDefinition* weapon = ActiveWeapon();
-    if (weapon && weapon->blastRadius > 0.0f) {
-        world_.resources.bulletManager_->SetImpactBlast(weapon->blastRadius, weapon->blastCenter, weapon->blastSplash,
-                                                        weapon->color.w > 0.0f ? weapon->color : myEngine::Vector4{1.9f, 0.7f, 0.2f, 1.0f});
-    } else {
-        world_.resources.bulletManager_->SetImpactBlast(0.0f, 0.0f, 0.0f, {});
+    if (const survivor::WeaponDefinition* weapon = ActiveWeapon(); weapon && weapon->blastRadius > 0.0f) {
+        rules.impactBlast = {weapon->blastRadius, weapon->blastCenter, weapon->blastSplash};
+        if (weapon->color.w > 0.0f) {
+            rules.impactBlastColor = weapon->color;
+        }
     }
+    world_.resources.bulletManager_->ApplyShotRules(rules);
 
     player.GetWeapons().SetHeatConfig(config_.heat);
     // 全周のシールドは使わない。
