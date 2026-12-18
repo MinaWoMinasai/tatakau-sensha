@@ -701,9 +701,9 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
                                : type == ExpEnemyType::Pentagon ? world_.visuals->expEnemyNeonPentagonRadius
                                : type == ExpEnemyType::Shooter  ? world_.visuals->expEnemyNeonShooterRadius
                                                                 : world_.visuals->expEnemyNeonSquareSize * 0.70710678f;
-            const myEngine::Vector3 visual = enemy->GetVisualScale();
+            const myEngine::Vector3 visual = enemy->GetVisualTransform().scale;
             const float scale = (std::max)({visual.x, visual.y, visual.z});
-            const float rotation = enemy->GetVisualRotation() + (sides == 4 ? myEngine::kHalfPi * 0.5f : -myEngine::kHalfPi);
+            const float rotation = enemy->GetVisualTransform().rotate.z + (sides == 4 ? myEngine::kHalfPi * 0.5f : -myEngine::kHalfPi);
             myEngine::Vector3 points[20]{};
             const myEngine::Vector3 center = enemy->GetWorldPosition() + myEngine::Vector3{0, 0, 0.345f};
             for (int i = 0; i < sides; ++i) {

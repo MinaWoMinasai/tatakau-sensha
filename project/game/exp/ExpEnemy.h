@@ -387,34 +387,21 @@ public:
         return visualColor_;
     }
 
-    /// @brief 表示用のZ軸回転角（ラジアン）を返す。
-    float GetVisualRotation() const
+    /// @brief 表示用の大きさ・回転（ラジアン）・位置を返す。平たい図形は rotate.z を向きに使う。
+    const myEngine::Transform& GetVisualTransform() const
     {
-        return worldTransform_.rotate.z;
+        return worldTransform_;
     }
 
-    /// @brief 表示用の各軸回転角（ラジアン）を借用参照で返す。
-    const myEngine::Vector3& GetVisualRotate() const
-    {
-        return worldTransform_.rotate;
-    }
+    /// @brief 動かない砲の見た目の合図：撃つ前の予告の進み（warning）と、撃った直後の光の残り（muzzleFlash）。
+    struct ShooterCue {
+        float warning = 0.0f;
+        float muzzleFlash = 0.0f;
+    };
 
-    /// @brief 表示倍率を返す。
-    const myEngine::Vector3& GetVisualScale() const
+    ShooterCue GetShooterCue() const
     {
-        return worldTransform_.scale;
-    }
-
-    /// @brief 動かない砲が撃つ前の予告の進みを返す。
-    float GetShooterWarningRatio() const
-    {
-        return turret_.GetWarningRatio();
-    }
-
-    /// @brief 動かない砲が撃った直後の光の残りを返す。
-    float GetShooterMuzzleFlashRatio() const
-    {
-        return turret_.GetMuzzleFlashRatio();
+        return {turret_.GetWarningRatio(), turret_.GetMuzzleFlashRatio()};
     }
 
     /// @brief 種類がネオン表示対象かを返す。描画方式の有効化は別途確認する。

@@ -223,7 +223,7 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
             }
             continue;
         }
-        const myEngine::Vector3 visualScale = expEnemy->GetVisualScale();
+        const myEngine::Vector3 visualScale = expEnemy->GetVisualTransform().scale;
         const float scalePulse = maxScaleComponent(visualScale);
         const float shapeRadius = NeonShapeRadius(expEnemy->GetType());
         if (world_.visuals->cullActorLocalGrid && !IsNearCamera2D(expEnemy->GetWorldPosition(), shapeRadius * scalePulse + 1.0f)) {
@@ -262,15 +262,15 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
             const float glowWidth = look.nearGlowRadius / 0.7f;
             if (expEnemy->GetType() == ExpEnemyType::Triangle) {
                 world_.resources.neonGridRenderer_->QueueBillboardContourTriangle(
-                    center, world_.visuals->expEnemyNeonTriangleRadius * scalePulse, expEnemy->GetVisualRotation(), glowWidth, glowColor,
-                    cameraRight, cameraUp, cameraForward, glow);
+                    center, world_.visuals->expEnemyNeonTriangleRadius * scalePulse, expEnemy->GetVisualTransform().rotate.z, glowWidth,
+                    glowColor, cameraRight, cameraUp, cameraForward, glow);
             } else if (expEnemy->GetType() == ExpEnemyType::Pentagon) {
-                queueBillboardPolygon(center, 5, world_.visuals->expEnemyNeonPentagonRadius * scalePulse, expEnemy->GetVisualRotation(),
-                                      glowWidth, glowColor, true, &glow);
+                queueBillboardPolygon(center, 5, world_.visuals->expEnemyNeonPentagonRadius * scalePulse,
+                                      expEnemy->GetVisualTransform().rotate.z, glowWidth, glowColor, true, &glow);
             } else {
                 world_.resources.neonGridRenderer_->QueueBillboardContourRectangle(
                     center, {world_.visuals->expEnemyNeonSquareSize * scalePulse, world_.visuals->expEnemyNeonSquareSize * scalePulse},
-                    expEnemy->GetVisualRotation(), glowWidth, glowColor, cameraRight, cameraUp, cameraForward, glow);
+                    expEnemy->GetVisualTransform().rotate.z, glowWidth, glowColor, cameraRight, cameraUp, cameraForward, glow);
             }
         }
         // 育つ戦車の試作のワープする敵は、線をディゾルブで消して（現して）いく。
@@ -286,33 +286,33 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
         }
         if (world_.visuals->expEnemyNeonRenderMode >= 2) {
             if (expEnemy->GetType() == ExpEnemyType::Triangle) {
-                queueTriangularPyramid(center, world_.visuals->expEnemyNeonTriangleRadius, expEnemy->GetVisualRotate(), visualScale,
-                                       world_.visuals->expEnemyNeonLineWidth, color);
+                queueTriangularPyramid(center, world_.visuals->expEnemyNeonTriangleRadius, expEnemy->GetVisualTransform().rotate,
+                                       visualScale, world_.visuals->expEnemyNeonLineWidth, color);
             } else if (expEnemy->GetType() == ExpEnemyType::Pentagon) {
-                queuePentagonalPrism(center, world_.visuals->expEnemyNeonPentagonRadius, expEnemy->GetVisualRotate(), visualScale,
+                queuePentagonalPrism(center, world_.visuals->expEnemyNeonPentagonRadius, expEnemy->GetVisualTransform().rotate, visualScale,
                                      world_.visuals->expEnemyNeonLineWidth, color);
             } else if (expEnemy->GetType() == ExpEnemyType::Shooter) {
-                queueShooter(center, world_.visuals->expEnemyNeonShooterRadius, expEnemy->GetVisualRotate(), visualScale,
+                queueShooter(center, world_.visuals->expEnemyNeonShooterRadius, expEnemy->GetVisualTransform().rotate, visualScale,
                              world_.visuals->expEnemyNeonLineWidth, color);
             } else {
-                queueCube(center, world_.visuals->expEnemyNeonSquareSize, expEnemy->GetVisualRotate(), visualScale,
+                queueCube(center, world_.visuals->expEnemyNeonSquareSize, expEnemy->GetVisualTransform().rotate, visualScale,
                           world_.visuals->expEnemyNeonLineWidth, color);
             }
         } else if (expEnemy->GetType() == ExpEnemyType::Triangle) {
             world_.resources.neonGridRenderer_->QueueBillboardContourTriangle(
-                center, world_.visuals->expEnemyNeonTriangleRadius * scalePulse, expEnemy->GetVisualRotation(), enemyLineWidth, color,
-                cameraRight, cameraUp, cameraForward, enemyStyle);
+                center, world_.visuals->expEnemyNeonTriangleRadius * scalePulse, expEnemy->GetVisualTransform().rotate.z, enemyLineWidth,
+                color, cameraRight, cameraUp, cameraForward, enemyStyle);
         } else if (expEnemy->GetType() == ExpEnemyType::Pentagon) {
-            queueBillboardPolygon(center, 5, world_.visuals->expEnemyNeonPentagonRadius * scalePulse, expEnemy->GetVisualRotation(),
-                                  enemyLineWidth, color, true, &enemyStyle);
+            queueBillboardPolygon(center, 5, world_.visuals->expEnemyNeonPentagonRadius * scalePulse,
+                                  expEnemy->GetVisualTransform().rotate.z, enemyLineWidth, color, true, &enemyStyle);
         } else if (expEnemy->GetType() == ExpEnemyType::Shooter) {
-            queueBillboardShooter(center, world_.visuals->expEnemyNeonShooterRadius * scalePulse, expEnemy->GetVisualRotation(),
-                                  world_.visuals->expEnemyNeonLineWidth, color, expEnemy->GetShooterWarningRatio(),
-                                  expEnemy->GetShooterMuzzleFlashRatio());
+            queueBillboardShooter(center, world_.visuals->expEnemyNeonShooterRadius * scalePulse, expEnemy->GetVisualTransform().rotate.z,
+                                  world_.visuals->expEnemyNeonLineWidth, color, expEnemy->GetShooterCue().warning,
+                                  expEnemy->GetShooterCue().muzzleFlash);
         } else {
             world_.resources.neonGridRenderer_->QueueBillboardContourRectangle(
                 center, {world_.visuals->expEnemyNeonSquareSize * scalePulse, world_.visuals->expEnemyNeonSquareSize * scalePulse},
-                expEnemy->GetVisualRotation(), enemyLineWidth, color, cameraRight, cameraUp, cameraForward, enemyStyle);
+                expEnemy->GetVisualTransform().rotate.z, enemyLineWidth, color, cameraRight, cameraUp, cameraForward, enemyStyle);
         }
         if (expEnemy->GetWarpDissolve() > 0.0f) {
             world_.resources.neonGridRenderer_->EndLineDissolve();
@@ -346,7 +346,7 @@ void ResourceNeonRenderer::DrawExpEnemyNeonFillModels()
             continue;
         }
         const float shapeRadius = NeonShapeRadius(expEnemy->GetType());
-        const myEngine::Vector3 visualScale = expEnemy->GetVisualScale();
+        const myEngine::Vector3 visualScale = expEnemy->GetVisualTransform().scale;
         const float scalePulse = (std::max)({visualScale.x, visualScale.y, visualScale.z});
         if (world_.visuals->cullActorLocalGrid && !IsNearCamera2D(expEnemy->GetWorldPosition(), shapeRadius * scalePulse + 1.0f)) {
             continue;

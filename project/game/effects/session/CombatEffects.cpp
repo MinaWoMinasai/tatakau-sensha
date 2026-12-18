@@ -177,9 +177,9 @@ void CombatEffects::SpawnBrokenTube(const ExpEnemy& enemy)
     auto random = [this](float low, float high) {
         return std::uniform_real_distribution<float>(low, high)(edgeRandom_);
     };
-    const myEngine::Vector3 visual = enemy.GetVisualScale();
+    const myEngine::Vector3 visual = enemy.GetVisualTransform().scale;
     const float scale = (std::max)({visual.x, visual.y, visual.z});
-    const float rotation = enemy.GetVisualRotation();
+    const float rotation = enemy.GetVisualTransform().rotate.z;
     const int sides = enemy.GetType() == ExpEnemyType::Triangle ? 3 : enemy.GetType() == ExpEnemyType::Pentagon ? 5 : 4;
     const float radius = (sides == 3   ? world_.visuals->expEnemyNeonTriangleRadius
                           : sides == 5 ? world_.visuals->expEnemyNeonPentagonRadius
