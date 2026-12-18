@@ -70,9 +70,7 @@ void BulletManager::FlushPendingSplits()
         shot->Initialize(spec.position, spec.velocity, spec.damage, spec.reflection ? kEnemy : kPlayer, false,
                          spec.reflection ? 6.0f : 2.0f, spec.reflection ? 4.0f : 2.0f);
         shot->ConfigureGrowth(0, 0, 0);
-        shot->SetArmorReflected(spec.reflection);
-        shot->SetBurstChild(!spec.reflection);
-        shot->SetBurstRepeats(spec.burstRepeats);
+        shot->MarkSpawnedFrom(spec.reflection, spec.burstRepeats);
         shot->SetCanClaimRunResource(!spec.reflection);
         if (spec.reflection) {
             shot->ConfigureSpecial(Bullet::SpecialKind::ArmorReflection, .42f, 2.0f);
@@ -159,9 +157,9 @@ void BulletManager::Update(Stage& stage, float deltaTime)
             bullet->SetReturnTarget(combatPlayer_->GetWorldPosition());
         }
         // 更新前後の差を見て、帰還開始を1回だけ集計する。既に帰還中の弾は再集計しない。
-        const bool returning = bullet->GetIsReturning();
+        const bool returning = bullet->IsReturning();
         bullet->Update(deltaTime);
-        if (!returning && bullet->GetIsReturning()) {
+        if (!returning && bullet->IsReturning()) {
             ++shooterStats_.returns;
             BuildEventAt(BuildEventKind::Return, bullet->GetWorldPosition(), bullet->GetWorldPosition());
         }
@@ -340,8 +338,9 @@ void BulletManager::NotifyPlayerHit(Bullet& bullet, Collider& target, bool kille
         QueueKillBurst(bullet, target.GetWorldPosition());
     }
     // 試作の榴弾砲：当たった場所で爆発し、まわりの敵にも当てる。弾ごとの爆発（機体のロケット）があれば、そちらを使う。
-    const bool ownBlast = bullet.GetBlastRadius() > 0.0f;
-    const float blastRadius = ownBlast ? bullet.GetBlastRadius() : impactBlastRadius_;
+    const Bullet::Blast& blast = bullet.GetBlast();
+    const bool ownBlast = blast.radius > 0.0f;
+    const float blastRadius = ownBlast ? blast.radius : impactBlastRadius_;
     if (ownBlast && killed) {
         ++shooterStats_.bulletBlastKills;
     }
@@ -355,8 +354,8 @@ void BulletManager::NotifyPlayerHit(Bullet& bullet, Collider& target, bool kille
                 !HasClearLink(center, candidate->GetWorldPosition())) {
                 continue;
             }
-            const float scale = candidate == &target ? (ownBlast ? bullet.GetBlastCenter() : impactBlastCenter_)
-                                                     : (ownBlast ? bullet.GetBlastSplash() : impactBlastSplash_);
+            const float scale =
+                candidate == &target ? (ownBlast ? blast.center : impactBlastCenter_) : (ownBlast ? blast.splash : impactBlastSplash_);
             if (scale > 0.0f && DamageBuildTarget(candidate, tankshooter::Damage(bullet.GetDamage(), scale), center)) {
                 QueueKillBurst(bullet, candidate->GetWorldPosition());
                 if (ownBlast) {

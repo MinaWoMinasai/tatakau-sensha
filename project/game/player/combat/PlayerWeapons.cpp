@@ -361,7 +361,7 @@ void PlayerWeapons::SteerBullets(const TankRunModifiers& modifiers, bool jammed,
         if (!bullet || bullet->IsDead() || bullet->GetOwner() != BulletOwner::kPlayer) {
             continue;
         }
-        if (bullet->GetIsReturning()) {
+        if (bullet->IsReturning()) {
             continue;
         }
         if (++steered > kMaxSteeredBullets) {

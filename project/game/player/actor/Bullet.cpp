@@ -61,8 +61,8 @@ void Bullet::Initialize(const myEngine::Vector3& position, const myEngine::Vecto
     visualTrailScale_ = 1;
     visualAge_ = 0.0f;
     isReflectable_ = reflectable;
-    bulletHp_ = (std::max)(kMinDurability, bulletHp);
-    bulletPenetration_ = (std::max)(kMinDurability, bulletPenetration);
+    durability_.hp = (std::max)(kMinDurability, bulletHp);
+    durability_.penetration = (std::max)(kMinDurability, bulletPenetration);
 
     // 所有者に合わせて衝突属性・マスクを設定する。敵対する経験値敵の弾はボスを対象にする。
     // 弾は軌跡とネオンの描画で見せるので、3D モデル（Object3d）は持たない。生成のたびに GPU の資源を作らないため。
@@ -159,7 +159,7 @@ void Bullet::OnCollision(Collider* other)
         myEngine::Vector3 impactNormal = velocity_ * -1.0f;
         myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(GetWorldPosition(), impactNormal, GetBulletColor(),
                                                                        kBulletHitSparks);
-        ApplyBulletDurabilityDamage(otherBullet->GetBulletPenetration());
+        ApplyBulletDurabilityDamage(otherBullet->GetDurability().penetration);
         return;
     }
 
@@ -321,7 +321,7 @@ void Bullet::AppendImpactChildren(std::vector<std::unique_ptr<Bullet>>& children
         const uint32_t childDamage =
             static_cast<uint32_t>((std::max)(1.0, std::round(static_cast<double>(GetDamage()) * impactSplitDamageScale_)));
         child->Initialize(pendingImpactPosition_ + direction * (radius_ + kSplitGap), direction * (speed * kSplitSpeedScale), childDamage,
-                          owner_, isReflectable_, bulletHp_, bulletPenetration_);
+                          owner_, isReflectable_, durability_.hp, durability_.penetration);
         // 残り寿命・所有者・命中履歴・資源取得可否を引き継ぐ。子の分裂回数は0で、連鎖的な分裂を作らない。
         child->ConfigureGrowth(remainingWallBounces_, remainingActorPierces_, 0, impactSplitDamageScale_);
         child->usesRunProjectileRules_ = true;
@@ -339,8 +339,8 @@ void Bullet::ApplyBulletDurabilityDamage(float amount)
     if (isDead_) {
         return;
     }
-    bulletHp_ -= (std::max)(0.0f, amount);
-    if (bulletHp_ <= 0.0f) {
+    durability_.hp -= (std::max)(0.0f, amount);
+    if (durability_.hp <= 0.0f) {
         Die();
     }
 }

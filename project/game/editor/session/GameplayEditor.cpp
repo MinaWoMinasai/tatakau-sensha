@@ -66,9 +66,9 @@ void GameplayEditor::DrawBulletStatusDebugTable()
         ImGui::TableSetColumnIndex(2);
         ImGui::Text("%u", bullet->GetDamage());
         ImGui::TableSetColumnIndex(3);
-        ImGui::Text("%.1f", bullet->GetBulletHp());
+        ImGui::Text("%.1f", bullet->GetDurability().hp);
         ImGui::TableSetColumnIndex(4);
-        ImGui::Text("%.1f", bullet->GetBulletPenetration());
+        ImGui::Text("%.1f", bullet->GetDurability().penetration);
         ImGui::TableSetColumnIndex(5);
         ImGui::Text("%.1f, %.1f", pos.x, pos.y);
         ImGui::TableSetColumnIndex(6);
@@ -107,8 +107,8 @@ void GameplayEditor::DrawBulletStatusDebugOverlay()
 
         char text[64]{};
         std::snprintf(text, sizeof(text), "%c HP %.1f  PEN %.1f",
-                      bullet->GetOwner() == kPlayer ? 'P' : (bullet->GetOwner() == kExpEnemyHostile ? 'X' : 'E'), bullet->GetBulletHp(),
-                      bullet->GetBulletPenetration());
+                      bullet->GetOwner() == kPlayer ? 'P' : (bullet->GetOwner() == kExpEnemyHostile ? 'X' : 'E'),
+                      bullet->GetDurability().hp, bullet->GetDurability().penetration);
 
         const ImVec2 textPos(screen.x + 8.0f, screen.y - 10.0f);
         drawList->AddText(ImVec2(textPos.x + 1.0f, textPos.y + 1.0f), IM_COL32(0, 0, 0, 220), text);

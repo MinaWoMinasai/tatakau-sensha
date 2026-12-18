@@ -436,7 +436,7 @@ void ExpEnemy::OnCollision(Collider* other)
     ApplyDamage(damage, fromPlayer, true);
     // 燃やす弾は、当たった敵に火を付ける。
     if (fromPlayer && !isDead_ && bullet) {
-        burn_.Ignite(bullet->GetBurnDamagePerSecond(), bullet->GetBurnSeconds());
+        burn_.Ignite(bullet->GetBurn().damagePerSecond, bullet->GetBurn().seconds);
     }
 
     // この接触経路では、ダメージ0でHPを減らせなかった場合も自機接触の再受付をしばらく抑える。

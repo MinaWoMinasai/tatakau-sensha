@@ -74,7 +74,7 @@ public:
     }
 
     /// @brief 帰還中かを返す。
-    bool GetIsReturning() const
+    bool IsReturning() const
     {
         return returnFlight_.returning;
     }
@@ -91,10 +91,17 @@ public:
         returnTarget_ = target;
     }
 
-    /// @brief 装甲で反射された弾かを記録する。この関数では速度を反転しない。
-    void SetArmorReflected(bool value)
+    /// @brief 撃った弾から生まれた弾（装甲で跳ね返した弾か、破裂・分裂の子弾）として印を付ける。この関数では速度を反転しない。
+    /// @param armorReflection 真なら装甲で反射した弾、偽なら破裂・分裂の子弾。
+    /// @param burstRepeats 子弾が敵を倒したときに、もう一度破裂できる回数（0～2に制限する）。
+    /// @note 子弾は BulletManager::NotifyPlayerHit での連鎖・マーキング／起爆・撃破時破裂を行わない。
+    /// 例外として、再発動の残り回数を持つ子弾は、敵を倒したときにもう一度破裂する。
+    /// 壁反射や衝突時の分裂回数を変更する印ではない。分裂の制限は ConfigureGrowth などが別に設定する。
+    void MarkSpawnedFrom(bool armorReflection, int burstRepeats)
     {
-        armorReflected_ = value;
+        armorReflected_ = armorReflection;
+        burstChild_ = !armorReflection;
+        burstRepeats_ = (std::clamp)(burstRepeats, 0, 2);
     }
 
     /// @brief 装甲による反射が既に行われた弾か判定する。
@@ -109,25 +116,10 @@ public:
         return burstChild_;
     }
 
-    /// @brief 破裂・分裂の子弾を識別するフラグを設定する。子弾を生成する処理ではない。
-    /// @note trueの弾はBulletManager::NotifyPlayerHitでの連鎖・マーキング／起爆・撃破時破裂を行わない。
-    /// 例外として、再発動の残り回数（SetBurstRepeats）を持つ子弾は、敵を倒したときにもう一度破裂する。
-    /// 壁反射や衝突時の分裂回数を変更するフラグではない。分裂の制限はConfigureGrowthなどが別に設定する。
-    void SetBurstChild(bool value)
-    {
-        burstChild_ = value;
-    }
-
     /// @brief 破裂子弾が敵を倒したときに、もう一度破裂できる残りの回数を返す（育つ戦車の試作の連鎖崩壊）。
     int GetBurstRepeats() const
     {
         return burstRepeats_;
-    }
-
-    /// @brief 破裂子弾がもう一度破裂できる回数を設定する。0～2に制限する。
-    void SetBurstRepeats(int value)
-    {
-        burstRepeats_ = (std::clamp)(value, 0, 2);
     }
 
     /// @brief 弾の衝突半径と軌跡幅の倍率を設定する。各入力は0.5～2に制限する。
@@ -137,27 +129,40 @@ public:
         colorOverride_ = color;
     }
 
-    /// @brief 敵に当たった場所で爆発する弾にする（育つ戦車の試作の機体のロケット）。radius が0なら爆発しない（既定）。
-    /// @param centerScale 当たった敵に足す威力の倍率（弾の威力に対する）。splashScale はまわりの敵への倍率。
+    /// @brief 当たった場所での爆発。radius が0なら爆発しない（既定）。
+    /// center は当たった敵に足す威力の倍率（弾の威力に対する）、splash はまわりの敵への倍率。
+    struct Blast {
+        float radius = 0.0f;
+        float center = 1.0f;
+        float splash = 0.8f;
+    };
+
+    /// @brief 当たった敵を燃やす。damagePerSecond が0なら燃やさない（既定）。
+    struct Burn {
+        float damagePerSecond = 0.0f;
+        float seconds = 0.0f;
+    };
+
+    /// @brief 敵に当たった場所で爆発する弾にする（育つ戦車の試作の機体のロケット）。
     void ConfigureBlast(float radius, float centerScale, float splashScale)
     {
-        blastRadius_ = (std::max)(0.0f, radius);
-        blastCenter_ = centerScale;
-        blastSplash_ = splashScale;
+        blast_ = {(std::max)(0.0f, radius), centerScale, splashScale};
     }
-    float GetBlastRadius() const
+
+    const Blast& GetBlast() const
     {
-        return blastRadius_;
+        return blast_;
     }
-    /// @brief 当たった敵を燃やす弾にする（計画書 p7 の E5。拡散連射の覚醒）。damagePerSecond が0なら燃やさない（既定）。
+
+    /// @brief 当たった敵を燃やす弾にする（計画書 p7 の E5。拡散連射の覚醒）。
     void ConfigureBurn(float damagePerSecond, float seconds)
     {
-        burnDamagePerSecond_ = (std::max)(0.0f, damagePerSecond);
-        burnSeconds_ = (std::max)(0.0f, seconds);
+        burn_ = {(std::max)(0.0f, damagePerSecond), (std::max)(0.0f, seconds)};
     }
-    float GetBurnDamagePerSecond() const
+
+    const Burn& GetBurn() const
     {
-        return burnDamagePerSecond_;
+        return burn_;
     }
     /// @brief 会心の弾（計画書 p9 の H2）。見た目は変えず、当たった敵のダメージの数字を会心の見た目にする。
     void SetCritical(bool critical)
@@ -167,18 +172,6 @@ public:
     bool IsCritical() const
     {
         return critical_;
-    }
-    float GetBurnSeconds() const
-    {
-        return burnSeconds_;
-    }
-    float GetBlastCenter() const
-    {
-        return blastCenter_;
-    }
-    float GetBlastSplash() const
-    {
-        return blastSplash_;
     }
 
     void ConfigureVisualScale(float size, float trail)
@@ -300,16 +293,15 @@ public:
         return owner_;
     }
 
-    /// @brief 弾の現在の耐久度を返す。
-    float GetBulletHp() const
-    {
-        return bulletHp_;
-    }
+    /// @brief 弾どうしがぶつかったときの強さ。hp は今の耐久度、penetration は相手の弾の耐久度へ与える値。
+    struct Durability {
+        float hp = 1.0f;
+        float penetration = 1.0f;
+    };
 
-    /// @brief 衝突した他の弾の耐久度へ与える値を返す。
-    float GetBulletPenetration() const
+    const Durability& GetDurability() const
     {
-        return bulletPenetration_;
+        return durability_;
     }
 
     /// @brief 命中時にランの資源取得へ算入する設定かを返す。
@@ -356,7 +348,7 @@ public:
     /// @brief 耐久度に関係なく消す（斬撃・衝撃波・ビットに当たったとき）。
     void Erase()
     {
-        ApplyBulletDurabilityDamage(bulletHp_);
+        ApplyBulletDurabilityDamage(durability_.hp);
     }
     /// @brief 壁反射・アクター貫通・分裂の残り回数と分裂威力を補正して設定する。
     /// @param maxWallBounces -1は無制限。-1～32に制限する。
@@ -433,20 +425,15 @@ private:
     static inline const float kHeight = 1.6f;
 
     float radius_ = 0.5f;
-    // 当たった場所での爆発（ConfigureBlast。半径0なら無し）。
-    float blastRadius_ = 0.0f;
-    float blastCenter_ = 1.0f;
-    float blastSplash_ = 0.8f;
-    // 当たった敵を燃やす（ConfigureBurn。毎秒の威力が0なら無し）。
-    float burnDamagePerSecond_ = 0.0f;
-    float burnSeconds_ = 0.0f;
+    // 当たった場所での爆発と、当たった敵を燃やす値。
+    Blast blast_{};
+    Burn burn_{};
     bool critical_ = false;
 
     // 反射するか
     bool isReflectable_ = false;
     BulletOwner owner_;
-    float bulletHp_ = 1.0f;
-    float bulletPenetration_ = 1.0f;
+    Durability durability_{};
     bool canClaimRunResource_ = true;
     bool bossBullet_ = false;
     const Collider* homingTarget_ = nullptr;
