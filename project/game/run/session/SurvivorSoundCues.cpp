@@ -1,13 +1,23 @@
 #include "game/run/session/SurvivorSoundCues.h"
 #include "game/run/session/SurvivorAudio.h"
 #include "game/run/session/SurvivorHero.h"
+#include "game/run/session/SurvivorPickups.h"
 #include "game/run/session/SurvivorRival.h"
 #include "game/run/session/SurvivorRunHud.h"
 #include "game/run/session/SurvivorRunState.h"
 #include "game/run/session/SurvivorSpawner.h"
 #include "game/session/GameplaySystems.h"
+#include <algorithm>
+#include <cmath>
 
 namespace gameplay {
+
+namespace {
+// 続けて拾ったとみなす間（秒）と、高くしていく段の数（半音ずつ。上がりきったら、そのまま）。
+constexpr float kPickupChainSeconds = 0.4f;
+constexpr int kPickupChainSteps = 12;
+constexpr float kSemitonesPerOctave = 12.0f;
+} // namespace
 
 SurvivorSoundCues::Counters SurvivorSoundCues::Read() const
 {
@@ -32,6 +42,8 @@ SurvivorSoundCues::Counters SurvivorSoundCues::Read() const
     counters.ultimateUses = count(hero_.GetUltimateUses());
     counters.ultimateFills = count(hero_.GetUltimateFills());
     counters.ultimateShots = count(hero_.UltimateBehavior().GetShots());
+    counters.pickups = pickups_.GetPickedCount();
+    counters.merges = pickups_.GetTierUps();
     return counters;
 }
 
@@ -62,11 +74,25 @@ void SurvivorSoundCues::PlayShots(const Counters& now)
     }
 }
 
-void SurvivorSoundCues::Update()
+void SurvivorSoundCues::PlayPickups(const Counters& now, float dt)
+{
+    sincePickup_ += dt;
+    if (now.pickups > before_.pickups) {
+        pickupChain_ = sincePickup_ < kPickupChainSeconds ? (std::min)(pickupChain_ + 1, kPickupChainSteps) : 0;
+        sincePickup_ = 0.0f;
+        audio_.Play("pickup", std::exp2(static_cast<float>(pickupChain_) / kSemitonesPerOctave));
+    }
+    if (now.merges > before_.merges) {
+        audio_.Play("merge");
+    }
+}
+
+void SurvivorSoundCues::Update(float dt)
 {
     const Counters now = Read();
     if (ready_) {
         PlayShots(now);
+        PlayPickups(now, dt);
         if (now.hp < before_.hp) {
             audio_.Play("player_hurt");
         }

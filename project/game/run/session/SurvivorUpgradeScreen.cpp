@@ -52,9 +52,9 @@ int SurvivorUpgradeScreen::Update(float dt, int columns)
     // 自動確認は、札を直接決める（本物の入力は読まない）。
     const int picked = screen_.Update(dt, options_.IsAutomatic() ? SurvivorLevelUpScreen::Input{} : ReadInput(columns));
     if (!wasClosing && screen_.IsClosing()) {
-        audio_.Play("ui_drop");
+        audio_.Play("card_pick");
     } else if (screen_.GetSelected() != before) {
-        audio_.Play("ui_click");
+        audio_.Play("ui_move");
     }
     return picked;
 }

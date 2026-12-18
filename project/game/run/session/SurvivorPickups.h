@@ -77,6 +77,17 @@ public:
     /// @brief 落ちている欠片の経験値の合計を返す。
     int GetPendingValue() const;
 
+    /// @brief 拾った欠片の数と、くっついて段が上がった回数（音を鳴らすのに使う）。
+    uint64_t GetPickedCount() const
+    {
+        return pickedCount_;
+    }
+
+    uint64_t GetTierUps() const
+    {
+        return tierUps_;
+    }
+
 private:
     struct Shard {
         myEngine::Vector3 position{};
@@ -111,5 +122,7 @@ private:
     float mergeTimer_ = 0.0f;
     /// @brief 虹の段の色を流すための、経過秒。
     float time_ = 0.0f;
+    uint64_t pickedCount_ = 0;
+    uint64_t tierUps_ = 0;
 };
 } // namespace gameplay

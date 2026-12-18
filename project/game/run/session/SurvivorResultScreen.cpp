@@ -69,10 +69,10 @@ void SurvivorResultScreen::Update(float dt)
     if (age_ > kLockSeconds) {
         const int picked = menu_.Update(dt, in);
         if (menu_.Moved()) {
-            audio_.Play("ui_click");
+            audio_.Play("ui_move");
         }
         if (picked >= 0 || world_.resources.input_->IsKeyTriggered(DIK_R)) {
-            audio_.Play("ui_drop");
+            audio_.Play("ui_click");
             leave_((std::max)(0, picked));
         }
     }

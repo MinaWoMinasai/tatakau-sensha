@@ -65,7 +65,7 @@ SurvivorRunController::SurvivorRunController(GameWorld& world)
               [this](int selection) {
                   LeaveRun(selection);
               }),
-      resultText_(world_, config_, state_, hero_, roster_, shop_), sounds_(world_, state_, hero_, rival_, spawner_, hud_, audio_),
+      resultText_(world_, config_, state_, hero_, roster_, shop_), sounds_(world_, state_, hero_, rival_, spawner_, hud_, pickups_, audio_),
       killFeel_(world_, config_),
       stages_({world_, config_, state_, hero_, rival_, spawner_, pickups_, heals_, levelUp_, shop_, hud_, random_}),
       rewards_({world_, config_, state_, hero_, spawner_, pickups_, heals_, hud_, tutorial_, random_}),
@@ -529,7 +529,7 @@ void SurvivorRunController::UpdateAudio(float dt)
     if (IsTitleDemo()) {
         return;
     }
-    sounds_.Update();
+    sounds_.Update(dt);
     killFeel_.Update(dt);
     const char* track = state_.stage == 0 ? "stage1" : "stage2";
     if (heroSelect_.IsOpen()) {
@@ -635,6 +635,7 @@ void SurvivorRunController::LeaveRun(int selection)
 {
     // 途中でやめた回も、遊んだ記録に残す（結果の画面まで行った回は、もう書いてある）。
     AppendPlayLog("quit");
+    audio_.Play("whoosh");
     world_.combatFlow->SelectResult(selection);
     world_.combatFlow->ConfirmResultSelection();
 }

@@ -139,9 +139,9 @@ void TitleScene::StartAssetPreloads()
     // デバイスやパイプラインの作成と並行させる。タイトルに戻ったときは何もしない。
     auto* textures = myEngine::TextureManager::GetInstance();
     // ゲームが依存するものだけを調べる。動的な文字や無関係なプロジェクト素材は調べない。
-    for (const auto* path :
-         {"resources/white512x512.png", "resources/skybox.dds", "resources/circle.png", "resources/fade.png", "resources/gradationLine.png",
-          "resources/wasd.png", "resources/dashGide.png", "resources/toTitle.png", "resources/ui/salvage_orb.png"}) {
+    for (const auto* path : {"resources/white512x512.png", "resources/skybox.dds", "resources/circle.png", "resources/fade.png",
+                             "resources/gradationLine.png", "resources/wasd.png", "resources/dashGide.png", "resources/toTitle.png",
+                             "resources/ui/salvage_orb.png", "resources/ui/soft_glow.png"}) {
         textures->PreloadTexture(path);
     }
     auto* models = myEngine::ModelManager::GetInstance();
@@ -192,12 +192,23 @@ void TitleScene::ShowTitle()
         titleTextNeonEffect_->SetStyle(neon);
     }
     titleShown_ = true;
+    LoadMenuSounds();
     // 文字を表示した最初のフレームから短くフェードインする。フェード中はデモを組み立てず、毎フレーム進める。
     phase_ = Phase::kFadeIn;
     blinkTimer_ = 0;
-    fade_->Start(Fade::Status::FadeIn, 0.3f);
+    fade_->Start(Fade::Status::FadeIn, 0.6f);
     myEngine::StartupTrace::Mark("title.shown");
     myEngine::StartupTrace::Flush();
+}
+
+void TitleScene::LoadMenuSounds()
+{
+    survivor::SpawnConfig config;
+    std::string error;
+    if (!survivor::LoadSpawnConfig(gameplay::survivorrun::ConfigPath(), config, error)) {
+        return;
+    }
+    menuAudio_.InitializeCues(config.audio, {"ui_move", "ui_click", "ui_drop", "game_start"}, "title");
 }
 
 void TitleScene::PrepareForTransition()
@@ -435,7 +446,14 @@ void TitleScene::UpdateMenu(float dt)
         return;
     }
     if (settings_.IsOpen()) {
-        if (settings_.Update(dt, in) == gameplay::SettingsScreen::Result::ReplayTutorial) {
+        const auto result = settings_.Update(dt, in);
+        if (settings_.Moved()) {
+            menuAudio_.Play("ui_move");
+        }
+        if (!settings_.IsOpen()) {
+            menuAudio_.Play("ui_drop");
+        }
+        if (result == gameplay::SettingsScreen::Result::ReplayTutorial) {
             GameStartSession::RequestTutorial();
             StartTransitionIfAvailable("TANK_SURVIVOR", 0.65f);
         }
@@ -454,6 +472,9 @@ void TitleScene::UpdateMenu(float dt)
         return;
     }
     if (in.back) {
+        if (menu_.IsArmed() || choosingTutorial_) {
+            menuAudio_.Play("ui_drop");
+        }
         menu_.Disarm();
         // 2択の画面では、もどるで最初の項目へ戻る。
         if (choosingTutorial_) {
@@ -462,6 +483,12 @@ void TitleScene::UpdateMenu(float dt)
         }
     }
     const int picked = menu_.Update(dt, in);
+    if (menu_.Moved()) {
+        menuAudio_.Play("ui_move");
+    }
+    if (picked >= 0) {
+        menuAudio_.Play("ui_click");
+    }
     menuflow::SetScreen(choosingTutorial_ ? "start" : "title",
                         std::to_string(menu_.GetSelected()) + (menu_.IsArmed() ? "!" : "") + (in.pad ? "p" : "k") + (demoReady_ ? "r" : ""));
     if (picked < 0) {
@@ -522,6 +549,7 @@ bool TitleScene::StartTransitionIfAvailable(std::string_view name, float duratio
     myEngine::StartupTrace::Mark("transition.request." + std::string(name));
     demoFrozen_ = true;
     nextSceneName_ = name;
+    menuAudio_.Play("game_start");
     fade_->Start(Fade::Status::FadeOut, duration);
     phase_ = Phase::kFadeOut;
     return true;

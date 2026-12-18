@@ -156,6 +156,7 @@ int SurvivorPickups::Update(float dt, const myEngine::Vector3& player, float mag
         if (!waiting && distance <= config_.collectRadius) {
             collected += CollectedValue(shard);
             shard.value = 0;
+            ++pickedCount_;
             continue;
         }
         if (!waiting && !shard.attracted && (distance <= magnet || (homing && shard.age >= kHomingSeconds) || gathered(shard.position))) {
@@ -166,6 +167,7 @@ int SurvivorPickups::Update(float dt, const myEngine::Vector3& player, float mag
             if (Pull(shard, toPlayer, distance, dt)) {
                 collected += CollectedValue(shard);
                 shard.value = 0;
+                ++pickedCount_;
                 continue;
             }
         } else {
@@ -217,6 +219,7 @@ void SurvivorPickups::Merge()
             if (tier > keep.tier) {
                 keep.tier = tier;
                 keep.pop = kTierPopSeconds;
+                ++tierUps_;
             }
         }
     }

@@ -29,6 +29,7 @@ void SurvivorPauseMenu::Open()
 {
     open_ = true;
     age_ = 0.0f;
+    audio_.Play("ui_click");
     mouse_ = world_.resources.input_->GetMousePosition();
     menu_.Open(
         {{"つづける", ""}, {"やりなおす", "もう一度きめると、やりなおす"}, {"設定", ""}, {"タイトルへ", "もう一度きめると、タイトルへ"}},
@@ -52,7 +53,7 @@ bool SurvivorPauseMenu::UpdateItems(float dt, const MenuInput& in)
 {
     const int picked = dt > 0.0f ? menu_.Update(dt, in) : -1;
     if (menu_.Moved()) {
-        audio_.Play("ui_click");
+        audio_.Play("ui_move");
     }
     if (picked == kContinue || (dt > 0.0f && in.back)) {
         // 2回きめる項目の途中なら、戻す操作はそれをやめるだけ。
@@ -60,12 +61,13 @@ bool SurvivorPauseMenu::UpdateItems(float dt, const MenuInput& in)
             menu_.Disarm();
         } else {
             open_ = false;
+            audio_.Play("ui_drop");
             return true;
         }
     } else if (picked == kSettings) {
         settings_.Open(in, true);
     } else if (picked == kRestart || picked == kTitle) {
-        audio_.Play("ui_drop");
+        audio_.Play("ui_click");
         leave_(picked == kRestart ? kLeaveToRestart : kLeaveToTitle);
     }
     return false;
@@ -79,7 +81,7 @@ bool SurvivorPauseMenu::UpdateSettings(float dt, const MenuInput& in)
         return true;
     }
     if (settings_.Moved()) {
-        audio_.Play("ui_click");
+        audio_.Play("ui_move");
     }
     if (!settings_.IsOpen()) {
         return false;

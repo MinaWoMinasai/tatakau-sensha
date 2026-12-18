@@ -7,6 +7,7 @@
 #include "game/ui/session/HeroSelectScreen.h"
 #include "game/ui/session/NeonMenuKit.h"
 #include "game/ui/session/SettingsScreen.h"
+#include "game/run/session/SurvivorAudio.h"
 #include <array>
 #include <string_view>
 
@@ -104,6 +105,8 @@ private:
     void CreateLabels();
     /// @brief エンジンの準備ができた最初の更新で、タイトル文字の表示を始める。
     void ShowTitle();
+    /// @brief メニューの効果音を読み込む（設定ファイルの audio から、メニューで使う音だけ）。
+    void LoadMenuSounds();
     bool engineReady_ = false, demoReady_ = false, loadingGame_ = false, asyncStartup_ = true, revealed_ = false;
     bool titleShown_ = false;
     // 0から1へ進み、タイトルの後ろの暗幕を通常の濃さまで薄くしてデモを見せる。
@@ -117,6 +120,8 @@ private:
     // 後ろの場面を、左だけ暗くする板（文字を読みやすくする）。
     std::unique_ptr<myEngine::Sprite> titleShade_;
     gameplay::NeonMenuKit menuKit_;
+    /// @brief メニューの効果音（カーソル・決定・もどる・始める）。曲は鳴らさない。
+    gameplay::SurvivorAudio menuAudio_;
     gameplay::NeonMenu menu_;
     gameplay::SettingsScreen settings_;
     std::vector<MenuAction> menuActions_;
