@@ -1,11 +1,26 @@
 #include "Skeleton.h"
 
 #include "Calculation.h"
+#include "Easing.h"
 #include <algorithm>
 #include <cassert>
 #include <stdexcept>
 
 namespace myEngine {
+
+namespace {
+
+/// @brief 2つの姿勢の間の姿勢を返す。
+QuaternionTransform BlendPose(const QuaternionTransform& start, const QuaternionTransform& end, float t)
+{
+    return {
+        Lerp(start.scale, end.scale, t),
+        SlerpQuaternion(start.rotate, end.rotate, t),
+        Lerp(start.translate, end.translate, t),
+    };
+}
+
+} // namespace
 
 int32_t SkeletonSystem::CreateJoint(const SkeletonNode& node, const std::optional<int32_t>& parent, std::vector<Joint>& joints)
 {
@@ -71,17 +86,7 @@ void SkeletonSystem::ApplyAnimationBlend(Skeleton& skeleton, const AnimationPlay
     for (Joint& joint : skeleton.joints) {
         const QuaternionTransform poseA = animationA.SampleNode(joint.name, joint.bindTransform);
         const QuaternionTransform poseB = animationB.SampleNode(joint.name, joint.bindTransform);
-        joint.transform.scale = {
-            poseA.scale.x + (poseB.scale.x - poseA.scale.x) * t,
-            poseA.scale.y + (poseB.scale.y - poseA.scale.y) * t,
-            poseA.scale.z + (poseB.scale.z - poseA.scale.z) * t,
-        };
-        joint.transform.translate = {
-            poseA.translate.x + (poseB.translate.x - poseA.translate.x) * t,
-            poseA.translate.y + (poseB.translate.y - poseA.translate.y) * t,
-            poseA.translate.z + (poseB.translate.z - poseA.translate.z) * t,
-        };
-        joint.transform.rotate = SlerpQuaternion(poseA.rotate, poseB.rotate, t);
+        joint.transform = BlendPose(poseA, poseB, t);
     }
     Update(skeleton);
 }
@@ -94,17 +99,7 @@ void SkeletonSystem::ApplyAnimationBlendFromPose(Skeleton& skeleton, const std::
         Joint& joint = skeleton.joints[index];
         const QuaternionTransform& poseA = index < startPose.size() ? startPose[index] : joint.bindTransform;
         const QuaternionTransform poseB = targetAnimation.SampleNode(joint.name, joint.bindTransform);
-        joint.transform.scale = {
-            poseA.scale.x + (poseB.scale.x - poseA.scale.x) * t,
-            poseA.scale.y + (poseB.scale.y - poseA.scale.y) * t,
-            poseA.scale.z + (poseB.scale.z - poseA.scale.z) * t,
-        };
-        joint.transform.translate = {
-            poseA.translate.x + (poseB.translate.x - poseA.translate.x) * t,
-            poseA.translate.y + (poseB.translate.y - poseA.translate.y) * t,
-            poseA.translate.z + (poseB.translate.z - poseA.translate.z) * t,
-        };
-        joint.transform.rotate = SlerpQuaternion(poseA.rotate, poseB.rotate, t);
+        joint.transform = BlendPose(poseA, poseB, t);
     }
     Update(skeleton);
 }

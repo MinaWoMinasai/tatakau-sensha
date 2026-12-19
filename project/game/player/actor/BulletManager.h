@@ -42,29 +42,32 @@ public:
         uint64_t bulletBlastKills = 0; // 弾ごとの爆発を持つ弾（直撃と爆発）で倒した数
     };
 
-    /// @brief 撃破時の破裂の子弾が、敵を倒したときにもう一度破裂できる回数を設定する（育つ戦車の試作の連鎖崩壊）。既定は0。
-    void SetKillBurstRepeats(int repeats)
-    {
-        killBurstRepeats_ = (std::clamp)(repeats, 0, 2);
-    }
+    /// @brief 機体の形態と武器で決まる、自機の弾の撃ち方の決まり（育つ戦車の試作）。
+    struct ShotRules {
+        /// @brief 撃破時の破裂の子弾が、敵を倒したときにもう一度破裂できる回数（連鎖崩壊）。0～2。
+        int killBurstRepeats = 0;
+        /// @brief 連鎖放電の届く数と距離を伸ばす（雷鳴）。届く数は0～5、距離の倍率は0.5～3。
+        int chainExtraTargets = 0;
+        float chainRadiusScale = 1.0f;
+        /// @brief 印の起爆に要る命中の回数（狙撃）。1～8。markOnKill が真なら、倒した命中でもその場で起爆する。
+        int markNeeded = 4;
+        int markNeededBoss = 6;
+        bool markOnKill = false;
+        /// @brief 主砲の弾が敵に当たると、その場で爆発する（榴弾砲）。半径が0なら無効。色は爆発の光の色。
+        Bullet::Blast impactBlast{0.0f, 0.0f, 0.0f};
+        myEngine::Vector4 impactBlastColor{1.9f, 0.7f, 0.2f, 1.0f};
+    };
 
-    /// @brief 連鎖放電の届く数と距離を伸ばす（育つ戦車の試作の雷鳴）。extraTargets は0～5、radiusScale は0.5～3に制限する。既定は0と1。
-    void SetChainBoost(int extraTargets, float radiusScale)
+    /// @brief 撃ち方の決まりを替える。範囲の外の値は、上の範囲に収める。
+    void ApplyShotRules(const ShotRules& rules)
     {
-        chainExtraTargets_ = (std::clamp)(extraTargets, 0, 5);
-        chainRadiusScale_ = (std::clamp)(radiusScale, 0.5f, 3.0f);
-    }
-
-    /// @brief 印の起爆に要る命中の回数を設定する（育つ戦車の試作の狙撃）。1～8に制限する。既定は4と6。
-    /// @param onKill 真なら、倒した命中でもその場で起爆する（既定は倒した命中では起爆しない）。
-    /// @brief 主砲の弾が敵に当たると、その場で爆発する（育つ戦車の試作の榴弾砲）。radius が0なら無効（既定）。
-    /// @param centerScale 当たった敵に足す威力の倍率（弾の威力に対する）。splashScale はまわりの敵への倍率。
-    void SetImpactBlast(float radius, float centerScale, float splashScale, const myEngine::Vector4& color)
-    {
-        impactBlastRadius_ = (std::max)(0.0f, radius);
-        impactBlastCenter_ = centerScale;
-        impactBlastSplash_ = splashScale;
-        impactBlastColor_ = color;
+        rules_ = rules;
+        rules_.killBurstRepeats = (std::clamp)(rules.killBurstRepeats, 0, 2);
+        rules_.chainExtraTargets = (std::clamp)(rules.chainExtraTargets, 0, 5);
+        rules_.chainRadiusScale = (std::clamp)(rules.chainRadiusScale, 0.5f, 3.0f);
+        rules_.markNeeded = (std::clamp)(rules.markNeeded, 1, 8);
+        rules_.markNeededBoss = (std::clamp)(rules.markNeededBoss, 1, 8);
+        rules_.impactBlast.radius = (std::max)(0.0f, rules.impactBlast.radius);
     }
 
     /// @brief 当たった所の爆発と印の起爆（よく起きる爆発）のカメラのゆれの倍率（計画書 p11 の B3）。光と画面の脈打ちはそのまま。
@@ -73,12 +76,6 @@ public:
         blastShake_ = (std::max)(0.0f, scale);
     }
 
-    void SetMarkThreshold(int normal, int boss, bool onKill = false)
-    {
-        markNeeded_ = (std::clamp)(normal, 1, 8);
-        markNeededBoss_ = (std::clamp)(boss, 1, 8);
-        markOnKill_ = onKill;
-    }
 
     /// @brief ClearAll以降の射撃強化の集計への読み取り専用参照を返す。
     const ShooterStats& GetShooterStats() const
@@ -109,7 +106,7 @@ public:
 
     /// @brief 自機弾の命中後に射撃強化を処理し、連鎖・起爆のダメージ適用と破裂弾の予約を行う。
     /// @param killed 元の衝突でtargetが撃破されたか。
-    /// @note 元の衝突通知の後に呼ぶ。破裂子弾、ドローン弾、資源への命中は対象外。
+    /// @note 元の衝突通知の後に呼ぶ。破裂子弾、資源への命中は対象外。
     void NotifyPlayerHit(Bullet& bullet, Collider& target, bool killed);
     /// @brief 装甲反射で発生する弾を衝突走査後の生成へ予約する。
     /// @note 元の弾は変更しない。既に装甲反射済み、速度がほぼ0、または予約列が48件以上なら予約しない。
@@ -222,17 +219,8 @@ private:
     };
 
     std::vector<PendingShot> pendingBuildShots_;
-    int killBurstRepeats_ = 0;
-    int chainExtraTargets_ = 0;
-    int markNeeded_ = 4;
-    int markNeededBoss_ = 6;
-    bool markOnKill_ = false;
-    float impactBlastRadius_ = 0.0f;
-    float impactBlastCenter_ = 0.0f;
-    float impactBlastSplash_ = 0.0f;
-    myEngine::Vector4 impactBlastColor_{1.9f, 0.7f, 0.2f, 1.0f};
+    ShotRules rules_{};
     float blastShake_ = 1.0f;
-    float chainRadiusScale_ = 1.0f;
     std::vector<BuildEvent> buildEvents_;
     tankshooter::MarkLedger marks_{};
     ShooterStats shooterStats_{};

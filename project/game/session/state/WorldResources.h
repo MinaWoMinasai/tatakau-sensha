@@ -1,90 +1,26 @@
 #pragma once
+#include "ParticleManager.h"
 #include "game/session/GameplayTypes.h"
 
 namespace gameplay {
-/// @brief WorldResourcesに属する資源と実行状態を保持する。
+/// @brief 1回のプレイが使う、自機・敵・場・描画の資源。GameWorld が持ち、ほかへは読み取り専用の参照で配る。
 struct WorldResources {
+    // エンジンの共通の部品（始めに SessionBootstrap が入れる。持ち主はエンジン）。
+    myEngine::Object3dCommon* object3dCommon = nullptr;
+    myEngine::ParticleManager* particles = nullptr;
+
     std::unique_ptr<myEngine::DebugCamera> debugCamera;
-
     std::unique_ptr<myEngine::Camera> camera;
-
-    // 演出は戦闘の状態を持たない。Enemyのスナップショットは衝突解決の後で使う。
-    std::unique_ptr<NeonBossVisual> neonBossVisual_;
-
-    BossVisualBridge bossVisualBridge_;
-
-    bool neonBossVisualEnabled_ = true;
-
-    myEngine::Vector3 neonDepthFloorViewCenter_{44, 31, 0};
-
-    neondepth::Config neonDepthConfig_{}, neonDepthPendingConfig_{};
-
-    std::string neonDepthConfigStatus_;
-
-    std::unique_ptr<NeonDepthEffects> neonDepthEffects_;
-
-    uint64_t neonDepthFrameId_ = 0;
-
-    float neonDepthIntroDelta_ = 0;
-
-    bool neonDepthSkipRequested_ = false;
-
-    DepthSavedCamera neonDepthSavedCamera_;
-
-    bool neonDepthCameraScoped_ = false;
-
-    bool neonDepthSavedDebugCamera_ = false;
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    bool neonDepthFixtureTriggered_ = false, neonDepthPhaseTwoInjected_ = false, neonDepthForcedHpThisFrame_ = false;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    bool neonDepthResumeSeen_ = false;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    unsigned neonDepthPauseBegin_ = 0, neonDepthPauseEnd_ = 0, neonDepthCycleOneMask_ = 0, neonDepthCycleTwoMask_ = 0;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    uint64_t neonDepthDashInstance_ = 0, neonDepthRealCoreDamage_ = 0;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    int neonDepthPreviousBossHp_ = 0;
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    neondepth::Snapshot neonDepthPauseSnapshot_{};
-#endif
-
-#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    nlohmann::json neonDepthOperations_ = nlohmann::json::array();
-#endif
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
     std::unique_ptr<NeonSkinnedPreview> neonSkinnedPreview_;
-    bool selectNeonSkinnedPreviewTab_ = false;
 #endif
 
     std::unique_ptr<myEngine::Object3d> enemyObject_;
-
-    std::unique_ptr<myEngine::Object3d> object3d3;
-
     std::unique_ptr<myEngine::Object3d> playerObject_;
 
-    std::unique_ptr<myEngine::Object3d> ballObj_;
-
-    std::unique_ptr<myEngine::Object3d> ball_;
-
-    std::unique_ptr<myEngine::Object3d> groundObj_;
-
     // 入力
-    myEngine::Input* input_;
-
-    // ワールドトランスフォーム
-    myEngine::Transform worldTransform_;
+    myEngine::Input* input_ = nullptr;
 
     // プレイヤー
     std::unique_ptr<Player> player_;
@@ -103,39 +39,44 @@ struct WorldResources {
 
     // 衝突マネージャ
     std::unique_ptr<CollisionManager> collisionManager_;
-
     std::unique_ptr<myEngine::RingManager> collisionDebugRingManager_;
-
     std::unique_ptr<myEngine::NeonGridRenderer> neonGridRenderer_;
-
     std::unique_ptr<NeonProjectileRenderer> neonProjectileRenderer_;
-
-    std::unique_ptr<myEngine::TrailManager> playerMeleeTrailManager_;
-
     std::unique_ptr<myEngine::Skybox> skybox_;
-
     std::unique_ptr<myEngine::ObjectPostEffect> neonGridPostEffect_;
-
     std::unique_ptr<myEngine::ObjectPostEffect> bulletTrailPostEffect_;
-
     std::unique_ptr<myEngine::ObjectPostEffect> particlePostEffect_;
-
     std::unique_ptr<myEngine::ObjectPostEffect> playerPostEffect_;
-
     std::unique_ptr<myEngine::ObjectPostEffect> enemyPostEffect_;
-
     std::unique_ptr<myEngine::ObjectPostEffect> expEnemyPostEffect_;
-
     std::unique_ptr<myEngine::ObjectPostEffect> sharedObjectBloomPostEffect_;
-
     std::unique_ptr<myEngine::ObjectPostEffect> stagePostEffect_;
 
-    LevelData currentLevelData_;
+    /// @brief 今の画面を、デバッグカメラから見ているか。
+    bool UsesDebugCamera() const
+    {
+        return object3dCommon->GetIsDebugCamera();
+    }
 
-    BalanceEditorState balanceEditor_;
+    // 今の画面を見ているカメラ（通常かデバッグ）の行列と位置。
+    myEngine::Matrix4x4 GetViewMatrix() const
+    {
+        return UsesDebugCamera() ? debugCamera->GetViewMatrix() : camera->GetViewMatrix();
+    }
 
-    std::vector<LevelVisualObject> levelItems_;
+    myEngine::Matrix4x4 GetProjectionMatrix() const
+    {
+        return UsesDebugCamera() ? debugCamera->GetProjectionMatrix() : camera->GetProjectionMatrix();
+    }
 
-    std::vector<RuntimeBossPhase> levelBossPhases_;
+    myEngine::Matrix4x4 GetViewProjectionMatrix() const
+    {
+        return UsesDebugCamera() ? debugCamera->GetViewProjectionMatrix() : camera->GetViewProjectionMatrix();
+    }
+
+    myEngine::Vector3 GetEyePosition() const
+    {
+        return UsesDebugCamera() ? debugCamera->GetEyePosition() : camera->GetTranslate();
+    }
 };
 } // namespace gameplay

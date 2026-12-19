@@ -1,4 +1,5 @@
 #include "DynamicTexture.h"
+#include "ResourceTransition.h"
 #include "DirectXCommon.h"
 #include "SrvManager.h"
 
@@ -177,13 +178,7 @@ void DynamicTexture::Transition(D3D12_RESOURCE_STATES after)
     if (state_ == after) {
         return;
     }
-    D3D12_RESOURCE_BARRIER barrier{};
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Transition.pResource = texture_.Get();
-    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-    barrier.Transition.StateBefore = state_;
-    barrier.Transition.StateAfter = after;
-    dxCommon_->GetList()->ResourceBarrier(1, &barrier);
+    TransitionResource(dxCommon_->GetList().Get(), texture_.Get(), state_, after);
     state_ = after;
 }
 

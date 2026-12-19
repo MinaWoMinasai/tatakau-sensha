@@ -1,4 +1,5 @@
 #include "Shadow.h"
+#include "ResourceTransition.h"
 
 namespace myEngine {
 
@@ -18,7 +19,8 @@ void Shadow::PreDraw(const std::function<void()>& drawShadowCasters)
     // 1. シャドウマップへの描き込み (Depth Only Pass)
     // ==========================================
     // リソースを DEPTH_WRITE に変更
-    Transition(shadowMap_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_DEPTH_WRITE);
+    TransitionResource(dxCommon_->GetList().Get(), shadowMap_->GetResource(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                       D3D12_RESOURCE_STATE_DEPTH_WRITE);
 
     // シャドウ用のDSVをセットし、レンダーターゲットはNULLにする
     auto dsvHandle = shadowMap_->GetDSVHandle(); // DSVハンドル
@@ -33,20 +35,8 @@ void Shadow::PreDraw(const std::function<void()>& drawShadowCasters)
     drawShadowCasters();
 
     // 書き込み終わったので SHADER_RESOURCE に戻す
-    Transition(shadowMap_->GetResource(), D3D12_RESOURCE_STATE_DEPTH_WRITE, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-}
-
-void Shadow::Transition(ID3D12Resource* res, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after)
-{
-    assert(res != nullptr);
-    D3D12_RESOURCE_BARRIER barrier = {};
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-    barrier.Transition.pResource = res;
-    barrier.Transition.StateBefore = before;
-    barrier.Transition.StateAfter = after;
-    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-    dxCommon_->GetList()->ResourceBarrier(1, &barrier);
+    TransitionResource(dxCommon_->GetList().Get(), shadowMap_->GetResource(), D3D12_RESOURCE_STATE_DEPTH_WRITE,
+                       D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 }
 
 } // namespace myEngine

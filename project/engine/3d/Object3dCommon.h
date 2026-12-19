@@ -54,7 +54,7 @@ public:
     }
 
     /// @brief デバッグカメラを使っているかを返す。
-    bool& GetIsDebugCamera()
+    bool GetIsDebugCamera() const
     {
         return isDebugCamera_;
     }
@@ -72,7 +72,7 @@ public:
     }
 
     /// @brief ライト視点射影を返す。
-    Matrix4x4& GetLightViewProjection()
+    const Matrix4x4& GetLightViewProjection() const
     {
         return lightViewProjection_;
     }
@@ -90,7 +90,7 @@ public:
     }
 
     /// @brief 平行光源の向きを返す。
-    Vector3& GetLightDir()
+    const Vector3& GetLightDir() const
     {
         return lightDir_;
     }

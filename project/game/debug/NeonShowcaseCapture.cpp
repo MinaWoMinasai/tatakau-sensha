@@ -1,4 +1,5 @@
 #include "NeonShowcaseCapture.h"
+#include "ResourceTransition.h"
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
 #include "externals/DirectXTex/DirectXTex.h"
 #include <wincodec.h>
@@ -57,13 +58,8 @@ void NeonShowcaseCapture::Record(myEngine::DirectXCommon& dx)
         Check(dx.GetDevice()->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &buffer, D3D12_RESOURCE_STATE_COPY_DEST, nullptr,
                                                       IID_PPV_ARGS(&readback_)),
               "Readback allocation");
-        D3D12_RESOURCE_BARRIER barrier{};
-        barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-        barrier.Transition.pResource = source_.Get();
-        barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-        barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
-        barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_SOURCE;
-        dx.GetList()->ResourceBarrier(1, &barrier);
+        myEngine::TransitionResource(dx.GetList().Get(), source_.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                                     D3D12_RESOURCE_STATE_COPY_SOURCE);
         D3D12_TEXTURE_COPY_LOCATION target{};
         target.pResource = readback_.Get();
         target.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
@@ -72,8 +68,8 @@ void NeonShowcaseCapture::Record(myEngine::DirectXCommon& dx)
         source.pResource = source_.Get();
         source.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
         dx.GetList()->CopyTextureRegion(&target, 0, 0, 0, &source, nullptr);
-        std::swap(barrier.Transition.StateBefore, barrier.Transition.StateAfter);
-        dx.GetList()->ResourceBarrier(1, &barrier);
+        myEngine::TransitionResource(dx.GetList().Get(), source_.Get(), D3D12_RESOURCE_STATE_COPY_SOURCE,
+                                     D3D12_RESOURCE_STATE_RENDER_TARGET);
         fence_ = dx.GetFenceValue() + 1;
         pending_ = true;
         requested_ = false;

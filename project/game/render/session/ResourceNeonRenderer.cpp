@@ -3,7 +3,6 @@
 #include "game/weapon/CombatTypes.h"
 #include "RuntimeProfiler.h"
 #include "StartupTrace.h"
-#include "GameStartMode.h"
 #include "game/ui/TankCombatNeonGeometry.h"
 #include "game/effects/TankSpecialNeonGeometry.h"
 #include "CollisionConfig.h"
@@ -50,27 +49,31 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
         world_.resources.neonGridRenderer_->QueueContourLine(a, b, width, color, cameraForward, wireContour);
     };
 
-    auto queueCube = [&](const myEngine::Vector3& center, float size, const myEngine::Vector3& rotate, const myEngine::Vector3& scale,
-                         float lineWidth, const myEngine::Vector4& color) {
-        const float h = size * 0.5f;
-        const float z = size * 0.5f;
-        myEngine::Vector3 corners[8] = {{-h, -h, -z}, {h, -h, -z}, {h, h, -z}, {-h, h, -z}, {-h, -h, z}, {h, -h, z}, {h, h, z}, {-h, h, z}};
+    // low と high を向かい合う角とする箱を、12本の線で描く。
+    auto queueBox = [&](const myEngine::Vector3& low, const myEngine::Vector3& high, const myEngine::Vector3& center,
+                        const myEngine::Vector3& rotate, const myEngine::Vector3& scale, float lineWidth, const myEngine::Vector4& color) {
+        myEngine::Vector3 corners[8] = {{low.x, low.y, low.z},  {high.x, low.y, low.z},  {high.x, high.y, low.z},  {low.x, high.y, low.z},
+                                        {low.x, low.y, high.z}, {high.x, low.y, high.z}, {high.x, high.y, high.z}, {low.x, high.y, high.z}};
         for (myEngine::Vector3& corner : corners) {
             corner = transformLocalPoint(corner, center, rotate, scale);
         }
-        const int edges[12][2] = {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6}, {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
-        for (const auto& edge : edges) {
+        constexpr int kEdges[12][2] = {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6}, {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+        for (const auto& edge : kEdges) {
             queueWireLine(corners[edge[0]], corners[edge[1]], lineWidth, color);
         }
+    };
+    auto queueCube = [&](const myEngine::Vector3& center, float size, const myEngine::Vector3& rotate, const myEngine::Vector3& scale,
+                         float lineWidth, const myEngine::Vector4& color) {
+        const float h = size * 0.5f;
+        queueBox({-h, -h, -h}, {h, h, h}, center, rotate, scale, lineWidth, color);
     };
 
     auto queueTriangularPyramid = [&](const myEngine::Vector3& center, float radius, const myEngine::Vector3& rotate,
                                       const myEngine::Vector3& scale, float lineWidth, const myEngine::Vector4& color) {
-        constexpr float kTwoPi = 6.28318530718f;
         const float depth = radius * 0.75f;
         myEngine::Vector3 points[4]{};
         for (int i = 0; i < 3; ++i) {
-            const float angle = -kTwoPi * 0.25f + static_cast<float>(i) * (kTwoPi / 3.0f);
+            const float angle = -myEngine::kTwoPi * 0.25f + static_cast<float>(i) * (myEngine::kTwoPi / 3.0f);
             points[i] = transformLocalPoint({std::cos(angle) * radius, std::sin(angle) * radius, -depth * 0.35f}, center, rotate, scale);
         }
         points[3] = transformLocalPoint({0.0f, 0.0f, depth * 0.65f}, center, rotate, scale);
@@ -84,11 +87,10 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
 
     auto queuePentagonalPrism = [&](const myEngine::Vector3& center, float radius, const myEngine::Vector3& rotate,
                                     const myEngine::Vector3& scale, float lineWidth, const myEngine::Vector4& color) {
-        constexpr float kTwoPi = 6.28318530718f;
         const float depth = radius * 0.85f;
         myEngine::Vector3 points[10]{};
         for (int i = 0; i < 5; ++i) {
-            const float angle = -kTwoPi * 0.25f + static_cast<float>(i) * (kTwoPi / 5.0f);
+            const float angle = -myEngine::kTwoPi * 0.25f + static_cast<float>(i) * (myEngine::kTwoPi / 5.0f);
             const myEngine::Vector3 front = {std::cos(angle) * radius, std::sin(angle) * radius, -depth * 0.5f};
             const myEngine::Vector3 back = {front.x, front.y, depth * 0.5f};
             points[i] = transformLocalPoint(front, center, rotate, scale);
@@ -104,11 +106,10 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
 
     auto queueCircle3D = [&](const myEngine::Vector3& center, float radius, const myEngine::Vector3& rotate, const myEngine::Vector3& scale,
                              int axis, float lineWidth, const myEngine::Vector4& color) {
-        constexpr float kTwoPi = 6.28318530718f;
         constexpr int kSegments = 20;
         myEngine::Vector3 previous{};
         for (int i = 0; i <= kSegments; ++i) {
-            const float angle = static_cast<float>(i) * (kTwoPi / static_cast<float>(kSegments));
+            const float angle = static_cast<float>(i) * (myEngine::kTwoPi / static_cast<float>(kSegments));
             myEngine::Vector3 local{};
             if (axis == 0) {
                 local = {0.0f, std::cos(angle) * radius, std::sin(angle) * radius};
@@ -134,32 +135,19 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
         const float barrelLength = radius * 0.9f;
         const float barrelHalf = radius * 0.22f;
         const float barrelOffset = radius * 0.72f;
-        myEngine::Vector3 corners[8] = {{-barrelHalf, -barrelOffset, -barrelHalf},
-                                        {barrelHalf, -barrelOffset, -barrelHalf},
-                                        {barrelHalf, -barrelOffset - barrelLength, -barrelHalf},
-                                        {-barrelHalf, -barrelOffset - barrelLength, -barrelHalf},
-                                        {-barrelHalf, -barrelOffset, barrelHalf},
-                                        {barrelHalf, -barrelOffset, barrelHalf},
-                                        {barrelHalf, -barrelOffset - barrelLength, barrelHalf},
-                                        {-barrelHalf, -barrelOffset - barrelLength, barrelHalf}};
-        for (myEngine::Vector3& corner : corners) {
-            corner = transformLocalPoint(corner, center, rotate, scale);
-        }
-        const int edges[12][2] = {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6}, {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
-        for (const auto& edge : edges) {
-            queueWireLine(corners[edge[0]], corners[edge[1]], lineWidth, color);
-        }
+        queueBox({-barrelHalf, -barrelOffset - barrelLength, -barrelHalf}, {barrelHalf, -barrelOffset, barrelHalf}, center, rotate, scale,
+                 lineWidth, color);
     };
 
     auto queueBillboardPolygon = [&](const myEngine::Vector3& center, int sides, float radius, float rotation, float lineWidth,
                                      const myEngine::Vector4& color, bool luminous = true, const myEngine::NeonContourStyle* style = nullptr) {
-        constexpr float kTwoPi = 6.28318530718f;
         if (sides < 3 || sides > 48) {
             return;
         }
         myEngine::Vector3 points[48]{};
         for (int i = 0; i < sides; ++i) {
-            const float angle = rotation - kTwoPi * 0.25f + static_cast<float>(i) * (kTwoPi / static_cast<float>(sides));
+            const float angle =
+                rotation - myEngine::kTwoPi * 0.25f + static_cast<float>(i) * (myEngine::kTwoPi / static_cast<float>(sides));
             points[i] = center + cameraRight * (std::cos(angle) * radius) + cameraUp * (std::sin(angle) * radius);
         }
         if (luminous) {
@@ -229,36 +217,26 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
                 world_.resources.neonGridRenderer_->BeginLineDissolve(dissolve);
             }
             expEnemy->QueueCombatVisuals(*world_.resources.neonGridRenderer_, cameraRight, cameraUp, cameraForward,
-                                         world_.presentation.expEnemyNeonLineWidth_);
+                                         world_.visuals->expEnemyNeonLineWidth);
             if (dissolving) {
                 world_.resources.neonGridRenderer_->EndLineDissolve();
             }
             continue;
         }
-        const myEngine::Vector3 visualScale = expEnemy->GetVisualScale();
+        const myEngine::Vector3 visualScale = expEnemy->GetVisualTransform().scale;
         const float scalePulse = maxScaleComponent(visualScale);
-        float shapeRadius = world_.presentation.expEnemyNeonSquareSize_ * 0.5f;
-        if (expEnemy->GetType() == ExpEnemyType::Triangle) {
-            shapeRadius = world_.presentation.expEnemyNeonTriangleRadius_;
-        } else if (expEnemy->GetType() == ExpEnemyType::Pentagon) {
-            shapeRadius = world_.presentation.expEnemyNeonPentagonRadius_;
-        } else if (expEnemy->GetType() == ExpEnemyType::Shooter) {
-            shapeRadius = world_.presentation.expEnemyNeonShooterRadius_ * 1.5f;
-        }
-        if (world_.presentation.cullActorLocalGrid_ &&
-            !IsNearCamera2D(expEnemy->GetWorldPosition(), 38.0f, 24.0f, shapeRadius * scalePulse + 1.0f)) {
+        const float shapeRadius = NeonShapeRadius(expEnemy->GetType());
+        if (world_.visuals->cullActorLocalGrid && !IsNearCamera2D(expEnemy->GetWorldPosition(), shapeRadius * scalePulse + 1.0f)) {
             continue;
         }
 
         const myEngine::Vector3 center =
             expEnemy->GetWorldPosition() +
-            (world_.presentation.expEnemyNeonRenderMode_ >= 2 ? myEngine::Vector3{} : myEngine::Vector3{0.0f, 0.0f, 0.35f});
+            (world_.visuals->expEnemyNeonRenderMode >= 2 ? myEngine::Vector3{} : myEngine::Vector3{0.0f, 0.0f, 0.35f});
         // ランごとのネオン管の見た目（計画書 p9 の H1）：色の明るさと、輪郭の芯・にじみ。
-        const auto& look = world_.presentation.runNeonLook_;
+        const auto& look = world_.runLook.Get();
         myEngine::Vector4 color = expEnemy->GetVisualColor();
-        color.x *= look.enemyColor;
-        color.y *= look.enemyColor;
-        color.z *= look.enemyColor;
+        color = myEngine::ScaleRgb(color, look.enemyColor);
         myEngine::NeonContourStyle enemyStyle = myEngine::ActorNeonContourStyle();
         if (look.enemyCoreWhite >= 0.0f) {
             enemyStyle.coreWhiteMix = look.enemyCoreWhite;
@@ -266,10 +244,10 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
             enemyStyle.haloIntensity = look.enemyHaloIntensity;
             enemyStyle.haloWidthScale = look.enemyHaloWidth;
         }
-        const float enemyLineWidth = world_.presentation.expEnemyNeonLineWidth_ * look.enemyLine;
+        const float enemyLineWidth = world_.visuals->expEnemyNeonLineWidth * look.enemyLine;
         // 近いにじみ：線の太さとは別に、広さと強さを決めた光の帯を、線と同じ形で先に描く（線のにじみは太さに比例し、細い線では届かない）。
         // 色は種類の色を濃くする（外ほど色が濃く見えるように。計画書 p10 の8章・13章）。
-        if (look.nearGlow > 0.0f && world_.presentation.expEnemyNeonRenderMode_ == 1 && expEnemy->GetType() != ExpEnemyType::Shooter) {
+        if (look.nearGlow > 0.0f && world_.visuals->expEnemyNeonRenderMode == 1 && expEnemy->GetType() != ExpEnemyType::Shooter) {
             const float peak = (std::max)({color.x, color.y, color.z, 0.0001f});
             const myEngine::Vector4 glowColor{peak * std::pow(color.x / peak, 1.7f), peak * std::pow(color.y / peak, 1.7f),
                                               peak * std::pow(color.z / peak, 1.7f), color.w};
@@ -284,15 +262,15 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
             const float glowWidth = look.nearGlowRadius / 0.7f;
             if (expEnemy->GetType() == ExpEnemyType::Triangle) {
                 world_.resources.neonGridRenderer_->QueueBillboardContourTriangle(
-                    center, world_.presentation.expEnemyNeonTriangleRadius_ * scalePulse, expEnemy->GetVisualRotation(), glowWidth, glowColor,
-                    cameraRight, cameraUp, cameraForward, glow);
+                    center, world_.visuals->expEnemyNeonTriangleRadius * scalePulse, expEnemy->GetVisualTransform().rotate.z, glowWidth,
+                    glowColor, cameraRight, cameraUp, cameraForward, glow);
             } else if (expEnemy->GetType() == ExpEnemyType::Pentagon) {
-                queueBillboardPolygon(center, 5, world_.presentation.expEnemyNeonPentagonRadius_ * scalePulse, expEnemy->GetVisualRotation(), glowWidth,
-                                      glowColor, true, &glow);
+                queueBillboardPolygon(center, 5, world_.visuals->expEnemyNeonPentagonRadius * scalePulse,
+                                      expEnemy->GetVisualTransform().rotate.z, glowWidth, glowColor, true, &glow);
             } else {
                 world_.resources.neonGridRenderer_->QueueBillboardContourRectangle(
-                    center, {world_.presentation.expEnemyNeonSquareSize_ * scalePulse, world_.presentation.expEnemyNeonSquareSize_ * scalePulse},
-                    expEnemy->GetVisualRotation(), glowWidth, glowColor, cameraRight, cameraUp, cameraForward, glow);
+                    center, {world_.visuals->expEnemyNeonSquareSize * scalePulse, world_.visuals->expEnemyNeonSquareSize * scalePulse},
+                    expEnemy->GetVisualTransform().rotate.z, glowWidth, glowColor, cameraRight, cameraUp, cameraForward, glow);
             }
         }
         // 育つ戦車の試作のワープする敵は、線をディゾルブで消して（現して）いく。
@@ -306,40 +284,54 @@ void ResourceNeonRenderer::QueueExpEnemyNeonShapes(const myEngine::Vector3& came
             dissolve.edgeColor = {1.9f, 0.5f, 1.9f, 1.0f};
             world_.resources.neonGridRenderer_->BeginLineDissolve(dissolve);
         }
-        if (world_.presentation.expEnemyNeonRenderMode_ >= 2) {
+        if (world_.visuals->expEnemyNeonRenderMode >= 2) {
             if (expEnemy->GetType() == ExpEnemyType::Triangle) {
-                queueTriangularPyramid(center, world_.presentation.expEnemyNeonTriangleRadius_, expEnemy->GetVisualRotate(), visualScale,
-                                       world_.presentation.expEnemyNeonLineWidth_, color);
+                queueTriangularPyramid(center, world_.visuals->expEnemyNeonTriangleRadius, expEnemy->GetVisualTransform().rotate,
+                                       visualScale, world_.visuals->expEnemyNeonLineWidth, color);
             } else if (expEnemy->GetType() == ExpEnemyType::Pentagon) {
-                queuePentagonalPrism(center, world_.presentation.expEnemyNeonPentagonRadius_, expEnemy->GetVisualRotate(), visualScale,
-                                     world_.presentation.expEnemyNeonLineWidth_, color);
+                queuePentagonalPrism(center, world_.visuals->expEnemyNeonPentagonRadius, expEnemy->GetVisualTransform().rotate, visualScale,
+                                     world_.visuals->expEnemyNeonLineWidth, color);
             } else if (expEnemy->GetType() == ExpEnemyType::Shooter) {
-                queueShooter(center, world_.presentation.expEnemyNeonShooterRadius_, expEnemy->GetVisualRotate(), visualScale,
-                             world_.presentation.expEnemyNeonLineWidth_, color);
+                queueShooter(center, world_.visuals->expEnemyNeonShooterRadius, expEnemy->GetVisualTransform().rotate, visualScale,
+                             world_.visuals->expEnemyNeonLineWidth, color);
             } else {
-                queueCube(center, world_.presentation.expEnemyNeonSquareSize_, expEnemy->GetVisualRotate(), visualScale,
-                          world_.presentation.expEnemyNeonLineWidth_, color);
+                queueCube(center, world_.visuals->expEnemyNeonSquareSize, expEnemy->GetVisualTransform().rotate, visualScale,
+                          world_.visuals->expEnemyNeonLineWidth, color);
             }
         } else if (expEnemy->GetType() == ExpEnemyType::Triangle) {
             world_.resources.neonGridRenderer_->QueueBillboardContourTriangle(
-                center, world_.presentation.expEnemyNeonTriangleRadius_ * scalePulse, expEnemy->GetVisualRotation(),
-                enemyLineWidth, color, cameraRight, cameraUp, cameraForward, enemyStyle);
+                center, world_.visuals->expEnemyNeonTriangleRadius * scalePulse, expEnemy->GetVisualTransform().rotate.z, enemyLineWidth,
+                color, cameraRight, cameraUp, cameraForward, enemyStyle);
         } else if (expEnemy->GetType() == ExpEnemyType::Pentagon) {
-            queueBillboardPolygon(center, 5, world_.presentation.expEnemyNeonPentagonRadius_ * scalePulse, expEnemy->GetVisualRotation(),
-                                  enemyLineWidth, color, true, &enemyStyle);
+            queueBillboardPolygon(center, 5, world_.visuals->expEnemyNeonPentagonRadius * scalePulse,
+                                  expEnemy->GetVisualTransform().rotate.z, enemyLineWidth, color, true, &enemyStyle);
         } else if (expEnemy->GetType() == ExpEnemyType::Shooter) {
-            queueBillboardShooter(center, world_.presentation.expEnemyNeonShooterRadius_ * scalePulse, expEnemy->GetVisualRotation(),
-                                  world_.presentation.expEnemyNeonLineWidth_, color, expEnemy->GetShooterWarningRatio(),
-                                  expEnemy->GetShooterMuzzleFlashRatio());
+            queueBillboardShooter(center, world_.visuals->expEnemyNeonShooterRadius * scalePulse, expEnemy->GetVisualTransform().rotate.z,
+                                  world_.visuals->expEnemyNeonLineWidth, color, expEnemy->GetShooterCue().warning,
+                                  expEnemy->GetShooterCue().muzzleFlash);
         } else {
             world_.resources.neonGridRenderer_->QueueBillboardContourRectangle(
-                center,
-                {world_.presentation.expEnemyNeonSquareSize_ * scalePulse, world_.presentation.expEnemyNeonSquareSize_ * scalePulse},
-                expEnemy->GetVisualRotation(), enemyLineWidth, color, cameraRight, cameraUp, cameraForward, enemyStyle);
+                center, {world_.visuals->expEnemyNeonSquareSize * scalePulse, world_.visuals->expEnemyNeonSquareSize * scalePulse},
+                expEnemy->GetVisualTransform().rotate.z, enemyLineWidth, color, cameraRight, cameraUp, cameraForward, enemyStyle);
         }
         if (expEnemy->GetWarpDissolve() > 0.0f) {
             world_.resources.neonGridRenderer_->EndLineDissolve();
         }
+    }
+}
+
+float ResourceNeonRenderer::NeonShapeRadius(ExpEnemyType type) const
+{
+    constexpr float kShooterWithBarrel = 1.5f; // 砲が外へ出る分
+    switch (type) {
+    case ExpEnemyType::Triangle:
+        return world_.visuals->expEnemyNeonTriangleRadius;
+    case ExpEnemyType::Pentagon:
+        return world_.visuals->expEnemyNeonPentagonRadius;
+    case ExpEnemyType::Shooter:
+        return world_.visuals->expEnemyNeonShooterRadius * kShooterWithBarrel;
+    default:
+        return world_.visuals->expEnemyNeonSquareSize * 0.5f;
     }
 }
 
@@ -353,18 +345,10 @@ void ResourceNeonRenderer::DrawExpEnemyNeonFillModels()
         if (!expEnemy || expEnemy->IsDead() || !expEnemy->IsShapeNeonRenderTarget()) {
             continue;
         }
-        float shapeRadius = world_.presentation.expEnemyNeonSquareSize_ * 0.5f;
-        if (expEnemy->GetType() == ExpEnemyType::Triangle) {
-            shapeRadius = world_.presentation.expEnemyNeonTriangleRadius_;
-        } else if (expEnemy->GetType() == ExpEnemyType::Pentagon) {
-            shapeRadius = world_.presentation.expEnemyNeonPentagonRadius_;
-        } else if (expEnemy->GetType() == ExpEnemyType::Shooter) {
-            shapeRadius = world_.presentation.expEnemyNeonShooterRadius_ * 1.5f;
-        }
-        const myEngine::Vector3 visualScale = expEnemy->GetVisualScale();
+        const float shapeRadius = NeonShapeRadius(expEnemy->GetType());
+        const myEngine::Vector3 visualScale = expEnemy->GetVisualTransform().scale;
         const float scalePulse = (std::max)({visualScale.x, visualScale.y, visualScale.z});
-        if (world_.presentation.cullActorLocalGrid_ &&
-            !IsNearCamera2D(expEnemy->GetWorldPosition(), 38.0f, 24.0f, shapeRadius * scalePulse + 1.0f)) {
+        if (world_.visuals->cullActorLocalGrid && !IsNearCamera2D(expEnemy->GetWorldPosition(), shapeRadius * scalePulse + 1.0f)) {
             continue;
         }
         expEnemy->DrawNeonFillBodyOnly();
@@ -377,43 +361,32 @@ void ResourceNeonRenderer::DrawExpEnemyNeonDepthLines()
         return;
     }
 
-    myEngine::Matrix4x4 viewMatrix = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
-                                         ? world_.resources.debugCamera->GetViewMatrix()
-                                         : world_.resources.camera->GetViewMatrix();
-    myEngine::Matrix4x4 cameraWorld = myEngine::Inverse(viewMatrix);
-    myEngine::Vector3 cameraRight = myEngine::Normalize({cameraWorld.m[0][0], cameraWorld.m[0][1], cameraWorld.m[0][2]});
-    myEngine::Vector3 cameraUp = myEngine::Normalize({cameraWorld.m[1][0], cameraWorld.m[1][1], cameraWorld.m[1][2]});
-    myEngine::Vector3 cameraForward = myEngine::Normalize({cameraWorld.m[2][0], cameraWorld.m[2][1], cameraWorld.m[2][2]});
+    const myEngine::CameraAxes axes = myEngine::GetCameraAxes(world_.resources.GetViewMatrix());
 
     world_.resources.neonGridRenderer_->BeginFrame();
-    world_.resources.neonGridRenderer_->SetLineStyle(world_.presentation.neonLineSoftEdgeRatio_,
-                                                     world_.presentation.neonLineCoreIntensity_);
-    QueueExpEnemyNeonShapes(cameraRight, cameraUp, cameraForward);
+    world_.resources.neonGridRenderer_->SetLineStyle(world_.visuals->neonLineSoftEdgeRatio, world_.visuals->neonLineCoreIntensity);
+    QueueExpEnemyNeonShapes(axes.right, axes.up, axes.forward);
 
-    myEngine::Matrix4x4 vp = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
-                                 ? world_.resources.debugCamera->GetViewProjectionMatrix()
-                                 : world_.resources.camera->GetViewProjectionMatrix();
+    myEngine::Matrix4x4 vp = world_.resources.GetViewProjectionMatrix();
     world_.resources.neonGridRenderer_->DrawAll(vp);
 }
 
 myEngine::Vector3 ResourceNeonRenderer::GetFloorVisibilityCenter() const
 {
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    if (world_.presentation.developerStageTiltApplied_) {
-        return world_.presentation.developerStageBaseCamera_;
+    if (world_.combatFramePipeline->IsStageTilted()) {
+        return world_.combatFramePipeline->GetStageBaseCamera();
     }
 #endif
-    // 傾いたカメラの視点は、XY平面上では部屋の外にある。床のカリングは
-    // 表示上の注視点に従い、向きや深度の計算には実際の視点を使う。
-    return world_.resources.neonDepthCameraScoped_
-               ? world_.resources.neonDepthFloorViewCenter_
-               : GetActiveCameraPosition(world_.resources.camera.get(), world_.resources.debugCamera.get());
+    return world_.resources.GetEyePosition();
 }
 
-bool ResourceNeonRenderer::IsNearCamera2D(const myEngine::Vector3& worldPos, float halfWidth, float halfHeight, float margin) const
+bool ResourceNeonRenderer::IsNearCamera2D(const myEngine::Vector3& worldPos, float margin, const myEngine::Vector2& extent) const
 {
+    // 画面に入る範囲より広めに取る（揺れや傾きで端が欠けないように）。
+    constexpr float kHalfWidth = 38.0f, kHalfHeight = 24.0f;
     const myEngine::Vector3 cameraPos = GetFloorVisibilityCenter();
-    return worldPos.x >= cameraPos.x - halfWidth - margin && worldPos.x <= cameraPos.x + halfWidth + margin &&
-           worldPos.y >= cameraPos.y - halfHeight - margin && worldPos.y <= cameraPos.y + halfHeight + margin;
+    return std::abs(worldPos.x - cameraPos.x) <= kHalfWidth + extent.x + margin &&
+           std::abs(worldPos.y - cameraPos.y) <= kHalfHeight + extent.y + margin;
 }
 } // namespace gameplay

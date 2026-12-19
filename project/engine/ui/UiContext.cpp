@@ -154,8 +154,8 @@ void UiContext::EndFrame()
         }
         rect.x = std::clamp(rect.x, 0.0f, (std::max)(0.0f, screenSize_.x - rect.width));
         rect.y = std::clamp(rect.y, 0.0f, (std::max)(0.0f, screenSize_.y - rect.height));
-        batch_.AddRect(rect, tooltipBackground);
-        Text({rect.x + kPadding, rect.y + kPadding}, tooltip_, tooltipStyle_, tooltipText);
+        batch_.AddRect(rect, tooltipBackground_);
+        Text({rect.x + kPadding, rect.y + kPadding}, tooltip_, tooltipStyle_, tooltipText_);
         lastTooltipRect_ = rect;
     }
 

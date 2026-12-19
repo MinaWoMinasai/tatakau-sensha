@@ -197,7 +197,6 @@
     "defaultRandomSpawnEnabled": "bool: 従来のランダムスポーンを使うか。配置したスポーンだけで調整するならfalse",
     "player": {
       "maxHp": "number: プレイヤー最大HP。現在のサンプルは1000",
-      "maxHpUpgradeAmount": "number: Max Health強化1回あたりの増加量",
       "bodyDamage": "number: プレイヤーが敵に接触した時に与えるダメージ",
       "healToFull": "bool: trueならBalance適用時にプレイヤーHPを全回復する。F10調整ではfalse推奨"
     },

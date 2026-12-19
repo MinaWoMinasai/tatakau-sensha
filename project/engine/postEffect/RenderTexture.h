@@ -12,8 +12,26 @@ public:
 
     /// @brief 使用する資源と初期状態を用意する。呼び出し側で渡した利用先は、その利用期間中有効に保つ。
     void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, RtvManager* rtvManager, uint32_t width, uint32_t height,
-                    std::array<float, 4> clearColor = {0.0f, 0.0f, 0.0f, 1.0f}, bool createDepth = true,
+                    const std::array<float, 4>& clearColor = {0.0f, 0.0f, 0.0f, 1.0f}, bool createDepth = true,
                     DXGI_FORMAT colorFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB);
+
+    /// @brief 幅（画素）を返す。
+    uint32_t GetWidth() const
+    {
+        return width_;
+    }
+
+    /// @brief 高さ（画素）を返す。
+    uint32_t GetHeight() const
+    {
+        return height_;
+    }
+
+    /// @brief 消去するときの色を返す。
+    const std::array<float, 4>& GetClearColor() const
+    {
+        return clearColor_;
+    }
 
     /// @brief SRV添字を返す。
     uint32_t GetSrvIndex() const
@@ -58,6 +76,9 @@ public:
 
 private:
     Microsoft::WRL::ComPtr<ID3D12Resource> resource_;
+    uint32_t width_ = 0;
+    uint32_t height_ = 0;
+    std::array<float, 4> clearColor_{0.0f, 0.0f, 0.0f, 1.0f};
 
     uint32_t srvIndex_ = 0;
     D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle_{};

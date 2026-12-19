@@ -1,0 +1,140 @@
+#include "game/run/hero/subweapons/SubWeaponCommon.h"
+
+// 火炎放射：間隔ごとに決まった秒だけ、向いている方の扇に入った敵を削って燃やす（覚醒では出し続ける）。
+
+namespace gameplay::subweapon {
+namespace {
+// 自機のすぐそばは、向きに関わらず当てる（自機の縁からの距離）。
+constexpr float kCloseRange = 0.6f;
+// 見た目：炎の筋の数、自機からの離れ、芯と外の色と太さ。
+constexpr int kStreaks = 14;
+constexpr float kStreakStart = 0.9f;
+const myEngine::Vector4 kCoreColor{2.4f, 1.9f, 0.5f, 0.85f};
+const myEngine::Vector4 kOuterColor{2.4f, 0.75f, 0.15f, 0.7f};
+constexpr float kCoreWidth = 0.16f;
+constexpr float kOuterWidth = 0.22f;
+
+class FlameWeapon final : public SubWeaponBehavior {
+public:
+    void Reset() override
+    {
+        timer_ = 0.0f;
+        wait_ = 0.5f;
+    }
+
+    void Update(HeroHost& host, int tier, float dt) override
+    {
+        if (tier <= 0) {
+            return;
+        }
+        GameWorld& world = host.HostWorld();
+        auto& player = *world.resources.player_;
+        const myEngine::Vector3 self = player.GetWorldPosition();
+        const survivor::FlameNumbers& numbers = host.SubNumbers().flame;
+        const auto& t = TierOf(numbers.tiers, tier);
+        const bool always = t.interval <= 0.0f;
+        if (!always && timer_ <= 0.0f) {
+            wait_ -= dt;
+            if (wait_ <= 0.0f) {
+                wait_ += t.interval;
+                timer_ = t.duration;
+            }
+        }
+        const bool on = always || timer_ > 0.0f;
+        timer_ = (std::max)(0.0f, timer_ - dt);
+        if (!on) {
+            tick_ = 0.0f;
+            return;
+        }
+        age_ += dt;
+        direction_ = myEngine::NormalizeOr(player.GetDirection(), direction_, 0.001f);
+        tick_ -= dt;
+        if (tick_ > 0.0f) {
+            return;
+        }
+        tick_ += numbers.hitInterval;
+        const float cosHalf = std::cos(t.halfAngle * myEngine::kDegToRad);
+        const uint32_t amount = DamageAmount(host.SubDamageUnit(t.damage));
+        const float burn = host.SubDamageUnit(t.burn);
+        const float reach = t.range * host.AreaScale();
+        auto inside = [&](const myEngine::Vector3& position, float radius) {
+            const myEngine::Vector3 to{position.x - self.x, position.y - self.y, 0.0f};
+            const float distance = myEngine::Length(to);
+            if (distance > reach + radius) {
+                return false;
+            }
+            if (distance < radius + kCloseRange) {
+                return true;
+            }
+            return (to.x * direction_.x + to.y * direction_.y) / distance >= cosHalf;
+        };
+        for (ExpEnemy* enemy : world.resources.enemyManager_->GetEnemyPtrs()) {
+            if (enemy && !enemy->IsDead() && !enemy->IsRunResource() && inside(enemy->GetWorldPosition(), enemy->GetRadius())) {
+                damage_ += host.DealDamage(enemy, false, amount, self);
+                if (!enemy->IsDead()) {
+                    enemy->ApplyBurn(burn, numbers.burnSeconds);
+                }
+            }
+        }
+        if (host.BossTarget() && inside(world.resources.enemy_->GetWorldPosition(), world.resources.enemy_->GetRadius())) {
+            damage_ += host.DealDamage(world.resources.enemy_.get(), true, amount, self);
+        }
+    }
+
+    // 扇の中に、ゆらめく橙と黄の炎の筋を何本も出す。
+    void Draw(const HeroHost& host, int tier, const HeroPartDraw& draw) const override
+    {
+        if (tier <= 0) {
+            return;
+        }
+        const auto& t = TierOf(host.SubNumbers().flame.tiers, tier);
+        if (t.interval > 0.0f && timer_ <= 0.0f) {
+            return;
+        }
+        const myEngine::Vector3 self = draw.self;
+        const myEngine::Vector3 floor{0.0f, 0.0f, HeroPartDraw::kFloorOffset};
+        const float base = std::atan2(direction_.y, direction_.x);
+        const float half = t.halfAngle * myEngine::kDegToRad;
+        for (int n = 0; n < kStreaks; ++n) {
+            // 時間と筋の番号から、ゆらぎを作る。
+            const float wobble = std::sin(age_ * 23.0f + static_cast<float>(n) * 2.7f);
+            const float a = base + half * (2.0f * static_cast<float>(n) / static_cast<float>(kStreaks - 1) - 1.0f) + 0.08f * wobble;
+            const float length = t.range * host.AreaScale() * (0.55f + 0.45f * std::fabs(std::sin(age_ * 17.0f + static_cast<float>(n) * 1.3f)));
+            const myEngine::Vector3 dir{std::cos(a), std::sin(a), 0.0f};
+            const myEngine::Vector3 start = self + dir * kStreakStart;
+            const bool core = n % 3 == 1;
+            const myEngine::Vector4 color = core ? kCoreColor : kOuterColor;
+            if (draw.tubes) {
+                // 管の線：自機のすぐ前から、1本おきに長さと太さを変えた細い筋を出す。
+                const bool thin = n % 2 == 1;
+                const float from = (std::min)(length * 0.5f, 1.15f + 0.2f * wobble);
+                tubefx::Line(draw.renderer, draw.look, self + dir * from + floor, self + dir * (thin ? length * 0.72f : length) + floor, thin ? 0.028f : 0.045f,
+                             {color.x * 0.3f, color.y * 0.3f, color.z * 0.3f, 0.7f}, draw.cameraForward, 0.8f);
+                continue;
+            }
+            draw.renderer.QueueLine(start + floor, self + dir * length + floor, core ? kCoreWidth : kOuterWidth, color);
+        }
+    }
+
+    void AppendRecord(std::ostream& out) const override
+    {
+        out << ",\"flameDamage\":" << damage_;
+    }
+
+private:
+    // 出している残り秒・次に出すまでの秒・次に当てるまでの秒・経った秒と出している向き（見た目）。
+    float timer_ = 0.0f;
+    float wait_ = 0.0f;
+    float tick_ = 0.0f;
+    float age_ = 0.0f;
+    myEngine::Vector3 direction_{1.0f, 0.0f, 0.0f};
+    uint64_t damage_ = 0;
+};
+} // namespace
+
+std::unique_ptr<SubWeaponBehavior> MakeFlame()
+{
+    return std::make_unique<FlameWeapon>();
+}
+
+} // namespace gameplay::subweapon

@@ -120,7 +120,7 @@ private:
 
     Microsoft::WRL::ComPtr<IXAudio2> xAudio2_;
     IXAudio2MasteringVoice* masterVoice_ = nullptr;
-    std::unordered_map<std::wstring, AudioData> audioMap;
+    std::unordered_map<std::wstring, AudioData> audioMap_;
     uint64_t nextGeneration_ = 0;
     bool mediaFoundationStarted_ = false;
 };

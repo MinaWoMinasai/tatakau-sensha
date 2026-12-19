@@ -37,7 +37,7 @@ int EnvironmentInt(const char* name, int fallback, int maximum)
 /// @brief 表示用の名前を返す。
 const char* DisplayName(const std::string& name)
 {
-    static constexpr std::pair<const char*, const char*> names[] = {
+    static constexpr std::pair<const char*, const char*> kNames[] = {
         {"GPU frame", "GPUフレーム全体"},
         {"Scene 3D (includes effects)", "3D全体 (個別発光を含む)"},
         {"Global Bloom / Post", "全画面ブルーム / ポスト"},
@@ -73,7 +73,7 @@ const char* DisplayName(const std::string& name)
         {"Trail upload bytes", "軌跡転送量 (bytes)"},
         {"Trail truncated vertices", "上限超過で省略した頂点"},
     };
-    for (const auto& item : names) {
+    for (const auto& item : kNames) {
         if (name == item.first) {
             return item.second;
         }

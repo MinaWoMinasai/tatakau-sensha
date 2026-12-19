@@ -154,7 +154,7 @@ Audio* Audio::GetInstance()
 
 Audio::~Audio()
 {
-    for (auto& item : audioMap) {
+    for (auto& item : audioMap_) {
         ReleaseAudioData(item.second);
     }
     if (masterVoice_) {
@@ -199,7 +199,7 @@ bool Audio::InstallAudioData(const std::wstring& soundName, std::vector<BYTE> sa
     }
     try {
         size_t otherVoices = 0;
-        for (const auto& item : audioMap) {
+        for (const auto& item : audioMap_) {
             if (item.first != soundName) {
                 otherVoices += item.second.voicePool.size();
             }
@@ -218,7 +218,7 @@ bool Audio::InstallAudioData(const std::wstring& soundName, std::vector<BYTE> sa
         }
         // 古いバンクに触れる前に、マップの確保と新しいボイスの作成をすべて成功させる。
         // 既定アロケータのvectorのムーブは例外を投げない。
-        auto destination = audioMap.try_emplace(soundName).first;
+        auto destination = audioMap_.try_emplace(soundName).first;
         ReleaseAudioData(destination->second);
         destination->second = std::move(candidate);
         cleanup.data = nullptr;
@@ -273,7 +273,7 @@ void Audio::LoadAudio(const std::wstring& soundName, const std::wstring& filePat
     if (!IsReady() || !mediaFoundationStarted_ || soundName.empty()) {
         return;
     }
-    constexpr DWORD audioStream = static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_STREAM);
+    constexpr DWORD kAudioStream = static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_STREAM);
     Microsoft::WRL::ComPtr<IMFSourceReader> reader;
     if (FAILED(MFCreateSourceReaderFromURL(filePath.c_str(), nullptr, &reader))) {
         return;
@@ -281,11 +281,11 @@ void Audio::LoadAudio(const std::wstring& soundName, const std::wstring& filePat
     Microsoft::WRL::ComPtr<IMFMediaType> requested;
     if (FAILED(MFCreateMediaType(&requested)) || FAILED(requested->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Audio)) ||
         FAILED(requested->SetGUID(MF_MT_SUBTYPE, MFAudioFormat_PCM)) ||
-        FAILED(reader->SetCurrentMediaType(audioStream, nullptr, requested.Get()))) {
+        FAILED(reader->SetCurrentMediaType(kAudioStream, nullptr, requested.Get()))) {
         return;
     }
     Microsoft::WRL::ComPtr<IMFMediaType> actual;
-    if (FAILED(reader->GetCurrentMediaType(audioStream, &actual))) {
+    if (FAILED(reader->GetCurrentMediaType(kAudioStream, &actual))) {
         return;
     }
     WAVEFORMATEX* format = nullptr;
@@ -299,7 +299,7 @@ void Audio::LoadAudio(const std::wstring& soundName, const std::wstring& filePat
         while (true) {
             Microsoft::WRL::ComPtr<IMFSample> sample;
             DWORD flags = 0;
-            if (FAILED(reader->ReadSample(audioStream, 0, nullptr, &flags, nullptr, &sample)) || (flags & MF_SOURCE_READERF_ERROR)) {
+            if (FAILED(reader->ReadSample(kAudioStream, 0, nullptr, &flags, nullptr, &sample)) || (flags & MF_SOURCE_READERF_ERROR)) {
                 return;
             }
             if (sample) {
@@ -400,8 +400,8 @@ Audio::VoiceHandle Audio::StartVoice(const std::wstring& soundName, AudioData& d
 
 Audio::VoiceHandle Audio::TryPlayAudio(const std::wstring& soundName, bool loop, float volume, float pitch)
 {
-    auto found = audioMap.find(soundName);
-    if (!IsReady() || found == audioMap.end() || found->second.voicePool.empty()) {
+    auto found = audioMap_.find(soundName);
+    if (!IsReady() || found == audioMap_.end() || found->second.voicePool.empty()) {
         return {};
     }
     auto& data = found->second;
@@ -422,8 +422,8 @@ Audio::VoiceHandle Audio::PlayAudioSE(const std::wstring& soundName, float volum
 
 void Audio::PlayAudio(const std::wstring& soundName, bool loop, float volume)
 {
-    auto found = audioMap.find(soundName);
-    if (found == audioMap.end()) {
+    auto found = audioMap_.find(soundName);
+    if (found == audioMap_.end()) {
         return;
     }
     // 旧BGM APIの「ボイス0番なら再生し直す」挙動を維持する。
@@ -432,8 +432,8 @@ void Audio::PlayAudio(const std::wstring& soundName, bool loop, float volume)
 
 IXAudio2SourceVoice* Audio::ResolveVoice(const VoiceHandle& handle) const
 {
-    const auto found = audioMap.find(handle.soundName);
-    if (!handle.IsValid() || found == audioMap.end()) {
+    const auto found = audioMap_.find(handle.soundName);
+    if (!handle.IsValid() || found == audioMap_.end()) {
         return nullptr;
     }
     const auto& data = found->second;
@@ -450,7 +450,7 @@ bool Audio::IsVoicePlaying(const VoiceHandle& handle) const
     if (!voice) {
         return false;
     }
-    const auto& data = audioMap.find(handle.soundName)->second;
+    const auto& data = audioMap_.find(handle.soundName)->second;
     if (handle.voiceIndex >= data.voiceStarted.size() || !data.voiceStarted[handle.voiceIndex]) {
         return false;
     }
@@ -461,8 +461,8 @@ bool Audio::IsVoicePlaying(const VoiceHandle& handle) const
 
 void Audio::StopAudio(const std::wstring& soundName)
 {
-    const auto found = audioMap.find(soundName);
-    if (found == audioMap.end()) {
+    const auto found = audioMap_.find(soundName);
+    if (found == audioMap_.end()) {
         return;
     }
     auto& data = found->second;
@@ -478,12 +478,12 @@ void Audio::StopAudio(const std::wstring& soundName)
 
 void Audio::UnloadAudio(const std::wstring& soundName)
 {
-    const auto found = audioMap.find(soundName);
-    if (found == audioMap.end()) {
+    const auto found = audioMap_.find(soundName);
+    if (found == audioMap_.end()) {
         return;
     }
     ReleaseAudioData(found->second);
-    audioMap.erase(found);
+    audioMap_.erase(found);
 }
 
 void Audio::StopAudio(const VoiceHandle& handle)
@@ -491,7 +491,7 @@ void Audio::StopAudio(const VoiceHandle& handle)
     if (auto* voice = ResolveVoice(handle)) {
         voice->Stop();
         voice->FlushSourceBuffers();
-        auto& data = audioMap.find(handle.soundName)->second;
+        auto& data = audioMap_.find(handle.soundName)->second;
         data.voiceGenerations[handle.voiceIndex] = 0;
         data.voiceStarted[handle.voiceIndex] = 0;
     }
@@ -501,7 +501,7 @@ void Audio::PauseAudio(const VoiceHandle& handle)
 {
     if (auto* voice = ResolveVoice(handle)) {
         if (SUCCEEDED(voice->Stop())) {
-            audioMap.find(handle.soundName)->second.voiceStarted[handle.voiceIndex] = 0;
+            audioMap_.find(handle.soundName)->second.voiceStarted[handle.voiceIndex] = 0;
         }
     }
 }
@@ -510,14 +510,14 @@ void Audio::ResumeAudio(const VoiceHandle& handle)
 {
     if (auto* voice = ResolveVoice(handle)) {
         if (SUCCEEDED(voice->Start())) {
-            audioMap.find(handle.soundName)->second.voiceStarted[handle.voiceIndex] = 1;
+            audioMap_.find(handle.soundName)->second.voiceStarted[handle.voiceIndex] = 1;
         }
     }
 }
 
 void Audio::StopAll()
 {
-    for (auto& item : audioMap) {
+    for (auto& item : audioMap_) {
         StopAudio(item.first);
     }
 }

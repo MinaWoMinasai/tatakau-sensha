@@ -4,23 +4,16 @@
 #include <cmath>
 #include <type_traits>
 
-// 判定図形
-enum class ColliderShape {
-    Sphere,
-    Capsule
-};
-
 /// @brief コライダーを持つゲームオブジェクトの種類。キャストせずに相手の型を判定するために使う。
 /// @note 値ごとに対応する型は1つだけで、その型はさらに継承しない。型の側は kColliderKind で自分の値を示す。
 enum class ColliderKind {
-    Player,      // 自機
-    PlayerDrone, // 自機のドローン
-    Bullet,      // 弾（自機・敵の両方）
-    ExpEnemy,    // 通常の敵
-    Enemy,       // ボス
+    Player,   // 自機
+    Bullet,   // 弾（自機・敵の両方）
+    ExpEnemy, // 通常の敵
+    Enemy,    // ボス
 };
 
-/// @brief 衝突形状・属性・識別子を保持し、衝突した相手をゲームオブジェクトへ通知する。
+/// @brief 衝突の半径・属性・識別子を保持し、衝突した相手をゲームオブジェクトへ通知する。
 class Collider {
 public:
     virtual ~Collider() = default;
@@ -69,40 +62,6 @@ public:
         collisionMask_ = mask;
     }
 
-    // 図形セット
-    ColliderShape GetShape() const
-    {
-        return shape_;
-    }
-
-    /// @brief カプセルを設定する。
-    void SetCapsule(const myEngine::Segment& seg, float r)
-    {
-        if (!std::isfinite(r) || r < 0.0f) {
-            return;
-        }
-        segment_ = seg;
-        capsuleRadius_ = r;
-    }
-
-    /// @brief カプセルの軸の線分を返す。
-    const myEngine::Segment& GetSegment() const
-    {
-        return segment_;
-    }
-
-    /// @brief カプセル半径を返す。
-    float GetCapsuleRadius() const
-    {
-        return capsuleRadius_;
-    }
-
-    /// @brief 命中強度を返す。
-    float GetHitPower() const
-    {
-        return hitPower_;
-    }
-
     /// @brief ダメージを返す。
     uint32_t GetDamage() const
     {
@@ -132,8 +91,8 @@ private:
     // コピーには新しい識別子を割り当てる。状態を代入しても、アクターの ID は変わらない。
     /// @brief コライダーを世代付きで識別する。破棄後に同じ領域を使っても元の相手と混同しない。
     struct Identity {
-        static inline std::atomic<uint64_t> next{1};
-        uint64_t value = next.fetch_add(1, std::memory_order_relaxed);
+        static inline std::atomic<uint64_t> next_{1};
+        uint64_t value = next_.fetch_add(1, std::memory_order_relaxed);
         /// @brief 新しい識別子を発行する。
         Identity() = default;
 
@@ -155,13 +114,6 @@ private:
     uint32_t collisionAttribute_ = 0xffffffff;
     // 衝突マスク
     uint32_t collisionMask_ = 0xffffffff;
-
-    // 衝突図形
-    ColliderShape shape_ = ColliderShape::Sphere;
-
-    myEngine::Segment segment_;
-    float capsuleRadius_ = 0.0f;
-    float hitPower_ = 1.0f;
 
     // 与えるダメージ
     uint32_t damage_ = 0;

@@ -11,7 +11,7 @@ void CollisionManager::CheckAllCollisions(Player* player, Enemy* enemy, BulletMa
     rules_.SetBulletManager(bulletManager);
     bulletManager->SetCombatContext(player, enemy, enemyManager);
 
-    // この走査で借用する一覧を作り直す。通知が終わるまで弾・敵・ドローンを削除しない。
+    // この走査で借用する一覧を作り直す。通知が終わるまで弾・敵を削除しない。
     // clearは容量を残すので、毎フレームの確保を避けられる。
     colliders_.clear();
 
@@ -46,44 +46,22 @@ void CollisionManager::CheckCollisionPair(Collider* colliderA, Collider* collide
     if (!IsTouching(colliderA, colliderB)) {
         return;
     }
-    // 接触した組への処理（ダッシュ衝撃・床コア・装甲反射・ドローン補正・通知）は戦闘のルールに任せる。
+    // 接触した組への処理（ダッシュ衝撃・床コア・装甲反射・通知）は戦闘のルールに任せる。
     myEngine::RuntimeProfiler::CpuScope scope("Collision Resolve");
     rules_.Resolve(colliderA, colliderB);
 }
 
 bool CollisionManager::IsTouching(Collider* colliderA, Collider* colliderB) const
 {
-    bool hit = false;
-
-    // 球同士は現在位置で判定する。特殊弾・帰還弾は前回位置からの線分も調べる。
-    if (colliderA->GetShape() == ColliderShape::Sphere && colliderB->GetShape() == ColliderShape::Sphere) {
-        float dist = myEngine::Length(colliderA->GetWorldPosition() - colliderB->GetWorldPosition());
-        hit = dist < (colliderA->GetRadius() + colliderB->GetRadius());
-        hit = hit || rules_.HitsBySweep(colliderA, colliderB);
-    }
-
-    // レーザーのカプセルと球は、線分と半径による判定を使う。
-    else if (colliderA->GetShape() == ColliderShape::Capsule && colliderB->GetShape() == ColliderShape::Sphere) {
-        myEngine::Sphere s{colliderB->GetWorldPosition(), colliderB->GetRadius()};
-        hit = myEngine::IsCollision(colliderA->GetSegment(), s, colliderA->GetCapsuleRadius());
-    } else if (colliderB->GetShape() == ColliderShape::Capsule && colliderA->GetShape() == ColliderShape::Sphere) {
-        myEngine::Sphere s{colliderA->GetWorldPosition(), colliderA->GetRadius()};
-        hit = myEngine::IsCollision(colliderB->GetSegment(), s, colliderB->GetCapsuleRadius());
-    }
-    return hit;
+    // 現在位置で判定する。特殊弾・帰還弾は前回位置からの線分も調べる。
+    const float dist = myEngine::Length(colliderA->GetWorldPosition() - colliderB->GetWorldPosition());
+    return dist < (colliderA->GetRadius() + colliderB->GetRadius()) || rules_.HitsBySweep(colliderA, colliderB);
 }
 
 void CollisionManager::SetColliders(Player* player, Enemy* enemy, BulletManager* bulletManager, EnemyManager* enemyManager)
 {
     // 自機はここでは死亡状態で除外しない。各通知の受付条件とシーン側の呼び出し条件を併せて確認する。
     colliders_.push_back(player);
-
-    // 死んだドローンを除外する。
-    for (PlayerDrone* drone : player->GetDronePtrs()) {
-        if (drone && !drone->IsDead()) {
-            colliders_.push_back(drone);
-        }
-    }
 
     // 敵を登録
     if (enemy && !enemy->IsDead()) {

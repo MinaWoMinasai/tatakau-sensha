@@ -1,9 +1,9 @@
 #pragma once
 #include "game/weapon/CombatTypes.h"
 #include "game/session/GameWorld.h"
+#include "game/session/JsonVectors.h"
 #include "RuntimeProfiler.h"
 #include "StartupTrace.h"
-#include "GameStartMode.h"
 #include "game/ui/TankCombatNeonGeometry.h"
 #include "game/effects/TankSpecialNeonGeometry.h"
 #include "CollisionConfig.h"
@@ -17,6 +17,8 @@
 #include <iostream>
 #include <limits>
 #include <sstream>
+#include <string_view>
+#include <utility>
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
@@ -40,26 +42,18 @@ inline void ApplyGameplayNeonBloomPreset(myEngine::BloomParam& param, float gain
 /// @brief 衝突属性に対応する、デバッグ表示の色を返す。
 inline myEngine::Vector4 GetCollisionDebugColor(uint32_t attribute)
 {
-    if (attribute & kCollisionAttributePlayer) {
-        return {0.15f, 1.0f, 0.95f, 0.85f};
-    }
-    if (attribute & kCollisionAttributePlayerDrone) {
-        return {0.25f, 0.75f, 1.0f, 0.85f};
-    }
-    if (attribute & kCollisionAttributeExpEnemy) {
-        return {1.0f, 0.72f, 0.15f, 0.85f};
-    }
-    if (attribute & kCollisionAttributeEnemy) {
-        return {1.0f, 0.18f, 0.35f, 0.85f};
-    }
-    if (attribute & kCollisionAttributePlayerBullet) {
-        return {1.0f, 0.95f, 0.2f, 0.75f};
-    }
-    if (attribute & kCollisionAttributeEnemyBullet) {
-        return {1.0f, 0.35f, 0.1f, 0.75f};
-    }
-    if (attribute & kCollisionAttributeHostileExpEnemyBullet) {
-        return {1.0f, 0.12f, 0.04f, 0.8f};
+    // 上から順に調べ、最初に当たった色を使う。
+    static constexpr std::pair<uint32_t, myEngine::Vector4> kColors[]{
+        {kCollisionAttributePlayer, {0.15f, 1.0f, 0.95f, 0.85f}},
+        {kCollisionAttributeExpEnemy, {1.0f, 0.72f, 0.15f, 0.85f}},
+        {kCollisionAttributeEnemy, {1.0f, 0.18f, 0.35f, 0.85f}},
+        {kCollisionAttributePlayerBullet, {1.0f, 0.95f, 0.2f, 0.75f}},
+        {kCollisionAttributeEnemyBullet, {1.0f, 0.35f, 0.1f, 0.75f}},
+        {kCollisionAttributeHostileExpEnemyBullet, {1.0f, 0.12f, 0.04f, 0.8f}}};
+    for (const auto& [bit, color] : kColors) {
+        if (attribute & bit) {
+            return color;
+        }
     }
     return {1.0f, 1.0f, 1.0f, 0.7f};
 }
@@ -114,17 +108,13 @@ inline int ReadCustomInt(const nlohmann::json& customProperties, const char* key
 /// @brief 項目モデルを取得を試みる。
 inline bool TryGetItemModel(const std::string& prefab, std::string& model)
 {
-    if (prefab == "Default" || prefab == "Heal") {
-        model = "jewelry.obj";
-        return true;
-    }
-    if (prefab == "Power") {
-        model = "ball.obj";
-        return true;
-    }
-    if (prefab == "Exp") {
-        model = "bloomBall.obj";
-        return true;
+    static constexpr std::pair<std::string_view, const char*> kModels[]{
+        {"Default", "jewelry.obj"}, {"Heal", "jewelry.obj"}, {"Power", "ball.obj"}, {"Exp", "bloomBall.obj"}};
+    for (const auto& [name, path] : kModels) {
+        if (prefab == name) {
+            model = path;
+            return true;
+        }
     }
     return false;
 }
@@ -164,94 +154,30 @@ inline std::string GetBossPhaseDisplayName(const LevelBossPhase& phase)
         return configuredDisplayName;
     }
 
-    if (phase.name == "phase_75_add_exp_pressure") {
-        return "PHASE 2";
-    }
-    if (phase.name == "phase_50_add_hazard") {
-        return "HAZARD DEPLOYED";
-    }
-    if (phase.name == "phase_25_final_pressure") {
-        return "FINAL PHASE";
+    static constexpr std::pair<std::string_view, const char*> kNames[]{
+        {"phase_75_add_exp_pressure", "PHASE 2"}, {"phase_50_add_hazard", "HAZARD DEPLOYED"}, {"phase_25_final_pressure", "FINAL PHASE"}};
+    for (const auto& [name, display] : kNames) {
+        if (phase.name == name) {
+            return display;
+        }
     }
     return "PHASE CHANGE";
 }
 
-/// @brief Jsonベクトル4を読み取る。
-inline myEngine::Vector4 ReadJsonVector4(const nlohmann::json& json, const myEngine::Vector4& fallback)
+/// @brief ボスの弾の撃ち方を JSON から読む。無い項目は config のまま。
+inline void ReadBossAttackConfigJson(const nlohmann::json& json, Enemy::BossAttackConfig& config)
 {
-    if (!json.is_object()) {
-        return fallback;
-    }
-
-    myEngine::Vector4 value = fallback;
-    if (json.contains("x") && json["x"].is_number()) {
-        value.x = json["x"].get<float>();
-    }
-    if (json.contains("y") && json["y"].is_number()) {
-        value.y = json["y"].get<float>();
-    }
-    if (json.contains("z") && json["z"].is_number()) {
-        value.z = json["z"].get<float>();
-    }
-    if (json.contains("w") && json["w"].is_number()) {
-        value.w = json["w"].get<float>();
-    }
-    return value;
-}
-
-/// @brief Jsonベクトル3を読み取る。
-inline myEngine::Vector3 ReadJsonVector3(const nlohmann::json& json, const myEngine::Vector3& fallback)
-{
-    if (!json.is_object()) {
-        return fallback;
-    }
-
-    myEngine::Vector3 value = fallback;
-    if (json.contains("x") && json["x"].is_number()) {
-        value.x = json["x"].get<float>();
-    }
-    if (json.contains("y") && json["y"].is_number()) {
-        value.y = json["y"].get<float>();
-    }
-    if (json.contains("z") && json["z"].is_number()) {
-        value.z = json["z"].get<float>();
-    }
-    return value;
-}
-
-/// @brief Jsonベクトル2を読み取る。
-inline myEngine::Vector2 ReadJsonVector2(const nlohmann::json& json, const myEngine::Vector2& fallback)
-{
-    if (!json.is_object()) {
-        return fallback;
-    }
-
-    myEngine::Vector2 value = fallback;
-    if (json.contains("x") && json["x"].is_number()) {
-        value.x = json["x"].get<float>();
-    }
-    if (json.contains("y") && json["y"].is_number()) {
-        value.y = json["y"].get<float>();
-    }
-    return value;
-}
-
-/// @brief Jsonベクトル2を書き込む。
-inline nlohmann::json WriteJsonVector2(const myEngine::Vector2& value)
-{
-    return {{"x", value.x}, {"y", value.y}};
-}
-
-/// @brief Jsonベクトル3を書き込む。
-inline nlohmann::json WriteJsonVector3(const myEngine::Vector3& value)
-{
-    return {{"x", value.x}, {"y", value.y}, {"z", value.z}};
-}
-
-/// @brief Jsonベクトル4を書き込む。
-inline nlohmann::json WriteJsonVector4(const myEngine::Vector4& value)
-{
-    return {{"x", value.x}, {"y", value.y}, {"z", value.z}, {"w", value.w}};
+    constexpr int kLastPattern = 3;
+    config.bulletSpeed = ReadCustomFloat(json, "bulletSpeed", config.bulletSpeed);
+    config.bulletCount = ReadCustomInt(json, "bulletCount", config.bulletCount);
+    config.spreadAngleDeg = ReadCustomFloat(json, "spreadAngleDeg", config.spreadAngleDeg);
+    config.cooldown = ReadCustomFloat(json, "cooldown", config.cooldown);
+    config.damage = static_cast<uint32_t>((std::max)(1, ReadCustomInt(json, "damage", static_cast<int>(config.damage))));
+    config.bulletHp = ReadCustomFloat(json, "bulletHp", config.bulletHp);
+    config.bulletPenetration = ReadCustomFloat(json, "bulletPenetration", config.bulletPenetration);
+    config.randomSpread = ReadCustomBool(json, "randomSpread", config.randomSpread);
+    config.pattern = static_cast<Enemy::BossAttackConfig::Pattern>(
+        (std::clamp)(ReadCustomInt(json, "pattern", static_cast<int>(config.pattern)), 0, kLastPattern));
 }
 
 /// @brief 弾の軌跡の設定をJSONへ書き出す。
@@ -300,26 +226,17 @@ inline void ReadBulletTrailSettingsJson(const nlohmann::json& json, BulletTrailS
     settings.trailTailIntensity = ReadCustomFloat(json, "trailTailIntensity", settings.trailTailIntensity);
     settings.trailHeadAlpha = ReadCustomFloat(json, "trailHeadAlpha", settings.trailHeadAlpha);
     settings.trailTailAlpha = ReadCustomFloat(json, "trailTailAlpha", settings.trailTailAlpha);
-    if (json.contains("playerObjectColor")) {
-        settings.playerObjectColor = ReadJsonVector4(json["playerObjectColor"], settings.playerObjectColor);
-    }
-    if (json.contains("enemyObjectColor")) {
-        settings.enemyObjectColor = ReadJsonVector4(json["enemyObjectColor"], settings.enemyObjectColor);
-    }
-    if (json.contains("reflectableObjectColor")) {
-        settings.reflectableObjectColor = ReadJsonVector4(json["reflectableObjectColor"], settings.reflectableObjectColor);
-    }
-    if (json.contains("startColor")) {
-        settings.startColor = ReadJsonVector4(json["startColor"], settings.startColor);
-    }
-    if (json.contains("playerEndColor")) {
-        settings.playerEndColor = ReadJsonVector4(json["playerEndColor"], settings.playerEndColor);
-    }
-    if (json.contains("enemyEndColor")) {
-        settings.enemyEndColor = ReadJsonVector4(json["enemyEndColor"], settings.enemyEndColor);
-    }
-    if (json.contains("reflectableEndColor")) {
-        settings.reflectableEndColor = ReadJsonVector4(json["reflectableEndColor"], settings.reflectableEndColor);
+    const std::pair<const char*, myEngine::Vector4*> colors[] = {{"playerObjectColor", &settings.playerObjectColor},
+                                                                 {"enemyObjectColor", &settings.enemyObjectColor},
+                                                                 {"reflectableObjectColor", &settings.reflectableObjectColor},
+                                                                 {"startColor", &settings.startColor},
+                                                                 {"playerEndColor", &settings.playerEndColor},
+                                                                 {"enemyEndColor", &settings.enemyEndColor},
+                                                                 {"reflectableEndColor", &settings.reflectableEndColor}};
+    for (const auto& [key, color] : colors) {
+        if (json.contains(key)) {
+            *color = ReadJsonVector4(json[key], *color);
+        }
     }
 }
 
@@ -442,54 +359,7 @@ inline myEngine::RingEffectConfig MakeCollisionRingConfig(float radius, const my
 inline void EmitColliderDebugRings(myEngine::RingManager& ringManager, Collider& collider)
 {
     const myEngine::Vector4 color = GetCollisionDebugColor(collider.GetCollisionAttribute());
-    if (collider.GetShape() == ColliderShape::Capsule) {
-        const myEngine::Segment& segment = collider.GetSegment();
-        const myEngine::Vector3 start = segment.origin;
-        const myEngine::Vector3 end = segment.origin + segment.diff;
-        const myEngine::Vector3 middle = start + segment.diff * 0.5f;
-        myEngine::RingEffectConfig config = MakeCollisionRingConfig(collider.GetCapsuleRadius(), color);
-        ringManager.Emit(start, config);
-        ringManager.Emit(middle, config);
-        ringManager.Emit(end, config);
-        return;
-    }
-
     ringManager.Emit(collider.GetWorldPosition(), MakeCollisionRingConfig(collider.GetRadius(), color));
-}
-
-/// @brief 有効カメラ位置を返す。
-inline myEngine::Vector3 GetActiveCameraPosition(myEngine::Camera* camera, myEngine::DebugCamera* debugCamera)
-{
-    return myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera() && debugCamera ? debugCamera->GetEyePosition()
-                                                                                      : camera->GetTranslate();
-}
-
-/// @brief XY平面で点と有限線分の最短距離を返す。Z座標は距離に含めない。
-/// @param outT 非nullなら最近点の線分上の割合（0～1）を書き込む。XYの長さの二乗が0.0001以下なら0。
-inline float DistancePointToSegment2D(const myEngine::Vector3& point, const myEngine::Vector3& start, const myEngine::Vector3& end,
-                                      float* outT = nullptr)
-{
-    const myEngine::Vector3 segment = end - start;
-    const myEngine::Vector3 toPoint = point - start;
-    const float lengthSq = segment.x * segment.x + segment.y * segment.y;
-    float t = 0.0f;
-    if (lengthSq > 0.0001f) {
-        t = (std::clamp)((toPoint.x * segment.x + toPoint.y * segment.y) / lengthSq, 0.0f, 1.0f);
-    }
-    if (outT) {
-        *outT = t;
-    }
-    const myEngine::Vector3 closest = start + segment * t;
-    const myEngine::Vector3 diff = point - closest;
-    return std::sqrt(diff.x * diff.x + diff.y * diff.y);
-}
-
-/// @brief XY平面のベクトルをangleRadラジアンだけ回転し、Z成分は保持する。
-inline myEngine::Vector3 RotateVector2D(const myEngine::Vector3& value, float angleRad)
-{
-    const float c = std::cos(angleRad);
-    const float s = std::sin(angleRad);
-    return {value.x * c - value.y * s, value.x * s + value.y * c, value.z};
 }
 
 } // namespace gameplay::detail

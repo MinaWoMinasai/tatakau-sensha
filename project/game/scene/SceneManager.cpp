@@ -8,12 +8,6 @@
 #include <chrono>
 #include <utility>
 
-SceneManager* SceneManager::GetInstance()
-{
-    static SceneManager instance;
-    return &instance;
-}
-
 bool SceneManager::SetSceneFactory(std::unique_ptr<AbstractSceneFactory> sceneFactory)
 {
     if (!sceneFactory) {
@@ -46,6 +40,17 @@ std::vector<std::string> SceneManager::GetRegisteredSceneNames() const
     return sceneFactory_ ? sceneFactory_->GetRegisteredSceneNames() : std::vector<std::string>{};
 }
 
+std::unique_ptr<IScene> SceneManager::CreateScene(const std::string& sceneName)
+{
+    auto scene = sceneFactory_->CreateScene(sceneName);
+    if (scene) {
+        scene->SetSceneLookup([this](std::string_view name) {
+            return ContainsScene(name);
+        });
+    }
+    return scene;
+}
+
 bool SceneManager::Initialize(const std::string& firstSceneName)
 {
     myEngine::StartupTrace::Scope startupScope("Scene.Initialize." + firstSceneName);
@@ -57,7 +62,7 @@ bool SceneManager::Initialize(const std::string& firstSceneName)
     }
 
     // 最初のシーンを生成
-    std::unique_ptr<IScene> firstScene = sceneFactory_->CreateScene(firstSceneName);
+    std::unique_ptr<IScene> firstScene = CreateScene(firstSceneName);
     if (!firstScene) {
         myEngine::LogWrite().Log("[SceneManager] Failed to initialize first scene '" + firstSceneName +
                                  "'. The existing active scene, if any, remains unchanged.\n");
@@ -120,7 +125,7 @@ void SceneManager::Update()
         if (!alreadyReported) {
             // Factory に新しいシーンを作ってもらう
             // ここで SceneManager は「何が作られるか」を具体的に知らなくて済む
-            std::unique_ptr<IScene> nextScene = sceneFactory_->CreateScene(nextSceneName);
+            std::unique_ptr<IScene> nextScene = CreateScene(nextSceneName);
 
             if (nextScene) {
                 myEngine::StartupTrace::Mark("transition.begin." + currentSceneName_ + "." + nextSceneName);
@@ -244,13 +249,13 @@ IScene::BloomViewSettings SceneManager::GetBloomViewSettings()
     static const bool startOff = [] {
         char value[4]{};
         if (GetEnvironmentVariableA("MYENGINE_BLOOM_OFF", value, sizeof(value)) > 0 && value[0] == '1') {
-            PresentationToggles::bloomOff = true;
+            PresentationToggles::TurnBloomOff();
         }
         return true;
     }();
     (void)startOff;
     // F12 でブルームを切っている間は、どのシーンでも「オフ」にする（画面全体と物ごとのブルームの両方に効く）。
-    if (PresentationToggles::bloomOff) {
+    if (PresentationToggles::IsBloomOff()) {
         IScene::BloomViewSettings off;
         off.view = 1;
         return off;

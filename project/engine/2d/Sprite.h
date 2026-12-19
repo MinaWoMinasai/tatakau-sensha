@@ -55,19 +55,19 @@ public:
     /// @brief 色を返す。
     const Vector4& GetColor() const
     {
-        return materialData->color;
+        return materialData_->color;
     }
 
     /// @brief 色を設定する。
     void SetColor(const Vector4& color)
     {
-        materialData->color = color;
+        materialData_->color = color;
     }
 
     /// @brief 透明度を設定する。
     void SetAlpha(const float alpha)
     {
-        materialData->color.w = alpha;
+        materialData_->color.w = alpha;
     }
 
     /// @brief サイズを返す。
@@ -161,26 +161,28 @@ public:
     bool IsHovered(const Vector2& mousePos) const;
 
 private:
+    /// @brief 頂点・インデックス・マテリアル・変換行列のバッファを作り、最初の値を入れる。
+    void CreateBuffers();
     /// @brief 画像の切り出しサイズを適切な状態へ調整する。
     void AdjustTextureSize();
 
     SpriteCommon* spriteCommon_ = nullptr;
 
     // バッファリソース
-    Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource;
-    Microsoft::WRL::ComPtr<ID3D12Resource> indexResource;
-    Microsoft::WRL::ComPtr<ID3D12Resource> materialResource;
-    Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResource;
+    Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> indexResource_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResource_;
     // バッファリソース内のデータをさすポインタ
-    VertexData* vertexData;
-    uint32_t* indexData;
-    Material* materialData;
-    TransformationMatrixWithShadow* transformationMatrixData;
+    VertexData* vertexData_;
+    uint32_t* indexData_;
+    Material* materialData_;
+    TransformationMatrixWithShadow* transformationMatrixData_;
     // バッファリソースの使い道を補足するバッファビュー
-    D3D12_VERTEX_BUFFER_VIEW vertexBufferView;
-    D3D12_INDEX_BUFFER_VIEW indexBufferView;
+    D3D12_VERTEX_BUFFER_VIEW vertexBufferView_;
+    D3D12_INDEX_BUFFER_VIEW indexBufferView_;
 
-    Texture texture;
+    Texture texture_;
 
     Transform uvTransform_{
         {1.0f, 1.0f, 1.0f},
@@ -188,7 +190,7 @@ private:
         {0.0f, 0.0f, 0.0f},
     };
 
-    Transform transform{{0.8f, 0.5f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
+    Transform transform_{{0.8f, 0.5f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
 
     D3D12_GPU_DESCRIPTOR_HANDLE srvHandleGPU_;
 
@@ -197,7 +199,7 @@ private:
     Vector2 size_ = {640.0f, 360.0f};
 
     // テクスチャ番号
-    uint32_t textureIndex = 0;
+    uint32_t textureIndex_ = 0;
 
     Vector2 anchorPoint_ = {0.0f, 0.0f};
 

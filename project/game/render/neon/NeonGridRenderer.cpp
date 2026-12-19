@@ -35,42 +35,23 @@ void NeonGridRenderer::DrawAll(const Matrix4x4& viewProjection, bool noDepth)
 
 void NeonGridRenderer::DrawRange(uint32_t startVertex, uint32_t vertexCount, const Matrix4x4& viewProjection, bool noDepth)
 {
-    if (!dxCommon_ || !vertexData_ || vertexCount == 0 || startVertex >= geometry_.GetVertexCount()) {
+    if (!HasVertices(startVertex, vertexCount)) {
         return;
     }
-    const uint32_t drawableCount = (std::min)(vertexCount, geometry_.GetVertexCount() - startVertex);
-
-    *viewProjectionData_ = viewProjection;
-
-    auto commandList = dxCommon_->GetList();
-    commandList->SetGraphicsRootSignature(dxCommon_->GetPipeline(myEngine::PipelineId::TrailHdr).root_.GetSignature().Get());
     auto* pipeline = noDepth || !dxCommon_->HasCurrentDSV() ? dxCommon_->GetTrailSceneNoDepthPipeline()
-                                                            : dxCommon_->GetPipeline(myEngine::PipelineId::TrailHdr).graphicsState_.Get();
-    if (!pipeline) {
-        return;
-    }
-    commandList->SetPipelineState(pipeline);
-    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
-    commandList->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootConstantBufferView(1, viewProjectionResource_->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(textureFilePath_));
-    commandList->DrawInstanced(drawableCount, 1, startVertex, 0);
+                                                            : dxCommon_->GetPipeline(PipelineId::TrailHdr).graphicsState.Get();
+    DrawWith(pipeline, startVertex, vertexCount, viewProjection);
 }
 
 void NeonGridRenderer::DrawRangeSolid(uint32_t startVertex, uint32_t vertexCount, const Matrix4x4& viewProjection)
 {
-    if (!dxCommon_ || !vertexData_ || vertexCount == 0 || startVertex >= geometry_.GetVertexCount()) {
+    if (!HasVertices(startVertex, vertexCount)) {
         return;
     }
-    const uint32_t drawableCount = (std::min)(vertexCount, geometry_.GetVertexCount() - startVertex);
-    *viewProjectionData_ = viewProjection;
-
-    auto commandList = dxCommon_->GetList();
     const bool hasDepth = dxCommon_->HasCurrentDSV();
     auto& pipeline = hdrFillPipelines_[hasDepth ? 1 : 0];
     if (!pipeline) {
-        auto description = dxCommon_->GetPipeline(myEngine::PipelineId::TrailHdr).graphicsDesc_;
+        auto description = dxCommon_->GetPipeline(myEngine::PipelineId::TrailHdr).graphicsDesc;
         description.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
         description.DepthStencilState.DepthEnable = hasDepth ? TRUE : FALSE;
         description.DSVFormat = hasDepth ? DXGI_FORMAT_D24_UNORM_S8_UINT : DXGI_FORMAT_UNKNOWN;
@@ -82,14 +63,30 @@ void NeonGridRenderer::DrawRangeSolid(uint32_t startVertex, uint32_t vertexCount
             return;
         }
     }
-    commandList->SetGraphicsRootSignature(dxCommon_->GetPipeline(myEngine::PipelineId::TrailHdr).root_.GetSignature().Get());
-    commandList->SetPipelineState(pipeline.Get());
+    DrawWith(pipeline.Get(), startVertex, vertexCount, viewProjection);
+}
+
+bool NeonGridRenderer::HasVertices(uint32_t startVertex, uint32_t vertexCount) const
+{
+    return dxCommon_ && vertexData_ && vertexCount > 0 && startVertex < geometry_.GetVertexCount();
+}
+
+void NeonGridRenderer::DrawWith(ID3D12PipelineState* pipeline, uint32_t startVertex, uint32_t vertexCount, const Matrix4x4& viewProjection)
+{
+    if (!pipeline || !HasVertices(startVertex, vertexCount)) {
+        return;
+    }
+    *viewProjectionData_ = viewProjection;
+
+    auto commandList = dxCommon_->GetList();
+    commandList->SetGraphicsRootSignature(dxCommon_->GetPipeline(PipelineId::TrailHdr).root.GetSignature().Get());
+    commandList->SetPipelineState(pipeline);
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
     commandList->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
     commandList->SetGraphicsRootConstantBufferView(1, viewProjectionResource_->GetGPUVirtualAddress());
     commandList->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(textureFilePath_));
-    commandList->DrawInstanced(drawableCount, 1, startVertex, 0);
+    commandList->DrawInstanced((std::min)(vertexCount, geometry_.GetVertexCount() - startVertex), 1, startVertex, 0);
 }
 
 bool NeonGridRenderer::InitializeSceneSolidPipeline()
@@ -101,7 +98,7 @@ bool NeonGridRenderer::InitializeSceneSolidPipeline()
         return false;
     }
     // HUD用のLDR PSOをHDR描画先へ転用せず、SceneのMRT形式とroot signatureを維持する。
-    auto description = dxCommon_->GetPipeline(myEngine::PipelineId::TrailHdr).graphicsDesc_;
+    auto description = dxCommon_->GetPipeline(myEngine::PipelineId::TrailHdr).graphicsDesc;
     description.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
     description.BlendState.RenderTarget[0].BlendEnable = FALSE;
     return SUCCEEDED(dxCommon_->GetDevice()->CreateGraphicsPipelineState(&description, IID_PPV_ARGS(&sceneSolidPipeline_)));
@@ -109,19 +106,7 @@ bool NeonGridRenderer::InitializeSceneSolidPipeline()
 
 void NeonGridRenderer::DrawRangeSceneSolid(uint32_t startVertex, uint32_t vertexCount, const Matrix4x4& viewProjection)
 {
-    if (!sceneSolidPipeline_ || !vertexData_ || !vertexCount || startVertex >= geometry_.GetVertexCount()) {
-        return;
-    }
-    *viewProjectionData_ = viewProjection;
-    auto list = dxCommon_->GetList();
-    list->SetGraphicsRootSignature(dxCommon_->GetPipeline(myEngine::PipelineId::TrailHdr).root_.GetSignature().Get());
-    list->SetPipelineState(sceneSolidPipeline_.Get());
-    list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    list->IASetVertexBuffers(0, 1, &vertexBufferView_);
-    list->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
-    list->SetGraphicsRootConstantBufferView(1, viewProjectionResource_->GetGPUVirtualAddress());
-    list->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(textureFilePath_));
-    list->DrawInstanced((std::min)(vertexCount, geometry_.GetVertexCount() - startVertex), 1, startVertex, 0);
+    DrawWith(sceneSolidPipeline_.Get(), startVertex, vertexCount, viewProjection);
 }
 
 } // namespace myEngine

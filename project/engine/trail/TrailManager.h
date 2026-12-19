@@ -77,10 +77,6 @@ public:
         return drawStats_;
     }
 
-    // 以前の計算用ヘルパー（staticにしてManagerが所有）
-    static Vector3 CatmullRom(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector3& p3, float t);
-    /// @brief 始点と終点を係数tで線形補間した値を返す。tの範囲外の扱いは呼び出し先の実装に従う。
-    static Vector4 Lerp(const Vector4& start, const Vector4& end, float t);
 
 private:
     /// @brief 描画形状を再構築する必要があるか判定する。

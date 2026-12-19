@@ -236,7 +236,7 @@ void UiBatch::Draw()
         ++lastDrawCalls_;
     }
     // この後にスプライトを描けるよう、スプライトの描画の設定に戻す。
-    SpriteCommon::GetInstance()->PreDraw(kNormal);
+    SpriteCommon::GetInstance()->PreDraw(BlendMode::Normal);
 }
 
 } // namespace myEngine

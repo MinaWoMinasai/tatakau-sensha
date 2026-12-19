@@ -73,6 +73,8 @@ float Lerp(float start, float end, float t);
 Vector3 Lerp(const Vector3& start, const Vector3& end, float t);
 /// @brief 始点と終点を係数tで線形補間した値を返す。tの範囲外の扱いは呼び出し先の実装に従う。
 Vector4 Lerp(const Vector4& start, const Vector4& end, float t);
+/// @brief t を0〜1に制限して、2つの色の間の色を返す。
+Vector4 LerpColor(const Vector4& start, const Vector4& end, float t);
 #pragma endregion
 
 } // namespace myEngine

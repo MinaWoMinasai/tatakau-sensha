@@ -35,27 +35,27 @@ void DebugCamera::Update(const DIMOUSESTATE& mousestate, const std::span<const B
 
     // パン（平行移動）
     if (input_.IsPress(mousestate.rgbButtons[2]) && input_.IsPress(key[DIK_LSHIFT])) {
-        target = Add(target, Multiply(-mousestate.lX * velocity_.x, right));
-        target = Add(target, Multiply(mousestate.lY * velocity_.y, up));
+        target_ = Add(target_, Multiply(-mousestate.lX * velocity_.x, right));
+        target_ = Add(target_, Multiply(mousestate.lY * velocity_.y, up));
     }
 
     if (fabs(leftStick.x) > 0.1f || fabs(leftStick.y) > 0.1f) {
         // スティックの入力値を使ってパン（平行移動）
-        target = Add(target, Multiply(-leftStick.x * velocity_.x * 5.0f, right)); // X: 左右
-        target = Add(target, Multiply(-leftStick.y * velocity_.y * 5.0f, up));    // Y: 上下
+        target_ = Add(target_, Multiply(-leftStick.x * velocity_.x * 5.0f, right)); // X: 左右
+        target_ = Add(target_, Multiply(-leftStick.y * velocity_.y * 5.0f, up));    // Y: 上下
     }
     // ズーム
     if (mousestate.lZ != 0) {
-        distance -= mousestate.lZ * velocity_.z * 0.1f;
-        distance = std::max(distance, 0.1f);
+        distance_ -= mousestate.lZ * velocity_.z * 0.1f;
+        distance_ = std::max(distance_, 0.1f);
     }
 
     // カメラ位置の算出
-    Vector3 cameraPos = Add(target, Multiply(-distance, forward));
+    Vector3 cameraPos = Add(target_, Multiply(-distance_, forward));
     eye_ = cameraPos;
 
     // View行列の作成
-    viewMatrix_ = MakeLookAtMatrix(cameraPos, target, up);
+    viewMatrix_ = MakeLookAtMatrix(cameraPos, target_, up);
 
     UpdateProjectionMatrices();
 }

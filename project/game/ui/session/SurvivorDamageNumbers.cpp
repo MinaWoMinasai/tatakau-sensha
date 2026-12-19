@@ -18,7 +18,7 @@ constexpr float kFadeSeconds = 0.25f;
 constexpr float kRise = 28.0f;
 } // namespace
 
-void SurvivorDamageNumbers::Initialize()
+myEngine::InitializationTask SurvivorDamageNumbers::BuildInitialization()
 {
     myEngine::TextStyle style{};
     style.fontFamily = "Meiryo";
@@ -38,6 +38,7 @@ void SurvivorDamageNumbers::Initialize()
             label->Initialize(myEngine::SpriteCommon::GetInstance(), std::to_string(digit), style);
             digitPaths_[set][digit] = label->GetTexturePath();
             digitSizes_[set][digit] = label->GetSprite()->GetSize();
+            co_await std::suspend_always{};
         }
     }
     // 会心の「!」。
@@ -49,10 +50,15 @@ void SurvivorDamageNumbers::Initialize()
     bangPath_ = bangLabel_->GetTexturePath();
     bangSize_ = bangLabel_->GetSprite()->GetSize();
     sprites_.resize(kSpriteCount);
-    for (auto& sprite : sprites_) {
+    constexpr size_t kSpritesPerStep = 8;
+    for (size_t i = 0; i < sprites_.size(); ++i) {
+        auto& sprite = sprites_[i];
         sprite = std::make_unique<myEngine::Sprite>();
         sprite->Initialize(myEngine::SpriteCommon::GetInstance(), digitPaths_[0][0]);
         sprite->SetAnchorPoint({0.0f, 0.5f});
+        if (i % kSpritesPerStep == kSpritesPerStep - 1) {
+            co_await std::suspend_always{};
+        }
     }
     entries_.reserve(64);
 }

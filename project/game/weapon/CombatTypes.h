@@ -12,15 +12,11 @@ enum Phase {
 class Player;
 class Collider;
 
-/// @brief 弾の発射数・拡散・速度・耐久度・ダメージと、命中元や追加効果の設定をまとめる。
+/// @brief 弾の発射数・拡散・速度・耐久度・ダメージと、追加効果の設定をまとめる。
 /// 発射位置と方向はメンバーに含まず、AttackControllerの呼び出しへ別に渡す。
 struct AttackParam {
-    // 負値（既定は-1）はドローン弾以外。自機弾の生成時だけBulletへ設定する。
-    int sourceDroneIndex = -1;
-    // 命中元の自機を借用する。nullptrを許容し、弾の衝突通知で参照する間は有効に保つ。所有権は移らない。
-    Player* sourcePlayer = nullptr;
     // 連鎖・マーキング／起爆・帰還・撃破時破裂の有効設定と強さ。AttackControllerは自機弾へだけ渡す。
-    // フラグだけで効果の発動を保証しない。子弾・ドローン弾の通知除外、対象・撃破などの条件は各処理で判定する。
+    // フラグだけで効果の発動を保証しない。子弾の通知除外、対象・撃破などの条件は各処理で判定する。
     bool shooterChain = false, shooterMark = false, shooterBoomerang = false, shooterKillBurst = false;
     float shooterChainPower = 1, shooterMarkPower = 1, shooterBoomerangPower = 1, shooterKillBurstPower = 1;
     // 自機弾の衝突半径と軌跡幅の倍率。Bullet::ConfigureVisualScaleでそれぞれ0.5～2に制限する。

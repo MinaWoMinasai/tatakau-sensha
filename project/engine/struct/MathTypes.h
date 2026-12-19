@@ -1,6 +1,18 @@
 #pragma once
+#include <numbers>
 
 namespace myEngine {
+
+constexpr float kPi = std::numbers::pi_v<float>;
+constexpr float kTwoPi = 2.0f * kPi;  // 1周
+constexpr float kHalfPi = 0.5f * kPi; // 直角
+constexpr float kDegToRad = kPi / 180.0f;
+
+/// @brief 度をラジアンにする。
+constexpr float ToRadians(float degrees)
+{
+    return degrees * kPi / 180.0f;
+}
 
 /// @brief 2成分の座標・方向・大きさを表す値型。
 struct Vector2 {
@@ -96,6 +108,18 @@ struct Vector4 {
     }
 };
 
+/// @brief 色の明るさだけを k 倍にする（不透明度はそのまま）。
+inline Vector4 ScaleRgb(const Vector4& color, float k)
+{
+    return {color.x * k, color.y * k, color.z * k, color.w};
+}
+
+/// @brief 色の不透明度だけを差し替える。
+inline Vector4 WithAlpha(const Vector4& color, float alpha)
+{
+    return {color.x, color.y, color.z, alpha};
+}
+
 /// @brief 拡大率・回転・平行移動による3Dの姿勢を表す。
 struct Transform {
     Vector3 scale;
@@ -131,9 +155,9 @@ struct Quaternion {
 
 /// @brief 座標軸。
 enum AxisXYZ {
-    X,
-    Y,
-    Z,
+    kX,
+    kY,
+    kZ,
 };
 
 } // namespace myEngine

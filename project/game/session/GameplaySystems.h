@@ -3,7 +3,6 @@
 #include "game/session/SessionBootstrap.h"
 #include "game/session/CombatFramePipeline.h"
 #include "game/flow/CombatFlow.h"
-#include "game/editor/session/ClassConfigWatcher.h"
 #include "game/session/GameplayQueries.h"
 #include "game/render/session/GameplayRenderer.h"
 #include "game/effects/session/CombatEffects.h"
@@ -20,4 +19,3 @@
 #include "game/run/session/RunCapture.h"
 #include "game/render/settings/RunVisualSettings.h"
 #include "game/render/session/BossPresentation.h"
-#include "game/encounter/DepthEncounter.h"

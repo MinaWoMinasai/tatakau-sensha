@@ -99,7 +99,7 @@ void NeonTextEffect::SynchronizeSources(const std::vector<myEngine::TextLabel*>&
 void NeonTextEffect::DrawLayer(myEngine::ObjectPostEffect& effect, const std::vector<myEngine::TextLabel*>& labels)
 {
     effect.BeginCapture();
-    myEngine::SpriteCommon::GetInstance()->PreDrawForScene(myEngine::kNormal);
+    myEngine::SpriteCommon::GetInstance()->PreDrawForScene(myEngine::BlendMode::Normal);
     for (myEngine::TextLabel* label : labels) {
         const auto found = sources_.find(label);
         if (found != sources_.end() && found->second.sprite) {

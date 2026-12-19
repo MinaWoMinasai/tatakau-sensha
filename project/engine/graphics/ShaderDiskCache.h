@@ -91,12 +91,12 @@ public:
         if (status < 0) {
             return {};
         }
-        constexpr char hex[] = "0123456789abcdef";
+        constexpr char kHex[] = "0123456789abcdef";
         std::string result;
         result.reserve(64);
         for (unsigned char byte : digest) {
-            result.push_back(hex[byte >> 4]);
-            result.push_back(hex[byte & 15]);
+            result.push_back(kHex[byte >> 4]);
+            result.push_back(kHex[byte & 15]);
         }
         return result;
     }
@@ -153,20 +153,20 @@ public:
                 return {};
             }
             const auto bytes = ReadFile(CachePath(key), kMaximumCacheSize);
-            constexpr size_t prefixSize = sizeof(kMagic) + sizeof(uint32_t);
-            if (bytes.size() < prefixSize || memcmp(bytes.data(), kMagic, sizeof(kMagic)) != 0) {
+            constexpr size_t kPrefixSize = sizeof(kMagic) + sizeof(uint32_t);
+            if (bytes.size() < kPrefixSize || memcmp(bytes.data(), kMagic, sizeof(kMagic)) != 0) {
                 return {};
             }
             uint32_t metadataSize = 0;
             memcpy(&metadataSize, bytes.data() + sizeof(kMagic), sizeof(metadataSize));
-            if (metadataSize > 4 * 1024 * 1024 || metadataSize > bytes.size() - prefixSize) {
+            if (metadataSize > 4 * 1024 * 1024 || metadataSize > bytes.size() - kPrefixSize) {
                 return {};
             }
-            const auto metadata = nlohmann::json::parse(bytes.data() + prefixSize, bytes.data() + prefixSize + metadataSize);
+            const auto metadata = nlohmann::json::parse(bytes.data() + kPrefixSize, bytes.data() + kPrefixSize + metadataSize);
             if (metadata.at("key").get<std::string>() != key) {
                 return {};
             }
-            const size_t objectOffset = prefixSize + metadataSize;
+            const size_t objectOffset = kPrefixSize + metadataSize;
             const size_t objectSize = bytes.size() - objectOffset;
             if (objectSize == 0 || metadata.at("size").get<size_t>() != objectSize ||
                 metadata.at("sha256").get<std::string>() != Hash(bytes.data() + objectOffset, objectSize)) {

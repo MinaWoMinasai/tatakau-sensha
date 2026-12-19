@@ -69,7 +69,7 @@ public:
             const uint32_t row = static_cast<uint32_t>(i) / columns_;
             const float centerX = -0.92f + (static_cast<float>(column) + 0.5f) * cellWidth;
             const float centerY = 0.88f - (static_cast<float>(row) + 0.5f) * cellHeight;
-            const float phase = static_cast<float>(std::fmod(elapsed_ * 2.4 + static_cast<double>(i) * 0.173, 6.283185307179586));
+            const float phase = static_cast<float>(std::fmod(elapsed_ * 2.4 + static_cast<double>(i) * 0.173, static_cast<double>(kTwoPi)));
             const float sine = std::sin(phase);
             const float cosine = std::cos(phase);
             const float x = centerX + cosine * cellWidth * 0.34f;

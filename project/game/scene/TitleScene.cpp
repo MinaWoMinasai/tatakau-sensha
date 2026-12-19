@@ -1,14 +1,17 @@
 #include "game/weapon/CombatTypes.h"
 #include "FixedTimestep.h"
 #include "TitleScene.h"
+#include "game/ui/SolidSprite.h"
 #include "game/render/settings/ArenaLookConfig.h"
 #include "GameScene.h"
 #include "GameStartMode.h"
-#include "SceneManager.h"
 #include "StartupTrace.h"
 #include "SkinCluster.h"
 #include "TextRenderer.h"
 #include "game/debug/MenuFlow.h"
+#include "game/run/SurvivorHeroSave.h"
+#include "game/run/SurvivorSpawnConfig.h"
+#include "game/run/session/SurvivorRunShared.h"
 #include "game/settings/UserSettings.h"
 #include <algorithm>
 #include <cmath>
@@ -62,12 +65,7 @@ void TitleScene::Initialize()
     fade_->Start(Fade::Status::FadeIn, 0.65f);
     const float w = static_cast<float>(myEngine::WinApp::kClientWidth);
     const float h = static_cast<float>(myEngine::WinApp::kClientHeight);
-    backgroundVeil_ = std::make_unique<myEngine::Sprite>();
-    backgroundVeil_->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/white512x512.png");
-    backgroundVeil_->SetPosition({0, 0});
-    backgroundVeil_->SetSize({w, h});
-    backgroundVeil_->SetColor({0.004f, 0.009f, 0.016f, 0.42f});
-    backgroundVeil_->Update();
+    backgroundVeil_ = gameplay::MakeSolidSprite({0.0f, 0.0f}, {w, h}, {0.004f, 0.009f, 0.016f, 0.42f});
     titleShade_ = std::make_unique<myEngine::Sprite>();
     titleShade_->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/endless_ui/shade_title.png");
     titleShade_->SetPosition({0, 0});
@@ -128,7 +126,9 @@ void TitleScene::CreateLabels()
     title_->SetAnchorPoint({0.0f, 0.5f});
     title_->SetPosition({76.8f - 8.0f, 154.0f});
     demoCaption_ = label(" ", 13, {w - 130, 30}, {0.47f, 0.62f, 0.67f, 1});
-    menuKit_.Initialize(400);
+    // 機体を選ぶ画面は、機体1台の形に板を約80枚使う（15台まで入る数）。
+    menuKit_.Initialize(3000);
+    heroSelect_.Preload(menuKit_);
     OpenMenu();
     QueueMenu();
 }
@@ -139,13 +139,13 @@ void TitleScene::StartAssetPreloads()
     // デバイスやパイプラインの作成と並行させる。タイトルに戻ったときは何もしない。
     auto* textures = myEngine::TextureManager::GetInstance();
     // ゲームが依存するものだけを調べる。動的な文字や無関係なプロジェクト素材は調べない。
-    for (const auto* path :
-         {"resources/white512x512.png", "resources/skybox.dds", "resources/circle.png", "resources/fade.png", "resources/gradationLine.png",
-          "resources/wasd.png", "resources/dashGide.png", "resources/toTitle.png", "resources/ui/salvage_orb.png"}) {
+    for (const auto* path : {"resources/white512x512.png", "resources/skybox.dds", "resources/circle.png", "resources/fade.png",
+                             "resources/gradationLine.png", "resources/wasd.png", "resources/dashGide.png", "resources/toTitle.png",
+                             "resources/ui/salvage_orb.png", "resources/ui/soft_glow.png"}) {
         textures->PreloadTexture(path);
     }
     auto* models = myEngine::ModelManager::GetInstance();
-    for (const auto* path : {"ground.obj", "enemy3D.obj", "plane.obj", "player3D.obj", "bloomBlock.obj", "jewelry.obj", "cube.obj",
+    for (const auto* path : {"enemy3D.obj", "plane.obj", "player3D.obj", "jewelry.obj", "cube.obj",
                              "cubeDamage.obj", "playerHPBarGreenLong.obj", "playerHPBarLong.obj", "expTriangle.obj", "expBlock.obj"}) {
         models->PreloadObjModel(path);
     }
@@ -192,12 +192,23 @@ void TitleScene::ShowTitle()
         titleTextNeonEffect_->SetStyle(neon);
     }
     titleShown_ = true;
+    LoadMenuSounds();
     // 文字を表示した最初のフレームから短くフェードインする。フェード中はデモを組み立てず、毎フレーム進める。
     phase_ = Phase::kFadeIn;
     blinkTimer_ = 0;
-    fade_->Start(Fade::Status::FadeIn, 0.3f);
+    fade_->Start(Fade::Status::FadeIn, 0.6f);
     myEngine::StartupTrace::Mark("title.shown");
     myEngine::StartupTrace::Flush();
+}
+
+void TitleScene::LoadMenuSounds()
+{
+    survivor::SpawnConfig config;
+    std::string error;
+    if (!survivor::LoadSpawnConfig(gameplay::survivorrun::ConfigPath(), config, error)) {
+        return;
+    }
+    menuAudio_.InitializeCues(config.audio, {"ui_move", "ui_click", "ui_drop", "game_start"}, "title");
 }
 
 void TitleScene::PrepareForTransition()
@@ -216,10 +227,15 @@ void TitleScene::PrepareForTransition()
         {static_cast<float>(myEngine::WinApp::kClientWidth) - 28, static_cast<float>(myEngine::WinApp::kClientHeight) - 24});
 }
 
+namespace {
+/// @brief 後ろのデモの組み立てに、1フレームで使う時間（ミリ秒）。
+constexpr int kDemoBuildMsPerFrame = 8;
+} // namespace
+
 void TitleScene::Update()
 {
-    constexpr float dt = myEngine::kFixedStepSeconds;
-    blinkTimer_ += dt;
+    constexpr float kDt = myEngine::kFixedStepSeconds;
+    blinkTimer_ += kDt;
     if (asyncStartup_ && titleFrames_++ > 0) {
         myEngine::TextureManager::GetInstance()->PumpPreloads();
     }
@@ -235,10 +251,10 @@ void TitleScene::Update()
         ShowTitle();
     }
     if (!demoReady_) {
-        // タイトルを表示したまま、裏でデモを組み立てる。1ステップが重いこともあるので、
-        // 1フレームあたり約50msまでまとめて進める。フェード中とゲームへ進むフェード中は組み立てない。
+        // タイトルを表示したまま、裏でデモを組み立てる。題字やメニューがなめらかに動き続けるように、
+        // 1フレーム（約16.7ms）に収まる分だけ進める。フェード中とゲームへ進むフェード中は組み立てない。
         if (phase_ == Phase::kMain) {
-            const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(50);
+            const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(kDemoBuildMsPerFrame);
             while (!demoReady_ && std::chrono::steady_clock::now() < deadline) {
                 if (!InitializeDemoStep()) {
                     std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -251,13 +267,13 @@ void TitleScene::Update()
     // 決定入力はバックグラウンドのシミュレーションより前に判定する。そのため
     // 最初の入力でデモ内の射撃・移動・報酬の選択が起こることはない。
     if (phase_ != Phase::kFadeOut) {
-        UpdateMenu(dt);
+        UpdateMenu(kDt);
         if (startupAutoTest_ && (startupAutoTestEarly_ ? phase_ == Phase::kMain : demoReady_ && blinkTimer_ >= 1.0f)) {
             StartTransitionIfAvailable("TANK_SURVIVOR", 0.65f);
         }
     }
     if (demoReady_) {
-        demoReveal_ = (std::min)(1.0f, demoReveal_ + dt / 0.8f);
+        demoReveal_ = (std::min)(1.0f, demoReveal_ + kDt / 0.8f);
         if (!demoFrozen_) {
             demo_->Update();
         }
@@ -307,14 +323,14 @@ void TitleScene::DrawAfterPostEffect3D()
 {
     // 暗くするのはゲームの背景だけ。文字の発光と鮮明な元の字形の両方がこの幕に従うため、
     // 動く壁や一斉射撃でメニューのラベルが白飛びすることはない。
-    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
+    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
     // デモの準備ができるまでは不透明。できたら demoReveal_ に合わせて通常の濃さまで薄くする。
     const float demoVeil = !demoReady_ ? 1.0f : 0.0f;
     backgroundVeil_->SetColor({0.004f, 0.009f, 0.016f, 1.0f + (demoVeil - 1.0f) * demoReveal_});
     backgroundVeil_->Update();
     backgroundVeil_->Draw();
     titleShade_->Draw();
-    if (titleTextNeonEffect_ && !loadingGame_ && !settings_.IsOpen()) {
+    if (titleTextNeonEffect_ && !loadingGame_ && !settings_.IsOpen() && !heroSelect_.IsOpen()) {
         titleTextNeonEffect_->DrawBloom({title_.get()});
     }
 }
@@ -331,7 +347,7 @@ void TitleScene::DrawSprite()
         demoCaption_->Draw();
         return;
     }
-    if (!settings_.IsOpen()) {
+    if (!settings_.IsOpen() && !heroSelect_.IsOpen()) {
         title_->Draw();
     }
     menuKit_.Draw();
@@ -385,6 +401,31 @@ void TitleScene::OpenTutorialChoice()
     menu_.Open({{"チュートリアルをする", ""}, {"チュートリアルをしない", ""}}, 294.4f, 76.8f, usersettings::Get().tutorialDone ? 1 : 0);
 }
 
+bool TitleScene::OpenHeroSelect()
+{
+    survivor::SpawnConfig config;
+    std::string error;
+    if (!survivor::LoadSpawnConfig(gameplay::survivorrun::ConfigPath(), config, error)) {
+        return false;
+    }
+    if (!config.heroes.heroSelect) {
+        return false;
+    }
+    survivor::HeroSave save;
+    survivor::LoadHeroSave(gameplay::survivorrun::kHeroSavePath, save, error);
+    std::vector<survivor::HeroDefinition> heroes = config.heroes.heroes;
+    std::erase_if(heroes, [&save](const survivor::HeroDefinition& hero) { return !survivor::IsHeroUnlocked(save, hero); });
+    if (heroes.size() < 2) {
+        return false;
+    }
+    // いつもの機体（start）を先頭に置き、前に遊んだ機体に合わせておく。
+    std::stable_partition(heroes.begin(), heroes.end(), [&config](const survivor::HeroDefinition& hero) { return hero.key == config.heroes.start; });
+    const auto& tank = config.glow.tank;
+    const std::string& last = GameStartSession::GetHeroKey().empty() ? save.selected : GameStartSession::GetHeroKey();
+    heroSelect_.Open(std::move(heroes), last, {tank.color[0], tank.color[1], tank.color[2], 1.0f});
+    return true;
+}
+
 void TitleScene::OpenMenu()
 {
     choosingTutorial_ = false;
@@ -405,14 +446,35 @@ void TitleScene::UpdateMenu(float dt)
         return;
     }
     if (settings_.IsOpen()) {
-        if (settings_.Update(dt, in) == gameplay::SettingsScreen::Result::ReplayTutorial) {
+        const auto result = settings_.Update(dt, in);
+        if (settings_.Moved()) {
+            menuAudio_.Play("ui_move");
+        }
+        if (!settings_.IsOpen()) {
+            menuAudio_.Play("ui_drop");
+        }
+        if (result == gameplay::SettingsScreen::Result::ReplayTutorial) {
             GameStartSession::RequestTutorial();
             StartTransitionIfAvailable("TANK_SURVIVOR", 0.65f);
         }
         menuflow::SetScreen("settings", settings_.Describe());
         return;
     }
+    if (heroSelect_.IsOpen()) {
+        const auto result = heroSelect_.Update(dt, in);
+        menuflow::SetScreen("hero", heroSelect_.GetKey());
+        if (result == gameplay::HeroSelectScreen::Result::Picked) {
+            GameStartSession::SetHeroKey(heroSelect_.GetKey());
+            StartTransitionIfAvailable("TANK_SURVIVOR", 0.65f);
+        } else if (result == gameplay::HeroSelectScreen::Result::Back) {
+            OpenTutorialChoice();
+        }
+        return;
+    }
     if (in.back) {
+        if (menu_.IsArmed() || choosingTutorial_) {
+            menuAudio_.Play("ui_drop");
+        }
         menu_.Disarm();
         // 2択の画面では、もどるで最初の項目へ戻る。
         if (choosingTutorial_) {
@@ -421,6 +483,12 @@ void TitleScene::UpdateMenu(float dt)
         }
     }
     const int picked = menu_.Update(dt, in);
+    if (menu_.Moved()) {
+        menuAudio_.Play("ui_move");
+    }
+    if (picked >= 0) {
+        menuAudio_.Play("ui_click");
+    }
     menuflow::SetScreen(choosingTutorial_ ? "start" : "title",
                         std::to_string(menu_.GetSelected()) + (menu_.IsArmed() ? "!" : "") + (in.pad ? "p" : "k") + (demoReady_ ? "r" : ""));
     if (picked < 0) {
@@ -432,10 +500,13 @@ void TitleScene::UpdateMenu(float dt)
         break;
     case MenuAction::TutorialYes:
         GameStartSession::RequestTutorial();
+        GameStartSession::SetHeroKey({});
         StartTransitionIfAvailable("TANK_SURVIVOR", 0.65f);
         break;
     case MenuAction::TutorialNo:
-        StartTransitionIfAvailable("TANK_SURVIVOR", 0.65f);
+        if (!OpenHeroSelect()) {
+            StartTransitionIfAvailable("TANK_SURVIVOR", 0.65f);
+        }
         break;
     case MenuAction::Settings:
         settings_.Open(in, false);
@@ -455,6 +526,12 @@ void TitleScene::QueueMenu()
         menuKit_.End();
         return;
     }
+    if (heroSelect_.IsOpen()) {
+        heroSelect_.Queue(menuKit_);
+        menuKit_.Hints({{{"W", "A", "S", "D"}, "L", "えらぶ"}, {{"Enter"}, "A", "出撃"}, {{"Esc"}, "B", "もどる"}}, padPrompt_);
+        menuKit_.End();
+        return;
+    }
     menu_.Queue(menuKit_);
     if (choosingTutorial_) {
         menuKit_.Hints({{{"W", "S"}, "L", "えらぶ"}, {{"Enter"}, "A", "きめる"}, {{"Esc"}, "B", "もどる"}}, padPrompt_);
@@ -462,11 +539,6 @@ void TitleScene::QueueMenu()
         menuKit_.Hints({{{"W", "S"}, "L", "えらぶ"}, {{"Enter"}, "A", "きめる"}}, padPrompt_);
     }
     menuKit_.End();
-}
-
-bool TitleScene::IsSceneAvailable(std::string_view name) const
-{
-    return SceneManager::GetInstance()->ContainsScene(name);
 }
 
 bool TitleScene::StartTransitionIfAvailable(std::string_view name, float duration)
@@ -477,6 +549,7 @@ bool TitleScene::StartTransitionIfAvailable(std::string_view name, float duratio
     myEngine::StartupTrace::Mark("transition.request." + std::string(name));
     demoFrozen_ = true;
     nextSceneName_ = name;
+    menuAudio_.Play("game_start");
     fade_->Start(Fade::Status::FadeOut, duration);
     phase_ = Phase::kFadeOut;
     return true;

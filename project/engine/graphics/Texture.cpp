@@ -1,8 +1,9 @@
 #include "Texture.h"
+#include "ResourceTransition.h"
 
 namespace myEngine {
 
-Microsoft::WRL::ComPtr<ID3D12Resource> Texture::CreateBufferResource(Microsoft::WRL::ComPtr<ID3D12Device>& device, size_t sizeInBytes)
+Microsoft::WRL::ComPtr<ID3D12Resource> Texture::CreateBufferResource(const Microsoft::WRL::ComPtr<ID3D12Device>& device, size_t sizeInBytes)
 {
     // 頂点リソース用のヒープの設定
     D3D12_HEAP_PROPERTIES uploadHeapProperties{};
@@ -47,7 +48,7 @@ DirectX::ScratchImage Texture::Load(const std::string& filePath)
     return mipImages;
 }
 
-Microsoft::WRL::ComPtr<ID3D12Resource> Texture::CreateResource(Microsoft::WRL::ComPtr<ID3D12Device>& device,
+Microsoft::WRL::ComPtr<ID3D12Resource> Texture::CreateResource(const Microsoft::WRL::ComPtr<ID3D12Device>& device,
                                                                const DirectX::TexMetadata& metadata)
 {
     // metadetaを基にResourceの設定
@@ -76,7 +77,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> Texture::CreateResource(Microsoft::WRL::C
     return resource;
 }
 
-Microsoft::WRL::ComPtr<ID3D12Resource> Texture::CreateDepthStencilResource(Microsoft::WRL::ComPtr<ID3D12Device>& device, int32_t width,
+Microsoft::WRL::ComPtr<ID3D12Resource> Texture::CreateDepthStencilResource(const Microsoft::WRL::ComPtr<ID3D12Device>& device, int32_t width,
                                                                            int32_t height)
 {
     // 生成するResourceの設定
@@ -112,7 +113,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> Texture::CreateDepthStencilResource(Micro
 
 Microsoft::WRL::ComPtr<ID3D12Resource> Texture::UploadData(Microsoft::WRL::ComPtr<ID3D12Resource>& texture,
                                                            const DirectX::ScratchImage& mipImages,
-                                                           Microsoft::WRL::ComPtr<ID3D12Device>& device,
+                                                           const Microsoft::WRL::ComPtr<ID3D12Device>& device,
                                                            const Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList>& commandList)
 {
     std::vector<D3D12_SUBRESOURCE_DATA> subresources;
@@ -122,14 +123,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> Texture::UploadData(Microsoft::WRL::ComPt
     UpdateSubresources(commandList.Get(), texture.Get(), intermediateResource.Get(), 0, 0, UINT(subresources.size()), subresources.data());
 
     // Tetureへの転送後は利用できるよう、D3D12_RESOURCE_STATE_COPY_DESTからD3D12_RESOURCE_STATE_GENERIC_READへResourceStateを変更する
-    D3D12_RESOURCE_BARRIER barrier{};
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-    barrier.Transition.pResource = texture.Get();
-    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-    barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
-    barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_GENERIC_READ;
-    commandList->ResourceBarrier(1, &barrier);
+    TransitionResource(commandList.Get(), texture.Get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_GENERIC_READ);
     return intermediateResource;
 }
 

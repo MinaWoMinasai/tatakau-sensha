@@ -95,11 +95,11 @@ public:
     /// @brief 画面の大きさ（論理座標）。
     void SetScreenSize(const Vector2& size);
 
-    // 説明の見た目。
-    Vector4 tooltipBackground = UiColor(0x14181E, 0.92f);
-    Vector4 tooltipText = UiColor(0xF2F2F2);
-
 private:
+    // 説明の見た目。
+    Vector4 tooltipBackground_ = UiColor(0x14181E, 0.92f);
+    Vector4 tooltipText_ = UiColor(0xF2F2F2);
+
     /// @brief マウスを受け止める領域を登録する（後のものほど手前）。
     void AddHitRegion(uint64_t id, const UiRect& rect);
     static uint64_t HashId(std::string_view id);

@@ -3,6 +3,7 @@
 #include "game/run/SurvivorAudioConfig.h"
 #include <map>
 #include <string>
+#include <vector>
 
 namespace gameplay {
 /// @brief 育つ戦車の試作の BGM と効果音を鳴らす（音の中身は survivor::AudioConfig）。
@@ -20,9 +21,12 @@ public:
 
     /// @brief 音源を読み込む。muted なら音量0で鳴らす（自動確認で、鳴らした回数だけを数える）。
     void Initialize(const survivor::AudioConfig& config, bool muted);
+    /// @brief 決めた効果音だけを読み込む（タイトルのメニューなど。曲は読まない）。
+    /// @param owner 音の名前の頭に付ける名前。ほかの SurvivorAudio と同じファイルを読んでも、片付けで消し合わない。
+    void InitializeCues(const survivor::AudioConfig& config, const std::vector<std::string>& cues, const std::string& owner);
     void Shutdown();
     /// @brief 効果音を鳴らす。無い名前や、cooldown の間は鳴らさない。鳴らしたら真。
-    bool Play(const std::string& cue);
+    bool Play(const std::string& cue, float pitchScale = 1.0f);
     /// @brief 流す曲を替える（空なら止める）。
     void SetMusic(const std::string& track);
     /// @brief 曲の音量を合わせる。ducked なら下げる。dt は実時間。
@@ -61,6 +65,8 @@ private:
     survivor::AudioConfig config_;
     bool initialized_ = false;
     bool muted_ = false;
+    /// @brief エンジンの音の名前の頭（持ち主ごとに分ける）。
+    std::wstring keyPrefix_ = L"__survivor_";
     std::map<std::string, std::wstring> fileKeys_;
     std::map<std::string, float> cooldowns_;
     std::map<std::string, int> playCounts_;

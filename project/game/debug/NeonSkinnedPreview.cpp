@@ -1,4 +1,5 @@
 #include "NeonSkinnedPreview.h"
+#include "game/enemy/visual/GlbMetadata.h"
 
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
 #include "StartupTrace.h"
@@ -48,22 +49,6 @@ struct BloomComparisonCase {
 };
 
 constexpr BloomComparisonCase kBloomComparisonCases[] = {{"bloom_off", 0}, {"legacy_bloom", 1}, {"quality_bloom", 2}};
-
-// 診断表示用のglTF metadataのみ読む。VRM表現・Materialを変換しない。
-nlohmann::json ReadGlbMetadata()
-{
-    std::ifstream stream(kPreviewModelPath, std::ios::binary);
-    uint32_t header[5]{};
-    if (!stream.read(reinterpret_cast<char*>(header), sizeof(header)) || header[0] != 0x46546c67 || header[1] != 2 ||
-        header[4] != 0x4e4f534a || header[3] > 8 * 1024 * 1024) {
-        throw std::runtime_error("Preview model has no valid GLB JSON header.");
-    }
-    std::string json(header[3], '\0');
-    if (!stream.read(json.data(), static_cast<std::streamsize>(json.size()))) {
-        throw std::runtime_error("Preview model GLB JSON chunk is truncated.");
-    }
-    return nlohmann::json::parse(json);
-}
 } // namespace
 
 NeonSkinnedPreview::~NeonSkinnedPreview()
@@ -155,7 +140,7 @@ void NeonSkinnedPreview::Load()
     }
     try {
         myEngine::StartupTrace::Scope scope("NeonSkinnedPreview.Load");
-        const auto metadata = ReadGlbMetadata();
+        const auto metadata = ReadGlbMetadata(kPreviewModelPath);
         sourceAnimationCount_ = metadata.contains("animations") ? metadata["animations"].size() : 0;
         sourceMaterials_.clear();
         for (const auto& mesh : metadata.at("meshes")) {
@@ -310,7 +295,7 @@ void NeonSkinnedPreview::Draw()
         myEngine::StartupTrace::Count("neon_preview.normal_draws");
     }
     // Custom Root Signatureの状態を後続の通常Rendererへ渡さない。
-    myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+    myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
 }
 
 void NeonSkinnedPreview::ApplyRecommendedLineArtPreset()
@@ -394,11 +379,11 @@ void NeonSkinnedPreview::LoadFeatureMaskCandidates()
                         throw std::runtime_error("PNG read failed; automatic lines retained.");
                     }
                     auto* textures = myEngine::TextureManager::GetInstance();
-                    constexpr auto colorSpace = myEngine::TextureManager::TextureColorSpace::LinearData;
-                    if (!textures->LoadTextureFromMemory(target.path, bytes.data(), bytes.size(), colorSpace)) {
+                    constexpr auto kColorSpace = myEngine::TextureManager::TextureColorSpace::LinearData;
+                    if (!textures->LoadTextureFromMemory(target.path, bytes.data(), bytes.size(), kColorSpace)) {
                         throw std::runtime_error("PNG decode/upload failed; automatic lines retained.");
                     }
-                    const auto& metadata = textures->GetMetaData(target.path, colorSpace);
+                    const auto& metadata = textures->GetMetaData(target.path, kColorSpace);
                     // WICはRGBA PNGをBGRA/BGRXの格納形式で返す場合がある。UNORM SRVの
                     // 論理R/Gは同じで、sRGB形式は受け付けない。
                     const bool linearRgb8 = metadata.format == DXGI_FORMAT_R8G8B8A8_UNORM ||
@@ -407,7 +392,7 @@ void NeonSkinnedPreview::LoadFeatureMaskCandidates()
                         throw std::runtime_error("Mask must be a linear RGB(A)8 2D PNG (DXGI format " + std::to_string(metadata.format) +
                                                  "); automatic lines retained.");
                     }
-                    target.srvIndex = textures->GetTextureIndexByFilePath(target.path, colorSpace);
+                    target.srvIndex = textures->GetTextureIndexByFilePath(target.path, kColorSpace);
                     featureMaskIndices_[index] = target.srvIndex;
                     target.status = "Loaded: LinearData UNORM (DXGI " + std::to_string(metadata.format) + ") / UV0 / " +
                                     std::to_string(metadata.width) + "x" + std::to_string(metadata.height) + " / " +
@@ -619,8 +604,8 @@ void NeonSkinnedPreview::SelectQualityCandidate(int candidate)
         return;
     }
     try {
-        constexpr const char* directory = "resources/models/neon_hologram/line_masks/quality/";
-        std::ifstream stream(std::string(directory) + "bindings.json");
+        constexpr const char* kDirectory = "resources/models/neon_hologram/line_masks/quality/";
+        std::ifstream stream(std::string(kDirectory) + "bindings.json");
         if (!stream) {
             throw std::runtime_error("Quality candidate bindings.json missing.");
         }
@@ -655,18 +640,18 @@ void NeonSkinnedPreview::SelectQualityCandidate(int candidate)
                 throw std::runtime_error("Candidate PNG read failed.");
             }
             auto* textures = myEngine::TextureManager::GetInstance();
-            constexpr auto linear = myEngine::TextureManager::TextureColorSpace::LinearData;
-            if (!textures->LoadTextureFromMemory(path, bytes.data(), bytes.size(), linear)) {
+            constexpr auto kLinear = myEngine::TextureManager::TextureColorSpace::LinearData;
+            if (!textures->LoadTextureFromMemory(path, bytes.data(), bytes.size(), kLinear)) {
                 throw std::runtime_error("LinearData PNG load failed: " + path);
             }
-            const auto& metadata = textures->GetMetaData(path, linear);
+            const auto& metadata = textures->GetMetaData(path, kLinear);
             if (metadata.dimension != DirectX::TEX_DIMENSION_TEXTURE2D || metadata.arraySize != 1 ||
                 (metadata.format != DXGI_FORMAT_R8G8B8A8_UNORM && metadata.format != DXGI_FORMAT_B8G8R8A8_UNORM &&
                  metadata.format != DXGI_FORMAT_B8G8R8X8_UNORM)) {
                 throw std::runtime_error("Candidate must be linear RGB(A)8 2D PNG.");
             }
             QualityTextureProvenance provenance{
-                textures->GetTextureIndexByFilePath(path, linear), imageSha256, selected->value("authoringSha256", std::string{}),
+                textures->GetTextureIndexByFilePath(path, kLinear), imageSha256, selected->value("authoringSha256", std::string{}),
                 selected->value("authoringVersionSha256", std::string{}), selected->value("authoringRevision", std::string{})};
             qualityTextureProvenance_.emplace(path, provenance);
             return provenance;
@@ -692,8 +677,8 @@ void NeonSkinnedPreview::SelectQualityCandidate(int candidate)
                 if (masks[index]) {
                     throw std::runtime_error("Duplicate candidate Material.");
                 }
-                bindings[index].path = std::string(directory) + coverage;
-                bindings[index].distancePath = std::string(directory) + sdf;
+                bindings[index].path = std::string(kDirectory) + coverage;
+                bindings[index].distancePath = std::string(kDirectory) + sdf;
                 try {
                     const auto coverageProvenance = loadTexture(bindings[index].path, binding.value("coverageSha256", std::string{}));
                     masks[index] = coverageProvenance.srvIndex;
@@ -1319,10 +1304,10 @@ void NeonSkinnedPreview::UpdateShowcaseCamera(float deltaTime)
     if (showcaseOrbit_ && std::isfinite(deltaTime)) {
         showcaseYaw_ += showcaseOrbitSpeed_ * deltaTime;
     }
-    constexpr float targets[] = {1.32f, 1.10f, 0.82f, 0.82f, 1.32f};
-    constexpr float distances[] = {1.15f, 2.65f, 4.65f, 8.5f, 0.65f};
-    const float distance = distances[showcaseFraming_];
-    showcaseCamera_.SetTranslate({std::sin(showcaseYaw_) * distance, targets[showcaseFraming_], -std::cos(showcaseYaw_) * distance});
+    constexpr float kTargets[] = {1.32f, 1.10f, 0.82f, 0.82f, 1.32f};
+    constexpr float kDistances[] = {1.15f, 2.65f, 4.65f, 8.5f, 0.65f};
+    const float distance = kDistances[showcaseFraming_];
+    showcaseCamera_.SetTranslate({std::sin(showcaseYaw_) * distance, kTargets[showcaseFraming_], -std::cos(showcaseYaw_) * distance});
     showcaseCamera_.SetRotate({0, -showcaseYaw_, 0});
     const auto viewport = myEngine::Object3dCommon::GetInstance()->GetDxCommon()->GetViewportRect();
     showcaseCamera_.SetLens({0.45f, viewport.Width / (std::max)(1.0f, viewport.Height), 0.03f, 100.0f});
@@ -1603,7 +1588,7 @@ void NeonSkinnedPreview::DrawShowcaseImGui()
     ImGui::Combo("Showcase framing", &showcaseFraming_, framings, 5);
     const char* views[] = {"Front", "Three-quarter (45 deg)", "Side (90 deg)"};
     if (ImGui::Combo("Showcase view", &showcaseView_, views, 3)) {
-        showcaseYaw_ = static_cast<float>(showcaseView_) * myEngine::pi * 0.25f;
+        showcaseYaw_ = static_cast<float>(showcaseView_) * myEngine::kPi * 0.25f;
         showcaseOrbit_ = false;
     }
     ImGui::Checkbox("Camera orbit (independent of animation)", &showcaseOrbit_);

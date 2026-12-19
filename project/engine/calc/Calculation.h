@@ -5,9 +5,6 @@
 
 namespace myEngine {
 
-extern std::mt19937 rng;
-
-const float pi = 3.14159265f;
 
 // 加算
 Vector2 Add(const Vector2& v1, const Vector2& v2);
@@ -41,6 +38,8 @@ Vector3 Cross(const Vector3& v1, const Vector3& v2);
 Vector3 Normalize(const Vector3& v);
 /// @brief 長さが minLength より大きければ正規化した値を、そうでなければ fallback を返す。長さ0でもNaNにならない。
 Vector3 NormalizeOr(const Vector3& v, const Vector3& fallback = {}, float minLength = 0.0001f);
+/// @brief XY平面で angleDeg 度だけ回した向きを返す。Z成分はそのまま。
+Vector3 RotateXY(const Vector3& direction, float angleDeg);
 
 /// @brief クォータニオンの内積を返す。
 float DotQuaternion(const Quaternion& q0, const Quaternion& q1);
@@ -292,6 +291,19 @@ Ray ScreenPointToRay(const Vector2& screenPos, const Matrix4x4& viewMatrix, cons
 /// @param hitDistance 交点までの距離（ray.diff の長さを単位とする）を受け取る。不要なら nullptr。
 /// @return 交わればtrue。平面と平行なとき、交点が始点より後ろにあるときはfalse。
 bool IntersectRayPlane(const Ray& ray, const Plane& plane, Vector3& hitPoint, float* hitDistance = nullptr);
+
+/// @brief カメラの右・上・前の向き（長さ1）。板や線をカメラへ向けるときに使う。
+struct CameraAxes {
+    Vector3 right;
+    Vector3 up;
+    Vector3 forward;
+};
+
+/// @brief ビュー行列から、カメラの右・上・前の向きを求める。
+CameraAxes GetCameraAxes(const Matrix4x4& viewMatrix);
+
+/// @brief 中心と大きさから、当たり判定の箱を作る。奥行きは幅と同じ。
+AABB MakeAABB(const Vector3& center, float width, float height);
 
 /// @brief 乱数を使って単位方向ベクトルを生成する。
 Vector3 RandomUnitVector();

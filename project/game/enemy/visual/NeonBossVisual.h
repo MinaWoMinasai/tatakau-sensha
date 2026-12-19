@@ -1,6 +1,5 @@
 #pragma once
 #include "NeonBossVisualState.h"
-#include "NeonDepthPresentation.h"
 #include "Object3d.h"
 #include "game/render/neon/NeonSkinnedRenderer.h"
 #include <memory>
@@ -15,15 +14,12 @@ struct NeonBossVisualInput {
     float damageFeedback = 0.0f;
     bool alive = true, encounterActive = false, phaseTwo = false;
     NeonBossAction action = NeonBossAction::Idle;
-    bool depthEncounter = false;
-    neondepth::Snapshot depth{};
 };
 
 /// @brief ボスの見た目の処理回数。検証で使う。
 struct NeonBossVisualStats {
     unsigned resourceCreates = 0, resourceReleases = 0, animationSelections = 0;
     unsigned modelUpdates = 0, draws = 0;
-    unsigned depthPoseFreezes = 0, depthFormationBounds = 0, depthFallbackLoads = 0;
 };
 
 // ゲームプレイ -> 値 -> 演出。所有するのは描画リソースだけで、その状態がHP、
@@ -38,26 +34,6 @@ public:
     // NeonSkinnedRenderer::BeginFrameと同じフレーム境界の約束事。
     // ゲームプレイとCameraのUpdateの後、シーンのHDR描画の前に1回呼ぶ。
     void Update(const NeonBossVisualInput& input, float deltaTime);
-    // 有効な編集はリセット時か次の攻撃インスタンスで反映する。死亡のタイミングは確定済み。
-    bool SetDepthProfile(const neondepth::PresentationConfig& profile);
-
-    const neondepth::PresentationConfig& GetDepthProfile() const
-    {
-        return depthProfile_;
-    }
-
-    bool GetDepthSocketWorld(neondepth::Socket socket, myEngine::Vector3& output) const;
-
-    neondepth::Life GetDepthLife() const
-    {
-        return state_.GetDepthLifecycle().GetLife();
-    }
-
-    neondepth::Formation GetDepthFormation() const
-    {
-        return depthFormation_;
-    }
-
     /// @brief ボスのモデルを描画する。
     void Draw();
 
@@ -133,20 +109,6 @@ public:
 private:
     /// @brief 通常ボス用のモデルと描画リソースを用意する。成功したらtrueを返す。
     bool EnsureResources();
-    /// @brief Depthボス用のモデルと描画リソースを用意する。成功したらtrueを返す。
-    bool EnsureDepthResources();
-    /// @brief Depthボスの見た目を更新する。
-    void UpdateDepth(const NeonBossVisualInput& input, float permittedDelta);
-    /// @brief Depthボスのアニメーション指示を適用する。
-    bool ApplyDepthMotion(const neondepth::MotionCommand& command);
-    /// @brief Depthボスの床上の配置と姿勢を更新する。
-    bool UpdateDepthPlacement(const NeonBossVisualInput& input, const neondepth::BodyMotion& motion);
-    /// @brief Depthボスの崩壊演出を開始する。
-    void StartDepthCollapse(const NeonBossVisualInput& input);
-    /// @brief Depthボスの崩壊演出を進める。
-    void UpdateDepthCollapse(float collapseProgress);
-    /// @brief Depthボスの登場時の形成演出を進める。
-    void UpdateDepthFormation();
     /// @brief 描画リソースを解放する。
     void ReleaseResources();
     /// @brief 通常ボスの位置と向きを更新する。
@@ -174,14 +136,4 @@ private:
     myEngine::Matrix4x4 world_{};
     bool enabled_ = true, loadAttempted_ = false, encounterActive_ = false;
     std::string status_;
-    neondepth::PresentationConfig depthProfile_{}, pendingDepthProfile_{}, deathDepthProfile_{};
-    neondepth::BindPlacement depthBind_{};
-    neondepth::PlacementInput depthPlacement_{}, deathDepthPlacement_{};
-    neondepth::MotionGate depthMotionGate_{};
-    neondepth::Formation depthFormation_{0, 0, 0};
-    myEngine::NeonDissolveParams depthFormationDissolve_{};
-    uint64_t depthProfileInstance_ = 0;
-    bool depthMode_ = false, depthModeLatched_ = false, depthProfilePending_ = false;
-    bool depthPlacementValid_ = false, depthPoseFrozen_ = false;
-    bool depthFormationBoundsReady_ = false, depthBodySuppressed_ = false;
 };

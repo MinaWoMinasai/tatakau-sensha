@@ -1,30 +1,15 @@
 #include "game/ui/NeonSegmentedBar.h"
+#include "game/ui/SolidSprite.h"
 
 #include <algorithm>
 
 namespace {
 
-constexpr const char* kSolidTexture = "resources/white512x512.png";
+using gameplay::kSolidTexture;
+using gameplay::SetSolidSprite;
 constexpr const char* kFillMaskTexture = "resources/hpBarFillMask.png";
 constexpr float kFillMaskWidth = 128.0f;
 constexpr float kFillMaskHeight = 24.0f;
-
-/// @brief 単色スプライトを設定する。
-void SetSolidSprite(myEngine::Sprite* sprite, const myEngine::Vector2& position, const myEngine::Vector2& size,
-                    const myEngine::Vector4& color)
-{
-    if (!sprite) {
-        return;
-    }
-    sprite->SetPosition(position);
-    sprite->SetSize(size);
-    myEngine::Vector4 visibleColor = color;
-    if (size.x <= 0.01f || size.y <= 0.01f) {
-        visibleColor.w = 0.0f;
-    }
-    sprite->SetColor(visibleColor);
-    sprite->Update();
-}
 
 // 最初と最後のセルだけを片側丸端にする。中央側は直線のままなので、
 // 区切りセルの見た目を維持したまま、外枠から四角がはみ出さない。

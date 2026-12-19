@@ -16,9 +16,6 @@ public:
     /// @brief 地形ブロックのネオンの輪郭を描画待ちに積む。
     void QueueStageBlockNeonOutlines();
 
-    /// @brief ステージ後処理キャッシュUV差分を返す。
-    myEngine::Vector2 GetStagePostCacheUvOffset(const myEngine::Vector3& currentCameraPos) const;
-
 private:
     GameWorld& world_;
 };

@@ -230,6 +230,11 @@ public:
     }
 
 private:
+    /// @brief startVertex から先に、描く頂点があるか。
+    bool HasVertices(uint32_t startVertex, uint32_t vertexCount) const;
+    /// @brief 指定の描き方（パイプライン）で、頂点の一部を描く。pipeline が null なら描かない。
+    void DrawWith(ID3D12PipelineState* pipeline, uint32_t startVertex, uint32_t vertexCount, const Matrix4x4& viewProjection);
+
     /// @brief a から b の線を欠片に分け、残る欠片ごとに emit(始点, 終点, 境目か) を呼ぶ。
     template <class Emit>
     void ForEachDissolvedPiece(const Vector3& a, const Vector3& b, Emit&& emit) const

@@ -14,12 +14,12 @@ bool TryGetObstacleModel(const std::string& prefab, std::string& model, MapChipT
 {
     if (prefab == "Default" || prefab == "Wall" || prefab == "Block") {
         model = "cube.obj";
-        type = MapChipType::kBlock;
+        type = MapChipType::KBlock;
         return true;
     }
     if (prefab == "DamageBlock") {
         model = "cubeDamage.obj";
-        type = MapChipType::kDamageBlock;
+        type = MapChipType::KDamageBlock;
         return true;
     }
     return false;
@@ -142,7 +142,7 @@ uint32_t Stage::DrawSurfaceBlocks(const stagesurface::Settings& settings, const 
         const auto& walls = GetSurfaceWalls(settings);
         for (size_t i = 0; i < walls.size(); ++i) {
             const auto& wall = walls[i];
-            if (!drawNormalBlocks && wall.type == MapChipType::kBlock) {
+            if (!drawNormalBlocks && wall.type == MapChipType::KBlock) {
                 continue;
             }
             const auto& t = wall.gameplay;
@@ -166,7 +166,7 @@ uint32_t Stage::DrawSurfaceBlocks(const stagesurface::Settings& settings, const 
             object.SetModel(myEngine::ModelManager::GetInstance()->FindModel(stagesurface::StackModelName(levels)));
             object.SetTransform(SurfaceWallTransform(wall, settings));
             const auto color = wall.exterior ? myEngine::Vector4{.022f, .006f, .014f, 1}
-                                             : (wall.type == MapChipType::kDamageBlock ? settings.damageBlockColor : settings.blockColor);
+                                             : (wall.type == MapChipType::KDamageBlock ? settings.damageBlockColor : settings.blockColor);
             ApplySurfaceMaterial(object, color, settings.blockMetallic, settings.blockRoughness, settings.blockLightIntensity);
             object.Draw();
             ++draws;
@@ -177,7 +177,7 @@ uint32_t Stage::DrawSurfaceBlocks(const stagesurface::Settings& settings, const 
     const float marginX = MapChip::kBlockWidth * 1.5f, marginY = MapChip::kBlockHeight * 1.5f;
     for (auto& row : blocks_) {
         for (auto& block : row) {
-            if (!block.isActive || !block.surfaceObject || (!drawNormalBlocks && block.type == MapChipType::kBlock)) {
+            if (!block.isActive || !block.surfaceObject || (!drawNormalBlocks && block.type == MapChipType::KBlock)) {
                 continue;
             }
             const auto& pos = block.originalPos;
@@ -187,7 +187,7 @@ uint32_t Stage::DrawSurfaceBlocks(const stagesurface::Settings& settings, const 
             }
             block.surfaceObject->SetTransform(stagesurface::BlockTransform(block.worldTransform, settings));
             ApplySurfaceMaterial(*block.surfaceObject,
-                                 block.type == MapChipType::kDamageBlock ? settings.damageBlockColor : settings.blockColor,
+                                 block.type == MapChipType::KDamageBlock ? settings.damageBlockColor : settings.blockColor,
                                  settings.blockMetallic, settings.blockRoughness, settings.blockLightIntensity);
             block.surfaceObject->Draw();
             ++draws;
@@ -237,7 +237,7 @@ const std::vector<SurfaceWall>& Stage::GetSurfaceWalls(const stagesurface::Setti
             maxX = (std::max)(maxX, block.aabb.max.x);
             maxY = (std::max)(maxY, block.aabb.max.y);
             if (!block.isLevelObject && y < MapChip::kNumBlockVirtical && x < MapChip::kNumBlockHorizontal) {
-                cells[y * MapChip::kNumBlockHorizontal + x] = block.type == MapChipType::kDamageBlock ? 2 : 1;
+                cells[y * MapChip::kNumBlockHorizontal + x] = block.type == MapChipType::KDamageBlock ? 2 : 1;
             }
         }
     }
@@ -271,7 +271,7 @@ const std::vector<SurfaceWall>& Stage::GetSurfaceWalls(const stagesurface::Setti
         myEngine::Transform t{{(right - left) * .5f, (top - bottom) * .5f, 1},
                               {0, 0, 0},
                               {(left + right) * .5f, (bottom + top) * .5f, a.worldTransform.translate.z}};
-        const bool border = a.type == MapChipType::kBlock && isBorder(rectangle);
+        const bool border = a.type == MapChipType::KBlock && isBorder(rectangle);
         surfaceWalls_.push_back({t, a.type, border, !border && rectangle.width * rectangle.height == 1});
     }
     for (const auto& row : blocks_) {
@@ -285,7 +285,7 @@ const std::vector<SurfaceWall>& Stage::GetSurfaceWalls(const stagesurface::Setti
         const float width = settings.exteriorWidth, gap = settings.exteriorGap;
         const float left = minX - gap - width, right = maxX + gap + width, bottom = minY - gap - width, top = maxY + gap + width;
         auto rail = [&](float x, float y, float sx, float sy) {
-            surfaceWalls_.push_back({{{sx, sy, 1}, {0, 0, 0}, {x, y, 0}}, MapChipType::kBlock, true, false});
+            surfaceWalls_.push_back({{{sx, sy, 1}, {0, 0, 0}, {x, y, 0}}, MapChipType::KBlock, true, false});
         };
         rail(left + width * .5f, (bottom + top) * .5f, width * .5f, (top - bottom) * .5f);
         rail(right - width * .5f, (bottom + top) * .5f, width * .5f, (top - bottom) * .5f);
@@ -295,24 +295,13 @@ const std::vector<SurfaceWall>& Stage::GetSurfaceWalls(const stagesurface::Setti
     return surfaceWalls_;
 }
 
-void Stage::Initialize()
-{
-    auto initialization = BuildInitialization();
-    while (!initialization.Advance()) {
-    }
-}
-
-myEngine::InitializationTask Stage::BuildInitialization()
+void Stage::LoadDefaultMap()
 {
     mapChip_ = std::make_unique<MapChip>();
     mapChip_->LoadMapChipCsv("resources/map.csv");
-    auto blocks = BuildBlocks();
-    while (!blocks.Advance()) {
-        co_await std::suspend_always{};
-    }
 }
 
-bool Stage::LoadRunMap(const std::string& csvPath, bool deferBlockBuild)
+bool Stage::LoadRunMap(const std::string& csvPath)
 {
     std::ifstream input(csvPath);
     if (!input) {
@@ -340,7 +329,7 @@ bool Stage::LoadRunMap(const std::string& csvPath, bool deferBlockBuild)
             if (!cell.eof()) {
                 return false;
             }
-            nextMap->mapChipData_.data[y][x] = static_cast<MapChipType>(value);
+            nextMap->SetMapChipType(x, y, static_cast<MapChipType>(value));
         }
         // 45セルの後に残る列や末尾カンマを拒否し、列の対応がずれたマップを採用しない。
         if (!row.eof()) {
@@ -354,11 +343,8 @@ bool Stage::LoadRunMap(const std::string& csvPath, bool deferBlockBuild)
     }
     // 全行の検証後に差し替える。途中の読み込み失敗では既存のマップ・モデルを保持する。
     mapChip_ = std::move(nextMap);
-    // GenerateBlocksは空白セルの旧ブロックを消さないため、前の部屋の有効ブロックを先に全消去する。
+    // BuildBlocksは空白セルの旧ブロックを消さないため、前の部屋の有効ブロックを先に全消去する。
     ClearBlocksForPreview();
-    if (!deferBlockBuild) {
-        GenerateBlocks();
-    }
     return true;
 }
 
@@ -392,7 +378,7 @@ void Stage::DrawVisible(const myEngine::Vector3& cameraPos, float halfWidth, flo
             if (!block.isActive) {
                 continue;
             }
-            if (!drawNormalBlocks && block.type == MapChipType::kBlock) {
+            if (!drawNormalBlocks && block.type == MapChipType::KBlock) {
                 continue;
             }
 
@@ -418,7 +404,7 @@ void Stage::ClearBlocksForPreview()
 bool Stage::AddLevelObstacle(const myEngine::Transform& transform, const std::string& prefab)
 {
     std::string model;
-    MapChipType type = MapChipType::kBlock;
+    MapChipType type = MapChipType::KBlock;
     if (!TryGetObstacleModel(prefab, model, type)) {
         std::cerr << "[LevelLoader] Unsupported Obstacle prefab: " << prefab << std::endl;
         return false;
@@ -468,16 +454,10 @@ void Stage::ClearLevelObstacles()
     RebuildMergedBlocks();
 }
 
-void Stage::GenerateBlocks()
-{
-    auto blocks = BuildBlocks();
-    while (!blocks.Advance()) {
-    }
-}
-
 myEngine::InitializationTask Stage::BuildBlocks()
 {
     InitializeSurfaceModels();
+    co_await std::suspend_always{};
 
     uint32_t numBlockHorizontal = mapChip_->GetNumBlockHorizontal();
     uint32_t numBlockVirtical = mapChip_->GetNumBlockVirtical();
@@ -487,18 +467,19 @@ myEngine::InitializationTask Stage::BuildBlocks()
         blocks_[y].resize(numBlockHorizontal);
     }
 
+    int built = 0;
     // 配列はCSVの行y・列x。セル中心はMapChipが行の上下を反転してワールド座標へ変換する。
     for (uint32_t y = 0; y < numBlockVirtical; ++y) {
         for (uint32_t x = 0; x < numBlockHorizontal; ++x) {
-            if (mapChip_->GetMapChipTypeByIndex(x, y) == MapChipType::kBlock ||
-                mapChip_->GetMapChipTypeByIndex(x, y) == MapChipType::kDamageBlock) {
+            if (mapChip_->GetMapChipTypeByIndex(x, y) == MapChipType::KBlock ||
+                mapChip_->GetMapChipTypeByIndex(x, y) == MapChipType::KDamageBlock) {
                 Block& block = blocks_[y][x];
 
                 block.worldTransform = myEngine::InitWorldTransform();
                 block.worldTransform.translate = mapChip_->GetMapChipPositionByIndex(x, y);
                 block.object = std::make_unique<myEngine::Object3d>();
                 block.object->Initialize();
-                if (mapChip_->GetMapChipTypeByIndex(x, y) == MapChipType::kBlock) {
+                if (mapChip_->GetMapChipTypeByIndex(x, y) == MapChipType::KBlock) {
                     block.object->SetModel("cube.obj");
                 } else {
                     block.object->SetModel("cubeDamage.obj");
@@ -527,9 +508,13 @@ myEngine::InitializationTask Stage::BuildBlocks()
                 block.obb.orientation[2] = {0, 0, 1};
                 block.isActive = true;
                 block.type = mapChip_->GetMapChipTypeByIndex(x, y);
+                // 上下の端の行は壁が45個並ぶので、行の途中でも区切る。
+                constexpr int kBlocksPerStep = 2;
+                if (++built % kBlocksPerStep == 0) {
+                    co_await std::suspend_always{};
+                }
             }
         }
-        co_await std::suspend_always{};
     }
 
     RebuildMergedBlocks();
@@ -538,7 +523,7 @@ myEngine::InitializationTask Stage::BuildBlocks()
 void Stage::RebuildMergedBlocks()
 {
     // 各マップ行を左から走査し、同種の連続セルだけをX方向にまとめる。レベル障害物は独立したAABB。
-    auto FixAABB = [](myEngine::AABB& aabb) {
+    auto fixAabb = [](myEngine::AABB& aabb) {
         if (aabb.min.x > aabb.max.x) {
             std::swap(aabb.min.x, aabb.max.x);
         }
@@ -608,17 +593,17 @@ void Stage::ResolvePlayerCollision(Player& player, myEngine::AxisXYZ axis)
         }
 
         // AABBの境界接触も含めて通知する。無敵などの受付条件はPlayer::Damage側で扱う。
-        if (block.type == MapChipType::kDamageBlock) {
-            player.Damage(damageBlockDamage_);
+        if (block.type == MapChipType::KDamageBlock) {
+            player.TakeDamage({damageBlockDamage_});
         }
 
-        myEngine::Vector3 overlap = {std::min(playerAABB.max.x, block.aabb.max.x) - std::max(playerAABB.min.x, block.aabb.min.x),
-                                     std::min(playerAABB.max.y, block.aabb.max.y) - std::max(playerAABB.min.y, block.aabb.min.y), 0.0f};
+        myEngine::Vector3 overlap = {(std::min)(playerAABB.max.x, block.aabb.max.x) - (std::max)(playerAABB.min.x, block.aabb.min.x),
+                                     (std::min)(playerAABB.max.y, block.aabb.max.y) - (std::max)(playerAABB.min.y, block.aabb.min.y), 0.0f};
 
         // --------------------
         // X方向衝突
         // --------------------
-        if (axis == myEngine::X) {
+        if (axis == myEngine::kX) {
             if (playerAABB.min.x < block.aabb.min.x) {
                 playerPos.x -= overlap.x + kEpsilon;
             } else {
@@ -630,12 +615,11 @@ void Stage::ResolvePlayerCollision(Player& player, myEngine::AxisXYZ axis)
         // --------------------
         // Y方向衝突
         // --------------------
-        if (axis == myEngine::Y) {
+        if (axis == myEngine::kY) {
             if (playerAABB.min.y < block.aabb.min.y) {
                 playerPos.y -= overlap.y + kEpsilon;
             } else {
                 playerPos.y += overlap.y + kEpsilon;
-                player.SetOnGround(true);
             }
             velocity.y = 0.0f;
         }
@@ -647,104 +631,39 @@ void Stage::ResolvePlayerCollision(Player& player, myEngine::AxisXYZ axis)
     }
 }
 
-void Stage::ResolvePlayerDroneCollision(PlayerDrone& playerDrone, myEngine::AxisXYZ axis)
+template <typename EnemyType> void Stage::PushOutOfWalls(EnemyType& enemy, myEngine::AxisXYZ axis)
 {
-    myEngine::AABB playerAABB = playerDrone.GetAABB();
-    myEngine::Vector3 playerPos = playerDrone.GetWorldPosition();
-    myEngine::Vector3 velocity = playerDrone.GetMove();
-
+    myEngine::AABB enemyAABB = enemy.GetAABB();
+    myEngine::Vector3 enemyPos = enemy.GetWorldPosition();
     const float kEpsilon = 0.01f;
 
     for (const MergedBlock& block : mergedBlocks_) {
-        if (!myEngine::IsCollision(playerAABB, block.aabb)) {
+        if (!myEngine::IsCollision(enemyAABB, block.aabb)) {
             continue;
         }
 
-        // ドローンのダメージブロック分岐は現在空で、地形接触によるHP減算は行わない。
-        if (block.type == MapChipType::kDamageBlock) {
+        myEngine::Vector3 overlap = {(std::min)(enemyAABB.max.x, block.aabb.max.x) - (std::max)(enemyAABB.min.x, block.aabb.min.x),
+                                     (std::min)(enemyAABB.max.y, block.aabb.max.y) - (std::max)(enemyAABB.min.y, block.aabb.min.y), 0.0f};
+
+        if (axis == myEngine::kX) {
+            enemyPos.x += (enemyAABB.min.x < block.aabb.min.x) ? -(overlap.x + kEpsilon) : +(overlap.x + kEpsilon);
+        } else if (axis == myEngine::kY) {
+            enemyPos.y += (enemyAABB.min.y < block.aabb.min.y) ? -(overlap.y + kEpsilon) : +(overlap.y + kEpsilon);
         }
 
-        myEngine::Vector3 overlap = {std::min(playerAABB.max.x, block.aabb.max.x) - std::max(playerAABB.min.x, block.aabb.min.x),
-                                     std::min(playerAABB.max.y, block.aabb.max.y) - std::max(playerAABB.min.y, block.aabb.min.y), 0.0f};
-
-        // --------------------
-        // X方向衝突
-        // --------------------
-        if (axis == myEngine::X) {
-            if (playerAABB.min.x < block.aabb.min.x) {
-                playerPos.x -= overlap.x + kEpsilon;
-            } else {
-                playerPos.x += overlap.x + kEpsilon;
-            }
-            velocity.x = 0.0f;
-        }
-
-        // --------------------
-        // Y方向衝突
-        // --------------------
-        if (axis == myEngine::Y) {
-            if (playerAABB.min.y < block.aabb.min.y) {
-                playerPos.y -= overlap.y + kEpsilon;
-            } else {
-                playerPos.y += overlap.y + kEpsilon;
-            }
-            velocity.y = 0.0f;
-        }
-
-        playerDrone.SetWorldPosition(playerPos);
-        playerDrone.SetVelocity(velocity);
-        playerAABB = playerDrone.GetAABB();
+        enemy.SetWorldPosition(enemyPos);
+        enemyAABB = enemy.GetAABB();
     }
 }
 
 void Stage::ResolveEnemyCollision(Enemy& enemy, myEngine::AxisXYZ axis)
 {
-    myEngine::AABB enemyAABB = enemy.GetAABB();
-    myEngine::Vector3 enemyPos = enemy.GetWorldPosition();
-    const float kEpsilon = 0.01f;
-
-    for (const MergedBlock& block : mergedBlocks_) {
-        if (!myEngine::IsCollision(enemyAABB, block.aabb)) {
-            continue;
-        }
-
-        myEngine::Vector3 overlap = {std::min(enemyAABB.max.x, block.aabb.max.x) - std::max(enemyAABB.min.x, block.aabb.min.x),
-                                     std::min(enemyAABB.max.y, block.aabb.max.y) - std::max(enemyAABB.min.y, block.aabb.min.y), 0.0f};
-
-        if (axis == myEngine::X) {
-            enemyPos.x += (enemyAABB.min.x < block.aabb.min.x) ? -(overlap.x + kEpsilon) : +(overlap.x + kEpsilon);
-        } else if (axis == myEngine::Y) {
-            enemyPos.y += (enemyAABB.min.y < block.aabb.min.y) ? -(overlap.y + kEpsilon) : +(overlap.y + kEpsilon);
-        }
-
-        enemy.SetWorldPosition(enemyPos);
-        enemyAABB = enemy.GetAABB();
-    }
+    PushOutOfWalls(enemy, axis);
 }
 
 void Stage::ResolveExpEnemyCollision(ExpEnemy& enemy, myEngine::AxisXYZ axis)
 {
-    myEngine::AABB enemyAABB = enemy.GetAABB();
-    myEngine::Vector3 enemyPos = enemy.GetWorldPosition();
-    const float kEpsilon = 0.01f;
-
-    for (const MergedBlock& block : mergedBlocks_) {
-        if (!myEngine::IsCollision(enemyAABB, block.aabb)) {
-            continue;
-        }
-
-        myEngine::Vector3 overlap = {std::min(enemyAABB.max.x, block.aabb.max.x) - std::max(enemyAABB.min.x, block.aabb.min.x),
-                                     std::min(enemyAABB.max.y, block.aabb.max.y) - std::max(enemyAABB.min.y, block.aabb.min.y), 0.0f};
-
-        if (axis == myEngine::X) {
-            enemyPos.x += (enemyAABB.min.x < block.aabb.min.x) ? -(overlap.x + kEpsilon) : +(overlap.x + kEpsilon);
-        } else if (axis == myEngine::Y) {
-            enemyPos.y += (enemyAABB.min.y < block.aabb.min.y) ? -(overlap.y + kEpsilon) : +(overlap.y + kEpsilon);
-        }
-
-        enemy.SetWorldPosition(enemyPos);
-        enemyAABB = enemy.GetAABB();
-    }
+    PushOutOfWalls(enemy, axis);
 }
 
 void Stage::ResolveBulletsCollision(const std::vector<Bullet*>& bullets)
@@ -759,7 +678,7 @@ void Stage::ResolveBulletsCollision(const std::vector<Bullet*>& bullets)
         myEngine::Sphere bulletSphere{bulletPos, radius};
 
         bool isCollided = false;
-        float nearestDist = std::numeric_limits<float>::max();
+        float nearestDist = (std::numeric_limits<float>::max)();
         myEngine::Vector3 nearestClosestPoint{};
         myEngine::Vector3 nearestNormal{};
 
@@ -841,133 +760,6 @@ void Stage::ResolveBulletsCollision(const std::vector<Bullet*>& bullets)
             bullet->OnWallImpact(bulletPos, nearestNormal);
         }
     }
-}
-
-void Stage::ResolvePlayerCollisionSphere(Player& player)
-{
-    myEngine::Sphere sphere = player.GetSphere();
-    myEngine::Vector3 pos = sphere.center;
-    myEngine::Vector3 vel = player.GetMove();
-
-    for (const auto& line : blocks_) {
-        for (const Block& block : line) {
-            if (!block.isActive) {
-                continue;
-            }
-
-            // ここで Sphere vs OBB
-            myEngine::CollisionResult hit = myEngine::CheckSphereVsOBB(sphere, block.obb);
-
-            if (!hit.hit) {
-                continue;
-            }
-
-            // 押し戻し
-            pos += hit.normal * hit.depth;
-
-            // 壁へ向かう法線成分だけを除き、接線方向の速度は保持する。
-            float vn = myEngine::Dot(vel, hit.normal);
-            if (vn < 0.0f) {
-                vel -= hit.normal * vn;
-            }
-
-            // 接地判定
-            if (myEngine::Dot(hit.normal, myEngine::Vector3(0, 1, 0)) > 0.7f) {
-                player.SetOnGround(true);
-            }
-
-            // 更新
-            sphere.center = pos;
-        }
-    }
-
-    player.SetWorldPosition(pos);
-    player.SetVelocity(vel);
-}
-
-void Stage::ResolvePlayerCollisionSphereY(Player& player)
-{
-    myEngine::Sphere sphere = player.GetSphere();
-    myEngine::Vector3 pos = sphere.center;
-    myEngine::Vector3 vel = player.GetMove();
-
-    for (const auto& line : blocks_) {
-        for (const Block& block : line) {
-            if (!block.isActive) {
-                continue;
-            }
-
-            myEngine::CollisionResult hit = myEngine::CheckSphereVsOBB(sphere, block.obb);
-            if (!hit.hit) {
-                continue;
-            }
-
-            float upDot = myEngine::Dot(hit.normal, myEngine::Vector3(0, 1, 0));
-
-            // 法線のY成分が0.7を上回るか-0.7を下回る接触だけを使う。境界の±0.7は除く。
-            if (upDot > 0.7f || upDot < -0.7f) {
-                // 押し戻し（Y成分だけ）
-                pos.y += hit.normal.y * hit.depth;
-
-                // Y方向の速度を止める
-                if (vel.y * hit.normal.y < 0.0f) {
-                    vel.y = 0.0f;
-                }
-
-                // このY専用経路では接地フラグは設定しない。
-
-                sphere.center = pos;
-            }
-        }
-    }
-
-    player.SetWorldPosition(pos);
-    player.SetVelocity(vel);
-}
-
-void Stage::ResolvePlayerCollisionSphereX(Player& player)
-{
-    myEngine::Sphere sphere = player.GetSphere();
-    myEngine::Vector3 pos = sphere.center;
-    myEngine::Vector3 vel = player.GetMove();
-
-    for (const auto& line : blocks_) {
-        for (const Block& block : line) {
-            if (!block.isActive) {
-                continue;
-            }
-
-            myEngine::CollisionResult hit = myEngine::CheckSphereVsOBB(sphere, block.obb);
-            if (!hit.hit) {
-                continue;
-            }
-
-            // 法線からYだけを除く。残るX/Z方向を正規化して位置・速度を補正する。
-            myEngine::Vector3 lateralNormal = hit.normal;
-            lateralNormal.y = 0.0f;
-
-            float lenSq = myEngine::Dot(lateralNormal, lateralNormal);
-            if (lenSq < 0.0001f) {
-                continue;
-            }
-
-            lateralNormal = myEngine::Normalize(lateralNormal);
-
-            // Yを除いた法線方向へ押し戻す。純粋なX軸だけの補正ではない。
-            pos += lateralNormal * hit.depth;
-
-            // 横速度を止める
-            float vn = myEngine::Dot(vel, lateralNormal);
-            if (vn < 0.0f) {
-                vel -= lateralNormal * vn;
-            }
-
-            sphere.center = pos;
-        }
-    }
-
-    player.SetWorldPosition(pos);
-    player.SetVelocity(vel);
 }
 
 bool Stage::IsCollisionWithAnyBlock(const myEngine::Vector3& pos, float radius)

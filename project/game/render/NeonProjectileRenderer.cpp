@@ -1,12 +1,13 @@
 #include "NeonProjectileRenderer.h"
 #include "game/player/actor/Bullet.h"
 #include "Calculation.h"
+#include "game/render/neon/RainbowColor.h"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
 namespace {
-bool Finite(myEngine::Vector3 value)
+bool Finite(const myEngine::Vector3& value)
 {
     return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
 }
@@ -17,9 +18,25 @@ float Bounded(float value, float fallback, float low, float high)
 }
 
 /// @brief 色と強さから発光色を作る。
-myEngine::Vector4 Emission(myEngine::Vector3 color, float intensity, float alpha)
+myEngine::Vector4 Emission(const myEngine::Vector3& color, float intensity, float alpha)
 {
     return {color.x * intensity, color.y * intensity, color.z * intensity, alpha};
+}
+} // namespace
+
+namespace {
+/// @brief 弾の色を、色合い（一番強い成分を1にした物）と明るさに分けた物。
+struct BulletTint {
+    myEngine::Vector3 color;
+    float peak = 0.0f;
+    float alpha = 0.0f;
+};
+
+BulletTint SplitBrightness(const myEngine::Vector4& source)
+{
+    const myEngine::Vector3 color{Bounded(source.x, 0, 0, 4), Bounded(source.y, 0, 0, 4), Bounded(source.z, 0, 0, 4)};
+    const float peak = (std::max)({color.x, color.y, color.z});
+    return {peak > 0.0f ? color / peak : color, peak, Bounded(source.w, 1, 0, 1)};
 }
 } // namespace
 
@@ -58,6 +75,7 @@ void NeonProjectileRenderer::BeginFrame(const std::vector<Bullet*>& bullets, con
     }
     prepared_ = true;
     preparedFence_ = fence;
+    time_ = std::chrono::duration<float>(std::chrono::steady_clock::now() - start_).count();
     drawn_ = false;
     stats_ = {};
     geometry_.BeginFrame();
@@ -111,14 +129,11 @@ void NeonProjectileRenderer::QueueHead(const Bullet& bullet, const myEngine::Vec
     }
 
     const myEngine::Vector4 source = bullet.GetVisualColor();
-    myEngine::Vector3 color{Bounded(source.x, 0, 0, 4), Bounded(source.y, 0, 0, 4), Bounded(source.z, 0, 0, 4)};
-    const float peak = (std::max)({color.x, color.y, color.z});
-    const float alpha = Bounded(source.w, 1, 0, 1);
+    const auto [color, peak, alpha] = SplitBrightness(source);
     if (peak <= 0.0001f || alpha <= 0.001f) {
         ++stats_.skipped;
         return;
     }
-    color = color / peak;
     const myEngine::Vector3 pale = color * 0.16f + myEngine::Vector3{0.84f, 0.84f, 0.84f};
     const myEngine::Vector3 tip = center + direction * (params_.headLength * 0.2f);
     const myEngine::Vector3 back = center - direction * (params_.headLength * 0.8f);
@@ -142,16 +157,19 @@ void NeonProjectileRenderer::QueueNeedle(const Bullet& bullet, const myEngine::V
 {
     const auto& needle = params_.needle;
     const myEngine::Vector4 source = boss ? myEngine::Vector4{boss->color.x, boss->color.y, boss->color.z, 1.0f} : bullet.GetVisualColor();
-    myEngine::Vector3 color{Bounded(source.x, 0, 0, 4), Bounded(source.y, 0, 0, 4), Bounded(source.z, 0, 0, 4)};
-    const float peak = (std::max)({color.x, color.y, color.z});
-    const float alpha = Bounded(source.w, 1, 0, 1);
+    auto [color, peak, alpha] = SplitBrightness(source);
     if (peak <= 0.0001f || alpha <= 0.001f) {
         ++stats_.skipped;
         return;
     }
+    // 虹色（自機の弾だけ）：時間で流れ、場所でずれるので、並んだ弾が波のように色を変える。
+    const bool rainbow = !boss && needle.rainbow;
+    const float hue = time_ * needle.rainbowSpeed + (center.x + center.y) * needle.rainbowWave;
+    if (rainbow) {
+        color = gameplay::RainbowColor(hue, needle.rainbowSaturation);
+    }
     // ボスの弾は、決めた色の明るさのまま描く（自機の弾は色の向きだけを使い、明るさは needle.brightness）。
     const float brightness = boss ? peak * needle.brightness : needle.brightness;
-    color = color / peak;
     // 大きい弾（ロケットなど）は、当たりの大きさに合わせて長く太くする。ボスの弾は、自機の弾の大きさに倍率を掛ける。
     const float size = boss ? boss->scale : (std::clamp)(bullet.GetRadius() / 0.5f, 0.5f, 2.0f);
     // 撃った直後は短く、すぐに伸びる（尾が砲口より後ろへ出ない）。
@@ -170,6 +188,11 @@ void NeonProjectileRenderer::QueueNeedle(const Bullet& bullet, const myEngine::V
             const float from = static_cast<float>(i) / kSteps, to = static_cast<float>(i + 1) / kSteps;
             const float fade = 1.0f - (from + to) * 0.5f;
             myEngine::Vector4 tail = lit;
+            if (rainbow) {
+                const myEngine::Vector3 shade =
+                    gameplay::RainbowColor(hue - needle.rainbowTail * (from + to) * 0.5f, needle.rainbowSaturation) * brightness;
+                tail = {shade.x, shade.y, shade.z, lit.w};
+            }
             tail.w *= needle.tailAlpha * fade;
             geometry_.QueueContourLine(back + (end - back) * to, back + (end - back) * from, width * needle.tailWidth * (0.4f + 0.6f * fade), tail,
                                        forward, style);

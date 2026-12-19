@@ -4,12 +4,9 @@
 #include <vector>
 #include "AbstractSceneFactory.h"
 
-/// @brief 現在と次のシーンを所有し、切り替えと更新・描画を管理する。
+/// @brief 現在と次のシーンを所有し、切り替えと更新・描画を管理する。Application が1つだけ持つ。
 class SceneManager {
 public:
-    // シングルトン
-    static SceneManager* GetInstance();
-
     /// @brief シーンファクトリーを設定する。
     bool SetSceneFactory(std::unique_ptr<AbstractSceneFactory> sceneFactory);
     /// @brief 使用する資源と初期状態を用意する。呼び出し側で渡した利用先は、その利用期間中有効に保つ。
@@ -84,6 +81,9 @@ public:
     void SetRenderProfile(const IScene::RenderProfile& profile);
 
 private:
+    /// @brief シーンを作り、移れるシーンの調べ方を渡す。作れなければ nullptr。
+    std::unique_ptr<IScene> CreateScene(const std::string& sceneName);
+
     // 現在のシーンを抽象的な型で保持
     std::unique_ptr<IScene> currentScene_ = nullptr;
     std::unique_ptr<IScene> pendingScene_;

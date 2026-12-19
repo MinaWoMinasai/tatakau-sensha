@@ -1,5 +1,4 @@
 #pragma once
-#include "NeonDepthLifecycle.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -144,28 +143,6 @@ public:
         }
     }
 
-    // 独立したDepthのライフサイクル。上の旧来のUpdateと定数は、既存の呼び出し側と
-    // テストのために、タイミングと対応関係の約束事をそのまま保つ。
-    void UpdateDepth(const neondepth::LifecycleInput& input, const neondepth::LifecycleTiming& timing, float permittedDelta)
-    {
-        actionChanged_ = animationChanged_ = false;
-        depth_.Update(input, timing, permittedDelta);
-        const auto life = depth_.GetLife();
-        life_ = life == neondepth::Life::Dormant                                           ? NeonBossVisualLife::Dormant
-                : life == neondepth::Life::Finished                                        ? NeonBossVisualLife::Finished
-                : (life == neondepth::Life::Collapse || life == neondepth::Life::Dissolve) ? NeonBossVisualLife::Dying
-                                                                                           : NeonBossVisualLife::Alive;
-        hpRatio_ = depth_.GetHpRatio();
-        dissolveProgress_ = depth_.GetDissolveProgress();
-        deathStarted_ = depth_.DidDeathStart();
-        releaseRequested_ = depth_.ShouldReleaseResources();
-    }
-
-    const neondepth::Lifecycle& GetDepthLifecycle() const
-    {
-        return depth_;
-    }
-
     NeonBossVisualLife GetLife() const
     {
         return life_;
@@ -216,7 +193,6 @@ public:
     }
 
 private:
-    neondepth::Lifecycle depth_{};
     NeonBossVisualLife life_ = NeonBossVisualLife::Dormant;
     NeonBossAction action_ = NeonBossAction::Idle;
     NeonBossAnimationMapping mapping_{};

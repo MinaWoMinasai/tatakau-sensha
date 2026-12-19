@@ -12,8 +12,8 @@
 /// 置き換えた開始セルから探索するため、返値が元の開始セルに隣接するとは限らない。
 template <int Width, int Height> int FindExpEnemyNextCell(const std::array<bool, Width * Height>& blocked, int start, int goal)
 {
-    constexpr int count = Width * Height;
-    if (start < 0 || start >= count || goal < 0 || goal >= count) {
+    constexpr int kCount = Width * Height;
+    if (start < 0 || start >= kCount || goal < 0 || goal >= kCount) {
         return -1;
     }
     auto nearestOpen = [&](int from) {
@@ -22,7 +22,7 @@ template <int Width, int Height> int FindExpEnemyNextCell(const std::array<bool,
         }
         int best = -1;
         int score = (std::numeric_limits<int>::max)();
-        for (int i = 0; i < count; ++i) {
+        for (int i = 0; i < kCount; ++i) {
             if (blocked[i]) {
                 continue;
             }
@@ -45,9 +45,9 @@ template <int Width, int Height> int FindExpEnemyNextCell(const std::array<bool,
         return goal;
     }
     // 親セルを記録して最短経路を復元する。探索自体は格子の占有情報を読むだけで、アクターを移動しない。
-    std::array<int, count> parents;
+    std::array<int, kCount> parents;
     parents.fill(-1);
-    std::array<int, count> queue{};
+    std::array<int, kCount> queue{};
     int front = 0, back = 0;
     queue[back++] = start;
     parents[start] = start;

@@ -1,4 +1,5 @@
 #include "game/ui/session/SurvivorQuadBatch.h"
+#include "Object3dRootSlots.h"
 #include "game/session/GameplaySystems.h"
 #include "Calculation.h"
 #include "SpriteCommon.h"
@@ -39,10 +40,10 @@ void SurvivorQuadBatch::Initialize(size_t capacity)
     transform_ = dxCommon->CreateBufferResource(sizeof(myEngine::TransformationMatrixWithShadow));
     myEngine::TransformationMatrixWithShadow* transform = nullptr;
     transform_->Map(0, nullptr, reinterpret_cast<void**>(&transform));
-    transform->World = myEngine::MakeIdentity4x4();
-    transform->WorldInverseTranspose = myEngine::MakeIdentity4x4();
-    transform->LightWVP = myEngine::MakeIdentity4x4();
-    transform->WVP = myEngine::MakeOrthographicMatrix(0.0f, 0.0f, static_cast<float>(myEngine::WinApp::kClientWidth),
+    transform->world = myEngine::MakeIdentity4x4();
+    transform->worldInverseTranspose = myEngine::MakeIdentity4x4();
+    transform->lightWvp = myEngine::MakeIdentity4x4();
+    transform->wvp = myEngine::MakeOrthographicMatrix(0.0f, 0.0f, static_cast<float>(myEngine::WinApp::kClientWidth),
                                                       static_cast<float>(myEngine::WinApp::kClientHeight), 0.0f, 100.0f);
     entries_.reserve(capacity_);
     runs_.reserve(capacity_);
@@ -150,21 +151,11 @@ void SurvivorQuadBatch::Draw()
     auto* list = common->GetDxCommon()->GetList().Get();
     auto* textures = myEngine::TextureManager::GetInstance();
     auto prepare = [&](bool add) {
-        common->PreDraw(add ? myEngine::kAdd : myEngine::kNormal);
+        common->PreDraw(add ? myEngine::BlendMode::Add : myEngine::BlendMode::Normal);
         list->IASetVertexBuffers(0, 1, &view_);
-        list->SetGraphicsRootConstantBufferView(1, transform_->GetGPUVirtualAddress());
+        list->SetGraphicsRootConstantBufferView(myEngine::kRootTransform, transform_->GetGPUVirtualAddress());
         // 共通のシェーダーが読む、使わない画像（Sprite::Draw と同じ）。
-        const D3D12_GPU_DESCRIPTOR_HANDLE flat =
-            textures->GetSrvHandleGPU(myEngine::TextureManager::GetFlatNormalTexturePath(), myEngine::TextureManager::TextureColorSpace::LinearData);
-        list->SetGraphicsRootDescriptorTable(11, flat);
-        list->SetGraphicsRootDescriptorTable(12, flat);
-        list->SetGraphicsRootDescriptorTable(13, flat);
-        list->SetGraphicsRootDescriptorTable(
-            14, textures->GetSrvHandleGPU(myEngine::TextureManager::GetBrdfLutTexturePath(), myEngine::TextureManager::TextureColorSpace::LinearData));
-        list->SetGraphicsRootDescriptorTable(
-            15, textures->GetSrvHandleGPU(myEngine::TextureManager::GetPbrIrradianceTexturePath(), myEngine::TextureManager::TextureColorSpace::LinearData));
-        list->SetGraphicsRootDescriptorTable(16, textures->GetSrvHandleGPU(myEngine::TextureManager::GetPbrPrefilteredEnvironmentTexturePath(),
-                                                                          myEngine::TextureManager::TextureColorSpace::LinearData));
+        myEngine::BindFlatSurfaceTextures(list);
     };
     int blend = -1;
     for (const Run& run : runs_) {
@@ -174,12 +165,11 @@ void SurvivorQuadBatch::Draw()
             blend = add;
         }
         const D3D12_GPU_VIRTUAL_ADDRESS material = materials_->GetGPUVirtualAddress() + kMaterialStride * run.material;
-        list->SetGraphicsRootConstantBufferView(0, material);
-        list->SetGraphicsRootConstantBufferView(10, material);
-        list->SetGraphicsRootDescriptorTable(2, run.handle);
+        myEngine::BindMaterial(list, material);
+        list->SetGraphicsRootDescriptorTable(myEngine::kRootBaseColor, run.handle);
         list->DrawInstanced(run.count, 1, run.start, 0);
     }
-    common->PreDraw(myEngine::kNormal);
+    common->PreDraw(myEngine::BlendMode::Normal);
 }
 
 } // namespace gameplay

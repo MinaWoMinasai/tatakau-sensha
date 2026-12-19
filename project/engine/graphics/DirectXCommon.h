@@ -147,7 +147,7 @@ public:
     void Release();
 
     /// @brief デバイスを返す。
-    Microsoft::WRL::ComPtr<ID3D12Device>& GetDevice()
+    const Microsoft::WRL::ComPtr<ID3D12Device>& GetDevice() const
     {
         return device_;
     }
@@ -202,19 +202,19 @@ public:
     }
 
     /// @brief 名前を指定してPSOを返す。
-    PSO& GetPipeline(PipelineId id)
+    const PSO& GetPipeline(PipelineId id)
     {
         return pipelines_.GetPipeline(id);
     }
 
     /// @brief ブレンドモードに対応する、バックバッファ（SDR）向けのPSOを返す。
-    PSO& GetPSOObject(BlendMode blendMode = kAdd)
+    const PSO& GetPSOObject(BlendMode blendMode)
     {
         return pipelines_.GetPSOObject(blendMode);
     }
 
     /// @brief ブレンドモードに対応する、シーン（HDR）向けのPSOを返す。
-    PSO& GetPSOObjectForScene(BlendMode blendMode = kAdd)
+    const PSO& GetPSOObjectForScene(BlendMode blendMode)
     {
         return pipelines_.GetPSOObjectForScene(blendMode);
     }
@@ -385,8 +385,8 @@ private:
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> dsvDescriptorHeap_;
 
     // DescriptorSizeを取得しておく
-    uint32_t descriptorSizeRTV;
-    uint32_t descriptorSizeDSV;
+    uint32_t descriptorSizeRtv_;
+    uint32_t descriptorSizeDsv_;
 
     Microsoft::WRL::ComPtr<ID3D12Resource> swapChainResources_[2] = {nullptr};
     D3D12_RENDER_TARGET_VIEW_DESC rtvDesc_{};
@@ -407,7 +407,7 @@ private:
     PipelineLibrary pipelines_;
 
     uint32_t dsvHeapIndex_ = 0;
-    const uint32_t kMaxDsvCount = 10;
+    static constexpr uint32_t kMaxDsvCount = 10;
 
     D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle_;
     D3D12_CPU_DESCRIPTOR_HANDLE currentRtvHandle_{};

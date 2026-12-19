@@ -1,4 +1,5 @@
 #pragma once
+#include "InitializationTask.h"
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -36,7 +37,8 @@ public:
     };
 
     /// @brief 0〜9 の数字の画像と、数字を並べる板を作る。
-    void Initialize();
+    /// @note 画像を1枚ずつ作るので、途中で区切って進める。
+    myEngine::InitializationTask BuildInitialization();
     void SetConfig(const Config& config)
     {
         config_ = config;

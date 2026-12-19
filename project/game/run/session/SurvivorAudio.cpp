@@ -48,6 +48,17 @@ void SurvivorAudio::Initialize(const survivor::AudioConfig& config, bool muted)
     }
 }
 
+void SurvivorAudio::InitializeCues(const survivor::AudioConfig& config, const std::vector<std::string>& cues, const std::string& owner)
+{
+    survivor::AudioConfig only = config;
+    only.music.clear();
+    std::erase_if(only.cues, [&cues](const auto& entry) {
+        return std::find(cues.begin(), cues.end(), entry.first) == cues.end();
+    });
+    keyPrefix_ = L"__" + Widen(owner) + L"_";
+    Initialize(only, false);
+}
+
 std::wstring SurvivorAudio::LoadFile(const std::string& file, int voices)
 {
     const std::filesystem::path path(std::string(kAudioRoot) + file);
@@ -55,7 +66,7 @@ std::wstring SurvivorAudio::LoadFile(const std::string& file, int voices)
     if (!std::filesystem::exists(path, error)) {
         return {};
     }
-    const std::wstring key = L"__survivor_" + Widen(file);
+    const std::wstring key = keyPrefix_ + Widen(file);
     auto* audio = myEngine::Audio::GetInstance();
     std::wstring extension = path.extension().wstring();
     std::transform(extension.begin(), extension.end(), extension.begin(), ::towlower);
@@ -86,7 +97,7 @@ void SurvivorAudio::Shutdown()
     currentTrack_.clear();
 }
 
-bool SurvivorAudio::Play(const std::string& cue)
+bool SurvivorAudio::Play(const std::string& cue, float pitchScale)
 {
     if (!initialized_) {
         return false;
@@ -106,7 +117,7 @@ bool SurvivorAudio::Play(const std::string& cue)
     }
     // 連続で鳴らすときは、高さを少しずつ揺らして同じ音に聞こえにくくする（ゲームの乱数は使わない）。
     static constexpr float kSteps[] = {0.0f, -1.0f, 0.8f, -0.5f, 0.4f};
-    const float pitch = entry.pitch * (1.0f + entry.pitchJitter * kSteps[variant_++ % 5]);
+    const float pitch = entry.pitch * pitchScale * (1.0f + entry.pitchJitter * kSteps[variant_++ % 5]);
     const float volume = muted_ ? 0.0f : (std::clamp)(entry.volume * config_.effectsVolume * usersettings::EffectsScale(), 0.0f, 1.0f);
     myEngine::Audio::GetInstance()->TryPlayAudio(key->second, false, volume, pitch);
     cooldown = entry.cooldown;

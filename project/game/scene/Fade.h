@@ -1,8 +1,13 @@
 #pragma once
-#include "Struct.h"
 #include "Sprite.h"
+#include "Struct.h"
+#include <array>
+#include <memory>
 
-/// @brief 画面のフェードイン・フェードアウトの進行と描画を管理する。
+/// @brief 画面の切り替えの演出（フェードイン・フェードアウト）の進行と描画を管理する。
+/// @details ブラウン管のテレビの電源を切る・入れる動きにする。
+/// 切るとき（FadeOut）：画面が上下から押しつぶされて光る横線になり、横線が縮んで点になって消える。
+/// 入れるとき（FadeIn）：その逆で、点が横線に伸び、上下に開いて画面が出る。
 class Fade {
 public:
     /// @brief フェードの状態。
@@ -12,30 +17,43 @@ public:
         FadeOut, // フェードアウト中
     };
 
-    /// @brief 使用する資源と初期状態を用意する。呼び出し側で渡した利用先は、その利用期間中有効に保つ。
+    /// @brief 使用する資源と初期状態を用意する。
     void Initialize();
-    /// @brief 現在の状態を1回分進める。初期化後、描画に必要な状態を更新するために呼ぶ。
+    /// @brief 進みを1回分進め、板の位置と色を決める。
     void Update();
-    /// @brief 現在の状態を描画する。描画先と対応するパイプラインの準備後に呼ぶ。
+    /// @brief 今の状態を描く。描画の最後（ほかの絵の上）で呼ぶ。
     void Draw();
 
-    // フェード開始
+    /// @brief フェードを始める。duration は秒。
     void Start(Status status, float duration);
-
-    // フェード停止
+    /// @brief フェードを止める（何も描かない）。
     void Stop();
-
-    // フェード終了判定
+    /// @brief 終わったか。
     bool IsFinished() const;
 
 private:
-    std::unique_ptr<myEngine::Sprite> sprite;
+    /// @brief 電源を切る動きの進み（0 で画面のまま、1 で真っ黒）。フェードインは逆向きに進める。
+    float OffProgress() const;
+    /// @brief 進み u から、各板の位置・大きさ・色を決める。
+    void Layout(float u);
 
-    // 02_13 16枚目 現在のフェードの状態
+    /// @brief 板の種類。黒い板（全面・上・下）と、光る板（画面の明るさ・横線の光2枚・横線の芯）。
+    enum Layer : size_t {
+        kBlack,
+        kTop,
+        kBottom,
+        kBand,
+        kGlowWide,
+        kGlowNear,
+        kCore,
+        kLayerCount
+    };
+
+    std::array<std::unique_ptr<myEngine::Sprite>, kLayerCount> sprites_;
+    std::array<bool, kLayerCount> visible_{};
+
     Status status_ = Status::None;
-
-    // 02_13 17枚目 フェードの持続時間
+    // フェードの持続時間と、経過時間。
     float duration_ = 0.0f;
-    // 02_13 17枚目 経過時間カウンター
     float counter_ = 0.0f;
 };

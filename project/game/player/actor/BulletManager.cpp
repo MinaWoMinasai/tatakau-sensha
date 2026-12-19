@@ -70,9 +70,7 @@ void BulletManager::FlushPendingSplits()
         shot->Initialize(spec.position, spec.velocity, spec.damage, spec.reflection ? kEnemy : kPlayer, false,
                          spec.reflection ? 6.0f : 2.0f, spec.reflection ? 4.0f : 2.0f);
         shot->ConfigureGrowth(0, 0, 0);
-        shot->SetArmorReflected(spec.reflection);
-        shot->SetBurstChild(!spec.reflection);
-        shot->SetBurstRepeats(spec.burstRepeats);
+        shot->MarkSpawnedFrom(spec.reflection, spec.burstRepeats);
         shot->SetCanClaimRunResource(!spec.reflection);
         if (spec.reflection) {
             shot->ConfigureSpecial(Bullet::SpecialKind::ArmorReflection, .42f, 2.0f);
@@ -159,9 +157,9 @@ void BulletManager::Update(Stage& stage, float deltaTime)
             bullet->SetReturnTarget(combatPlayer_->GetWorldPosition());
         }
         // 更新前後の差を見て、帰還開始を1回だけ集計する。既に帰還中の弾は再集計しない。
-        const bool returning = bullet->GetIsReturning();
+        const bool returning = bullet->IsReturning();
         bullet->Update(deltaTime);
-        if (!returning && bullet->GetIsReturning()) {
+        if (!returning && bullet->IsReturning()) {
             ++shooterStats_.returns;
             BuildEventAt(BuildEventKind::Return, bullet->GetWorldPosition(), bullet->GetWorldPosition());
         }
@@ -279,13 +277,13 @@ bool BulletManager::HasClearLink(const myEngine::Vector3& from, const myEngine::
 
 bool BulletManager::DamageBuildTarget(Collider* target, uint32_t damage, const myEngine::Vector3& source)
 {
-    if (auto* enemy = dynamic_cast<ExpEnemy*>(target)) {
+    if (auto* enemy = ColliderCast<ExpEnemy>(target)) {
         if (enemy->IsDead() || enemy->IsRunResource()) {
             return false;
         }
         return enemy->TakeDirectionalDamage(damage, source);
     }
-    if (auto* boss = dynamic_cast<Enemy*>(target)) {
+    if (auto* boss = ColliderCast<Enemy>(target)) {
         const int hp = boss->GetHp();
         boss->TakeDamage(damage);
         return hp > 0 && boss->GetHp() <= 0;
@@ -308,12 +306,12 @@ void BulletManager::QueueKillBurst(const Bullet& bullet, const myEngine::Vector3
     } else {
         ++shooterStats_.burstTriggers;
         damage = tankshooter::Damage(bullet.GetDamage(), .35f, bullet.GetShooterAbilities().burstPower);
-        repeats = killBurstRepeats_;
+        repeats = rules_.killBurstRepeats;
     }
     // 再発動は向きを半分ずらし、最初の破裂と同じ線に重ならないようにする。
-    const float offset = repeat ? 3.14159265f / tankshooter::kBurstChildren : 0.0f;
+    const float offset = repeat ? myEngine::kPi / tankshooter::kBurstChildren : 0.0f;
     for (int i = 0; i < tankshooter::kBurstChildren; ++i) {
-        const float angle = offset + static_cast<float>(i) * 6.2831853f / tankshooter::kBurstChildren;
+        const float angle = offset + static_cast<float>(i) * myEngine::kTwoPi / tankshooter::kBurstChildren;
         const myEngine::Vector3 direction{std::cos(angle), std::sin(angle), 0};
         pendingBuildShots_.push_back({position + direction * .35f, direction * .30f, damage, false, repeats});
     }
@@ -322,10 +320,10 @@ void BulletManager::QueueKillBurst(const Bullet& bullet, const myEngine::Vector3
 
 void BulletManager::NotifyPlayerHit(Bullet& bullet, Collider& target, bool killed)
 {
-    if (bullet.GetOwner() != kPlayer || bullet.GetSourceDroneIndex() >= 0) {
+    if (bullet.GetOwner() != kPlayer) {
         return;
     }
-    if (auto* ordinary = dynamic_cast<ExpEnemy*>(&target); ordinary && ordinary->IsRunResource()) {
+    if (auto* ordinary = ColliderCast<ExpEnemy>(&target); ordinary && ordinary->IsRunResource()) {
         return;
     }
     // 破裂・分裂の子弾は、連鎖崩壊の再発動だけを行う（残り回数が無ければ QueueKillBurst が何もしない）。
@@ -340,8 +338,9 @@ void BulletManager::NotifyPlayerHit(Bullet& bullet, Collider& target, bool kille
         QueueKillBurst(bullet, target.GetWorldPosition());
     }
     // 試作の榴弾砲：当たった場所で爆発し、まわりの敵にも当てる。弾ごとの爆発（機体のロケット）があれば、そちらを使う。
-    const bool ownBlast = bullet.GetBlastRadius() > 0.0f;
-    const float blastRadius = ownBlast ? bullet.GetBlastRadius() : impactBlastRadius_;
+    const Bullet::Blast& blast = bullet.GetBlast();
+    const bool ownBlast = blast.radius > 0.0f;
+    const float blastRadius = ownBlast ? blast.radius : rules_.impactBlast.radius;
     if (ownBlast && killed) {
         ++shooterStats_.bulletBlastKills;
     }
@@ -349,14 +348,15 @@ void BulletManager::NotifyPlayerHit(Bullet& bullet, Collider& target, bool kille
         const auto center = target.GetWorldPosition();
         ++(ownBlast ? shooterStats_.bulletBlasts : shooterStats_.impactBlasts);
         BuildEventAt(BuildEventKind::Detonation, center, center, blastRadius);
-        myEngine::ParticleManager::GetInstance()->EmitNeonDeathEffect(center, impactBlastColor_, {1.6f, 1.1f, 0.4f, 0.0f}, 1.1f, blastShake_);
+        myEngine::ParticleManager::GetInstance()->EmitNeonDeathEffect(center, rules_.impactBlastColor, {1.6f, 1.1f, 0.4f, 0.0f}, 1.1f,
+                                                                      blastShake_);
         for (auto* candidate : LiveCombatTargets()) {
             if (myEngine::Length(candidate->GetWorldPosition() - center) > blastRadius + candidate->GetRadius() ||
                 !HasClearLink(center, candidate->GetWorldPosition())) {
                 continue;
             }
-            const float scale = candidate == &target ? (ownBlast ? bullet.GetBlastCenter() : impactBlastCenter_)
-                                                     : (ownBlast ? bullet.GetBlastSplash() : impactBlastSplash_);
+            const float scale = candidate == &target ? (ownBlast ? blast.center : rules_.impactBlast.center)
+                                                     : (ownBlast ? blast.splash : rules_.impactBlast.splash);
             if (scale > 0.0f && DamageBuildTarget(candidate, tankshooter::Damage(bullet.GetDamage(), scale), center)) {
                 QueueKillBurst(bullet, candidate->GetWorldPosition());
                 if (ownBlast) {
@@ -368,12 +368,12 @@ void BulletManager::NotifyPlayerHit(Bullet& bullet, Collider& target, bool kille
     // 1回の連鎖内で同じ衝突IDを選び直さない。各段で生存対象を取り直し、前段の撃破を反映する。
     if (ability.chain) {
         myEngine::Vector3 from = target.GetWorldPosition();
-        // 届く数と距離は、雷鳴（SetChainBoost）で伸びる。
+        // 届く数と距離は、雷鳴（ShotRules の chainExtraTargets）で伸びる。
         std::array<uint64_t, 1 + tankshooter::kChainTargets + 5> visited{target.GetCollisionId()};
-        const int hops = tankshooter::kChainTargets + chainExtraTargets_;
+        const int hops = tankshooter::kChainTargets + rules_.chainExtraTargets;
         for (int hop = 0; hop < hops; ++hop) {
             Collider* nearest = nullptr;
-            float distance = tankshooter::kChainRadius * chainRadiusScale_;
+            float distance = tankshooter::kChainRadius * rules_.chainRadiusScale;
             for (auto* candidate : LiveCombatTargets()) {
                 if (std::find(visited.begin(), visited.end(), candidate->GetCollisionId()) != visited.end()) {
                     continue;
@@ -399,13 +399,14 @@ void BulletManager::NotifyPlayerHit(Bullet& bullet, Collider& target, bool kille
         }
     }
     // 起爆は命中の蓄積が条件を満たしたときだけ（試作の狙撃は、倒したときにも起爆する）。中心・周囲・ボスの倍率を分け、撃破時の破裂も予約する。
-    if (ability.mark && (killed ? markOnKill_
-                                : marks_.Hit(target.GetCollisionId(), dynamic_cast<Enemy*>(&target) != nullptr, markNeeded_, markNeededBoss_))) {
+    if (ability.mark &&
+        (killed ? rules_.markOnKill
+                : marks_.Hit(target.GetCollisionId(), ColliderCast<Enemy>(&target) != nullptr, rules_.markNeeded, rules_.markNeededBoss))) {
         const auto center = target.GetWorldPosition();
         ++shooterStats_.detonations;
         BuildEventAt(BuildEventKind::Detonation, center, center, 2.8f);
         // 試作の狙撃（倒したときも起爆）は、よく起きるので、輪に加えて光の粒で爆発を見せる。
-        if (markOnKill_) {
+        if (rules_.markOnKill) {
             myEngine::ParticleManager::GetInstance()->EmitNeonDeathEffect(center, {1.8f, 0.35f, 0.30f, 1.0f}, {1.6f, 1.1f, 0.4f, 0.0f}, 1.3f, blastShake_);
         }
         for (auto* candidate : LiveCombatTargets()) {
@@ -413,7 +414,7 @@ void BulletManager::NotifyPlayerHit(Bullet& bullet, Collider& target, bool kille
                 !HasClearLink(center, candidate->GetWorldPosition())) {
                 continue;
             }
-            const bool boss = dynamic_cast<Enemy*>(candidate) != nullptr;
+            const bool boss = ColliderCast<Enemy>(candidate) != nullptr;
             const float scale = 1.75f * (candidate == &target ? 1.0f : .50f) * (boss ? .65f : 1.0f);
             if (DamageBuildTarget(candidate, tankshooter::Damage(bullet.GetDamage(), scale, ability.markPower), center)) {
                 QueueKillBurst(bullet, candidate->GetWorldPosition());

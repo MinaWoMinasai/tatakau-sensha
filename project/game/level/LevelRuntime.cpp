@@ -3,7 +3,6 @@
 #include "game/weapon/CombatTypes.h"
 #include "RuntimeProfiler.h"
 #include "StartupTrace.h"
-#include "GameStartMode.h"
 #include "game/ui/TankCombatNeonGeometry.h"
 #include "game/effects/TankSpecialNeonGeometry.h"
 #include "CollisionConfig.h"
@@ -54,14 +53,13 @@ void LevelRuntime::ReloadLevelData(bool resetSpawnPositions)
     }
 
     ApplyLevelData(levelData);
-    world_.presentation.stagePostCacheValid_ = false;
     std::cerr << "[Level Editor] Reloaded: " << levelData.levelName << std::endl;
 }
 
 void LevelRuntime::ClearAppliedLevelData()
 {
-    world_.resources.levelItems_.clear();
-    world_.resources.levelBossPhases_.clear();
+    levelItems_.clear();
+    levelBossPhases_.clear();
     if (world_.resources.stage_) {
         world_.resources.stage_->ClearLevelObstacles();
     }
@@ -75,7 +73,7 @@ void LevelRuntime::ClearAppliedLevelData()
 
 void LevelRuntime::ApplyLevelData(const LevelData& levelData)
 {
-    world_.resources.currentLevelData_ = levelData;
+    currentLevelData_ = levelData;
     if (levelData.balance.is_object()) {
         const bool randomSpawnEnabled = ReadCustomBool(levelData.balance, "defaultRandomSpawnEnabled", true);
         world_.resources.enemyManager_->SetDefaultRandomSpawnEnabled(randomSpawnEnabled);
@@ -89,10 +87,10 @@ void LevelRuntime::ApplyLevelData(const LevelData& levelData)
     for (const LevelSpawnArea& spawnArea : levelData.spawnAreas) {
         world_.gameplayEditor->AddLevelSpawnArea(spawnArea);
     }
-    world_.resources.levelBossPhases_.clear();
-    world_.resources.levelBossPhases_.reserve(levelData.bossPhases.size());
+    levelBossPhases_.clear();
+    levelBossPhases_.reserve(levelData.bossPhases.size());
     for (const LevelBossPhase& phase : levelData.bossPhases) {
-        world_.resources.levelBossPhases_.push_back({phase, false});
+        levelBossPhases_.push_back({phase, false});
     }
 }
 
@@ -112,20 +110,9 @@ void LevelRuntime::ApplyLevelBalance(const nlohmann::json& balanceJson)
         config.moveSpeed = ReadCustomFloat(playerJson, "moveSpeed", config.moveSpeed);
         config.staminaRecovery = ReadCustomFloat(playerJson, "staminaRecovery", config.staminaRecovery);
         config.maxStamina = ReadCustomFloat(playerJson, "maxStamina", config.maxStamina);
-        config.maxHpUpgradeAmount = ReadCustomFloat(playerJson, "maxHpUpgradeAmount", 0.10f);
         config.bodyDamage = static_cast<uint32_t>(
             (std::max)(1, ReadCustomInt(playerJson, "bodyDamage", static_cast<int>(world_.resources.player_->GetDamage()))));
-        if (balanceJson.contains("playerUpgrades") && balanceJson["playerUpgrades"].is_object()) {
-            const nlohmann::json& upgradeJson = balanceJson["playerUpgrades"];
-            config.healthRegenUpgrade = ReadCustomFloat(upgradeJson, "healthRegen", config.healthRegenUpgrade);
-            config.maxHpUpgradeAmount = ReadCustomFloat(upgradeJson, "maxHp", config.maxHpUpgradeAmount);
-            config.bodyDamageUpgrade = ReadCustomFloat(upgradeJson, "bodyDamage", config.bodyDamageUpgrade);
-            config.bulletSpeedUpgrade = ReadCustomFloat(upgradeJson, "bulletSpeed", config.bulletSpeedUpgrade);
-            config.bulletDamageUpgrade = ReadCustomFloat(upgradeJson, "bulletDamage", config.bulletDamageUpgrade);
-            config.reloadUpgrade = ReadCustomFloat(upgradeJson, "reloadSpeed", config.reloadUpgrade);
-            config.moveSpeedUpgrade = ReadCustomFloat(upgradeJson, "moveSpeed", config.moveSpeedUpgrade);
-            config.minReloadSpeed = ReadCustomFloat(upgradeJson, "minReloadSpeed", config.minReloadSpeed);
-        }
+        config.minReloadSpeed = ReadCustomFloat(playerJson, "minReloadSpeed", config.minReloadSpeed);
         config.healToFull = ReadCustomBool(playerJson, "healToFull", false);
         world_.resources.player_->ApplyBalanceConfig(config);
     }
@@ -155,16 +142,7 @@ void LevelRuntime::ApplyLevelBalance(const nlohmann::json& balanceJson)
     if (world_.resources.enemy_ && balanceJson.contains("bossAttackDefault") && balanceJson["bossAttackDefault"].is_object()) {
         const nlohmann::json& attackJson = balanceJson["bossAttackDefault"];
         Enemy::BossAttackConfig config = world_.resources.enemy_->GetBossAttackConfig();
-        config.bulletSpeed = ReadCustomFloat(attackJson, "bulletSpeed", config.bulletSpeed);
-        config.bulletCount = ReadCustomInt(attackJson, "bulletCount", config.bulletCount);
-        config.spreadAngleDeg = ReadCustomFloat(attackJson, "spreadAngleDeg", config.spreadAngleDeg);
-        config.cooldown = ReadCustomFloat(attackJson, "cooldown", config.cooldown);
-        config.damage = static_cast<uint32_t>((std::max)(1, ReadCustomInt(attackJson, "damage", static_cast<int>(config.damage))));
-        config.bulletHp = ReadCustomFloat(attackJson, "bulletHp", config.bulletHp);
-        config.bulletPenetration = ReadCustomFloat(attackJson, "bulletPenetration", config.bulletPenetration);
-        config.randomSpread = ReadCustomBool(attackJson, "randomSpread", config.randomSpread);
-        config.pattern = static_cast<Enemy::BossAttackConfig::Pattern>(
-            (std::clamp)(ReadCustomInt(attackJson, "pattern", static_cast<int>(config.pattern)), 0, 3));
+        ReadBossAttackConfigJson(attackJson, config);
         world_.resources.enemy_->SetBossAttackConfig(config);
     }
 
@@ -214,13 +192,13 @@ bool LevelRuntime::AddLevelItem(const LevelObject& levelObject)
     visual.object->SetTransform(levelObject.transform);
     visual.object->SetColor({0.35f, 1.0f, 0.75f, 1.0f});
     visual.object->Update();
-    world_.resources.levelItems_.push_back(std::move(visual));
+    levelItems_.push_back(std::move(visual));
     return true;
 }
 
 void LevelRuntime::UpdateLevelItems()
 {
-    for (LevelVisualObject& item : world_.resources.levelItems_) {
+    for (LevelVisualObject& item : levelItems_) {
         if (item.object) {
             item.object->Update();
         }
@@ -229,10 +207,23 @@ void LevelRuntime::UpdateLevelItems()
 
 void LevelRuntime::DrawLevelItems()
 {
-    for (LevelVisualObject& item : world_.resources.levelItems_) {
+    for (LevelVisualObject& item : levelItems_) {
         if (item.object) {
             item.object->Draw();
         }
     }
 }
+
+std::vector<LevelBossPhase> LevelRuntime::TakeReachedBossPhases(float hpRate)
+{
+    std::vector<LevelBossPhase> reached;
+    for (RuntimeBossPhase& phase : levelBossPhases_) {
+        if (!phase.activated && hpRate <= phase.phase.startHpRate) {
+            phase.activated = true;
+            reached.push_back(phase.phase);
+        }
+    }
+    return reached;
+}
+
 } // namespace gameplay

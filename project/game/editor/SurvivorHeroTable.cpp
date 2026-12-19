@@ -1,5 +1,6 @@
 #include "game/editor/SurvivorHeroTable.h"
 #include "game/run/SurvivorShop.h"
+#include "game/run/SurvivorTraitInfo.h"
 #if defined(USE_IMGUI)
 #include "externals/imgui/imgui.h"
 #endif
@@ -11,31 +12,22 @@
 namespace survivor {
 #if defined(USE_IMGUI)
 namespace {
-/// @brief 技の部品の、表に出す名前（AbilityKind の順）。
-constexpr std::array<const char*, static_cast<size_t>(AbilityKind::Count)> kKindNames{
-    "なし",
-    "自動で狙う弾幕",
-    "拡散連射",
-};
-
-const char* KindName(AbilityKind kind)
-{
-    const size_t index = static_cast<size_t>(kind);
-    return index < kKindNames.size() ? kKindNames[index] : "?";
-}
-
-/// @brief 技の部品を選ぶ。変えたら true。
-bool KindCombo(const char* id, AbilityDefinition& ability)
+/// @brief 技の部品を選ぶ。その場所（主武器か必殺技か）に付けられる種類だけを並べる。変えたら true。
+bool KindCombo(const char* id, AbilitySlot slot, AbilityDefinition& ability)
 {
     bool changed = false;
     ImGui::SetNextItemWidth(-FLT_MIN);
-    if (ImGui::BeginCombo(id, KindName(ability.kind))) {
-        for (size_t i = 0; i < kKindNames.size(); ++i) {
+    if (ImGui::BeginCombo(id, GetAbilityInfo(ability.kind).label)) {
+        for (size_t i = 0; i < static_cast<size_t>(AbilityKind::Count); ++i) {
             const AbilityKind kind = static_cast<AbilityKind>(i);
-            if (ImGui::Selectable(kKindNames[i], kind == ability.kind)) {
+            const AbilityInfo& info = GetAbilityInfo(kind);
+            if (kind != AbilityKind::None && info.slot != slot) {
+                continue;
+            }
+            if (ImGui::Selectable(info.label, kind == ability.kind)) {
                 // 空きの枠に部品を入れたら、名前の空きを部品の名前で埋める（後で下の数値の所で直せる）。
                 if (ability.kind == AbilityKind::None || ability.name.empty()) {
-                    ability.name = kKindNames[i];
+                    ability.name = info.label;
                 }
                 ability.kind = kind;
                 changed = true;
@@ -70,28 +62,65 @@ bool WeaponCombo(const SpawnConfig& config, HeroDefinition& hero)
 }
 
 /// @brief 固有パッシブ（パークの鍵）を選ぶ。どの機体用のパークでも選べる。
-bool PerkCombo(HeroDefinition& hero)
+bool PerkCombo(HeroDefinition& hero, const std::vector<PerkDefinition>& perks)
 {
-    const PerkId current = FindPerk(hero.innatePerk);
+    const PerkDefinition* current = FindPerk(perks, hero.innatePerk);
     bool changed = false;
     ImGui::SetNextItemWidth(-FLT_MIN);
-    if (ImGui::BeginCombo("##innate", current == PerkId::Count ? "なし" : GetPerkInfo(current).name)) {
-        if (ImGui::Selectable("なし", current == PerkId::Count)) {
+    if (ImGui::BeginCombo("##innate", current ? current->name.c_str() : "なし")) {
+        if (ImGui::Selectable("なし", !current)) {
             hero.innatePerk.clear();
             changed = true;
         }
-        for (size_t i = 0; i < kPerkCount; ++i) {
-            const PerkInfo& info = GetPerkInfo(static_cast<PerkId>(i));
-            if (ImGui::Selectable(info.name, current == static_cast<PerkId>(i))) {
-                hero.innatePerk = info.key;
+        for (const PerkDefinition& perk : perks) {
+            ImGui::PushID(perk.key.c_str());
+            if (ImGui::Selectable(perk.name.c_str(), current == &perk)) {
+                hero.innatePerk = perk.key;
                 changed = true;
             }
             if (ImGui::IsItemHovered()) {
-                ImGui::SetTooltip("%s", info.text);
+                ImGui::SetTooltip("%s", perk.text.c_str());
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndCombo();
+    }
+    return changed;
+}
+
+/// @brief 固有の働きの種類を選ぶ。変えたら true。
+bool TraitCombo(TraitDefinition& trait)
+{
+    bool changed = false;
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::BeginCombo("##trait", GetTraitInfo(trait.kind).label)) {
+        for (size_t i = 0; i < static_cast<size_t>(TraitKind::Count); ++i) {
+            const TraitKind kind = static_cast<TraitKind>(i);
+            const TraitInfo& info = GetTraitInfo(kind);
+            if (ImGui::Selectable(info.label, kind == trait.kind)) {
+                trait.kind = kind;
+                trait.name = kind == TraitKind::None ? std::string() : std::string(info.label);
+                changed = true;
             }
         }
         ImGui::EndCombo();
     }
+    return changed;
+}
+
+/// @brief 固有の働きの数値と、今の値での説明文。
+bool DrawTrait(TraitDefinition& trait)
+{
+    const TraitInfo& info = GetTraitInfo(trait.kind);
+    if (trait.kind == TraitKind::None || !ImGui::TreeNode(("固有の働き：" + trait.name + "（" + info.label + "）").c_str())) {
+        return false;
+    }
+    bool changed = false;
+    for (const auto& number : info.numbers) {
+        changed |= ImGui::DragFloat(number.label, &(trait.*number.value), number.step, number.low, number.high, number.format);
+    }
+    ImGui::TextWrapped("%s", info.describe(trait).c_str());
+    ImGui::TreePop();
     return changed;
 }
 
@@ -145,10 +174,10 @@ bool DrawTable(SpawnConfig& config)
     changed |= Row("主武器の熱の倍率", config, [](HeroDefinition& hero) {
         return ImGui::DragFloat("##v", &hero.primaryHeatScale, 0.01f, 0.0f, 8.0f, hero.primaryHeatScale > 0.0f ? "%.2f" : "武器の値");
     });
-    changed |= Row("左クリック（部品）", config, [](HeroDefinition& hero) { return KindCombo("##kind", hero.primaryAbility); });
-    changed |= Row("Q（必殺技）", config, [](HeroDefinition& hero) { return KindCombo("##kind", hero.ultimate); });
+    changed |= Row("左クリック（部品）", config, [](HeroDefinition& hero) { return KindCombo("##kind", AbilitySlot::Primary, hero.primaryAbility); });
+    changed |= Row("Q（必殺技）", config, [](HeroDefinition& hero) { return KindCombo("##kind", AbilitySlot::Ultimate, hero.ultimate); });
     changed |= Row("Q のゲージの量", config, [](HeroDefinition& hero) { return ImGui::DragFloat("##v", &hero.ultimateCharge, 5.0f, 1.0f, 20000.0f, "%.0f"); });
-    changed |= Row("固有パッシブ", config, [](HeroDefinition& hero) { return PerkCombo(hero); });
+    changed |= Row("固有パッシブ", config, [&config](HeroDefinition& hero) { return PerkCombo(hero, config.shop.perks); });
     changed |= Row("固有パッシブの段", config, [](HeroDefinition& hero) {
         if (hero.innatePerk.empty()) {
             ImGui::TextDisabled("-");
@@ -156,12 +185,20 @@ bool DrawTable(SpawnConfig& config)
         }
         return ImGui::SliderInt("##v", &hero.innatePerkTier, 1, 10);
     });
+    changed |= Row("固有の働き", config, [](HeroDefinition& hero) { return TraitCombo(hero.trait); });
+    changed |= Row("色", config, [](HeroDefinition& hero) { return ImGui::ColorEdit3("##v", hero.look.color.data(), ImGuiColorEditFlags_NoInputs); });
+    changed |= Row("斬撃の塗り", config, [](HeroDefinition& hero) {
+        int fill = static_cast<int>(hero.look.slashFill);
+        const bool edited = ImGui::Combo("##v", &fill, "黒\0薄い色\0");
+        hero.look.slashFill = static_cast<SlashFill>(fill);
+        return edited;
+    });
     changed |= Row("解放の値段", config, [](HeroDefinition& hero) { return ImGui::DragInt("##v", &hero.unlockCost, 10.0f, 0, 100000, hero.unlockCost > 0 ? "%d" : "最初から"); });
     ImGui::EndTable();
     return changed;
 }
 
-/// @brief 選んだ機体の技の数値（部品ごとに使う値だけ意味がある。設定の heroes の説明を参照）。
+/// @brief 選んだ機体の技の数値（部品ごとに使う値だけが並ぶ）。
 bool DrawAbilities(SpawnConfig& config, int& selected)
 {
     auto& heroes = config.heroes.heroes;
@@ -187,6 +224,7 @@ bool DrawAbilities(SpawnConfig& config, int& selected)
     }
     changed |= DrawAbilityEditor("左クリック", hero.primaryAbility);
     changed |= DrawAbilityEditor("Q", hero.ultimate);
+    changed |= DrawTrait(hero.trait);
     ImGui::PopID();
     return changed;
 }
@@ -222,7 +260,7 @@ TuningPanelResult DrawHeroTable(SpawnConfig& config, bool& open, const std::stri
         ImGui::TextDisabled("この設定では機体を使いません。");
     } else {
         result.changed |= DrawTable(config);
-        ImGui::TextDisabled("左クリックの部品は「拡散連射」、Q の部品は「自動で狙う弾幕」。左クリックがなしなら主武器の欄の武器で撃つ。");
+        ImGui::TextDisabled("左クリックの部品がなしなら、主武器の欄の武器で撃つ。");
         static int selected = 0;
         result.changed |= DrawAbilities(config, selected);
     }

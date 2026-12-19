@@ -1,4 +1,5 @@
 #include "Sprite.h"
+#include "Object3dRootSlots.h"
 
 namespace myEngine {
 
@@ -8,69 +9,10 @@ void Sprite::Initialize(SpriteCommon* spriteCommon, const std::string& textureFi
     textureFilePath_ = textureFilePath;
     isRenderTexture_ = false;
 
-    // 用の頂点リソースを作る
-    vertexResource = texture.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(VertexData) * 4);
+    CreateBuffers();
 
-    // リソースの先端のアドレスから使う
-    vertexBufferView.BufferLocation = vertexResource->GetGPUVirtualAddress();
-    // 使用するリソースのサイズは頂点6つ分のサイズ
-    vertexBufferView.SizeInBytes = sizeof(VertexData) * 4;
-    // 1頂点あたりのサイズ
-    vertexBufferView.StrideInBytes = sizeof(VertexData);
-
-    vertexResource->Map(0, nullptr, reinterpret_cast<void**>(&vertexData));
-
-    // 一枚目の三角形
-    vertexData[0].position = {0.0f, 1.0f, 0.0f, 1.0f}; // 左下
-    vertexData[0].texcoord = {0.0f, 1.0f};
-    vertexData[1].position = {0.0f, 0.0f, 0.0f, 1.0f}; // 左上
-    vertexData[1].texcoord = {0.0f, 0.0f};
-    vertexData[2].position = {1.0f, 1.0f, 0.0f, 1.0f}; // 右下
-    vertexData[2].texcoord = {1.0f, 1.0f};
-    // 二枚目の三角形
-    vertexData[3].position = {1.0f, 0.0f, 0.0f, 1.0f}; // 右上
-    vertexData[3].texcoord = {1.0f, 0.0f};
-
-    // Index用の頂点リソースを作る
-    indexResource = texture.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(uint32_t) * 6);
-
-    // リソースの先端のアドレスから使う
-    indexBufferView.BufferLocation = indexResource->GetGPUVirtualAddress();
-    // 使用するリソースのサイズは頂点6つ分のサイズ
-    indexBufferView.SizeInBytes = sizeof(uint32_t) * 6;
-    // 1頂点あたりのサイズ
-    indexBufferView.Format = DXGI_FORMAT_R32_UINT;
-
-    // インデックスリソースにデータを書きこむ
-    indexResource->Map(0, nullptr, reinterpret_cast<void**>(&indexData));
-    indexData[0] = 0;
-    indexData[1] = 1;
-    indexData[2] = 2;
-    indexData[3] = 1;
-    indexData[4] = 3;
-    indexData[5] = 2;
-
-    // マテリアル用のリソースを作る。今回はcolor1つ分のサイズを用意する
-    materialResource = texture.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(Material));
-    // 書き込むためのアドレスを取得
-    materialResource->Map(0, nullptr, reinterpret_cast<void**>(&materialData));
-    *materialData = MakeDefaultMaterial();
-
-    // 変換行列用の定数バッファを作る。スプライトは Object3d.VS を使い、その変換行列には
-    // LightWVP も含まれるので、TransformationMatrixWithShadow（256バイト）分を確保する。
-    transformationMatrixResource =
-        texture.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(TransformationMatrixWithShadow));
-    // 書き込むためのアドレスを取得
-    transformationMatrixResource->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixData));
-    // 単位行列を書き込んでおく
-    transformationMatrixData->WVP = MakeIdentity4x4();
-    transformationMatrixData->World = MakeIdentity4x4();
-    transformationMatrixData->WorldInverseTranspose = MakeIdentity4x4();
-    transformationMatrixData->LightWVP = MakeIdentity4x4();
-
-    // 単位行列を書き込んでおく
     TextureManager::GetInstance()->LoadTexture(textureFilePath_);
-    textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(textureFilePath_);
+    textureIndex_ = TextureManager::GetInstance()->GetTextureIndexByFilePath(textureFilePath_);
 
     AdjustTextureSize();
 }
@@ -78,69 +20,81 @@ void Sprite::Initialize(SpriteCommon* spriteCommon, const std::string& textureFi
 void Sprite::Initialize(SpriteCommon* spriteCommon, uint32_t srvIndex, SrvManager* srvManager)
 {
     spriteCommon_ = spriteCommon;
-    textureIndex = srvIndex;
+    textureIndex_ = srvIndex;
     isRenderTexture_ = true;
     srvManager_ = srvManager;
 
-    vertexResource = texture.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(VertexData) * 4);
+    CreateBuffers();
+}
 
-    vertexBufferView.BufferLocation = vertexResource->GetGPUVirtualAddress();
-    vertexBufferView.SizeInBytes = sizeof(VertexData) * 4;
-    vertexBufferView.StrideInBytes = sizeof(VertexData);
-
-    vertexResource->Map(0, nullptr, reinterpret_cast<void**>(&vertexData));
-
-    vertexData[0].position = {0, 1, 0, 1};
-    vertexData[0].texcoord = {0, 1};
-    vertexData[1].position = {0, 0, 0, 1};
-    vertexData[1].texcoord = {0, 0};
-    vertexData[2].position = {1, 1, 0, 1};
-    vertexData[2].texcoord = {1, 1};
-    vertexData[3].position = {1, 0, 0, 1};
-    vertexData[3].texcoord = {1, 0};
-
-    // Index用の頂点リソースを作る
-    indexResource = texture.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(uint32_t) * 6);
+void Sprite::CreateBuffers()
+{
+    // 頂点4つ分のバッファを作る
+    vertexResource_ = texture_.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(VertexData) * 4);
 
     // リソースの先端のアドレスから使う
-    indexBufferView.BufferLocation = indexResource->GetGPUVirtualAddress();
+    vertexBufferView_.BufferLocation = vertexResource_->GetGPUVirtualAddress();
     // 使用するリソースのサイズは頂点6つ分のサイズ
-    indexBufferView.SizeInBytes = sizeof(uint32_t) * 6;
+    vertexBufferView_.SizeInBytes = sizeof(VertexData) * 4;
     // 1頂点あたりのサイズ
-    indexBufferView.Format = DXGI_FORMAT_R32_UINT;
+    vertexBufferView_.StrideInBytes = sizeof(VertexData);
+
+    vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
+
+    // 一枚目の三角形
+    vertexData_[0].position = {0.0f, 1.0f, 0.0f, 1.0f}; // 左下
+    vertexData_[0].texcoord = {0.0f, 1.0f};
+    vertexData_[1].position = {0.0f, 0.0f, 0.0f, 1.0f}; // 左上
+    vertexData_[1].texcoord = {0.0f, 0.0f};
+    vertexData_[2].position = {1.0f, 1.0f, 0.0f, 1.0f}; // 右下
+    vertexData_[2].texcoord = {1.0f, 1.0f};
+    // 二枚目の三角形
+    vertexData_[3].position = {1.0f, 0.0f, 0.0f, 1.0f}; // 右上
+    vertexData_[3].texcoord = {1.0f, 0.0f};
+
+    // Index用の頂点リソースを作る
+    indexResource_ = texture_.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(uint32_t) * 6);
+
+    // リソースの先端のアドレスから使う
+    indexBufferView_.BufferLocation = indexResource_->GetGPUVirtualAddress();
+    // 使用するリソースのサイズは頂点6つ分のサイズ
+    indexBufferView_.SizeInBytes = sizeof(uint32_t) * 6;
+    // 1頂点あたりのサイズ
+    indexBufferView_.Format = DXGI_FORMAT_R32_UINT;
 
     // インデックスリソースにデータを書きこむ
-    indexResource->Map(0, nullptr, reinterpret_cast<void**>(&indexData));
-    indexData[0] = 0;
-    indexData[1] = 1;
-    indexData[2] = 2;
-    indexData[3] = 1;
-    indexData[4] = 3;
-    indexData[5] = 2;
+    indexResource_->Map(0, nullptr, reinterpret_cast<void**>(&indexData_));
+    indexData_[0] = 0;
+    indexData_[1] = 1;
+    indexData_[2] = 2;
+    indexData_[3] = 1;
+    indexData_[4] = 3;
+    indexData_[5] = 2;
 
     // マテリアル用のリソースを作る。今回はcolor1つ分のサイズを用意する
-    materialResource = texture.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(Material));
+    materialResource_ = texture_.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(Material));
     // 書き込むためのアドレスを取得
-    materialResource->Map(0, nullptr, reinterpret_cast<void**>(&materialData));
-    *materialData = MakeDefaultMaterial();
+    materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
+    *materialData_ = MakeDefaultMaterial();
 
-    // 用のTransformationMatrix用のリソースを作る。Matrix4x41つ分のサイズを用意する
-    transformationMatrixResource =
-        texture.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(TransformationMatrixWithShadow));
+    // 変換行列用の定数バッファを作る。スプライトは Object3d.VS を使い、その変換行列には
+    // LightWVP も含まれるので、TransformationMatrixWithShadow（256バイト）分を確保する。
+    transformationMatrixResource_ =
+        texture_.CreateBufferResource(spriteCommon_->GetDxCommon()->GetDevice(), sizeof(TransformationMatrixWithShadow));
     // 書き込むためのアドレスを取得
-    transformationMatrixResource->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixData));
+    transformationMatrixResource_->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixData_));
     // 単位行列を書き込んでおく
-    transformationMatrixData->WVP = MakeIdentity4x4();
-    transformationMatrixData->World = MakeIdentity4x4();
-    transformationMatrixData->WorldInverseTranspose = MakeIdentity4x4();
-    transformationMatrixData->LightWVP = MakeIdentity4x4();
+    transformationMatrixData_->wvp = MakeIdentity4x4();
+    transformationMatrixData_->world = MakeIdentity4x4();
+    transformationMatrixData_->worldInverseTranspose = MakeIdentity4x4();
+    transformationMatrixData_->lightWvp = MakeIdentity4x4();
 }
 
 void Sprite::Update()
 {
-    transform.translate = {position_.x, position_.y, 0.0f};
-    transform.rotate = {0.0f, 0.0f, rotation_};
-    transform.scale = {size_.x, size_.y, 1.0f};
+    transform_.translate = {position_.x, position_.y, 0.0f};
+    transform_.rotate = {0.0f, 0.0f, rotation_};
+    transform_.scale = {size_.x, size_.y, 1.0f};
 
     float left = 0.0f - anchorPoint_.x;
     float right = 1.0f - anchorPoint_.x;
@@ -160,77 +114,64 @@ void Sprite::Update()
     }
 
     // 頂点データ更新
-    vertexData[0].position = {left, bottom, 0.0f, 1.0f};
-    vertexData[1].position = {left, top, 0.0f, 1.0f};
-    vertexData[2].position = {right, bottom, 0.0f, 1.0f};
-    vertexData[3].position = {right, top, 0.0f, 1.0f};
+    vertexData_[0].position = {left, bottom, 0.0f, 1.0f};
+    vertexData_[1].position = {left, top, 0.0f, 1.0f};
+    vertexData_[2].position = {right, bottom, 0.0f, 1.0f};
+    vertexData_[3].position = {right, top, 0.0f, 1.0f};
 
     if (!isRenderTexture_) {
         const DirectX::TexMetadata& metaData = TextureManager::GetInstance()->GetMetaData(textureFilePath_);
 
-        float tex_left = textureLeftTop_.x / metaData.width;
-        float tex_right = (textureLeftTop_.x + textureSize_.x) / metaData.width;
-        float tex_top = textureLeftTop_.y / metaData.height;
-        float tex_bottom = (textureLeftTop_.y + textureSize_.y) / metaData.height;
+        float texLeft = textureLeftTop_.x / metaData.width;
+        float texRight = (textureLeftTop_.x + textureSize_.x) / metaData.width;
+        float texTop = textureLeftTop_.y / metaData.height;
+        float texBottom = (textureLeftTop_.y + textureSize_.y) / metaData.height;
 
-        vertexData[0].texcoord = {tex_left, tex_bottom};
-        vertexData[1].texcoord = {tex_left, tex_top};
-        vertexData[2].texcoord = {tex_right, tex_bottom};
-        vertexData[3].texcoord = {tex_right, tex_top};
+        vertexData_[0].texcoord = {texLeft, texBottom};
+        vertexData_[1].texcoord = {texLeft, texTop};
+        vertexData_[2].texcoord = {texRight, texBottom};
+        vertexData_[3].texcoord = {texRight, texTop};
     } else {
         // RenderTexture は全面表示
-        vertexData[0].texcoord = {0.0f, 1.0f};
-        vertexData[1].texcoord = {0.0f, 0.0f};
-        vertexData[2].texcoord = {1.0f, 1.0f};
-        vertexData[3].texcoord = {1.0f, 0.0f};
+        vertexData_[0].texcoord = {0.0f, 1.0f};
+        vertexData_[1].texcoord = {0.0f, 0.0f};
+        vertexData_[2].texcoord = {1.0f, 1.0f};
+        vertexData_[3].texcoord = {1.0f, 0.0f};
     }
 
     // 用のWorldViewProjectionMatrixを作る
-    Matrix4x4 worldMatrix = MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
+    Matrix4x4 worldMatrix = MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
     Matrix4x4 viewMatrix = MakeIdentity4x4();
     Matrix4x4 projectionMatrix =
         MakeOrthographicMatrix(0.0f, 0.0f, float(WinApp::kClientWidth), float(WinApp::kClientHeight), 0.0f, 100.0f);
     Matrix4x4 worldViewProjectionMatrix = Multiply(worldMatrix, Multiply(viewMatrix, projectionMatrix));
-    transformationMatrixData->WVP = worldViewProjectionMatrix;
-    transformationMatrixData->World = worldMatrix;
+    transformationMatrixData_->wvp = worldViewProjectionMatrix;
+    transformationMatrixData_->world = worldMatrix;
     // パラメータからUVTransform用の行列を作成する
     Matrix4x4 uvTransformMatrix = MakeAffineMatrix(uvTransform_.scale, Vector3(0.0f, 0.0f, uvTransform_.rotate.z), uvTransform_.translate);
-    materialData->uvTransform = uvTransformMatrix;
+    materialData_->uvTransform = uvTransformMatrix;
 }
 
 void Sprite::Draw()
 {
-    // スプライトの描画
-    spriteCommon_->GetDxCommon()->GetList()->IASetVertexBuffers(0, 1, &vertexBufferView); //VBVを設定
-    spriteCommon_->GetDxCommon()->GetList()->IASetIndexBuffer(&indexBufferView);          // IBVを設定
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(0, materialResource->GetGPUVirtualAddress());
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(1, transformationMatrixResource->GetGPUVirtualAddress());
-    // 共通VSは、ライティングなしのUIでも頂点処理の分岐を選ぶためにマテリアルb2を読む。
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootConstantBufferView(10, materialResource->GetGPUVirtualAddress());
+    ID3D12GraphicsCommandList* commandList = spriteCommon_->GetDxCommon()->GetList().Get();
+    commandList->IASetVertexBuffers(0, 1, &vertexBufferView_); //VBVを設定
+    commandList->IASetIndexBuffer(&indexBufferView_);          // IBVを設定
+    // 共通VSは、ライティングなしのUIでも頂点処理の分岐を選ぶためにマテリアルを読む。
+    BindMaterial(commandList, materialResource_->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(kRootTransform, transformationMatrixResource_->GetGPUVirtualAddress());
     D3D12_GPU_DESCRIPTOR_HANDLE srvHandle{};
 
     if (isRenderTexture_) {
-        srvHandle = srvManager_->GetGPUDescriptorHandle(textureIndex);
+        srvHandle = srvManager_->GetGPUDescriptorHandle(textureIndex_);
     } else {
         srvHandle = TextureManager::GetInstance()->GetSrvHandleGPU(textureFilePath_);
     }
 
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootDescriptorTable(2, srvHandle);
-    TextureManager* textureManager = TextureManager::GetInstance();
-    const D3D12_GPU_DESCRIPTOR_HANDLE flatNormalSrv =
-        textureManager->GetSrvHandleGPU(TextureManager::GetFlatNormalTexturePath(), TextureManager::TextureColorSpace::LinearData);
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootDescriptorTable(11, flatNormalSrv);
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootDescriptorTable(12, flatNormalSrv);
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootDescriptorTable(13, flatNormalSrv);
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootDescriptorTable(
-        14, textureManager->GetSrvHandleGPU(TextureManager::GetBrdfLutTexturePath(), TextureManager::TextureColorSpace::LinearData));
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootDescriptorTable(
-        15, textureManager->GetSrvHandleGPU(TextureManager::GetPbrIrradianceTexturePath(), TextureManager::TextureColorSpace::LinearData));
-    spriteCommon_->GetDxCommon()->GetList()->SetGraphicsRootDescriptorTable(
-        16, textureManager->GetSrvHandleGPU(TextureManager::GetPbrPrefilteredEnvironmentTexturePath(),
-                                            TextureManager::TextureColorSpace::LinearData));
+    commandList->SetGraphicsRootDescriptorTable(kRootBaseColor, srvHandle);
+    BindFlatSurfaceTextures(commandList);
     // 描画!(DrawCall/ドローコール) 。6個のインデックスを使用しで1つのインスタンスを描画。その他は当面0
-    spriteCommon_->GetDxCommon()->GetList()->DrawIndexedInstanced(6, 1, 0, 0, 0);
+    commandList->DrawIndexedInstanced(6, 1, 0, 0, 0);
 }
 
 void Sprite::SetTexture(const std::string& textureFilePath)
@@ -238,7 +179,7 @@ void Sprite::SetTexture(const std::string& textureFilePath)
     textureFilePath_ = textureFilePath;
     isRenderTexture_ = false;
     TextureManager::GetInstance()->LoadTexture(textureFilePath_);
-    textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(textureFilePath_);
+    textureIndex_ = TextureManager::GetInstance()->GetTextureIndexByFilePath(textureFilePath_);
     AdjustTextureSize();
 }
 

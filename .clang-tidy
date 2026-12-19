@@ -1,0 +1,41 @@
+# 名前の付け方の決まり。Visual Studio の「コード分析で Clang-Tidy を使う」か、付属の clang-tidy.exe で確かめられる。
+#   型・関数                 CamelCase
+#   引数・その場の変数       camelBack
+#   private の変数           camelBack + 末尾に _
+#   構造体の public の変数   camelBack
+#   定数                     k + CamelCase
+#   enum class の値          CamelCase（素の enum は k + CamelCase）
+#   マクロ                   UPPER_CASE
+Checks: '-*,readability-identifier-naming'
+HeaderFilterRegex: '[\\/]project[\\/](game|engine)[\\/]'
+CheckOptions:
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  # promise_type（コルーチン）と aiScene（Assimp）は、外が名前を決めている。
+  readability-identifier-naming.StructIgnoredRegexp: 'promise_type|aiScene'
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.ScopedEnumConstantCase: CamelCase
+  readability-identifier-naming.EnumConstantCase: CamelCase
+  readability-identifier-naming.EnumConstantPrefix: 'k'
+  readability-identifier-naming.FunctionCase: CamelCase
+  readability-identifier-naming.FunctionIgnoredRegexp: 'ImGui_.*|main|wWinMain|WinMain'
+  readability-identifier-naming.MethodCase: CamelCase
+  # コルーチンの約束の関数と、範囲 for・標準ライブラリに合わせる関数は、C++ が名前を決めている。
+  readability-identifier-naming.MethodIgnoredRegexp: 'get_return_object|initial_suspend|final_suspend|return_void|unhandled_exception|begin|end|size|data|empty'
+  readability-identifier-naming.ParameterCase: camelBack
+  readability-identifier-naming.LocalVariableCase: camelBack
+  readability-identifier-naming.PublicMemberCase: camelBack
+  readability-identifier-naming.PrivateMemberCase: camelBack
+  readability-identifier-naming.PrivateMemberSuffix: '_'
+  readability-identifier-naming.ProtectedMemberCase: camelBack
+  readability-identifier-naming.ProtectedMemberSuffix: '_'
+  readability-identifier-naming.ClassMemberCase: camelBack
+  readability-identifier-naming.ClassMemberSuffix: '_'
+  readability-identifier-naming.GlobalConstantCase: CamelCase
+  readability-identifier-naming.GlobalConstantPrefix: 'k'
+  readability-identifier-naming.ClassConstantCase: CamelCase
+  readability-identifier-naming.ClassConstantPrefix: 'k'
+  readability-identifier-naming.ConstexprVariableCase: CamelCase
+  readability-identifier-naming.ConstexprVariablePrefix: 'k'
+  readability-identifier-naming.TemplateParameterCase: CamelCase
+  readability-identifier-naming.MacroDefinitionCase: UPPER_CASE

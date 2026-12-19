@@ -13,9 +13,9 @@ public:
     void Initialize(DirectXCommon* dxCommon);
 
     // 共通描画設定
-    void PreDraw(BlendMode blendMode = kNone);
+    void PreDraw(BlendMode blendMode = BlendMode::None);
     /// @brief シーンを向けの描画前処理を行う。
-    void PreDrawForScene(BlendMode blendMode = kNone);
+    void PreDrawForScene(BlendMode blendMode = BlendMode::None);
 
     /// @brief DirectXの共通基盤を返す。
     DirectXCommon* GetDxCommon()

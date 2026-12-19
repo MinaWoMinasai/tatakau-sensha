@@ -82,6 +82,6 @@ void EntityScene::Update()
 
 void EntityScene::DrawPostEffect3D()
 {
-    myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::kNormal);
+    myEngine::Object3dCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
     renderSync_->Draw();
 }

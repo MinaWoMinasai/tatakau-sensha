@@ -16,8 +16,11 @@ public:
         std::string icon;
         myEngine::Vector4 color{1.0f, 1.0f, 1.0f, 1.0f};
         std::string name;
+        /// @brief 種類の小見出し（主武器・必殺技・副武器など）。札の左上に、札と同じ色で出す。
+        std::string category;
         std::string level;
         std::string badge;
+        /// @brief 1行の効果。2つ以上あるときは改行で分ける（3行まで）。
         std::string effect;
         /// @brief プレビューの段と、覚醒するか。
         int tier = 1;
@@ -90,6 +93,12 @@ public:
         return age_;
     }
 
+    /// @brief 試し見せに出す機体（主武器のアイコン・形・色）。Open の前に呼ぶ。
+    void SetHero(const std::string& primaryIcon, const std::string& shape, const myEngine::Vector4& color)
+    {
+        preview_.SetHero(primaryIcon, shape, color);
+    }
+
 private:
     static constexpr float kLockSeconds = 0.3f;
     struct Rect {
@@ -101,6 +110,8 @@ private:
     };
     Rect CardRect(size_t index) const;
     void Panel(const Rect& rect, const myEngine::Vector4& color);
+    /// @brief 選んでいる札の上を横切る光の帯。
+    void QueueShine(const Rect& rect, float alpha);
     void Glow(const std::string& icon, float x, float y, float size, const myEngine::Vector4& color);
     /// @brief 文字を積み、幅を返す。
     float Text(const std::string& text, const myEngine::TextStyle& style, float x, float y, float anchorX, const myEngine::Vector4& color);

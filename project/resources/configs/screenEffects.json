@@ -1,8 +1,6 @@
 {
   "version": 1,
   "timing": {
-    "justDodge": 0.2,
-    "justDodgeTimeScale": 0.2,
     "playerDamage": 0.16,
     "enemyDefeat": 0.18,
     "bossEntry": 1.1,

@@ -271,11 +271,11 @@ void TrailManager::DrawAll(const Matrix4x4& viewProjection)
         const auto matrixAddress = PrepareViewProjection(viewProjection, completedFence);
         drawStats_.uploadedBytes += sizeof(Matrix4x4);
         auto commandList = dxCommon_->GetList();
-        commandList->SetGraphicsRootSignature(dxCommon_->GetPipeline(PipelineId::TrailHdr).root_.GetSignature().Get());
+        commandList->SetGraphicsRootSignature(dxCommon_->GetPipeline(PipelineId::TrailHdr).root.GetSignature().Get());
         if (!dxCommon_->HasCurrentDSV()) {
             dxCommon_->InitializeTrailSceneNoDepthPipeline();
         }
-        commandList->SetPipelineState(dxCommon_->HasCurrentDSV() ? dxCommon_->GetPipeline(PipelineId::TrailHdr).graphicsState_.Get()
+        commandList->SetPipelineState(dxCommon_->HasCurrentDSV() ? dxCommon_->GetPipeline(PipelineId::TrailHdr).graphicsState.Get()
                                                                  : dxCommon_->GetTrailSceneNoDepthPipeline());
         commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
         commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
@@ -297,22 +297,6 @@ void TrailManager::DrawAll(const Matrix4x4& viewProjection)
         drawStats_.drawCommandCpuMs = std::chrono::duration<float, std::milli>(Clock::now() - commandStart).count();
     }
     drawStats_.drawCpuMs = std::chrono::duration<float, std::milli>(Clock::now() - drawStart).count();
-}
-
-Vector3 TrailManager::CatmullRom(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector3& p3, float t)
-{
-    float t2 = t * t;
-    float t3 = t2 * t;
-
-    return ((p1 * 2.0f) + (-p0 + p2) * t + (p0 * 2.0f - p1 * 5.0f + p2 * 4.0f - p3) * t2 + (-p0 + p1 * 3.0f - p2 * 3.0f + p3) * t3) * 0.5f;
-}
-
-Vector4 TrailManager::Lerp(const Vector4& start, const Vector4& end, float t)
-{
-    // 線形補間
-    Vector4 result = start + (end - start) * t;
-    // 補間結果を返す
-    return result;
 }
 
 } // namespace myEngine

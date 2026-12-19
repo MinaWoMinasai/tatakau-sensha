@@ -1,0 +1,101 @@
+#pragma once
+#include "game/render/settings/StageSurfaceSettings.h"
+#include "game/ui/NeonTextEffect.h"
+#include "Struct.h"
+
+namespace gameplay {
+/// @brief 見た目の設定（gameVisuals.json・gamePostEffects.json と、デバッグ画面で変える値の集まり）。
+struct NeonVisualSettings {
+    stagesurface::Settings stageSurface;
+    bool enableExpEnemyPostEffect = true;
+    bool enableStagePostEffect = false;
+    float expEnemyPostVisibleHalfWidth = 20.0f;
+    float expEnemyPostVisibleHalfHeight = 10.0f;
+    bool keepPlayerColorDuringSlow = true;
+    float slowPlayerChromAbAmount = 0.035f;
+    float slowPlayerDistortionAmount = 0.018f;
+    float slowPlayerGlitchAmount = 0.015f;
+    bool showNeonGrid = true;
+    bool showActorLocalGrid = true;
+    bool enableNeonGridPostEffect = true;
+    bool enableBulletTrailPostEffect = true;
+    bool enableParticlePostEffect = true;
+    bool enableDeathPostPulse = true;
+    float deathPostPulseDuration = 0.62f;
+    float deathPostBloomBoost = 0.65f;
+    float deathPostChromAbAmount = 0.006f;
+    float deathPostShockwaveStrength = 0.012f;
+    float deathPostShockwaveWidth = 0.055f;
+    float deathPostShockwaveMaxRadius = 0.72f;
+    float worldGridSpacing = 2.0f;
+    float worldGridLineWidth = 0.075f;
+    myEngine::Vector4 worldGridColor = {0.12f, 0.42f, 1.0f, 0.15f};
+    float actorGridRadius = 5.4f;
+    float actorGridSpacing = 1.0f;
+    float actorGridLineWidth = 0.1f;
+    float neonLineSoftEdgeRatio = 0.42f;
+    float neonLineCoreIntensity = 1.35f;
+    myEngine::Vector4 playerGridColor = {0.50f, 1.0f, 0.35f, 1.0f};
+    myEngine::Vector4 enemyGridColor = {1.0f, 0.18f, 0.24f, 1.0f};
+    myEngine::Vector4 expEnemyGridColor = {1.0f, 0.32f, 0.58f, 1.0f};
+    bool showStageBlockNeonOutlines = true;
+    bool showStageNormalBlockBodies = true;
+    float stageBlockNeonLineWidth = 0.10f;
+    float stageBlockNeonDepthBias = 0.035f;
+    myEngine::Vector4 stageBlockNeonColor = {0.55f, 1.0f, 0.32f, 1.0f};
+    bool showStageDamageBlockNeonOutlines = true;
+    myEngine::Vector4 stageDamageBlockNeonColor = {1.20f, 0.035f, 0.02f, 1.0f};
+    float stageDamageBlockPulseSpeed = 5.0f;
+    float stageDamageBlockPulseMin = 0.45f;
+    float stageDamageBlockPulseMax = 1.35f;
+    bool cullActorLocalGrid = true;
+    int maxExpEnemyLocalGrids = 18;
+    bool showNeonTriangleDemo = true;
+    int expEnemyNeonRenderMode = 0;
+    float expEnemyNeonSquareSize = 1.8f;
+    float expEnemyNeonTriangleRadius = 1.05f;
+    float expEnemyNeonPentagonRadius = 1.05f;
+    float expEnemyNeonShooterRadius = 0.95f;
+    float expEnemyNeonLineWidth = 0.12f;
+    int playerNeonRenderMode = 0;
+    int bossNeonRenderMode = 0;
+    float playerNeonBillboardRadius = 1.05f;
+    float bossNeonBillboardRadius = 1.35f;
+    float actorNeonBillboardLineWidth = 0.12f;
+    float playerNeonEmission = 1.0f;
+    float bossNeonEmission = 1.0f;
+    float bossNeonBarrelForwardOffset = 0.92f;
+    float bossNeonBarrelSideOffset = 0.0f;
+    float bossNeonBarrelLengthScale = 1.15f;
+    float bossNeonBarrelWidthScale = 0.24f;
+    float bossNeonBarrelAngleDeg = 0.0f;
+    bool fillActorNeonBodies = true;
+    myEngine::Vector4 actorNeonBodyFillColor = {0.006f, 0.010f, 0.016f, 0.92f};
+    float playerDashCurrentAlpha = 0.58f;
+    float playerAfterimageAlpha = 0.42f;
+    float playerAfterimageInterval = 0.045f;
+    float playerAfterimageLifetime = 0.30f;
+    float neonParticleTriangleGlowWidthScale = 3.2f;
+    float neonParticleTriangleCoreWidthScale = 0.28f;
+    float neonParticleTriangleBrightness = 1.45f;
+    float neonParticleTriangleTrailSpacing = 0.48f;
+    float neonParticleTriangleBirthScale = 0.52f;
+    int neonParticleTriangleTrailCopies = 3;
+    int neonTriangleEffectMode = 0;
+    myEngine::Vector3 neonTriangleDemoCenter = {30.0f, 30.0f, 1.2f};
+    float neonTriangleDemoRadius = 2.2f;
+    int gameTextFontMode = 1;
+    bool gameTextNeonEnabled = true;
+    bool gameTextOutlineEnabled = false;
+    myEngine::Vector4 gameTextOutlineColor{0.0f, 0.0f, 0.0f, 0.9f};
+    float gameTextOutlineThickness = 1.0f;
+    bool showFollowHpBars = true;
+    bool showPlayerStaminaBar = true;
+    bool enablePlayerPostEffect = true;
+    bool enableEnemyPostEffect = true;
+    float neonTriangleDemoLineWidth = 0.16f;
+    float neonTriangleDemoRotateSpeed = 0.75f;
+    myEngine::Vector4 neonTriangleDemoColor = {0.15f, 0.95f, 1.0f, 1.0f};
+    NeonTextEffectStyle gameTextNeonStyle{};
+};
+} // namespace gameplay

@@ -138,10 +138,6 @@
     <ClCompile Include="game\runtime\SceneRegistry.cpp" />
     <ClCompile Include="game\scene\SceneFactory.cpp" />
     <ClCompile Include="game\scene\SceneManager.cpp" />
-    <ClCompile Include="engine\graphics\Resource.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
-    </ClCompile>
     <ClCompile Include="engine\graphics\Root.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
       <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
@@ -167,6 +163,10 @@
       <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
     </ClCompile>
     <ClCompile Include="engine\2d\TextureManager.cpp" />
+    <ClCompile Include="engine\2d\BuiltInTextures.cpp" />
+    <ClCompile Include="engine\2d\EnvironmentLightImage.cpp" />
+    <ClCompile Include="engine\2d\PackedMaterialTexture.cpp" />
+    <ClCompile Include="engine\2d\TextureImage.cpp" />
     <ClCompile Include="engine\3d\Object3dCommon.cpp" />
     <ClCompile Include="engine\3d\Object3d.cpp" />
     <ClCompile Include="engine\3d\Animation.cpp" />
@@ -175,12 +175,27 @@
     <ClCompile Include="engine\3d\Model.cpp" />
     <ClCompile Include="engine\3d\ModelLoader.cpp" />
     <ClCompile Include="engine\3d\ModelPrimitives.cpp" />
+    <ClCompile Include="engine\3d\ModelMaterials.cpp" />
+    <ClCompile Include="engine\3d\Object3dRootSlots.cpp" />
     <ClCompile Include="engine\3d\ModelTangents.cpp" />
     <ClCompile Include="engine\3d\ModelManager.cpp" />
     <ClCompile Include="engine\graphics\SrvManager.cpp" />
     <ClCompile Include="engine\particle\ParticleManager.cpp" />
+    <ClCompile Include="engine\particle\CpuParticleSimulation.cpp" />
+    <ClCompile Include="engine\particle\GpuParticleSimulation.cpp" />
+    <ClCompile Include="engine\particle\NeonParticleEffects.cpp" />
+    <ClCompile Include="engine\particle\ParticleEditor.cpp" />
+    <ClCompile Include="engine\particle\ParticleEffectLibrary.cpp" />
+    <ClCompile Include="engine\particle\ParticleEmitterConfig.cpp" />
+    <ClCompile Include="engine\particle\ParticleFactory.cpp" />
     <ClCompile Include="engine\graphics\ShadowMap.cpp" />
     <ClCompile Include="engine\postEffect\Shadow.cpp" />
+    <ClCompile Include="engine\postEffect\PostEffectCamera.cpp" />
+    <ClCompile Include="engine\postEffect\PostEffectOptions.cpp" />
+    <ClCompile Include="engine\postEffect\PostEffectPanel.cpp" />
+    <ClCompile Include="engine\postEffect\PostEffectPasses.cpp" />
+    <ClCompile Include="engine\postEffect\SceneTargets.cpp" />
+    <ClCompile Include="engine\postEffect\ScreenEffectComposer.cpp" />
     <ClCompile Include="engine\3d\Skybox.cpp" />
     <ClInclude Include="engine\common\BackgroundLoader.h" />
     <ClInclude Include="engine\platform\ScopedComApartment.h" />
@@ -239,7 +254,7 @@
     <ClInclude Include="engine\common\LogWrite.h" />
     <ClInclude Include="engine\common\ResourcePaths.h" />
     <ClInclude Include="engine\common\Utf8Path.h" />
-    <ClInclude Include="engine\graphics\Resource.h" />
+    <ClInclude Include="engine\graphics\ResourceTransition.h" />
     <ClInclude Include="engine\graphics\Root.h" />
     <ClInclude Include="engine\2d\DynamicTexture.h" />
     <ClInclude Include="engine\ui\GlyphAtlas.h" />
@@ -262,6 +277,7 @@
     <ClInclude Include="engine\2d\TextureManager.h" />
     <ClInclude Include="engine\3d\Object3dCommon.h" />
     <ClInclude Include="engine\3d\Object3d.h" />
+    <ClInclude Include="engine\3d\Object3dRootSlots.h" />
     <ClInclude Include="engine\3d\Animation.h" />
     <ClInclude Include="engine\3d\Skeleton.h" />
     <ClInclude Include="engine\3d\SkinCluster.h" />
@@ -279,10 +295,26 @@
     <ClInclude Include="game\runtime\SceneRegistry.h" />
     <ClInclude Include="game\scene\SceneManager.h" />
     <ClInclude Include="engine\particle\ParticleManager.h" />
+    <ClInclude Include="engine\particle\CpuParticleSimulation.h" />
+    <ClInclude Include="engine\particle\GpuParticleSimulation.h" />
+    <ClInclude Include="engine\particle\GpuParticleTypes.h" />
+    <ClInclude Include="engine\particle\NeonParticleEffects.h" />
+    <ClInclude Include="engine\particle\ParticleEditor.h" />
+    <ClInclude Include="engine\particle\ParticleEffectLibrary.h" />
+    <ClInclude Include="engine\particle\ParticleEmitterConfig.h" />
+    <ClInclude Include="engine\particle\ParticleFactory.h" />
+    <ClInclude Include="engine\particle\ParticleSimulation.h" />
     <ClInclude Include="engine\graphics\ShadowMap.h" />
     <ClInclude Include="game\scene\IScene.h" />
     <ClInclude Include="game\scene\SceneFactory.h" />
     <ClInclude Include="engine\postEffect\Shadow.h" />
+    <ClInclude Include="engine\postEffect\PostEffectCamera.h" />
+    <ClInclude Include="engine\postEffect\PostEffectOptions.h" />
+    <ClInclude Include="engine\postEffect\PostEffectPanel.h" />
+    <ClInclude Include="engine\postEffect\PostEffectPasses.h" />
+    <ClInclude Include="engine\postEffect\RenderPass.h" />
+    <ClInclude Include="engine\postEffect\SceneTargets.h" />
+    <ClInclude Include="engine\postEffect\ScreenEffectComposer.h" />
     <ClInclude Include="engine\3d\Skybox.h" />
     <Text Include="externals\imgui\LICENSE.txt">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
@@ -292,6 +324,10 @@
     <ClInclude Include="engine\common\StartupTrace.h" />
     <ClInclude Include="engine\graphics\ShaderDiskCache.h" />
     <ClInclude Include="engine\2d\GeneratedTextureCache.h" />
+    <ClInclude Include="engine\2d\BuiltInTextures.h" />
+    <ClInclude Include="engine\2d\EnvironmentLightImage.h" />
+    <ClInclude Include="engine\2d\PackedMaterialTexture.h" />
+    <ClInclude Include="engine\2d\TextureImage.h" />
     <ClInclude Include="engine\common\FramePacer.h" />
     <ClInclude Include="engine\common\FixedTimestep.h" />
     <ClInclude Include="engine\trail\TrailStressFixture.h" />

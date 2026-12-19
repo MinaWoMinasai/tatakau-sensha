@@ -37,6 +37,9 @@
     <Filter Include="game\enemy\actor">
       <UniqueIdentifier>{12c5f379-f9ac-c7c7-77c9-6c03d138d29a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="game\enemy\boss">
+      <UniqueIdentifier>{400ca0d1-f59e-4d42-b96b-74aa9d7fb200}</UniqueIdentifier>
+    </Filter>
     <Filter Include="game\enemy\visual">
       <UniqueIdentifier>{bb7ff2ba-dd13-f508-e357-504d061c99b4}</UniqueIdentifier>
     </Filter>
@@ -64,9 +67,6 @@
     <Filter Include="game\player\combat">
       <UniqueIdentifier>{68a78e6e-a938-3a91-8d3b-29a491abaf7c}</UniqueIdentifier>
     </Filter>
-    <Filter Include="game\player\editor">
-      <UniqueIdentifier>{95b6ad19-8696-d819-0a52-174d040ae93e}</UniqueIdentifier>
-    </Filter>
     <Filter Include="game\player\progression">
       <UniqueIdentifier>{d17e5275-d83d-5ef4-ad16-ce4d66dfcf30}</UniqueIdentifier>
     </Filter>
@@ -87,6 +87,15 @@
     </Filter>
     <Filter Include="game\run\hero">
       <UniqueIdentifier>{d2c9b10b-e14c-b030-69eb-9322539b9ab8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="game\run\hero\abilities">
+      <UniqueIdentifier>{712e8e82-3823-17f8-54c1-83a0b0f49342}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="game\run\hero\subweapons">
+      <UniqueIdentifier>{da508d83-b200-1fb4-9621-71ecd29875b7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="game\run\hero\traits">
+      <UniqueIdentifier>{d269aa38-b647-c4ae-13da-37ec82f03eb7}</UniqueIdentifier>
     </Filter>
     <Filter Include="game\run\session">
       <UniqueIdentifier>{e77139dc-f2cd-f9ed-9e1b-6ac5bd778a2c}</UniqueIdentifier>
@@ -148,8 +157,119 @@
     <Filter Include="tools\level_aiditor">
       <UniqueIdentifier>{f1934abd-bbb6-51a7-a611-a2681023e9c2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="game\exp\role">
+      <UniqueIdentifier>{e2893963-0ba1-4a73-a2da-3ed82102902d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="game\run\autotest">
+      <UniqueIdentifier>{ea13775f-6d87-4827-9570-f3989fb0e003}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="game\editor\EndlessTuning.cpp">
+      <Filter>game\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="game\editor\HeroTuning.cpp">
+      <Filter>game\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="game\editor\EnemyTuning.cpp">
+      <Filter>game\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="game\player\actor\PlayerControls.cpp">
+      <Filter>game\player\actor</Filter>
+    </ClCompile>
+    <ClCompile Include="game\player\actor\PlayerDash.cpp">
+      <Filter>game\player\actor</Filter>
+    </ClCompile>
+    <ClCompile Include="game\player\actor\PlayerLook.cpp">
+      <Filter>game\player\actor</Filter>
+    </ClCompile>
+    <ClCompile Include="game\player\actor\PlayerVitality.cpp">
+      <Filter>game\player\actor</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorAbilityDemo.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorAutoTest.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorEvadingBot.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorLookDemo.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorMenuFlowReporter.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorMortalTest.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorPerfTest.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorSectorReport.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorSectorScreens.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorSectorShots.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorSectorStats.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorSectorTest.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorSpeedTest.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorTitleDemo.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\autotest\SurvivorTourTest.cpp">
+      <Filter>game\run\autotest</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\role\BladeRole.cpp">
+      <Filter>game\exp\role</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\role\ChargerRole.cpp">
+      <Filter>game\exp\role</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\role\ExpEnemyRole.cpp">
+      <Filter>game\exp\role</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\role\ExpEnemyRolePainter.cpp">
+      <Filter>game\exp\role</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\role\GunRole.cpp">
+      <Filter>game\exp\role</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\role\ShieldRole.cpp">
+      <Filter>game\exp\role</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\role\SupportRole.cpp">
+      <Filter>game\exp\role</Filter>
+    </ClCompile>
+    <ClCompile Include="game\enemy\boss\BossDefeatEffect.cpp">
+      <Filter>game\enemy\boss</Filter>
+    </ClCompile>
+    <ClCompile Include="game\enemy\boss\BossGrowth.cpp">
+      <Filter>game\enemy\boss</Filter>
+    </ClCompile>
+    <ClCompile Include="game\enemy\boss\BossGun.cpp">
+      <Filter>game\enemy\boss</Filter>
+    </ClCompile>
+    <ClCompile Include="game\enemy\boss\BossNavigator.cpp">
+      <Filter>game\enemy\boss</Filter>
+    </ClCompile>
+    <ClCompile Include="game\enemy\boss\BossRoamer.cpp">
+      <Filter>game\enemy\boss</Filter>
+    </ClCompile>
+    <ClCompile Include="game\enemy\boss\RivalPilot.cpp">
+      <Filter>game\enemy\boss</Filter>
+    </ClCompile>
     <ClCompile Include="game\collision\Collider.cpp">
       <Filter>game\collision</Filter>
     </ClCompile>
@@ -180,7 +300,7 @@
     <ClCompile Include="game\demo\TitleDemoController.cpp">
       <Filter>game\demo</Filter>
     </ClCompile>
-    <ClCompile Include="game\editor\session\ClassConfigWatcher.cpp">
+    <ClCompile Include="game\editor\session\GameplayDebugConsole.cpp">
       <Filter>game\editor\session</Filter>
     </ClCompile>
     <ClCompile Include="game\editor\session\GameplayEditor.cpp">
@@ -204,25 +324,37 @@
     <ClCompile Include="game\effects\session\PlayerAttackEffects.cpp">
       <Filter>game\effects\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\encounter\DepthEncounter.cpp">
-      <Filter>game\encounter</Filter>
-    </ClCompile>
     <ClCompile Include="game\enemy\actor\Enemy.cpp">
       <Filter>game\enemy\actor</Filter>
     </ClCompile>
-    <ClCompile Include="game\enemy\actor\Enemy.NeonDepth.cpp">
-      <Filter>game\enemy\actor</Filter>
-    </ClCompile>
     <ClCompile Include="game\enemy\visual\NeonBossVisual.cpp">
-      <Filter>game\enemy\visual</Filter>
-    </ClCompile>
-    <ClCompile Include="game\enemy\visual\NeonDepthEffects.cpp">
       <Filter>game\enemy\visual</Filter>
     </ClCompile>
     <ClCompile Include="game\exp\EnemyManager.cpp">
       <Filter>game\exp</Filter>
     </ClCompile>
     <ClCompile Include="game\exp\ExpEnemy.cpp">
+      <Filter>game\exp</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\ExpEnemyTypes.cpp">
+      <Filter>game\exp</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\ExpEnemyBurn.cpp">
+      <Filter>game\exp</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\ExpEnemyChase.cpp">
+      <Filter>game\exp</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\ExpEnemyObjectPool.cpp">
+      <Filter>game\exp</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\ExpEnemyStats.cpp">
+      <Filter>game\exp</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\ExpEnemyTerrain.cpp">
+      <Filter>game\exp</Filter>
+    </ClCompile>
+    <ClCompile Include="game\exp\ExpEnemyTurret.cpp">
       <Filter>game\exp</Filter>
     </ClCompile>
     <ClCompile Include="game\flow\CombatFlow.cpp">
@@ -255,26 +387,11 @@
     <ClCompile Include="game\player\actor\Player.cpp">
       <Filter>game\player\actor</Filter>
     </ClCompile>
-    <ClCompile Include="game\player\actor\PlayerDrone.cpp">
-      <Filter>game\player\actor</Filter>
-    </ClCompile>
-    <ClCompile Include="game\player\actor\PlayerVisuals.cpp">
-      <Filter>game\player\actor</Filter>
-    </ClCompile>
     <ClCompile Include="game\player\actor\Stage.cpp">
       <Filter>game\player\actor</Filter>
     </ClCompile>
     <ClCompile Include="game\player\combat\PlayerWeapons.cpp">
       <Filter>game\player\combat</Filter>
-    </ClCompile>
-    <ClCompile Include="game\player\editor\PlayerClassEditor.cpp">
-      <Filter>game\player\editor</Filter>
-    </ClCompile>
-    <ClCompile Include="game\player\PlayerClassCatalog.cpp">
-      <Filter>game\player</Filter>
-    </ClCompile>
-    <ClCompile Include="game\player\progression\PlayerProgression.cpp">
-      <Filter>game\player\progression</Filter>
     </ClCompile>
     <ClCompile Include="game\render\NeonProjectileRenderer.cpp">
       <Filter>game\render</Filter>
@@ -306,11 +423,77 @@
     <ClCompile Include="game\render\settings\RunVisualSettings.cpp">
       <Filter>game\render\settings</Filter>
     </ClCompile>
+    <ClCompile Include="game\run\hero\abilities\AbilityRegistry.cpp">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\abilities\Barrage.cpp">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\abilities\BurstGun.cpp">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\abilities\CrescentSlash.cpp">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\abilities\DroneSquad.cpp">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\abilities\DroneSweep.cpp">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\abilities\SlashShape.cpp">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\abilities\SpinSlash.cpp">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClCompile>
     <ClCompile Include="game\run\hero\HeroAbilityCore.cpp">
       <Filter>game\run\hero</Filter>
     </ClCompile>
     <ClCompile Include="game\run\hero\HeroSubWeapons.cpp">
       <Filter>game\run\hero</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\subweapons\Drone.cpp">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\subweapons\Flame.cpp">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\subweapons\Mine.cpp">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\subweapons\Mortar.cpp">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\subweapons\Orbit.cpp">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\subweapons\Pulse.cpp">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\subweapons\SubWeaponRegistry.cpp">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\subweapons\Turret.cpp">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\traits\Cornered.cpp">
+      <Filter>game\run\hero\traits</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\traits\DroneGather.cpp">
+      <Filter>game\run\hero\traits</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\traits\DroneGuard.cpp">
+      <Filter>game\run\hero\traits</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\traits\KillRush.cpp">
+      <Filter>game\run\hero\traits</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\hero\traits\TraitRegistry.cpp">
+      <Filter>game\run\hero\traits</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\EnemySeparation.cpp">
+      <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\RunCapture.cpp">
       <Filter>game\run\session</Filter>
@@ -318,74 +501,128 @@
     <ClCompile Include="game\run\session\SurvivorAudio.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorCinematic.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorCinematicPhases.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorNeonLook.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
     <ClCompile Include="game\run\session\SurvivorPickups.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunAudio.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunAutoTest.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunBase.cpp">
-      <Filter>game\run\session</Filter>
-    </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunCinematic.cpp">
+    <ClCompile Include="game\run\session\SurvivorPractice.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
     <ClCompile Include="game\run\session\SurvivorRunController.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunElites.cpp">
+    <ClCompile Include="game\run\session\SurvivorTutorial.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunHeals.cpp">
+    <ClCompile Include="game\run\session\SurvivorTutorialSteps.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunHero.cpp">
+    <ClCompile Include="game\run\session\TankPose.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunLevelUpScreen.cpp">
+    <ClCompile Include="game\run\session\SurvivorEliteKinds.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunLoadout.cpp">
+    <ClCompile Include="game\run\session\SurvivorElites.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunLoot.cpp">
+    <ClCompile Include="game\run\session\SurvivorHealPickups.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunMenus.cpp">
+    <ClCompile Include="game\run\session\SurvivorRival.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunMortalTest.cpp">
+    <ClCompile Include="game\run\session\SurvivorSpawnTimeline.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunPractice.cpp">
+    <ClCompile Include="game\run\session\SurvivorSpawnWarnings.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunRest.cpp">
+    <ClCompile Include="game\run\session\SurvivorSpawner.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunResult.cpp">
+    <ClCompile Include="game\run\session\SurvivorHero.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunScreens.cpp">
+    <ClCompile Include="game\run\session\SurvivorHeroBuild.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunShop.cpp">
+    <ClCompile Include="game\run\session\SurvivorHeroRoster.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunSpawns.cpp">
+    <ClCompile Include="game\run\session\SurvivorHeroSelect.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunTutorial.cpp">
+    <ClCompile Include="game\run\session\SurvivorHitRewards.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunUnlock.cpp">
+    <ClCompile Include="game\run\session\SurvivorInventory.cpp">
       <Filter>game\run\session</Filter>
     </ClCompile>
-    <ClCompile Include="game\run\session\SurvivorRunWaves.cpp">
+    <ClCompile Include="game\run\session\SurvivorItemPages.cpp">
       <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorItemViews.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorLevelUp.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorPauseMenu.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorPracticeBuild.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorResultScreen.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorResultText.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorRunHud.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorRunRecorder.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorKillFeel.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorSoundCues.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorStageFlow.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorTestOptions.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorTuning.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorTutorialActions.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorUpgradeCards.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorUpgradeScreen.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\session\SurvivorWaveShop.cpp">
+      <Filter>game\run\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\run\SurvivorSpawnConfig.cpp">
+      <Filter>game\run</Filter>
     </ClCompile>
     <ClCompile Include="game\scene\Fade.cpp">
       <Filter>game\scene</Filter>
@@ -426,7 +663,13 @@
     <ClCompile Include="game\ui\NeonTextEffect.cpp">
       <Filter>game\ui</Filter>
     </ClCompile>
+    <ClCompile Include="game\ui\SolidSprite.cpp">
+      <Filter>game\ui</Filter>
+    </ClCompile>
     <ClCompile Include="game\ui\session\GameplayHud.cpp">
+      <Filter>game\ui\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\ui\session\HeroSelectScreen.cpp">
       <Filter>game\ui\session</Filter>
     </ClCompile>
     <ClCompile Include="game\ui\session\NeonMenuKit.cpp">
@@ -438,7 +681,13 @@
     <ClCompile Include="game\ui\session\SurvivorCompactHud.cpp">
       <Filter>game\ui\session</Filter>
     </ClCompile>
+    <ClCompile Include="game\ui\session\SurvivorCinematicOverlay.cpp">
+      <Filter>game\ui\session</Filter>
+    </ClCompile>
     <ClCompile Include="game\ui\session\SurvivorDamageNumbers.cpp">
+      <Filter>game\ui\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\ui\session\SurvivorHintBanner.cpp">
       <Filter>game\ui\session</Filter>
     </ClCompile>
     <ClCompile Include="game\ui\session\SurvivorItemScreen.cpp">
@@ -454,6 +703,9 @@
       <Filter>game\ui\session</Filter>
     </ClCompile>
     <ClCompile Include="game\ui\session\SurvivorUpgradePreview.cpp">
+      <Filter>game\ui\session</Filter>
+    </ClCompile>
+    <ClCompile Include="game\ui\session\TankOutline.cpp">
       <Filter>game\ui\session</Filter>
     </ClCompile>
     <ClCompile Include="main.cpp" />
@@ -527,6 +779,84 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="game\editor\TuningSections.h">
+      <Filter>game\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="game\player\actor\PlayerControls.h">
+      <Filter>game\player\actor</Filter>
+    </ClInclude>
+    <ClInclude Include="game\player\actor\PlayerDash.h">
+      <Filter>game\player\actor</Filter>
+    </ClInclude>
+    <ClInclude Include="game\player\actor\PlayerLook.h">
+      <Filter>game\player\actor</Filter>
+    </ClInclude>
+    <ClInclude Include="game\player\actor\PlayerVitality.h">
+      <Filter>game\player\actor</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorAbilityDemo.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorAutoTest.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorEvadingBot.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorLookDemo.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorMenuFlowReporter.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorMortalTest.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorPerfTest.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorSectorScreens.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorSectorShots.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorSectorStats.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorSectorTest.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorSpeedTest.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorTitleDemo.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\autotest\SurvivorTourTest.h">
+      <Filter>game\run\autotest</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\role\BladeRole.h">
+      <Filter>game\exp\role</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\role\ChargerRole.h">
+      <Filter>game\exp\role</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\role\ExpEnemyRole.h">
+      <Filter>game\exp\role</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\role\ExpEnemyRolePainter.h">
+      <Filter>game\exp\role</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\role\GunRole.h">
+      <Filter>game\exp\role</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\role\ShieldRole.h">
+      <Filter>game\exp\role</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\role\SupportRole.h">
+      <Filter>game\exp\role</Filter>
+    </ClInclude>
     <ClInclude Include="game\collision\Collider.h">
       <Filter>game\collision</Filter>
     </ClInclude>
@@ -557,11 +887,11 @@
     <ClInclude Include="game\debug\session\PerformanceMonitor.h">
       <Filter>game\debug\session</Filter>
     </ClInclude>
+    <ClInclude Include="game\debug\session\DeveloperView.h">
+      <Filter>game\debug\session</Filter>
+    </ClInclude>
     <ClInclude Include="game\demo\TitleDemoController.h">
       <Filter>game\demo</Filter>
-    </ClInclude>
-    <ClInclude Include="game\editor\session\ClassConfigWatcher.h">
-      <Filter>game\editor\session</Filter>
     </ClInclude>
     <ClInclude Include="game\editor\session\GameplayEditor.h">
       <Filter>game\editor\session</Filter>
@@ -587,26 +917,29 @@
     <ClInclude Include="game\effects\TankSpecialNeonGeometry.h">
       <Filter>game\effects</Filter>
     </ClInclude>
-    <ClInclude Include="game\encounter\DepthEncounter.h">
-      <Filter>game\encounter</Filter>
-    </ClInclude>
     <ClInclude Include="game\enemy\actor\Enemy.h">
       <Filter>game\enemy\actor</Filter>
     </ClInclude>
-    <ClInclude Include="game\enemy\actor\NeonDepthCombat.h">
-      <Filter>game\enemy\actor</Filter>
+    <ClInclude Include="game\enemy\boss\RivalBossCombat.h">
+      <Filter>game\enemy\boss</Filter>
     </ClInclude>
-    <ClInclude Include="game\enemy\actor\NeonDepthConfig.h">
-      <Filter>game\enemy\actor</Filter>
+    <ClInclude Include="game\enemy\boss\BossDefeatEffect.h">
+      <Filter>game\enemy\boss</Filter>
     </ClInclude>
-    <ClInclude Include="game\enemy\actor\NeonDepthFloor.h">
-      <Filter>game\enemy\actor</Filter>
+    <ClInclude Include="game\enemy\boss\BossGrowth.h">
+      <Filter>game\enemy\boss</Filter>
     </ClInclude>
-    <ClInclude Include="game\enemy\actor\PrototypeBossCombat.h">
-      <Filter>game\enemy\actor</Filter>
+    <ClInclude Include="game\enemy\boss\BossGun.h">
+      <Filter>game\enemy\boss</Filter>
     </ClInclude>
-    <ClInclude Include="game\enemy\actor\RivalBossCombat.h">
-      <Filter>game\enemy\actor</Filter>
+    <ClInclude Include="game\enemy\boss\BossNavigator.h">
+      <Filter>game\enemy\boss</Filter>
+    </ClInclude>
+    <ClInclude Include="game\enemy\boss\BossRoamer.h">
+      <Filter>game\enemy\boss</Filter>
+    </ClInclude>
+    <ClInclude Include="game\enemy\boss\RivalPilot.h">
+      <Filter>game\enemy\boss</Filter>
     </ClInclude>
     <ClInclude Include="game\enemy\visual\BossVisualBridge.h">
       <Filter>game\enemy\visual</Filter>
@@ -617,22 +950,7 @@
     <ClInclude Include="game\enemy\visual\NeonBossVisualState.h">
       <Filter>game\enemy\visual</Filter>
     </ClInclude>
-    <ClInclude Include="game\enemy\visual\NeonDepthAnimations.h">
-      <Filter>game\enemy\visual</Filter>
-    </ClInclude>
-    <ClInclude Include="game\enemy\visual\NeonDepthEffectGeometry.h">
-      <Filter>game\enemy\visual</Filter>
-    </ClInclude>
-    <ClInclude Include="game\enemy\visual\NeonDepthEffects.h">
-      <Filter>game\enemy\visual</Filter>
-    </ClInclude>
-    <ClInclude Include="game\enemy\visual\NeonDepthLifecycle.h">
-      <Filter>game\enemy\visual</Filter>
-    </ClInclude>
-    <ClInclude Include="game\enemy\visual\NeonDepthPlacement.h">
-      <Filter>game\enemy\visual</Filter>
-    </ClInclude>
-    <ClInclude Include="game\enemy\visual\NeonDepthPresentation.h">
+    <ClInclude Include="game\enemy\visual\GlbMetadata.h">
       <Filter>game\enemy\visual</Filter>
     </ClInclude>
     <ClInclude Include="game\exp\EnemyManager.h">
@@ -651,6 +969,27 @@
       <Filter>game\exp</Filter>
     </ClInclude>
     <ClInclude Include="game\exp\ExpGuardCombat.h">
+      <Filter>game\exp</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\ExpEnemyTypes.h">
+      <Filter>game\exp</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\ExpEnemyBurn.h">
+      <Filter>game\exp</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\ExpEnemyChase.h">
+      <Filter>game\exp</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\ExpEnemyObjectPool.h">
+      <Filter>game\exp</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\ExpEnemyStats.h">
+      <Filter>game\exp</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\ExpEnemyTerrain.h">
+      <Filter>game\exp</Filter>
+    </ClInclude>
+    <ClInclude Include="game\exp\ExpEnemyTurret.h">
       <Filter>game\exp</Filter>
     </ClInclude>
     <ClInclude Include="game\flow\CombatFlow.h">
@@ -683,47 +1022,29 @@
     <ClInclude Include="game\player\actor\BulletManager.h">
       <Filter>game\player\actor</Filter>
     </ClInclude>
+    <ClInclude Include="game\player\actor\FloorAim.h">
+      <Filter>game\player\actor</Filter>
+    </ClInclude>
     <ClInclude Include="game\player\actor\Player.h">
-      <Filter>game\player\actor</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\actor\PlayerDrone.h">
-      <Filter>game\player\actor</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\actor\PlayerTargets.h">
       <Filter>game\player\actor</Filter>
     </ClInclude>
     <ClInclude Include="game\player\actor\Stage.h">
       <Filter>game\player\actor</Filter>
     </ClInclude>
-    <ClInclude Include="game\player\combat\PlayerHeat.h">
+    <ClInclude Include="game\player\combat\MainGunConfig.h">
       <Filter>game\player\combat</Filter>
     </ClInclude>
-    <ClInclude Include="game\player\combat\PlayerSystems.h">
+    <ClInclude Include="game\player\combat\PlayerHeat.h">
       <Filter>game\player\combat</Filter>
     </ClInclude>
     <ClInclude Include="game\player\combat\PlayerWeapons.h">
       <Filter>game\player\combat</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\editor\PlayerClassEditor.h">
-      <Filter>game\player\editor</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\editor\PlayerClassEditorTarget.h">
-      <Filter>game\player\editor</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\PlayerClassCatalog.h">
-      <Filter>game\player</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\PlayerClassConfig.h">
-      <Filter>game\player</Filter>
     </ClInclude>
     <ClInclude Include="game\player\PlayerDerivedStats.h">
       <Filter>game\player</Filter>
     </ClInclude>
     <ClInclude Include="game\player\PlayerMovement.h">
       <Filter>game\player</Filter>
-    </ClInclude>
-    <ClInclude Include="game\player\progression\PlayerProgression.h">
-      <Filter>game\player\progression</Filter>
     </ClInclude>
     <ClInclude Include="game\player\TankRunModifiers.h">
       <Filter>game\player</Filter>
@@ -744,6 +1065,9 @@
       <Filter>game\render\neon</Filter>
     </ClInclude>
     <ClInclude Include="game\render\neon\NeonGridGeometry.h">
+      <Filter>game\render\neon</Filter>
+    </ClInclude>
+    <ClInclude Include="game\render\neon\RainbowColor.h">
       <Filter>game\render\neon</Filter>
     </ClInclude>
     <ClInclude Include="game\render\neon\NeonGridRenderer.h">
@@ -773,17 +1097,56 @@
     <ClInclude Include="game\render\session\TubeEffects.h">
       <Filter>game\render\session</Filter>
     </ClInclude>
+    <ClInclude Include="game\render\session\CameraShake.h">
+      <Filter>game\render\session</Filter>
+    </ClInclude>
     <ClInclude Include="game\render\settings\RunVisualSettings.h">
       <Filter>game\render\settings</Filter>
     </ClInclude>
     <ClInclude Include="game\render\settings\StageSurfaceSettings.h">
       <Filter>game\render\settings</Filter>
     </ClInclude>
+    <ClInclude Include="game\render\settings\NeonVisualSettings.h">
+      <Filter>game\render\settings</Filter>
+    </ClInclude>
+    <ClInclude Include="game\render\settings\RunNeonLook.h">
+      <Filter>game\render\settings</Filter>
+    </ClInclude>
     <ClInclude Include="game\render\StageSurfaceGeometry.h">
       <Filter>game\render</Filter>
     </ClInclude>
+    <ClInclude Include="game\run\ConfigFields.h">
+      <Filter>game\run</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\hero\abilities\AbilityBehavior.h">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\hero\abilities\AbilityCommon.h">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\hero\abilities\DroneShape.h">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\hero\abilities\SlashShape.h">
+      <Filter>game\run\hero\abilities</Filter>
+    </ClInclude>
     <ClInclude Include="game\run\hero\HeroAbilityCore.h">
       <Filter>game\run\hero</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\hero\HeroHost.h">
+      <Filter>game\run\hero</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\hero\subweapons\SubWeaponBehavior.h">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\hero\subweapons\SubWeaponCommon.h">
+      <Filter>game\run\hero\subweapons</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\hero\traits\TraitBehavior.h">
+      <Filter>game\run\hero\traits</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\EnemySeparation.h">
+      <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\RunCapture.h">
       <Filter>game\run\session</Filter>
@@ -791,7 +1154,19 @@
     <ClInclude Include="game\run\session\SurvivorAudio.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorCinematic.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorCinematicPhases.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorNeonLook.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
     <ClInclude Include="game\run\session\SurvivorPickups.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorPractice.h">
       <Filter>game\run\session</Filter>
     </ClInclude>
     <ClInclude Include="game\run\session\SurvivorRunController.h">
@@ -799,6 +1174,117 @@
     </ClInclude>
     <ClInclude Include="game\run\session\SurvivorRunShared.h">
       <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorTutorial.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorTutorialSteps.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\TankPose.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorEliteKinds.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorElites.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorRunState.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorHealPickups.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorRival.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorSpawnWarnings.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorSpawner.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorHero.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorHeroBuild.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorHeroRoster.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorHeroSelect.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorHitRewards.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorInventory.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorItemPages.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorItemViews.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorLevelUp.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorOffer.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorPauseMenu.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorPracticeBuild.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorResultScreen.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorResultText.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorRunHud.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorRunParts.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorRunRecorder.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorKillFeel.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorSoundCues.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorStageFlow.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorTestOptions.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorTuning.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorTutorialActions.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorUpgradeCards.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorUpgradeScreen.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\session\SurvivorWaveShop.h">
+      <Filter>game\run\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\SurvivorAbilityInfo.h">
+      <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\run\SurvivorAudioConfig.h">
       <Filter>game\run</Filter>
@@ -818,13 +1304,25 @@
     <ClInclude Include="game\run\SurvivorLoot.h">
       <Filter>game\run</Filter>
     </ClInclude>
+    <ClInclude Include="game\run\SurvivorPerks.h">
+      <Filter>game\run</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\SurvivorShardRules.h">
+      <Filter>game\run</Filter>
+    </ClInclude>
     <ClInclude Include="game\run\SurvivorShop.h">
       <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\run\SurvivorSpawnConfig.h">
       <Filter>game\run</Filter>
     </ClInclude>
+    <ClInclude Include="game\run\SurvivorSubWeaponConfig.h">
+      <Filter>game\run</Filter>
+    </ClInclude>
     <ClInclude Include="game\run\SurvivorSubWeapons.h">
+      <Filter>game\run</Filter>
+    </ClInclude>
+    <ClInclude Include="game\run\SurvivorTraitInfo.h">
       <Filter>game\run</Filter>
     </ClInclude>
     <ClInclude Include="game\run\SurvivorUpgradeEffects.h">
@@ -875,20 +1373,11 @@
     <ClInclude Include="game\session\SessionBootstrap.h">
       <Filter>game\session</Filter>
     </ClInclude>
-    <ClInclude Include="game\session\state\CombatUiState.h">
-      <Filter>game\session\state</Filter>
+    <ClInclude Include="game\session\EditableValues.h">
+      <Filter>game\session</Filter>
     </ClInclude>
-    <ClInclude Include="game\session\state\NeonPresentationState.h">
-      <Filter>game\session\state</Filter>
-    </ClInclude>
-    <ClInclude Include="game\session\state\RunSessionState.h">
-      <Filter>game\session\state</Filter>
-    </ClInclude>
-    <ClInclude Include="game\session\state\TitleDemoState.h">
-      <Filter>game\session\state</Filter>
-    </ClInclude>
-    <ClInclude Include="game\session\state\ValidationState.h">
-      <Filter>game\session\state</Filter>
+    <ClInclude Include="game\session\JsonVectors.h">
+      <Filter>game\session</Filter>
     </ClInclude>
     <ClInclude Include="game\session\state\WorldResources.h">
       <Filter>game\session\state</Filter>
@@ -911,6 +1400,9 @@
     <ClInclude Include="game\ui\session\GameplayHud.h">
       <Filter>game\ui\session</Filter>
     </ClInclude>
+    <ClInclude Include="game\ui\session\HeroSelectScreen.h">
+      <Filter>game\ui\session</Filter>
+    </ClInclude>
     <ClInclude Include="game\ui\session\NeonMenuKit.h">
       <Filter>game\ui\session</Filter>
     </ClInclude>
@@ -920,7 +1412,13 @@
     <ClInclude Include="game\ui\session\SurvivorCompactHud.h">
       <Filter>game\ui\session</Filter>
     </ClInclude>
+    <ClInclude Include="game\ui\session\SurvivorCinematicOverlay.h">
+      <Filter>game\ui\session</Filter>
+    </ClInclude>
     <ClInclude Include="game\ui\session\SurvivorDamageNumbers.h">
+      <Filter>game\ui\session</Filter>
+    </ClInclude>
+    <ClInclude Include="game\ui\session\SurvivorHintBanner.h">
       <Filter>game\ui\session</Filter>
     </ClInclude>
     <ClInclude Include="game\ui\session\SurvivorItemScreen.h">
@@ -938,13 +1436,16 @@
     <ClInclude Include="game\ui\session\SurvivorUpgradePreview.h">
       <Filter>game\ui\session</Filter>
     </ClInclude>
+    <ClInclude Include="game\ui\session\TankOutline.h">
+      <Filter>game\ui\session</Filter>
+    </ClInclude>
     <ClInclude Include="game\ui\TankCombatNeonGeometry.h">
       <Filter>game\ui</Filter>
     </ClInclude>
-    <ClInclude Include="game\weapon\CombatTypes.h">
-      <Filter>game\weapon</Filter>
+    <ClInclude Include="game\ui\SolidSprite.h">
+      <Filter>game\ui</Filter>
     </ClInclude>
-    <ClInclude Include="game\weapon\WeaponMount.h">
+    <ClInclude Include="game\weapon\CombatTypes.h">
       <Filter>game\weapon</Filter>
     </ClInclude>
   </ItemGroup>

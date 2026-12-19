@@ -1,1224 +1,745 @@
 #include "game/run/session/SurvivorRunController.h"
-#include "game/editor/SurvivorHeroTable.h"
-#include "game/editor/SurvivorTuningPanel.h"
-#include "game/run/session/SurvivorRunShared.h"
-#include "game/session/GameplaySystems.h"
-#include "game/debug/MenuFlow.h"
-#include "game/settings/UserSettings.h"
+#include "GameStartMode.h"
+#include "RuntimeProfiler.h"
 #include "game/player/TankRunModifiers.h"
 #include "game/render/settings/ArenaCameraProfile.h"
-#include "RuntimeProfiler.h"
+#include "game/run/session/SurvivorPracticeBuild.h"
+#include "game/run/session/SurvivorRunShared.h"
+#include "game/session/GameplaySystems.h"
+#include "game/settings/UserSettings.h"
 #include <algorithm>
-#include <array>
-#include <cmath>
-#include <filesystem>
-#include <fstream>
-#include <iomanip>
-
-// 育つ戦車の試作の進行の中心（初期化・毎フレームの更新・調整パネル・画面の上の表示）。
-// 湧き方は SurvivorRunSpawns.cpp、部品と3択は SurvivorRunLoadout.cpp、結果画面は SurvivorRunResult.cpp、
-// 自動確認は SurvivorRunAutoTest.cpp に分けてある。
 
 namespace gameplay {
 
 using namespace survivorrun;
 
-void SurvivorRunController::Initialize()
+namespace {
+/// @brief 主砲の熱がこの割合を超えたら、案内を出す。
+constexpr float kHotRatio = 0.7f;
+constexpr float kRivalDefeatTimeScale = 0.3f;
+constexpr float kLevelUpTimeScale = 0.2f;
+/// @brief 持ち物の画面の、操作の案内の右端。
+constexpr float kInventoryHintRight = 1118.0f;
+/// @brief 欠片を積む、画面の外の余り。
+constexpr float kShardViewMargin = 2.0f;
+
+/// @brief 小分けの組み立てを次の区切りまで進める。まだ続きがあれば真。
+bool StepBuild(myEngine::InitializationTask& task)
 {
-    // ランの自機の効果を有効にする（形態・武器の効果は EquipPrimary で入れ直す）。
+    return !task.Advance();
+}
+} // namespace
+
+SurvivorRunController::SurvivorRunController(GameWorld& world)
+    : world_(world), cinematic_(world_), rival_(world_, config_, state_, cinematic_), hero_(world_, config_, state_, rival_),
+      roster_(world_, config_), spawner_(world_, config_, state_, rival_, random_,
+                                         {[this](Hint hint) {
+                                              QueueHint(hint);
+                                          },
+                                          [this](int rewards) {
+                                              if (config_.heroes.levelUps && rewards > 0) {
+                                                  levelUp_.Add(rewards);
+                                              }
+                                          }}),
+      warnings_(world_, config_, state_, spawner_), heals_(world_, config_, random_), look_(world_), pages_(world_, audio_, options_),
+      upgradeScreen_(world_, audio_, options_), cards_(config_, hero_),
+      levelUp_(world_, config_, state_, hero_, audio_, upgradeScreen_, pages_, random_),
+      inventory_(world_, config_, state_, hero_, upgradeScreen_, pages_), shop_(world_, config_, state_, hero_, pages_, random_,
+                                                                                {[this] {
+                                                                                     stages_.Leave();
+                                                                                 },
+                                                                                 [this] {
+                                                                                     stages_.StartNext();
+                                                                                 }}),
+      heroSelect_(config_, hero_, roster_, pages_,
+                  [this](size_t index) {
+                      StartHero(index);
+                  }),
+      recorder_(world_, config_, state_, options_, hero_, rival_, spawner_, shop_),
+      tutorialActions_({world_, config_, state_, hero_, spawner_, pickups_, heals_, levelUp_, audio_, recorder_, random_}),
+      tutorial_(world_, tutorialActions_), hud_(world_, config_, state_, hero_, rival_, tutorial_), pause_(world_, menuKit_, audio_, cards_,
+                                                                                                           [this](int selection) {
+                                                                                                               LeaveRun(selection);
+                                                                                                           }),
+      result_(world_, config_, state_, menuKit_, audio_, cards_,
+              [this](int selection) {
+                  LeaveRun(selection);
+              }),
+      resultText_(world_, config_, state_, hero_, roster_, shop_), sounds_(world_, state_, hero_, rival_, spawner_, hud_, pickups_, audio_),
+      killFeel_(world_, config_),
+      stages_({world_, config_, state_, hero_, rival_, spawner_, pickups_, heals_, levelUp_, shop_, hud_, random_}),
+      rewards_({world_, config_, state_, hero_, spawner_, pickups_, heals_, hud_, tutorial_, random_}),
+      tuning_(world_, config_, state_, spawner_, levelUp_, recorder_,
+              [this] {
+                  ApplyChangedConfig();
+              }),
+      practice_(world_,
+                [this](const char* prefab, const myEngine::Vector3& position, bool chase) {
+                    return spawner_.SpawnShape(prefab, position, chase);
+                }),
+      parts_{world_,
+             config_,
+             state_,
+             random_,
+             options_,
+             hero_,
+             roster_,
+             rival_,
+             spawner_,
+             pickups_,
+             heals_,
+             separation_,
+             look_,
+             cinematic_,
+             hints_,
+             hud_,
+             audio_,
+             recorder_,
+             pages_,
+             upgradeScreen_,
+             levelUp_,
+             inventory_,
+             shop_,
+             heroSelect_,
+             tutorial_,
+             tuning_,
+             pause_,
+             result_,
+             [this] {
+                 return IsPaused();
+             },
+             [this] {
+                 stages_.FinishWave();
+             }},
+      menuFlow_(parts_)
+{
+}
+
+bool SurvivorRunController::IsTitleDemo() const
+{
+    return world_.titleDemoController->IsTitleDemo();
+}
+
+bool SurvivorRunController::IsPlaying() const
+{
+    return world_.combatFlow->GetState() == GameFlowState::Playing && !state_.cleared;
+}
+
+myEngine::InitializationTask SurvivorRunController::BuildInitialization()
+{
+    // 自機の効果を有効にする（形態・武器の効果は、機体が主武器を構えるときに入れる）。
     TankRunModifiers modifiers{};
     modifiers.enabled = true;
     world_.resources.player_->SetRunModifiers(modifiers);
-    world_.presentation.showPostProfileOverlay_ = false;
-    world_.presentation.showLevelEditorPreview_ = false;
-    world_.presentation.showGameDebugConsole_ = false;
+    world_.developerView.Edit().showPostProfileOverlay = false;
+    world_.developerView.Edit().showLevelEditorPreview = false;
+    world_.developerView.Edit().showGameDebugConsole = false;
     world_.runVisualSettings->InitializeTankRunVisuals();
 
-    // 湧き方の設定と、敵戦車の性能（ランと同じ制作カタログ）を読む。読めなければ既定値で続ける。
+    ReadSettings();
+    co_await std::suspend_always{};
+    for (auto arena = PrepareArena(); StepBuild(arena);) {
+        co_await std::suspend_always{};
+    }
+    ConfigurePickups();
+    ConfigureTrails();
+    rewards_.ConnectKills();
+    spawner_.StartStage();
+    for (auto ui = CreateUi(); StepBuild(ui);) {
+        co_await std::suspend_always{};
+    }
+    rewards_.ConnectHits();
+    hero_.SetRevivedNotice([this] { return hud_.ShowRevived(); });
+    PrepareAutoTest();
+    // 音：タイトルの見本では鳴らさない。自動確認は音量0で鳴らして回数だけ数える。
+    if (!IsTitleDemo()) {
+        audio_.Initialize(config_.audio, options_.IsAutomatic());
+    }
+    SelectStartHero();
+    hints_.SetText(Hint::Move, hero_.ControlsText());
+    stages_.ApplySettings(0);
+    if (!IsTitleDemo() && (!autoTest_ || autoTest_->StartsAtBase())) {
+        heroSelect_.Open();
+        StartTutorialIfNeeded();
+    }
+}
+
+void SurvivorRunController::ReadSettings()
+{
     std::string error;
     if (!survivor::LoadSpawnConfig(ConfigPath(), config_, error)) {
         OutputDebugStringA(("[Survivor] " + error + "\n").c_str());
     }
-    fileExitOpenSeconds_ = config_.exitOpenSeconds;
-    fileRivalEnabled_ = config_.rival.enabled;
-    fileHeroStart_ = config_.heroes.start;
-    // MYENGINE_SURVIVOR_HERO=キー：出撃する機体を設定の start から替える（K6 で拠点の選ぶ画面にするまでの確認用）。
-    wchar_t heroKey[32]{};
-    if (const DWORD heroLength = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_HERO", heroKey, 32); heroLength > 0 && heroLength < 32) {
-        config_.heroes.start.clear();
-        for (DWORD i = 0; i < heroLength; ++i) {
-            config_.heroes.start.push_back(static_cast<char>(heroKey[i]));
-        }
-        heroStartFromEnv_ = true;
+    if (IsTitleDemo()) {
+        titleDemo_ = std::make_unique<SurvivorTitleDemo>(world_, config_, state_, spawner_, hero_, rival_, pickups_, heals_, options_);
+        titleDemo_->ApplyConfig();
     }
-    world_.presentation.heroUltimateRatio_ = -1.0f;
-    // ステージ1の宿敵は出さず、exitOpenSeconds 耐えたら出口を開く（計画書 p3 の G3）。
-    config_.rival.enabled = false;
+    tuning_.RememberFileValues();
+    // MYENGINE_SURVIVOR_HERO=キー：出撃する機体を設定の start から替える（確認用）。
+    char heroKey[32]{};
+    if (const DWORD length = GetEnvironmentVariableA("MYENGINE_SURVIVOR_HERO", heroKey, sizeof(heroKey)); length > 0 && length < sizeof(heroKey)) {
+        config_.heroes.start = heroKey;
+        heroFromEnvironment_ = true;
+    }
+    world_.actorNeonRenderer->SetUltimateGauge(-1.0f, 1.0f);
     tankcontent::Catalog content = tankcontent::DefaultCatalog();
     if (tankcontent::LoadCatalog(kContentPath, content, error)) {
         world_.resources.enemyManager_->SetEnemyCatalog(content);
     }
+}
 
+myEngine::InitializationTask SurvivorRunController::PrepareArena()
+{
     // レベルデータが置いた敵と出現領域を片付け、宿敵も出さない。
     world_.resources.enemy_->SetRunEncounterEnabled(false);
     world_.resources.enemyManager_->ClearRunActors();
     world_.resources.bulletManager_->ClearAll();
 
-    // 試作用の広い部屋に差し替え、自機とカメラを中央に置く。カメラは CombatFramePipeline が自機を追い、
-    // 部屋の外枠（ArenaBounds）からはみ出さないように止める。
-    if (!world_.resources.stage_->LoadRunMap(config_.arenaMap.c_str())) {
+    // カメラは CombatFramePipeline が自機を追い、部屋の外枠（ArenaBounds）からはみ出さないように止める。
+    auto& stage = *world_.resources.stage_;
+    if (!stage.LoadRunMap(config_.arenaMap)) {
         OutputDebugStringA("[Survivor] arena map could not be loaded\n");
+        stage.ClearBlocksForPreview();
     }
-    world_.presentation.stagePostCacheValid_ = false;
-    world_.resources.player_->ResetRunRoomState(kPlayerStart);
+    // 壁はここで初めて作る（読めなければ、先に読んである既定のマップで作る）。
+    for (auto blocks = stage.BuildBlocks(); StepBuild(blocks);) {
+        co_await std::suspend_always{};
+    }
+    auto& player = *world_.resources.player_;
+    player.ResetRunRoomState(kPlayerStart);
     // 熱は基本で持つ。全周のシールドとダッシュは使わない。
-    Player::ShieldConfig shield{};
-    shield.enabled = false;
-    world_.resources.player_->ConfigureSurvivorResources(config_.heat, shield);
-    world_.resources.player_->SetShiftDashEnabled(false);
-    world_.resources.player_->SetRightClickDashEnabled(false);
-    world_.presentation.playerStaminaRatio_ = 1.0f;
-    world_.presentation.playerStaminaExhausted_ = false;
+    player.GetWeapons().ConfigureHeat(config_.heat);
+    player.GetVitality().ConfigureShield({});
+    player.GetControls().SetDashButtons(false, false);
     world_.resources.camera->SetTranslate({kPlayerStart.x, kPlayerStart.y, world_.resources.camera->GetTranslate().z});
     world_.resources.camera->Update();
+}
 
-    // 自機が倒した敵は、経験値を直接渡さずに欠片を落とす。コールバックは衝突処理の途中から呼ばれるので、欠片の列に足すだけにする。
-    ConfigurePickups();
-    // 大五角は宝箱：倒すと、まだ持っていないレリックの2択を1つ貯める（D4）。全部持っていれば、軽い部品の出ない3択を1つ貯める。
-    ExpEnemy::SetPlayerExpDropCallback([this](const ExpEnemy& enemy, uint32_t value) {
-        // チュートリアルの敵は何も落とさない（欠片の段は、決めた場所に置く。必殺技の段で拾えない欠片を残さない。計画書 p12 の U2）。
-        if (tutorialStep_ >= 0) {
-            return;
-        }
-        // 機体の遊び方では、欠片の量は倒した敵の種類ごとのレベルポイント（H2）。
-        value = static_cast<uint32_t>((std::max)(0, WavePoints(enemy)));
-        OnHeroKill();
-        pickups_.Drop(enemy.GetWorldPosition(), value, random_);
-        expDropped_ += static_cast<int>(value);
-        // 途中の回復（計画書 p8 の F5）：まれにスパナ、中ボスは必ず。
-        DropHealPickup(enemy);
-        // 機体の遊び方では、お金（欠片）のほかは落とさない（計画書 p4 の H7）。
-    });
-
-    nextSwarm_ = config_.swarm.from;
-    ResetGrowth();
-    growthSpawned_ = 0;
-    growthAliveMax_ = 0;
-    surgesStarted_ = 0;
-    nextTank_ = config_.tanks.from;
-    nextBigPentagon_ = config_.bigPentagon.from;
-    timelineNext_ = 0;
-    ringWarning_.at = -1.0f;
-    midBosses_.clear();
-    healPickups_.clear();
-    hasLastPlayerPosition_ = false;
-    playerVelocity_ = {};
-    spawnSectors_ = {};
-    separationDeepPairs_ = 0;
-    separationDeepPairsMax_ = 0;
-
-    myEngine::TextStyle style{};
-    style.fontFamily = "Meiryo";
-    style.fontSize = 22;
-    style.color = {0.82f, 0.97f, 1.0f, 1.0f};
-    style.outlineThickness = 0;
-    style.padding = 4;
-    hudText_ = std::make_unique<myEngine::TextLabel>();
-    hudText_->Initialize(myEngine::SpriteCommon::GetInstance(), " ", style);
-    hudText_->SetPosition({24.0f, 16.0f});
-    auto bar = [](const myEngine::Vector2& position, const myEngine::Vector2& size, const myEngine::Vector4& color) {
-        auto sprite = std::make_unique<myEngine::Sprite>();
-        sprite->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/white512x512.png");
-        sprite->SetPosition(position);
-        sprite->SetSize(size);
-        sprite->SetColor(color);
-        sprite->Update();
-        return sprite;
-    };
-    // 画面の上端の経験値のゲージ。
-    expTrack_ = bar({0.0f, 0.0f}, {static_cast<float>(myEngine::WinApp::kClientWidth), 8.0f}, {0.05f, 0.09f, 0.12f, 0.85f});
-    expFill_ = bar({0.0f, 0.0f}, {0.0f, 8.0f}, {0.35f, 1.0f, 0.78f, 1.0f});
-    style.fontSize = 26;
-    style.color = {1.0f, 0.86f, 0.36f, 1.0f};
-    exitText_ = std::make_unique<myEngine::TextLabel>();
-    exitText_->Initialize(myEngine::SpriteCommon::GetInstance(), "出口が開いた  ─  光る輪に入ると区画クリア", style);
-    exitText_->SetPosition({24.0f, 52.0f});
-    // Q の部品の状態（画面の下の中ほど）。
-    style.fontSize = 24;
-    style.color = {1.0f, 0.62f, 0.30f, 1.0f};
-    qText_ = std::make_unique<myEngine::TextLabel>();
-    qText_->Initialize(myEngine::SpriteCommon::GetInstance(), " ", style);
-    qText_->SetPosition({520.0f, 676.0f});
-    // 出撃中の袋（左上の2行目）。武器の枠を使う遊び方だけで出す。
-    style.fontSize = 20;
-    style.color = {0.80f, 0.90f, 1.0f, 1.0f};
-    lootText_ = std::make_unique<myEngine::TextLabel>();
-    lootText_->Initialize(myEngine::SpriteCommon::GetInstance(), " ", style);
-    lootText_->SetPosition({24.0f, 48.0f});
-    itemScreen_.Initialize(ScreenIconPaths());
-    // 最小の案内。文字は案内ごとに作り、遊んでいる間は書き換えない（描画中の SetText は落ちる原因になるため）。
-    hintPanel_ = bar({190.0f, 548.0f}, {900.0f, 46.0f}, {0.01f, 0.03f, 0.05f, 0.80f});
-    style.fontSize = 21;
-    style.color = {0.92f, 0.98f, 1.0f, 1.0f};
-    // 選択の案内は、3択の間に止めるかスローにするか（choices.pause）で文を変える。2番目と3番目のどちらかを使う。
-    static constexpr std::array<const char*, static_cast<size_t>(Hint::Count)> kHintTexts{
-        "WASD 移動 ／ 左クリック 撃つ",
-        "撃ち続けると熱がたまる。上限を超えるとオーバーヒートで少しの間撃てない",
-        "画面の端の「！」の方向から、三角の群れが来る",
-        "赤い破線の円：まわりを三角に囲まれる。早めに円の外へ抜ける",
-        "宿敵を倒すと出口が開く"};
-    for (size_t i = 0; i < hintTexts_.size(); ++i) {
-        hintTexts_[i] = std::make_unique<myEngine::TextLabel>();
-        hintTexts_[i]->Initialize(myEngine::SpriteCommon::GetInstance(), kHintTexts[i], style);
-        hintTexts_[i]->SetAnchorPoint({0.5f, 0.5f});
-        hintTexts_[i]->SetPosition({640.0f, 571.0f});
+myEngine::InitializationTask SurvivorRunController::CreateUi()
+{
+    hud_.CreateLabels();
+    co_await std::suspend_always{};
+    // タイトルの見本では画面を開かないので、作らない。
+    if (!IsTitleDemo()) {
+        pages_.Initialize();
     }
-    // 演出の上下の黒い帯と題字。
-    cineBarTop_ = bar({0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.92f});
-    cineBarBottom_ = bar({0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.92f});
-    style.fontSize = 40;
-    style.color = {1.0f, 0.55f, 0.45f, 1.0f};
-    // 題字は文字ごとに1つ作り、遊んでいる間は文字を変えない。
-    auto title = [&](const char* text) {
-        auto label = std::make_unique<myEngine::TextLabel>();
-        label->Initialize(myEngine::SpriteCommon::GetInstance(), text, style);
-        label->SetAnchorPoint({0.5f, 0.5f});
-        label->SetPosition({static_cast<float>(myEngine::WinApp::kClientWidth) * 0.5f, static_cast<float>(myEngine::WinApp::kClientHeight) - 43.0f});
-        return label;
-    };
-    cineTitleIntro_ = title("宿敵　出現");
-    cineTitleDefeat_ = title("宿敵　撃破");
-    for (size_t i = 0; i < survivor::kFormCount; ++i) {
-        const auto& form = config_.forms[i];
-        cineTitleForms_[i] = title((std::string(form.stage >= 2 ? "進化　" : "形態　") + form.name).c_str());
-    }
-    // 群れの予告の「！」。
-    style.fontSize = 64;
-    style.color = {1.0f, 0.25f, 0.25f, 1.0f};
-    for (auto& warning : warningTexts_) {
-        warning = std::make_unique<myEngine::TextLabel>();
-        warning->Initialize(myEngine::SpriteCommon::GetInstance(), "！", style);
-    }
-
-    // 結果画面：暗い板の上に、生き延びた時間・レベル・撃破数・形態・部品と、もう1回／タイトルへ。
-    resultPanel_ = bar({240.0f, 205.0f}, {800.0f, 500.0f}, {0.01f, 0.03f, 0.05f, 0.82f});
-    style.fontSize = 24;
-    style.color = {0.86f, 0.97f, 1.0f, 1.0f};
-    style.outlineThickness = 2;
-    resultText_ = std::make_unique<myEngine::TextLabel>();
-    resultText_->Initialize(myEngine::SpriteCommon::GetInstance(), " ", style);
-    resultText_->SetPosition({290.0f, 225.0f});
-    style.fontSize = 28;
-    style.color = {0.48f, 1.0f, 0.66f, 1.0f};
-    resultMenu_ = std::make_unique<myEngine::TextLabel>();
-    resultMenu_->Initialize(myEngine::SpriteCommon::GetInstance(), " ", style);
-    resultMenu_->SetPosition({290.0f, 612.0f});
-    fpsClock_ = std::chrono::steady_clock::now();
-    RefreshHud();
+    co_await std::suspend_always{};
+    hints_.Initialize();
+    co_await std::suspend_always{};
+    cinematic_.CreateUi();
+    co_await std::suspend_always{};
+    warnings_.CreateUi();
+    resultText_.CreateUi();
+    uiReady_ = true;
+    co_await std::suspend_always{};
+    recorder_.Start();
+    hud_.RefreshLabels();
     QueueHint(Hint::Move);
-
-    // ダメージの数字。命中の通知は衝突処理の途中から来るので、控えるだけにして、更新で位置を決める。
-    damageNumbers_.Initialize();
-    compactHud_.Initialize();
-    playerNumbers_.Initialize();
+    for (auto hud = hud_.BuildInitialization(); StepBuild(hud);) {
+        co_await std::suspend_always{};
+    }
     menuKit_.Initialize();
-    focusLostSeen_ = world_.resources.input_->GetFocusLostCount();
-    // 強化の画面（計画書 p9 の L1）は板が多いので、使う設定のときだけ作る。
-    if (LevelUpScreenOn() && !world_.demo.titleDemo_) {
-        levelUpScreen_.Initialize();
+    co_await std::suspend_always{};
+    pause_.Initialize();
+    // 強化の画面は板が多いので、使う設定のときだけ作る。
+    if (config_.hud.levelUpScreen && !IsTitleDemo()) {
+        upgradeScreen_.Initialize();
     }
-    lastHpLost_ = world_.resources.player_->GetSurvivorHpLost();
-    ApplyDamageNumberConfig();
-    // 与えたダメージは、機体の Q のゲージにもなる（H5）。
-    ExpEnemy::SetPlayerDamageCallback([this](const ExpEnemy& enemy, uint32_t amount) {
-        damageNumbers_.Spawn(enemy.GetCollisionId(), enemy.GetWorldPosition(), amount,
-                             world_.resources.player_->GetStats().bulletDamage * config_.damageNumbers.bigRatio, ExpEnemy::IsHitCritical());
-        // 倒れた敵は、管の辺がそのまま割れて飛ぶ（計画書 p10 の20章）。
-        if (enemy.GetHp() <= 0) {
-            world_.combatEffects->SpawnBrokenTube(enemy);
-        }
-        AddUltimateCharge(static_cast<float>(amount));
-        damageDealt_ += amount;
-        // パーク「吸い取る装甲」：与えたダメージの一部で回復する（端数は貯める。衝突処理の途中なので HP を足すだけ）。
-        if (HasPerk(survivor::PerkId::Lifesteal)) {
-            lifestealRemainder_ += static_cast<float>(amount) * PerkValue(survivor::PerkId::Lifesteal);
-            const int heal = static_cast<int>(lifestealRemainder_);
-            if (heal > 0) {
-                lifestealRemainder_ -= static_cast<float>(heal);
-                world_.resources.player_->HealRunPlayer(heal);
-            }
-        }
-    });
-    Enemy::SetDamageCallback([this](const myEngine::Vector3& position, uint32_t amount) {
-        damageNumbers_.Spawn(0, position, amount, world_.resources.player_->GetStats().bulletDamage * config_.damageNumbers.bigRatio);
-        AddUltimateCharge(static_cast<float>(amount));
-        damageDealt_ += amount;
-    });
+}
 
-    wchar_t automatic[8]{};
-    const DWORD length = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_AUTOTEST", automatic, 8);
-    if (!world_.demo.titleDemo_ && length > 0) {
-        const std::wstring mode(automatic);
-        autoTest_ = mode == L"tour"   ? AutoTest::Tour
-                    : mode == L"perf" ? AutoTest::Perf
-                    : mode[0] == L'1' ? AutoTest::Sector
-                                      : AutoTest::None;
+void SurvivorRunController::PrepareAutoTest()
+{
+    if (!IsTitleDemo()) {
+        options_.Read();
     }
-    // 速さの確認（MYENGINE_SURVIVOR_SPEED_TEST=1、auto なら20秒で書き出して終わる）。
-    wchar_t speedTest[8]{};
-    if (!world_.demo.titleDemo_ && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_SPEED_TEST", speedTest, 8) > 0) {
-        speedTest_ = true;
-        speedTestAutoQuit_ = std::wstring(speedTest) == L"auto";
+    random_.seed(options_.ChooseSeed());
+    autoTest_ = MakeSurvivorAutoTest(parts_);
+    if (options_.speedTest) {
+        speedTest_ = std::make_unique<SurvivorSpeedTest>(parts_);
     }
-    if (autoTest_ == AutoTest::Perf) {
-        // 図形を200体に保ち、敵戦車8体と大五角3体を最初から出す。形態の2択と出口は出さない。
-        config_.shapeTargetAlive = {{0.0f, 200.0f}};
-        config_.shapeOvertimePerMinute = 0.0f;
-        config_.maxSpawnsPerSecond = 100.0f;
-        config_.swarmCount = 0;
-        config_.tanks = {0.0f, 1.0f, 8};
-        config_.bigPentagon = {0.0f, 4.0f, 3};
-        config_.exitOpenSeconds = 9999.0f;
-        formStage_ = 2;
-    }
-    // 自動確認は決まった種で同じ出撃にする。MYENGINE_SURVIVOR_SEED=数 なら、その種にする（機体ごとに何回か通して比べる。K8）。
-    uint32_t seed = autoTest_ != AutoTest::None ? 20261028u : static_cast<uint32_t>(GetTickCount64());
-    wchar_t seedText[16]{};
-    if (autoTest_ != AutoTest::None && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_SEED", seedText, 16) > 0) {
-        seed = static_cast<uint32_t>(_wtoi(seedText));
-    }
-    random_.seed(seed);
-    if (autoTest_ != AutoTest::None) {
-        world_.presentation.debugPlayerNoDamage_ = true;
-        world_.resources.player_->SetDebugNoDamage(true);
-        std::filesystem::create_directories(kAutoTestDirectory);
-        sampleStart_ = std::chrono::steady_clock::now();
-        StartMortalTest(seed);
-        wchar_t formName[16]{};
-        const DWORD formLength = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_FORM", formName, 16);
-        if (formLength > 0 && std::wstring(formName) == L"twin") {
-            autoFormIndex_ = static_cast<size_t>(survivor::FormId::Twin);
-        }
-        // MYENGINE_SURVIVOR_FORM2=triple など：進化（第2段）で選ぶ形態。形態の名前は英字だけなので、1文字ずつ char に移す。
-        wchar_t form2Name[24]{};
-        const DWORD form2Length = GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_FORM2", form2Name, 24);
-        for (DWORD c = 0; c < form2Length && c < 24; ++c) {
-            autoForm2Key_.push_back(static_cast<char>(form2Name[c]));
-        }
-        // MYENGINE_SURVIVOR_SEPARATION=0：敵どうしの押し離しを止める（fps の比べ方の確認用）。
-        wchar_t separation[4]{};
-        if (GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_SEPARATION", separation, 4) > 0 && separation[0] == L'0') {
-            separationEnabled_ = false;
-        }
-        // 四隅の確認では、指定があれば最初から形態に変えて、止まった自機の形を写す。
-        autoTourForm_ = formLength > 0;
-        // MYENGINE_SURVIVOR_RIVAL_AT=秒：宿敵が現れる区画の時刻を早める（宿敵の演出の確認用）。
-        wchar_t rivalAt[16]{};
-        if (GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_RIVAL_AT", rivalAt, 16) > 0) {
-            config_.exitOpenSeconds = (std::max)(1.0f, static_cast<float>(_wtof(rivalAt)));
+}
+
+void SurvivorRunController::SelectStartHero()
+{
+    roster_.Load(options_.IsAutomatic());
+    if (!heroFromEnvironment_) {
+        // 1台だけの版は、タイトルで選んだ機体。はじめての説明は、説明の文が合う start の機体で行う。そうでない版は、前に選んだ機体。
+        const bool chosen = !IsTitleDemo() && !GameStartSession::IsTutorialRequested();
+        const std::string key = !config_.heroes.single ? roster_.GetSave().selected : chosen ? GameStartSession::GetHeroKey() : std::string();
+        if (!key.empty()) {
+            config_.heroes.start = key;
         }
     }
-    // 形態の選択は無い（武器の形のまま）。
-    formStage_ = 2;
-    // MYENGINE_SURVIVOR_FULL_RUN=1：自動確認で3ステージを通す（ステージ1・2は45秒で出口が開く）。
-    wchar_t fullRun[4]{};
-    if (autoTest_ == AutoTest::Sector && GetEnvironmentVariableW(L"MYENGINE_SURVIVOR_FULL_RUN", fullRun, 4) > 0 && fullRun[0] == L'1') {
-        autoFullRun_ = true;
+    StartHero(roster_.FindUsable(config_.heroes.start, practice_.IsOn()));
+}
+
+void SurvivorRunController::StartHero(size_t index)
+{
+    if (config_.heroes.heroes.empty() || !hero_.Select(index)) {
+        return;
     }
-    baseBulletDamage_ = world_.resources.player_->GetStats().bulletDamage;
-    ResetEliteTimers();
-    // 音：タイトルの見本では鳴らさない。自動確認は音量0で鳴らして回数だけ数える。
-    if (!world_.demo.titleDemo_) {
-        audio_.Initialize(config_.audio, autoTest_ != AutoTest::None);
-    }
-    // 機体の遊び方（計画書 p4）なら、機体の主武器1つを枠に入れる。そうでなければ拠点の武器3つ。
-    // 機体は、前に選んだ機体（環境変数で決めていなければ）。使えない機体なら StartHero が使える機体へ替える。
-    LoadHeroSaveFile();
-    if (!heroStartFromEnv_ && !heroSave_.selected.empty() && !config_.heroes.single) {
-        config_.heroes.start = heroSave_.selected;
-    }
-    StartHero();
-    hintTexts_[static_cast<size_t>(Hint::Move)]->SetText(HeroControlsText());
-    // 技の状態の一行は、画面の左下から出す（右端からはみ出さないように）。
-    qText_->SetPosition({24.0f, 676.0f});
-    ApplyStageSettings(0);
-    // 出撃の前に、拠点の画面で持っていく武器を選ぶ。タイトルの見本と、四隅・fps の自動確認では出さない。
-    // 機体の遊び方では、拠点で機体を選ぶ・解放する（K6）。
-    if (!world_.demo.titleDemo_ && autoTest_ != AutoTest::Tour && autoTest_ != AutoTest::Perf) {
-        OpenBaseScreen();
-        StartTutorialIfNeeded();
-    }
-    // 出口の案内は、袋の一行の下へずらす。
-    if (exitText_) {
-        exitText_->SetPosition({24.0f, 80.0f});
+    state_.expRemainder = 0.0f;
+    state_.expBonus = 0;
+    heals_.ResetStats();
+    recorder_.ResetShake();
+    options_.ApplyStartBuild(hero_);
+    hero_.Deploy();
+}
+
+void SurvivorRunController::StartTutorialIfNeeded()
+{
+    const bool requested = GameStartSession::ConsumeTutorialRequest();
+    if (requested && config_.heroes.single && config_.hud.levelUpScreen && !options_.IsAutomatic() && !options_.speedTest && !IsTitleDemo()) {
+        tutorial_.Start();
     }
 }
 
 void SurvivorRunController::Update(float dt)
 {
     myEngine::RuntimeProfiler::CpuScope scope("Survivor Update");
-    // 自動で撃つのは、戦っている間に機体の入力を読むとき（UpdateHeroInput）だけ入れる。ショップ・持ち物・ポーズでは撃たない。
-    world_.resources.player_->SetAutoFire(false);
-    if (world_.combat.phase_ != Phase::kMain) {
-        // 始まりのフェードインの間も、今の見た目と自機の形にしておく（計画書 p11 の B3 の5。前は既定の見た目と前の自機が約1秒出ていた）。
-        ApplyNeonLook(0.0f);
-        UpdateTankPose(0.0f);
-        UpdateBossTankPose(0.0f);
+    // 自動で撃つのは、戦っている間に機体の入力を読むとき（UpdateHeroInput）だけ入れる。画面を開いている間は撃たない。
+    world_.resources.player_->GetControls().SetAutoFire(false);
+    if (world_.combatFlow->GetPhase() != Phase::kMain) {
+        // 始まりのフェードインの間も、今の見た目と自機の形にしておく。
+        UpdateNeonLook(0.0f);
+        UpdateTankLook(0.0f);
         return;
     }
-    if (autoTest_ == AutoTest::Tour) {
-        UpdateTourAutoTest(dt);
+    if (options_.IsAutomatic() && autoTest_ && autoTest_->ReplacesRun()) {
+        autoTest_->Update(dt);
         return;
     }
-    if (world_.demo.titleDemo_) {
-        UpdateTitleDemoBot();
+    if (titleDemo_) {
+        titleDemo_->Update(dt);
     } else {
-        UpdateTuningPanel();
-        DrawPracticePanel();
+        UpdatePanels();
     }
     UpdateCinematic(dt);
-    SampleFps();
-    ReportMenuFlow();
-    if (world_.demo.titleDemo_) {
-        // タイトルの後ろでは、入力を読まない。
-    } else if (pauseOpen_) {
-        UpdatePause(dt);
-    } else if (TryOpenPause()) {
-        // 止めた更新では、ほかの操作を受けない。
-    } else if (heroLevelUpOpen_ && LevelUpScreenOn()) {
-        UpdateLevelUpScreen(dt);
-    } else if (restRoomOpen_ || heroLevelUpOpen_) {
-        UpdateScreenInput();
-    } else if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing && !cleared_) {
-        // 出撃前の拠点の画面。E（機体の遊び方では Tab。E は技）で持ち物の画面を開け閉めする。開いている間は、武器の操作を受け付けない。
-        if (baseScreenOpen_) {
-            UpdateScreenInput();
-        } else if (autoTest_ == AutoTest::None && tutorialStep_ < 0 && world_.resources.input_->IsKeyTriggered(DIK_TAB)) {
-            // 自動確認の間は、本物のキーボードで開かない（隠した窓でもキーを読むので、Tab を押すと止まっていた）。
-            inventoryOpen_ ? CloseInventory() : OpenInventory();
-        } else if (inventoryOpen_ && LevelUpScreenOn()) {
-            UpdateLevelUpScreen(dt);
-            // Esc（コントローラーは B）でも閉じる。
-            if (autoTest_ == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_ESCAPE)) {
-                CloseInventory();
-            }
-        } else if (inventoryOpen_) {
-            UpdateScreenInput();
-        } else {
-            UpdateHeroInput();
-        }
+    recorder_.SampleFps();
+    menuFlow_.Update();
+    UpdateScreens(dt);
+    if (IsPlaying()) {
+        levelUp_.UpdateMoment(dt, IsPaused());
     }
-    // 区画が終わったり倒れたりしたら、持ち物の画面は閉じる。
-    if (inventoryOpen_ && (world_.combat.combatFlow_.GetState() != GameFlowState::Playing || cleared_)) {
-        CloseInventory();
-    }
-    // 区画の時計・湧き方・欠片は、3択を止めずに開いている間のスローに合わせて遅くし、選ぶ画面の間と調整パネルで止めた間は止める。
-    if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing && !cleared_) {
-        UpdateLevelUpMoment(dt);
-    }
+    // 区画の時計・湧き方・欠片は、スローに合わせて遅くし、画面を開いている間は止める。
     const float gameDt = IsPaused() ? 0.0f : dt * GetTimeScale();
-    if (world_.combat.combatFlow_.GetState() == GameFlowState::Playing && !cleared_) {
-        // はじめての説明の間は、時間を進めず、敵も湧かせない。
-        // 試す場（計画書 p13 の A3）も、時計と湧きと欠片を止める。
-        const bool guiding = tutorialStep_ >= 0 || practiceOn_;
-        elapsed_ += guiding ? 0.0f : gameDt;
-        // 主武器が技の部品（拡散連射）の機体は、主武器の武器の弾を撃たない（UpdateBurstGun が出す）。
-        world_.resources.player_->SetSurvivorFireLocked(HeroPrimaryLocked());
-        UpdateHeroAbilities(gameDt);
-        runSeconds_ += guiding ? 0.0f : gameDt;
-        if (tutorialStep_ >= 0 && gameDt > 0.0f) {
-            UpdateTutorial(gameDt);
-        }
-        UpdatePractice(gameDt);
-        const PlayerHeat& heat = world_.resources.player_->GetHeat();
-        if (heat.GetHeat() >= heat.GetMaxHeat() * 0.7f) {
-            heatHighSeconds_ += gameDt;
-        }
-        {
-            myEngine::RuntimeProfiler::CpuScope spawnScope("Survivor Spawns");
-            if (speedTest_) {
-                UpdateSpeedTest(gameDt);
-            } else if (!guiding) {
-                UpdateSpawns(gameDt);
-                if (!world_.demo.titleDemo_) {
-                    UpdateTimeline();
-                }
-            }
-        }
-        myEngine::RuntimeProfiler::CpuScope shardScope("Survivor Shards / Q / Separation");
-        if (!guiding) {
-            AddExperience(pickups_.Update(gameDt, world_.resources.player_->GetWorldPosition(),
-                                      HasPerk(survivor::PerkId::Magnet) ? 1.0f + PerkValue(survivor::PerkId::Magnet) : 1.0f, false));
-        }
-        UpdateBagText(gameDt);
-        UpdateHealPickups(gameDt);
-        // 案内のきっかけ：熱が7割を超えた。
-        if (heat.GetHeat() >= heat.GetMaxHeat() * 0.7f) {
-            QueueHint(Hint::Heat);
-        }
-        UpdateHints(dt);
-        if (gameDt > 0.0f) {
-            UpdateMoveDirection(gameDt);
-        }
-        ApplyNeonLook(dt);
-        if (world_.resources.bulletManager_) {
-            world_.resources.bulletManager_->SetBlastShake(config_.hud.blastShake);
-        }
-        CountShake(dt);
-        UpdateTankPose(gameDt);
-        UpdateBossTankPose(gameDt);
-        UpdateBossAttacks(gameDt);
-        if (gameDt > 0.0f && separationEnabled_) {
-            const auto separationStart = std::chrono::steady_clock::now();
-            SeparateEnemies();
-            separationSeconds_ += std::chrono::duration<double>(std::chrono::steady_clock::now() - separationStart).count();
-            ++separationCalls_;
-        }
-        if (gameDt > 0.0f && !speedTest_) {
-            UpdateElites(gameDt);
-        }
-        UpdateThreat();
-        // exitOpenSeconds で宿敵が現れ、倒すと出口が開く（OnRivalDefeated）。宿敵を使わない設定なら、時間で出口を開く。
-        if (!rivalSpawned_ && elapsed_ >= config_.exitOpenSeconds) {
-            if (config_.rival.enabled) {
-                SpawnRival();
-            } else {
-                // 機体の遊び方：波の時間が終わったら、出口を歩かずにそのまま波の間へ（H1）。
-                FinishWave();
-            }
-        }
+    if (IsPlaying()) {
+        UpdatePlay(dt, gameDt);
     }
-    {
-        myEngine::RuntimeProfiler::CpuScope numbersScope("Survivor Damage Numbers");
-        damageNumbers_.Update(
-            dt,
-            [this](const myEngine::Vector3& world) {
-                return world_.gameplayHud->WorldToScreen(world);
-            },
-            world_.resources.player_->GetWorldPosition());
-        UpdateCompactHud(dt);
-        if (tutorialGoalTimer_ > 0.0f) {
-            tutorialGoalTimer_ = (std::max)(0.0f, tutorialGoalTimer_ - dt);
-        }
-        if (tutorialStep_ >= 0 || tutorialGoalTimer_ > 0.0f) {
-            QueueTutorial();
-            if (tutorialStep_ >= 0 && heroLevelUpOpen_) {
-                tutorialTime_ += dt;
-                QueueCardHints();
-            }
-        }
-        if (inventoryOpen_ && LevelUpScreenOn()) {
-            menuKit_.Begin();
-            menuKit_.Hints({{{"Esc"}, "B", "もどる"}}, world_.resources.input_->IsGamepadActive(), 1118.0f);
-            menuKit_.End();
-        }
-        UpdatePlayerNumbers(dt);
-    }
-    hudRefresh_ -= dt;
-    if (hudRefresh_ <= 0.0f) {
-        hudRefresh_ = 0.1f;
-        myEngine::RuntimeProfiler::CpuScope hudScope("Survivor HUD");
-        RefreshHud();
-    }
-    // 結果画面：出た最初の更新で遊んだ記録を書く。R キーで、その場からもう1回。
-    if (IsResultVisible()) {
-        if (!runLogWritten_) {
-            runLogWritten_ = true;
-            AppendPlayLog(cleared_ ? "clear" : "dead");
-            AwardHeroPoints();
-            WriteRunLog();
-            RefreshResult(world_.combat.resultSelection_);
-        }
-        if (UsesResultScreen()) {
-            UpdateResultScreen(dt);
-        } else if (autoTest_ == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_R)) {
-            world_.combat.resultSelection_ = 0;
-            world_.combatFlow->ConfirmResultSelection();
-            return;
-        }
+    UpdateOverlays(dt);
+    if (world_.combatFlow->IsResultShown() && UpdateResult(dt)) {
+        return;
     }
     UpdateAudio(dt);
-    myEngine::RuntimeProfiler::CpuScope autoTestScope("Survivor AutoTest");
-    if (autoTest_ == AutoTest::Sector && autoMortal_) {
-        UpdateMortalAutoTest(dt);
-    } else if (autoTest_ == AutoTest::Sector) {
-        UpdateSectorAutoTest(dt);
-    } else if (autoTest_ == AutoTest::Perf) {
-        UpdatePerfAutoTest(dt);
-    }
+    UpdateAutoTest(dt);
 }
 
-void SurvivorRunController::ApplyNeonLook(float dt)
+void SurvivorRunController::UpdatePanels()
 {
-    auto& out = world_.presentation.runNeonLook_;
-    const auto& look = config_.glow.neon;
-    if (!look.enabled) {
-        out = {};
-    }
-    out.smallEnemyHpBars = config_.damageNumbers.enemyHpBars;
-    // 文字を減らした HUD（計画書 p9 の H4）：弧の代わりに自機の下のバー。開発用の小さな窓は、調整パネルを開いている間だけ出す。
-    out.playerHpArc = !CompactHud();
-    out.playerUltimateArc = !CompactHud();
-    out.playerStaminaArcs = !CompactHud();
-    out.hideDevWindows = CompactHud() && !tuningOpen_ && !heroTableOpen_ && !practiceOpen_;
-    out.hurtText = !HurtNumbers();
-    out.hurtShake = HurtNumbers() ? config_.hud.hurtShake : 1.0f;
-    out.playerTank = look.enabled && config_.glow.tank.enabled;
-    // 爆発・破片・副武器（計画書 p10 の16章の M3）。粒子は、立体の粒ではなく線の粒で出す（白い玉は出さない）。
-    const auto& effects = config_.glow.effects;
-    out.tubeEffects = look.enabled && effects.enabled;
-    out.effectLine = effects.line;
-    out.effectBrightness = effects.brightness;
-    // 敵が多いときだけ、破片と火花を減らす。
-    const float thin = 1.0f + (effects.crowd - 1.0f) * neonCrowd_;
-    out.effectDebris = effects.debris * thin;
-    out.effectSparks = effects.sparks * thin;
-    out.effectGlow = effects.glow;
-    out.effectBirth = effects.birth;
-    out.effectFlash = effects.flash;
-    out.effectEdges = effects.edges;
-    out.edgeSpeed = effects.edgeSpeed;
-    out.edgeVary = effects.edgeVary;
-    out.edgeHold = effects.edgeHold;
-    out.edgeGap = effects.edgeGap;
-    out.edgeShift = effects.edgeShift;
-    out.edgeBright = effects.edgeBright;
-    out.edgeDrag = effects.edgeDrag;
-    out.edgeLong = effects.edgeLong;
-    out.edgeBlink = effects.edgeBlink;
-    out.calmBlink = effects.calmBlink || usersettings::Get().calm;
-    out.effectSoft = effects.soft;
-    out.effectSoftLife = effects.softLife;
-    out.effectOverlap = effects.overlap;
-    out.tankPlate = out.tubeEffects ? effects.plate : 1.0f;
-    out.tankPlateFeather = out.tubeEffects ? effects.plateFeather : 0.0f;
-    out.effectRing = effects.ring;
-    out.effectClearRadius = out.tubeEffects ? effects.clearRadius : 0.0f;
-    out.effectClearAlpha = effects.clearAlpha;
-    out.effectClearCenter = world_.resources.player_->GetWorldPosition();
-    out.tankTopMost = out.playerTank && out.tubeEffects && effects.topMost;
-    myEngine::ParticleManager::GetInstance()->SetNeonTriangleEffectMode(
-        out.tubeEffects ? myEngine::ParticleManager::NeonTriangleEffectMode::Outline
-                        : static_cast<myEngine::ParticleManager::NeonTriangleEffectMode>(world_.presentation.neonTriangleEffectMode_));
-    myEngine::Object3dCommon::GetInstance()->SetDebugUiEnabled(!out.hideDevWindows);
-    if (!look.enabled) {
-        return;
-    }
-    out.enemyCoreWhite = look.enemyCoreWhite;
-    out.enemyCoreIntensity = look.enemyCoreIntensity;
-    out.enemyHaloIntensity = look.enemyHaloIntensity;
-    out.enemyHaloWidth = look.enemyHaloWidth;
-    out.enemyColor = look.enemyColor;
-    out.enemyFlatBody = look.flatBody;
-    out.enemyLine = look.enemyLine;
-    out.nebula = look.nebula;
-    out.colorShift = look.colorShift;
-    out.persistence = look.persistence;
-    out.scanline = look.scanline;
-    out.temporal = look.temporal;
-    out.nearGlow = look.nearGlow;
-    out.nearGlowRadius = look.nearGlowRadius;
-    out.worldGrid = look.worldGrid;
-    out.localGrid = look.localGrid;
-    out.enemyGrid = look.enemyGrid;
-    out.walls = look.walls;
-    out.floorLight = look.floorLight;
-    // 自動の露出合わせ：敵が多いほどブルームを弱める（0.5秒ほどでならす）。
-    const float crowd = (std::clamp)(static_cast<float>(CountAlive().total) / (std::max)(1.0f, look.crowdCount), 0.0f, 1.0f);
-    neonCrowd_ += (crowd - neonCrowd_) * (1.0f - std::exp(-(std::max)(0.0f, dt) * 2.0f));
-    out.bloom = (std::max)(0.0f, look.bloom * (1.0f + (look.crowdBloom - 1.0f) * neonCrowd_));
+    const bool keys = !options_.IsAutomatic();
+    tuning_.Update(keys);
+    practice_.DrawPanel(keys, state_.damageDealt, [this] { return DrawPracticeBuild(config_, hero_, [this](size_t index) { StartHero(index); }); });
 }
 
-bool SurvivorRunController::NeedleShots() const
+void SurvivorRunController::UpdateCinematic(float dt)
 {
-    return config_.glow.neon.enabled && config_.glow.needle.enabled;
-}
-
-bool SurvivorRunController::BossTankLook() const
-{
-    return config_.glow.neon.enabled && config_.glow.tank.enabled && config_.glow.bossTank.enabled;
-}
-
-void SurvivorRunController::UpdateBossTankPose(float dt)
-{
-    auto& out = world_.presentation.runNeonLook_;
-    out.bossTank = BossTankLook();
-    if (!out.bossTank || !world_.resources.enemy_) {
-        bossPoseReady_ = false;
-        return;
-    }
-    const auto& look = config_.glow.bossTank;
-    const auto& tank = config_.glow.tank;
-    const myEngine::Vector3 position = world_.resources.enemy_->GetWorldPosition();
-    if (dt > 0.0f) {
-        const myEngine::Vector3 moved = position - bossLastPosition_;
-        const float distance = std::sqrt(moved.x * moved.x + moved.y * moved.y);
-        // 出た直後や瞬間移動は、動いたことにしない。車体は動いた向きへ回り、止まっている間は回らない。
-        if (bossPoseReady_ && distance < 2.0f) {
-            constexpr float kPi = 3.14159265f;
-            constexpr float kTreadSide = 0.78f;
-            const float speed = distance / dt;
-            bossSpeed_ += (speed - bossSpeed_) * (1.0f - std::exp(-dt * 14.0f));
-            float turned = 0.0f;
-            if (speed > 0.3f) {
-                const float difference = std::remainder(std::atan2(moved.y, moved.x) - bossHullAngle_, 2.0f * kPi);
-                turned = difference * (1.0f - std::exp(-dt * tank.turn * 0.5f));
-                bossHullAngle_ = std::remainder(bossHullAngle_ + turned, 2.0f * kPi);
-            }
-            const float forward = moved.x * std::cos(bossHullAngle_) + moved.y * std::sin(bossHullAngle_);
-            bossTreadLeft_ = std::fmod(bossTreadLeft_ + (forward - turned * kTreadSide) * tank.flow, 1900.0f);
-            bossTreadRight_ = std::fmod(bossTreadRight_ + (forward + turned * kTreadSide) * tank.flow, 1900.0f);
+    const SurvivorCinematic::Frame frame{world_.combatFlow->IsResultShown(), rival_.IsActive(), config_.hud.cinematicTilt};
+    switch (cinematic_.Update(dt, frame, random_)) {
+    case SurvivorCinematic::Event::FightStarted:
+        QueueHint(Hint::Rival);
+        break;
+    case SurvivorCinematic::Event::DefeatFinished:
+        stages_.DropRivalExperience(cinematic_.GetAnchor());
+        if (!autoTest_ || !autoTest_->FinishAtRivalDefeat()) {
+            stages_.FinishRival();
         }
-        bossLastPosition_ = position;
-        bossPoseReady_ = true;
+        break;
+    case SurvivorCinematic::Event::None:
+        break;
     }
-    out.bossTankScale = look.scale;
-    out.bossTankBrightness = look.brightness;
-    out.bossTankColor = {look.color[0], look.color[1], look.color[2], 1.0f};
-    out.bossHullAngle = bossHullAngle_;
-    out.bossTreadLeft = bossTreadLeft_;
-    out.bossTreadRight = bossTreadRight_;
-    out.bossSpeed = bossSpeed_;
-    world_.resources.enemy_->SetRivalBulletSpeedScale(look.bulletSpeed);
-    // 弾の当たりを、針の先の長さに合わせる（計画書 p12 の E3。針は中心から front × 大きさだけ前に出る）。
-    world_.resources.enemy_->SetRivalBulletRadius((std::clamp)(config_.glow.needle.front * look.bulletScale, 0.2f, 0.8f));
 }
 
-void SurvivorRunController::UpdateBossAttacks(float dt)
+void SurvivorRunController::UpdateScreens(float dt)
 {
-    Enemy* boss = world_.resources.enemy_.get();
-    if (!boss) {
-        return;
+    if (IsTitleDemo()) {
+        // タイトルの後ろでは、入力を読まない。
+    } else if (pause_.IsOpen()) {
+        pause_.Update(dt);
+    } else if (pause_.TryOpen(CanOpenPause(), !tutorial_.IsActive())) {
+        // 止めた更新では、ほかの操作を受けない。
+    } else if (levelUp_.IsOpen()) {
+        levelUp_.Update(dt);
+    } else if (shop_.IsOpen()) {
+        pages_.ReadInput();
+    } else if (IsPlaying()) {
+        UpdatePlayScreens(dt);
     }
-    const auto& rival = config_.rival;
-    RivalBossCombat::Tuning tuning{};
-    tuning.homingCount = rival.homingCount;
-    tuning.homingSpeed = rival.homingSpeed;
-    tuning.homingTurn = rival.homingTurn;
-    tuning.homingSeconds = rival.homingSeconds;
-    tuning.dashWarningSeconds = rival.dashWarning;
-    boss->SetRivalTuning(tuning);
-    if (dt <= 0.0f || !IsRivalActive()) {
-        return;
+    // 区画が終わったり倒れたりしたら、持ち物の画面は閉じる。
+    if (inventory_.IsOpen() && !IsPlaying()) {
+        inventory_.Close();
     }
-    const auto status = boss->GetRivalCombatStatus();
-    if (!status.enabled || status.phase != RivalBossCombat::Phase::Dash || status.dashDistance <= 0.05f) {
-        return;
-    }
-    // 突進している間：カメラを弱くゆらし続ける（ユーザー設定のゆれの倍率は、カメラの側で掛かる）。
-    auto& presentation = world_.presentation;
-    if (rival.dashShake > 0.0f) {
-        presentation.cameraShakeTimer_ = presentation.cameraShakeDuration_;
-        presentation.cameraShakePower_ = (std::max)(presentation.cameraShakePower_, rival.dashShake);
-    }
-    // ボスの後ろに火花を出す。
-    const myEngine::Vector3 back = boss->GetWorldPosition() - status.dashDirection * boss->GetRadius();
-    myEngine::ParticleManager::GetInstance()->EmitNeonImpactEffect(back, status.dashDirection * -1.0f, {2.4f, 0.5f, 0.2f, 1.0f}, 3);
 }
 
-void SurvivorRunController::QueueBossDashWarning(myEngine::NeonGridRenderer& renderer) const
+void SurvivorRunController::UpdatePlayScreens(float dt)
 {
-    const Enemy* boss = world_.resources.enemy_.get();
-    if (!boss || config_.rival.dashWarning <= 0.0f || !IsRivalActive()) {
-        return;
-    }
-    const auto status = boss->GetRivalCombatStatus();
-    if (!status.enabled || status.phase != RivalBossCombat::Phase::DashWarning || status.dashDistance <= 0.05f) {
-        return;
-    }
-    // 突進の道筋：ボスの幅の両側の線と、止まる所の横の線。点滅し、突進が近いほど速く明るくする。
-    const myEngine::Vector3 direction = status.dashDirection;
-    const myEngine::Vector3 side = myEngine::Vector3{-direction.y, direction.x, 0.0f} * boss->GetRadius();
-    myEngine::Vector3 origin = boss->GetWorldPosition();
-    origin.z = -0.3f;
-    const myEngine::Vector3 end = origin + direction * (status.dashDistance + boss->GetRadius());
-    const float blink = 0.5f + 0.5f * std::sin(elapsed_ * (12.0f + 18.0f * status.progress));
-    const myEngine::Vector4 color{2.2f, 0.18f, 0.16f, 0.4f + 0.6f * blink};
-    const float width = config_.rival.dashLine;
-    renderer.QueueLine(origin + side, end + side, width, color);
-    renderer.QueueLine(origin - side, end - side, width, color);
-    renderer.QueueLine(end - side, end + side, width * 1.4f, color);
-    renderer.QueueLine(origin, end, width * 0.6f, {color.x, color.y, color.z, color.w * 0.5f});
-}
-
-void SurvivorRunController::ApplyNeedleLook()
-{
-    if (!world_.resources.neonProjectileRenderer_) {
-        return;
-    }
-    NeonProjectileParams params = world_.resources.neonProjectileRenderer_->GetParams();
-    params.needle = {};
-    if (NeedleShots()) {
-        const auto& neon = config_.glow.neon;
-        const auto& look = config_.glow.needle;
-        auto& out = params.needle;
-        out.enabled = true;
-        out.width = world_.presentation.expEnemyNeonLineWidth_ * neon.enemyLine * look.line;
-        out.back = look.back;
-        out.front = look.front;
-        out.tail = look.tail;
-        out.tailAlpha = look.tailAlpha;
-        out.brightness = look.brightness;
-        out.nearGlow = neon.nearGlow * look.nearGlow;
-        out.nearGlowRadius = neon.nearGlowRadius;
-        out.style = myEngine::ActorNeonContourStyle();
-        out.style.coreWhiteMix = neon.enemyCoreWhite;
-        out.style.coreIntensity = neon.enemyCoreIntensity;
-        out.style.haloIntensity = neon.enemyHaloIntensity;
-        out.style.haloWidthScale = neon.enemyHaloWidth;
-    }
-    params.bossNeedle = {};
-    if (NeedleShots() && BossTankLook()) {
-        const auto& boss = config_.glow.bossTank;
-        params.bossNeedle.enabled = true;
-        params.bossNeedle.scale = boss.bulletScale;
-        params.bossNeedle.color = {boss.bulletColor[0], boss.bulletColor[1], boss.bulletColor[2]};
-    }
-    world_.resources.neonProjectileRenderer_->SetParams(params);
-}
-
-void SurvivorRunController::UpdateTankPose(float dt)
-{
-    auto& out = world_.presentation.runNeonLook_;
-    if (!out.playerTank) {
-        tankPoseReady_ = false;
-        return;
-    }
-    const auto& look = config_.glow.tank;
-    const myEngine::Vector3 position = world_.resources.player_->GetWorldPosition();
-    if (dt > 0.0f) {
-        const myEngine::Vector3 moved = position - tankLastPosition_;
-        const float distance = std::sqrt(moved.x * moved.x + moved.y * moved.y);
-        // 場に入った直後や瞬間移動（1回で2以上）は、動いたことにしない。
-        if (tankPoseReady_ && distance < 2.0f) {
-            constexpr float kPi = 3.14159265f;
-            constexpr float kTreadSide = 0.78f;
-            // 車体は入力の向きへ回す（敵や反動で押された向きには回らない）。入力が無いときは回さず、履帯も流さない。
-            const bool driving = world_.resources.player_->HasMovementInput();
-            const float speed = driving ? distance / dt : 0.0f;
-            tankSpeed_ += (speed - tankSpeed_) * (1.0f - std::exp(-dt * 14.0f));
-            float turned = 0.0f;
-            if (driving) {
-                const myEngine::Vector3& input = world_.resources.player_->GetMovementInput();
-                const float difference = std::remainder(std::atan2(input.y, input.x) - tankHullAngle_, 2.0f * kPi);
-                turned = difference * (1.0f - std::exp(-dt * look.turn));
-                tankHullAngle_ = std::remainder(tankHullAngle_ + turned, 2.0f * kPi);
-            }
-            // 前へ進んだ分と、その場で回った分（左右の履帯が逆に流れる）。
-            const float forward = driving ? moved.x * std::cos(tankHullAngle_) + moved.y * std::sin(tankHullAngle_) : 0.0f;
-            tankTreadLeft_ = std::fmod(tankTreadLeft_ + (forward - turned * kTreadSide) * look.flow, 1900.0f);
-            tankTreadRight_ = std::fmod(tankTreadRight_ + (forward + turned * kTreadSide) * look.flow, 1900.0f);
+    // 自動確認の間は、本物のキーボードで開け閉めしない（隠した窓でもキーを読むので）。
+    const auto triggered = [this](uint8_t key) {
+        return !options_.IsAutomatic() && world_.resources.input_->IsKeyTriggered(key);
+    };
+    if (heroSelect_.IsOpen()) {
+        pages_.ReadInput();
+    } else if (!tutorial_.IsActive() && triggered(DIK_TAB)) {
+        inventory_.IsOpen() ? inventory_.Close() : inventory_.Open();
+    } else if (inventory_.IsOpen()) {
+        inventory_.Update(dt);
+        if (config_.hud.levelUpScreen && triggered(DIK_ESCAPE)) {
+            inventory_.Close();
         }
-        tankLastPosition_ = position;
-        tankPoseReady_ = true;
+    } else {
+        UpdateHeroInput();
     }
-    out.tankLine = look.line;
-    out.tankBrightness = look.brightness;
-    out.tankNearGlow = look.nearGlow;
-    out.tankScale = look.scale;
-    out.tankColor = {look.color[0], look.color[1], look.color[2], 1.0f};
-    out.tankHullAngle = tankHullAngle_;
-    out.tankTreadLeft = tankTreadLeft_;
-    out.tankTreadRight = tankTreadRight_;
-    out.tankSpeed = tankSpeed_;
 }
 
-void SurvivorRunController::UpdateCompactHud(float dt)
+void SurvivorRunController::UpdateHeroInput()
 {
-    if (!CompactHud()) {
+    auto& input = *world_.resources.input_;
+    const bool bot = options_.IsAutomatic();
+    // 自動で撃つ：押さなくても、向いている方へ撃ち続ける。説明の動く段と、速さの確認では撃たない。
+    const bool autoFire = !bot && !options_.speedTest && config_.heroes.autoFire && usersettings::Get().autoFire && tutorial_.AllowsFiring();
+    world_.resources.player_->GetControls().SetAutoFire(autoFire);
+    // 速さの確認では、ボットは撃たない（走らせている図形を押さないように）。
+    hero_.SetPrimaryHeld(bot ? !options_.speedTest : autoFire || input.IsPress(input.GetMouseState().rgbButtons[0]));
+    if (bot ? options_.ultimatePress : input.IsKeyTriggered(DIK_Q) || input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_B)) {
+        hero_.UseUltimate();
+    }
+    options_.ultimatePress = false;
+}
+
+void SurvivorRunController::UpdatePlay(float dt, float gameDt)
+{
+    // はじめての説明の間と試す場では、時計・湧き・欠片を止める。
+    const bool guiding = tutorial_.IsActive() || practice_.IsOn();
+    state_.elapsed += guiding ? 0.0f : gameDt;
+    // 主武器が技の部品の機体は、主武器の武器の弾を撃たない（技が撃つ）。
+    world_.resources.player_->GetWeapons().SetFireLocked(hero_.HeroPrimaryLocked());
+    hero_.UpdateHeroAbilities(gameDt);
+    state_.runSeconds += guiding ? 0.0f : gameDt;
+    if (tutorial_.IsActive() && gameDt > 0.0f) {
+        tutorial_.Update(gameDt);
+    }
+    practice_.Update(gameDt, state_.damageDealt);
+    recorder_.CountHeat(gameDt);
+    if (speedTest_) {
+        speedTest_->Update(gameDt);
+    } else if (!guiding) {
+        UpdateSpawns(gameDt);
+    }
+    UpdatePickups(gameDt, guiding);
+    const PlayerHeat& heat = world_.resources.player_->GetWeapons().GetHeat();
+    if (heat.GetHeat() >= heat.GetMaxHeat() * kHotRatio) {
+        QueueHint(Hint::Heat);
+    }
+    hints_.Update(dt);
+    if (gameDt > 0.0f) {
+        spawner_.UpdateMoveDirection(gameDt);
+    }
+    UpdateNeonLook(dt);
+    world_.resources.bulletManager_->SetBlastShake(config_.hud.blastShake);
+    recorder_.CountShake(dt);
+    UpdateTankLook(gameDt);
+    rival_.UpdateAttacks(gameDt);
+    if (gameDt > 0.0f) {
+        separation_.Apply(*world_.resources.enemyManager_, *world_.resources.stage_, config_.separation);
+        if (!speedTest_) {
+            spawner_.UpdateElites(gameDt);
+        }
+    }
+    spawner_.UpdateThreat();
+    // 終わる時刻が来たら、ボスの波では宿敵が現れ、ほかの波では波を終える。
+    if (!rival_.IsSpawned() && state_.elapsed >= config_.exitOpenSeconds) {
+        config_.rival.enabled ? rival_.Spawn() : stages_.FinishWave();
+    }
+}
+
+void SurvivorRunController::UpdateSpawns(float gameDt)
+{
+    myEngine::RuntimeProfiler::CpuScope scope("Survivor Spawns");
+    spawner_.Update(gameDt);
+    if (!IsTitleDemo()) {
+        spawner_.UpdateTimeline();
+    }
+}
+
+void SurvivorRunController::UpdatePickups(float gameDt, bool guiding)
+{
+    myEngine::RuntimeProfiler::CpuScope scope("Survivor Shards");
+    const float magnet = hero_.PerkScale(survivor::PerkStat::Magnet);
+    if (!guiding) {
+        stages_.AddExperience(pickups_.Update(gameDt, world_.resources.player_->GetWorldPosition(), magnet, false, hero_.Companions(),
+                                              hero_.Trait().GatherRadius(hero_.Hero().trait)));
+    }
+    heals_.Update(gameDt, magnet, [this](int healed, int amount) {
+        // 数字では、実際に戻った HP を出す（満タンなら +0）。
+        hud_.ShowHeal(healed, "修理 +" + std::to_string(amount));
+    });
+}
+
+void SurvivorRunController::UpdateOverlays(float dt)
+{
+    myEngine::RuntimeProfiler::CpuScope scope("Survivor HUD");
+    hud_.Update(dt);
+    tutorial_.UpdateGoal(dt);
+    if (tutorial_.IsGuideVisible()) {
+        tutorial_.QueueGuide();
+        if (tutorial_.IsActive() && levelUp_.IsOpen()) {
+            tutorial_.QueueCardHints(menuKit_, dt);
+        }
+    }
+    if (inventory_.IsOpen() && config_.hud.levelUpScreen) {
+        menuKit_.Begin();
+        menuKit_.Hints({{{"Esc"}, "B", "もどる"}}, world_.resources.input_->IsGamepadActive(), kInventoryHintRight);
+        menuKit_.End();
+    }
+    hud_.UpdateLabels(dt);
+}
+
+bool SurvivorRunController::UpdateResult(float dt)
+{
+    // 出た最初の更新で、遊んだ記録を書き、解放ポイントを足す。
+    if (!resultSeen_) {
+        resultSeen_ = true;
+        const SurvivorScore score = ComputeScore(config_, state_, rival_.IsDefeated());
+        AppendPlayLog(state_.cleared ? "clear" : "dead");
+        roster_.Award(hero_.Hero().key, score.total, score.boss);
+        recorder_.WriteRunLog(score);
+        RefreshResult(world_.combatFlow->GetResultSelection());
+    }
+    if (UsesResultScreen()) {
+        result_.Update(dt);
+    } else if (!options_.IsAutomatic() && world_.resources.input_->IsKeyTriggered(DIK_R)) {
+        world_.combatFlow->SelectResult(0);
+        world_.combatFlow->ConfirmResultSelection();
+        return true;
+    }
+    return false;
+}
+
+void SurvivorRunController::UpdateAudio(float dt)
+{
+    if (IsTitleDemo()) {
         return;
     }
-    const auto& player = *world_.resources.player_;
-    const float maxHp = static_cast<float>((std::max)(1, player.GetMaxHp()));
-    SurvivorCompactHud::State state;
-    state.anchor = world_.gameplayHud->WorldToScreen(player.GetWorldPosition());
-    state.hpRatio = (std::clamp)(static_cast<float>(player.GetHp()) / maxHp, 0.0f, 1.0f);
-    state.woundRatio = (std::clamp)(static_cast<float>(player.GetSurvivorWound()) / maxHp, 0.0f, 1.0f);
-    state.level = level_;
-    state.expRatio = level_ >= config_.maxLevel
-                         ? 1.0f
-                         : static_cast<float>(exp_) / static_cast<float>((std::max)(1, config_.ExpToNextLevel(level_)));
-    state.ultimateRatio = world_.presentation.heroUltimateRatio_;
-    state.highlightUltimate = tutorialStep_ == 4 && tutorialStage_ == 0;
-    if (IsRivalActive()) {
-        const auto& rival = *world_.resources.enemy_;
-        state.bossRatio = (std::clamp)(static_cast<float>(rival.GetHp()) / static_cast<float>((std::max)(1, rival.GetMaxHp())), 0.0f, 1.0f);
-    } else if (tutorialStep_ < 0) {
-        state.secondsLeft = (std::max)(0.0f, config_.exitOpenSeconds - elapsed_);
+    sounds_.Update(dt);
+    killFeel_.Update(dt);
+    const char* track = state_.stage == 0 ? "stage1" : "stage2";
+    if (heroSelect_.IsOpen()) {
+        track = "base";
+    } else if (shop_.IsOpen() || world_.combatFlow->IsResultShown()) {
+        track = "rest";
+    } else if (IsBossStage(config_, state_)) {
+        track = "boss";
     }
-    state.scale = config_.hud.scale;
-    state.offset = config_.hud.offset;
-    compactHud_.Update(dt, state);
+    audio_.SetMusic(track);
+    // 持ち物の画面と調整パネルで止めている間は、音を下げる。
+    audio_.Update(dt, inventory_.IsOpen() || tuning_.IsPausing());
 }
 
-void SurvivorRunController::UpdatePlayerNumbers(float dt)
+void SurvivorRunController::UpdateAutoTest(float dt)
 {
-    const auto& player = *world_.resources.player_;
-    const uint64_t lost = player.GetSurvivorHpLost();
-    if (HurtNumbers() && lost > lastHpLost_) {
-        const int amount = static_cast<int>(lost - lastHpLost_);
-        playerNumbers_.Spawn(SurvivorPlayerNumbers::Kind::Hurt, amount,
-                             static_cast<float>(amount) / static_cast<float>((std::max)(1, player.GetMaxHp())));
-    }
-    lastHpLost_ = lost;
-    playerNumbers_.SetConfig({config_.hud.hurtScale, config_.hud.hurtEdge});
-    playerNumbers_.Update(dt, world_.gameplayHud->WorldToScreen(player.GetWorldPosition()));
-}
-
-void SurvivorRunController::ShowHeal(int amount, const std::string& text)
-{
-    if (!HurtNumbers()) {
-        world_.combatFlow->SetEventCallout(text, 0.7f);
+    myEngine::RuntimeProfiler::CpuScope scope("Survivor AutoTest");
+    if (!autoTest_ || !options_.IsAutomatic()) {
         return;
     }
-    playerNumbers_.Spawn(SurvivorPlayerNumbers::Kind::Heal, amount,
-                         static_cast<float>(amount) / static_cast<float>((std::max)(1, world_.resources.player_->GetMaxHp())));
-}
-
-void SurvivorRunController::ShowHeroRevived()
-{
-    if (!HurtNumbers()) {
-        HeroAbilityCore::ShowHeroRevived();
-        return;
+    if (speedTest_ && !heroSelect_.IsOpen()) {
+        speedTest_->DrivePlayer();
+    } else {
+        autoTest_->Update(dt);
     }
-    const auto& player = *world_.resources.player_;
-    playerNumbers_.Spawn(SurvivorPlayerNumbers::Kind::Revive, player.GetHp(),
-                         static_cast<float>(player.GetHp()) / static_cast<float>((std::max)(1, player.GetMaxHp())));
 }
 
-void SurvivorRunController::ApplyDamageNumberConfig()
+void SurvivorRunController::UpdateNeonLook(float dt)
 {
-    SurvivorDamageNumbers::Config numbers;
-    numbers.enabled = config_.damageNumbers.enabled;
-    numbers.maxActive = config_.damageNumbers.maxActive;
-    numbers.lifeSeconds = config_.damageNumbers.lifeSeconds;
-    numbers.scale = config_.damageNumbers.scale;
-    numbers.bigRatio = config_.damageNumbers.bigRatio;
-    numbers.mergeSeconds = config_.damageNumbers.mergeSeconds;
-    numbers.critScale = config_.damageNumbers.critScale;
-    numbers.alpha = config_.damageNumbers.alpha;
-    numbers.bigScale = config_.damageNumbers.bigScale;
-    numbers.nearRadius = config_.damageNumbers.nearRadius;
-    numbers.nearAlpha = config_.damageNumbers.nearAlpha;
-    damageNumbers_.SetConfig(numbers);
+    look_.Update(dt, config_, tuning_.IsOpen() || practice_.IsOpen(), spawner_.CountAlive().total);
+}
+
+void SurvivorRunController::UpdateTankLook(float dt)
+{
+    std::optional<SurvivorNeonLook::HeroPaint> paint;
+    if (hero_.IsReady()) {
+        paint = SurvivorNeonLook::HeroPaint{hero_.HeroColor(), hero_.Hero().look.shape};
+    }
+    look_.UpdatePlayerTank(dt, config_, paint);
+    look_.UpdateBossTank(dt, config_);
 }
 
 void SurvivorRunController::ConfigurePickups()
 {
-    SurvivorPickups::Config pickupConfig;
-    pickupConfig.magnetRadius = config_.magnetRadius;
-    pickupConfig.collectRadius = config_.collectRadius;
-    pickupConfig.valuePerShard = config_.valuePerShard;
-    pickupConfig.maxShards = static_cast<size_t>((std::max)(1, config_.maxShards));
-    pickups_.SetConfig(pickupConfig);
-    // 弾の軌跡のにじみ：武器の枠を使う遊び方だけ、ランの締めた値から強める（始めと、調整パネルで変えたとき）。
+    SurvivorPickups::Config pickups;
+    pickups.magnetRadius = config_.magnetRadius;
+    pickups.collectRadius = config_.collectRadius;
+    pickups.valuePerShard = config_.valuePerShard;
+    pickups.maxShards = static_cast<size_t>((std::max)(1, config_.maxShards));
+    pickups.rules = config_.shards;
+    pickups_.SetConfig(pickups);
+}
+
+void SurvivorRunController::ConfigureTrails()
+{
+    const auto& glow = config_.glow;
+    const bool needle = SurvivorNeonLook::NeedleShots(config_);
     if (world_.resources.bulletTrailPostEffect_) {
-        myEngine::BloomParam& trail = world_.resources.bulletTrailPostEffect_->GetParam();
         // 針の弾は線そのもので光るので、軌跡のにじみを弱める。
-        const float needle = NeedleShots() ? config_.glow.needle.bloom : 1.0f;
-        trail.intensity = config_.glow.trailBloomIntensity * needle;
-        trail.bloomGain = config_.glow.trailBloomGain * needle;
-        trail.bloomScatter = (std::clamp)(config_.glow.trailBloomScatter, 0.0f, 0.9f);
-        trail.bloomRadius = (std::clamp)(config_.glow.trailBloomRadius, 0.25f, 2.0f);
+        const float scale = needle ? glow.needle.bloom : 1.0f;
+        myEngine::BloomParam& bloom = world_.resources.bulletTrailPostEffect_->GetParam();
+        bloom.intensity = glow.trailBloomIntensity * scale;
+        bloom.bloomGain = glow.trailBloomGain * scale;
+        bloom.bloomScatter = (std::clamp)(glow.trailBloomScatter, 0.0f, 0.9f);
+        bloom.bloomRadius = (std::clamp)(glow.trailBloomRadius, 0.25f, 2.0f);
     }
-    // 弾の軌跡の尾：先端と同じ色合いのまま細くなり、最後で消える（にじみは太さに合わせて弱まる）。
-    if (world_.resources.bulletManager_) {
-        BulletTrailSettings trail = world_.resources.bulletManager_->GetTrailSettings();
-        trail.trailTailIntensity = trail.trailHeadIntensity * (std::max)(0.0f, config_.glow.trailTailBrightness);
-        trail.colorCurvePower = config_.glow.trailFadeCurve;
-        trail.tailWidthScale = trail.headWidthScale * (std::max)(0.0f, config_.glow.trailTailWidth);
-        trail.lifetime = config_.glow.trailSeconds;
-        trail.playerTrails = !NeedleShots();
-        world_.resources.bulletManager_->SetTrailSettings(trail);
-    }
-    ApplyNeedleLook();
+    // 尾は、先端と同じ色合いのまま細くなり、最後で消える（にじみは太さに合わせて弱まる）。
+    BulletTrailSettings trail = world_.resources.bulletManager_->GetTrailSettings();
+    trail.trailTailIntensity = trail.trailHeadIntensity * (std::max)(0.0f, glow.trailTailBrightness);
+    trail.colorCurvePower = glow.trailFadeCurve;
+    trail.tailWidthScale = trail.headWidthScale * (std::max)(0.0f, glow.trailTailWidth);
+    trail.lifetime = glow.trailSeconds;
+    trail.playerTrails = !needle;
+    world_.resources.bulletManager_->SetTrailSettings(trail);
+    look_.ApplyNeedle(config_);
 }
 
-void SurvivorRunController::UpdateTuningPanel()
+void SurvivorRunController::ApplyChangedConfig()
 {
-#if defined(USE_IMGUI)
-    if (autoTest_ == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_F2)) {
-        tuningOpen_ = !tuningOpen_;
-        tuningStatus_.clear();
-    }
-    // 機体の表（計画書 p13 の A2）。保存・再読込は F2 と同じ。
-    if (autoTest_ == AutoTest::None && world_.resources.input_->IsKeyTriggered(DIK_F3)) {
-        heroTableOpen_ = !heroTableOpen_;
-        tuningStatus_.clear();
-    }
-    if (heroTableOpen_) {
-        ApplyTuningResult(survivor::DrawHeroTable(config_, heroTableOpen_, tuningStatus_));
-    }
-    if (!tuningOpen_) {
-        return;
-    }
-    const PlayerHeat& heat = world_.resources.player_->GetHeat();
-    survivor::TuningSnapshot snapshot;
-    snapshot.elapsed = elapsed_;
-    snapshot.level = level_;
-    snapshot.exp = exp_;
-    snapshot.alive = CountAlive().total;
-    snapshot.fps = fpsSamples_.empty() ? 0.0f : fpsSamples_.back();
-    snapshot.heat = heat.GetHeat();
-    snapshot.heatMax = heat.GetMaxHeat();
-    snapshot.overheats = heat.GetOverheatCount();
-    if (config_.growth.enabled) {
-        const auto growth = CurrentGrowth();
-        snapshot.growthInterval = growth.interval;
-        snapshot.growthCount = growth.count;
-        snapshot.growthMaxAlive = growth.maxAlive;
-    }
-    snapshot.enemyHpScale = EnemyHpScale();
-    snapshot.enemySpeedScale = EnemySpeedScale();
-    snapshot.configPath = ConfigPath();
-    snapshot.levelUps = static_cast<int>(heroLevelUpLog_.size());
-    snapshot.pendingLevelUps = heroPendingLevelUps_;
-    snapshot.moveSpeed = myEngine::Length(playerVelocity_);
-    snapshot.spawnSectors = spawnSectors_;
-    ApplyTuningResult(survivor::DrawTuningPanel(config_, tuningOpen_, tuningPause_, tuningStatus_, snapshot));
-#endif
+    hero_.Rebuild(false);
+    ConfigurePickups();
+    ConfigureTrails();
+    hud_.ApplyConfig();
+    hero_.ReloadNumbers();
+    stages_.ApplySettings(state_.stage);
 }
 
-void SurvivorRunController::ApplyTuningResult(const survivor::TuningPanelResult& result)
+void SurvivorRunController::QueueHint(Hint hint)
 {
-#if defined(USE_IMGUI)
-    if (result.reloadRequested) {
-        survivor::SpawnConfig loaded;
-        std::string error;
-        if (survivor::LoadSpawnConfig(ConfigPath(), loaded, error)) {
-            config_ = loaded;
-            fileExitOpenSeconds_ = config_.exitOpenSeconds;
-            fileRivalEnabled_ = config_.rival.enabled;
-            fileHeroStart_ = config_.heroes.start;
-            ApplyStageSettings(stage_);
-            tuningStatus_ = "再読込しました";
-        } else {
-            tuningStatus_ = error;
-        }
+    if (!config_.heroes.single) {
+        hints_.Queue(hint);
     }
-    if (result.timelineChanged || result.reloadRequested) {
-        // 時間割を並べ直し、今の時刻より前の出来事は済んだことにする（計画書 p8 の G2）。
-        std::stable_sort(config_.timeline.begin(), config_.timeline.end(),
-                         [](const survivor::SpawnConfig::TimelineEvent& a, const survivor::SpawnConfig::TimelineEvent& b) { return a.at < b.at; });
-        timelineNext_ = static_cast<size_t>(std::count_if(config_.timeline.begin(), config_.timeline.end(),
-                                                          [this](const survivor::SpawnConfig::TimelineEvent& event) { return event.at <= elapsed_; }));
+}
+
+void SurvivorRunController::AppendPlayLog(const char* outcome)
+{
+    if (!tutorial_.IsActive()) {
+        recorder_.AppendPlayLog(outcome);
     }
-    if (result.changed || result.reloadRequested) {
-        // 機体の値（技・最大HP・ショップの強化）を、今の設定から作り直す（K8）。
-        RebuildHero(false);
-        // 部品の倍率・熱・シールド・欠片を、今の値で作り直す。形態の数値は次に選んだときから効く。
-        ConfigurePickups();
-        ApplyDamageNumberConfig();
-        ApplyParts();
-        // 武器の値：構えている武器へ入れ直す（今の熱は控えて戻す）。出口の秒もステージの値を入れる。
-        if (weaponEquipped_) {
-            SyncPrimaryWeapon();
-            EquipPrimary(true);
-            ApplyStageSettings(stage_);
-        }
-        if (result.changed) {
-            tuningStatus_ = "変更あり（未保存）";
-        }
+}
+
+void SurvivorRunController::LeaveRun(int selection)
+{
+    // 途中でやめた回も、遊んだ記録に残す（結果の画面まで行った回は、もう書いてある）。
+    AppendPlayLog("quit");
+    audio_.Play("whoosh");
+    world_.combatFlow->SelectResult(selection);
+    world_.combatFlow->ConfirmResultSelection();
+}
+
+bool SurvivorRunController::CanOpenPause() const
+{
+    return !options_.IsAutomatic() && !options_.speedTest && !IsTitleDemo() && IsPlaying() && !IsPaused() && !world_.resources.player_->IsDead();
+}
+
+bool SurvivorRunController::IsPaused() const
+{
+    return pause_.IsOpen() || pages_.IsOpen() || levelUp_.IsOpen() || inventory_.IsOpen() || tuning_.IsPausing() ||
+           cinematic_.GetMode() == SurvivorCinematic::Mode::RivalIntro;
+}
+
+float SurvivorRunController::GetTimeScale() const
+{
+    if (cinematic_.GetMode() == SurvivorCinematic::Mode::RivalDefeat) {
+        return kRivalDefeatTimeScale;
     }
-    if (result.saveRequested) {
-        std::string error;
-        tuningStatus_ = survivor::SaveSpawnConfig(ConfigPath(), ConfigForSaving(), error) ? std::string("保存しました") : error;
+    return levelUp_.IsWaiting() ? kLevelUpTimeScale : 1.0f;
+}
+
+bool SurvivorRunController::UsesResultScreen() const
+{
+    return config_.heroes.single && !options_.IsAutomatic();
+}
+
+void SurvivorRunController::RefreshResult(int selection)
+{
+    if (uiReady_ && !UsesResultScreen()) {
+        resultText_.Refresh(selection, ComputeScore(config_, state_, rival_.IsDefeated()));
     }
-#else
-    (void)result;
-#endif
 }
 
 void SurvivorRunController::OnEnemyDefeated(const myEngine::Vector3& position)
 {
-    world_.combat.screenEffectDirector_.TriggerEnemyDefeat(world_.gameplayQueries->WorldToScreenUv(position), 1.0f);
+    world_.screenEffects.TriggerEnemyDefeat(world_.gameplayQueries->WorldToScreenUv(position), 1.0f);
 }
 
 void SurvivorRunController::QueueWorldVisuals()
 {
-    if (cleared_ || !world_.resources.neonGridRenderer_) {
+    if (state_.cleared || !world_.resources.neonGridRenderer_) {
         return;
     }
-    // 欠片：カメラを向いた小さな菱形。画面の近くのものだけを積む。
-    const myEngine::Matrix4x4 cameraWorld = myEngine::Inverse(world_.resources.camera->GetViewMatrix());
-    const myEngine::Vector3 cameraRight = myEngine::Normalize({cameraWorld.m[0][0], cameraWorld.m[0][1], cameraWorld.m[0][2]});
-    const myEngine::Vector3 cameraUp = myEngine::Normalize({cameraWorld.m[1][0], cameraWorld.m[1][1], cameraWorld.m[1][2]});
-    pickups_.Queue(*world_.resources.neonGridRenderer_, cameraRight, cameraUp, world_.resources.camera->GetTranslate(),
-                   arenacamera::HalfViewHeight() * arenacamera::kAspect + 2.0f, arenacamera::HalfViewHeight() + 2.0f);
-    QueueEliteRings(*world_.resources.neonGridRenderer_, myEngine::Cross(cameraRight, cameraUp));
-    QueueHeroVisuals(*world_.resources.neonGridRenderer_, myEngine::Cross(cameraRight, cameraUp));
-    QueueHealPickups(*world_.resources.neonGridRenderer_);
-    QueueLevelUpBurst(*world_.resources.neonGridRenderer_);
-    QueueRingWarning(*world_.resources.neonGridRenderer_);
-    QueueBossDashWarning(*world_.resources.neonGridRenderer_);
-    // 予告：輪は自機のまわりに、群れは湧く場所に、赤い破線の円を描く。湧く時刻が近いほど速く点滅する。
-    for (const PendingWave& wave : pendingWaves_) {
-        const float left = (std::max)(0.0f, wave.at - elapsed_);
-        const float blink = 0.5f + 0.5f * std::sin(elapsed_ * (10.0f + 14.0f * (1.0f - left / (std::max)(0.1f, config_.telegraph.lead))));
-        const myEngine::Vector3 center = wave.ring ? world_.resources.player_->GetWorldPosition() : wave.center;
-        const float radius = wave.ring ? config_.threat.ringRadius : config_.swarmSpread + 1.5f;
-        const myEngine::Vector4 color{1.8f, 0.18f, 0.22f, 0.45f + 0.55f * blink};
-        constexpr int kDashes = 48;
-        for (int n = 0; n < kDashes; n += 2) {
-            const float a = 6.2831853f * static_cast<float>(n) / kDashes, b = 6.2831853f * static_cast<float>(n + 1) / kDashes;
-            world_.resources.neonGridRenderer_->QueueLine(center + myEngine::Vector3{std::cos(a) * radius, std::sin(a) * radius, -0.3f},
-                                                          center + myEngine::Vector3{std::cos(b) * radius, std::sin(b) * radius, -0.3f},
-                                                          0.16f, color);
-        }
-    }
+    auto& renderer = *world_.resources.neonGridRenderer_;
+    const auto [cameraRight, cameraUp, cameraForward] = myEngine::GetCameraAxes(world_.resources.camera->GetViewMatrix());
+    pickups_.Queue(renderer, cameraRight, cameraUp, world_.resources.camera->GetTranslate(),
+                   arenacamera::HalfViewHeight() * arenacamera::kAspect + kShardViewMargin, arenacamera::HalfViewHeight() + kShardViewMargin);
+    spawner_.Elites().Queue(config_.elites, state_.elapsed, renderer, cameraForward);
+    hero_.QueueHeroVisuals(renderer, cameraForward);
+    heals_.Queue(renderer);
+    levelUp_.QueueBurst(renderer);
+    rival_.QueueDashWarning(renderer);
+    warnings_.Queue(renderer);
 }
 
-void SurvivorRunController::RefreshHud()
+void SurvivorRunController::DrawHeroFrontVisuals(const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth)
 {
-    if (!hudText_) {
-        return;
-    }
-    const AliveCounts alive = CountAlive();
-    std::ostringstream text;
-    // 3ステージの流れ（W8）：今のステージと難しさの段。機体の遊び方では波の数（H1）。
-    // 波が無い（1つのステージ。E6）ときは「ステージ」と出す。
-    text << (config_.waves.count == 0 ? std::string("ステージ")
-             : IsBossStage()          ? std::string("ボスの波")
-                                      : "波 " + std::to_string(stage_ + 1) + "/" + std::to_string(config_.waves.count))
-         << "   ";
-    // 機体の遊び方では、区画の時計・脅威・敵の数は出さない（波の残りとボスだけ）。
-    // 文字が変わるたびに文字の画像が1枚増えて解放されないので、細かく変わる数字を減らして長い出撃でも上限に届かないようにする。
-    if (IsRivalActive()) {
-        const auto& rival = *world_.resources.enemy_;
-        text << ("   ボス ") << (std::max)(0, rival.GetHp() * 100 / (std::max)(1, rival.GetMaxHp())) << "%";
-    } else {
-        text << (config_.rival.enabled ? ("   ボスまで ") : "   波の終わりまで ")
-             << Clock(config_.exitOpenSeconds - elapsed_);
-    }
-    hudText_->SetText(text.str());
-    if (qText_) {
-        const std::string q = DescribeHeroAbilities();
-        qText_->SetText(q.empty() ? std::string(" ") : q);
-    }
-    if (expFill_) {
-        const float ratio = level_ >= config_.maxLevel
-                                ? 1.0f
-                                : (std::clamp)(static_cast<float>(exp_) / static_cast<float>(config_.ExpToNextLevel(level_)), 0.0f, 1.0f);
-        expFill_->SetSize({static_cast<float>(myEngine::WinApp::kClientWidth) * ratio, 8.0f});
-        expFill_->Update();
+    if (!state_.cleared) {
+        hero_.DrawHeroFront(*world_.resources.neonGridRenderer_, cameraForward, viewProjection, noDepth);
     }
 }
 
 void SurvivorRunController::DrawUi()
 {
-    ++drawnFrames_;
-    if (IsResultVisible() && resultPanel_ && resultText_ && resultMenu_) {
-        if (UsesResultScreen()) {
-            menuKit_.Draw();
-            return;
-        }
-        myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
-        resultPanel_->Draw();
-        resultText_->Draw();
-        resultMenu_->Draw();
+    ++options_.drawnFrames;
+    if (world_.combatFlow->IsResultShown() && uiReady_) {
+        UsesResultScreen() ? menuKit_.Draw() : resultText_.Draw();
         return;
     }
-    if (world_.combat.combatFlow_.GetState() != GameFlowState::Playing || !hudText_) {
+    if (world_.combatFlow->GetState() != GameFlowState::Playing || !uiReady_) {
         // 自機が倒れた演出の間も、上下の黒い帯は描く。
-        DrawCinematic();
+        cinematic_.Draw();
         return;
     }
-    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
-    if (pauseOpen_) {
+    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
+    if (pause_.IsOpen()) {
         menuKit_.Draw();
         return;
     }
-    // 持ち物の画面と拠点の画面を開いている間は、ほかの HUD を描かずにその画面だけを出す（暗幕から透けて読みにくくならないように）。
-    if (LevelUpScreenShown()) {
-        levelUpScreen_.Draw();
-        if ((tutorialStep_ >= 0 && heroLevelUpOpen_ && !levelUpScreen_.IsClosing()) || (inventoryOpen_ && !heroLevelUpOpen_)) {
+    // 画面を開いている間は、HUD を描かずに、その画面だけを出す（暗幕から透けて読みにくくならないように）。
+    if (config_.hud.levelUpScreen && (levelUp_.IsOpen() || inventory_.IsOpen())) {
+        upgradeScreen_.Draw();
+        const bool cardHints = tutorial_.IsActive() && levelUp_.IsOpen() && !upgradeScreen_.IsClosing();
+        if (cardHints || !levelUp_.IsOpen()) {
             menuKit_.Draw();
         }
-        DrawCinematic();
+        cinematic_.Draw();
         return;
     }
-    if (inventoryOpen_ || baseScreenOpen_ || restRoomOpen_ || heroLevelUpOpen_) {
-        itemScreen_.Draw();
-        DrawCinematic();
+    if (pages_.IsOpen()) {
+        pages_.Draw();
+        cinematic_.Draw();
         return;
     }
-    // ダメージの数字は、HUD の文字より下に描く。
-    damageNumbers_.Draw();
-    // 文字を減らした HUD（計画書 p9 の H4）では、左上の文字と、Q だけの機体の左下の文字を出さない。
-    const bool compact = CompactHud();
-    if (compact) {
-        compactHud_.Draw();
-        if (tutorialStep_ >= 0 || tutorialGoalTimer_ > 0.0f) {
-            guideKit_.Draw();
-        }
-    } else {
-        hudText_->Draw();
+    hud_.DrawStatus();
+    if (config_.hud.compact && tutorial_.IsGuideVisible()) {
+        tutorial_.DrawGuide();
     }
-    if (HurtNumbers()) {
-        playerNumbers_.Draw();
-    }
-    if (!compact) {
-        if (lootText_) {
-            lootText_->Draw();
-        }
-    }
-    if (qText_ && !compact) {
-        qText_->Draw();
-    }
-    // 予告の「！」：湧く群れの方向へ、画面の端（画面の中なら、その場所）に出す。
-    size_t warning = 0;
-    for (const PendingWave& wave : pendingWaves_) {
-        if (wave.ring || warning >= warningTexts_.size() || !warningTexts_[warning]) {
-            continue;
-        }
-        const myEngine::Vector2 screen = world_.gameplayHud->WorldToScreen(wave.center);
-        const float x = (std::clamp)(screen.x, 96.0f, static_cast<float>(myEngine::WinApp::kClientWidth) - 96.0f);
-        const float y = (std::clamp)(screen.y, 120.0f, static_cast<float>(myEngine::WinApp::kClientHeight) - 110.0f);
-        const float blink = 0.5f + 0.5f * std::sin(elapsed_ * 16.0f);
-        warningTexts_[warning]->SetPosition({x - 20.0f, y - 34.0f});
-        warningTexts_[warning]->SetAlpha(0.55f + 0.45f * blink);
-        warningTexts_[warning]->Draw();
-        ++warning;
-    }
-    // 案内（3択を開いている間も、暗幕の上に出す）。
-    if (hintShowing_ >= 0 && hintPanel_) {
-        const float fade = (std::clamp)((std::min)(hintTimer_, kHintSeconds - hintTimer_) / 0.3f, 0.0f, 1.0f);
-        myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
-        hintPanel_->SetColor({0.01f, 0.03f, 0.05f, 0.80f * fade});
-        hintPanel_->Update();
-        hintPanel_->Draw();
-        hintTexts_[static_cast<size_t>(hintShowing_)]->SetAlpha(fade);
-        hintTexts_[static_cast<size_t>(hintShowing_)]->Draw();
-    }
-    DrawCinematic();
-}
-
-void SurvivorRunController::QueueHint(Hint hint)
-{
-    const size_t index = static_cast<size_t>(hint);
-    // 1台だけの版では、文の案内は出さない（はじめての説明で伝える。計画書 p11 の R3）。
-    if (hintQueued_[index] || config_.heroes.single) {
-        return;
-    }
-    hintQueued_[index] = true;
-    hintQueue_.push_back(hint);
-}
-
-void SurvivorRunController::UpdateHints(float dt)
-{
-    // 特性を選んでいる間は、案内を始めない（最初の移動の案内を、選んだ後に出す）。
-    if (hintShowing_ >= 0) {
-        hintTimer_ += dt;
-        if (hintTimer_ < kHintSeconds) {
-            return;
-        }
-        hintShowing_ = -1;
-    }
-    if (!hintQueue_.empty()) {
-        hintShowing_ = static_cast<int>(hintQueue_.front());
-        hintQueue_.erase(hintQueue_.begin());
-        hintTimer_ = 0.0f;
-    }
+    hud_.DrawPlayerNumbers();
+    warnings_.Draw();
+    hints_.Draw();
+    cinematic_.Draw();
 }
 
 } // namespace gameplay

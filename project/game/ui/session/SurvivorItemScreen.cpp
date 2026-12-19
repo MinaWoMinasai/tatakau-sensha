@@ -1,4 +1,5 @@
 #include "game/ui/session/SurvivorItemScreen.h"
+#include "game/ui/SolidSprite.h"
 #include "SpriteCommon.h"
 #include <algorithm>
 
@@ -45,17 +46,6 @@ myEngine::TextStyle Style(float size, bool bold, const myEngine::Vector4& color)
     return style;
 }
 
-std::unique_ptr<myEngine::Sprite> Panel(const myEngine::Vector2& position, const myEngine::Vector2& size, const myEngine::Vector4& color)
-{
-    auto sprite = std::make_unique<myEngine::Sprite>();
-    sprite->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/white512x512.png");
-    sprite->SetPosition(position);
-    sprite->SetSize(size);
-    sprite->SetColor(color);
-    sprite->Update();
-    return sprite;
-}
-
 std::unique_ptr<myEngine::TextLabel> Label(const myEngine::Vector2& position, float size, bool bold, const myEngine::Vector4& color)
 {
     auto label = std::make_unique<myEngine::TextLabel>();
@@ -94,8 +84,8 @@ size_t LineCount(const std::string& text)
 SurvivorItemScreen::Cell SurvivorItemScreen::MakeCell(const myEngine::Vector2& position, float size)
 {
     Cell cell;
-    cell.frame = Panel(position, {size, size}, kCellColor);
-    cell.icon = Panel(position, {size, size}, {1.0f, 1.0f, 1.0f, 1.0f});
+    cell.frame = MakeSolidSprite(position, {size, size}, kCellColor);
+    cell.icon = MakeSolidSprite(position, {size, size}, {1.0f, 1.0f, 1.0f, 1.0f});
     // 数はアイコンに重なるので、黒い縁を付ける。
     myEngine::TextStyle countStyle = Style(15.0f, true, {1.0f, 1.0f, 1.0f, 1.0f});
     countStyle.outlineColor = {0.0f, 0.0f, 0.0f, 1.0f};
@@ -157,15 +147,15 @@ void SurvivorItemScreen::Initialize(const std::vector<std::string>& icons)
         sprite->Initialize(myEngine::SpriteCommon::GetInstance(), icon);
         preloaded_.push_back(std::move(sprite));
     }
-    backdrop_ = Panel({0.0f, 0.0f}, {1280.0f, 720.0f}, {0.0f, 0.005f, 0.012f, 0.95f});
-    rightPanel_ = Panel({kRightLeft, kPanelTop}, {kRightWidth, 520.0f}, kPanelColor);
+    backdrop_ = MakeSolidSprite({0.0f, 0.0f}, {1280.0f, 720.0f}, {0.0f, 0.005f, 0.012f, 0.95f});
+    rightPanel_ = MakeSolidSprite({kRightLeft, kPanelTop}, {kRightWidth, 520.0f}, kPanelColor);
     title_ = Label({kLeft, 18.0f}, 32.0f, true, {0.82f, 0.97f, 1.0f, 1.0f});
     help_ = Label({kLeft, 64.0f}, 16.0f, false, {0.62f, 0.74f, 0.86f, 1.0f});
     gridTitle_ = Label({kGridLeft, kTabTop + 2.0f}, 20.0f, true, {1.0f, 0.86f, 0.36f, 1.0f});
     for (size_t i = 0; i < kWeaponCards; ++i) {
         const float y = CardY(i);
-        cardPanels_[i] = Panel({kLeft, y}, {kCardWidth, kCardHeight}, kPanelColor);
-        cardStripes_[i] = Panel({kLeft, y}, {6.0f, kCardHeight}, {1.0f, 1.0f, 1.0f, 0.9f});
+        cardPanels_[i] = MakeSolidSprite({kLeft, y}, {kCardWidth, kCardHeight}, kPanelColor);
+        cardStripes_[i] = MakeSolidSprite({kLeft, y}, {6.0f, kCardHeight}, {1.0f, 1.0f, 1.0f, 0.9f});
         cardIcons_[i] = MakeCell({kLeft + 14.0f, y + 8.0f}, kCardIcon);
         cardNames_[i] = Label({kLeft + 94.0f, y + 4.0f}, 20.0f, true, {1.0f, 1.0f, 1.0f, 1.0f});
         cardStats_[i] = Label({kLeft + 94.0f, y + 34.0f}, 15.0f, false, {0.80f, 0.88f, 0.96f, 1.0f});
@@ -175,7 +165,7 @@ void SurvivorItemScreen::Initialize(const std::vector<std::string>& icons)
     }
     for (size_t i = 0; i < smallPanels_.size(); ++i) {
         const float x = kLeft + static_cast<float>(i) * (kSmallWidth + kCardGap);
-        smallPanels_[i] = Panel({x, kSmallTop}, {kSmallWidth, kSmallHeight}, kPanelColor);
+        smallPanels_[i] = MakeSolidSprite({x, kSmallTop}, {kSmallWidth, kSmallHeight}, kPanelColor);
         smallNames_[i] = Label({x + 72.0f, kSmallTop + 24.0f}, 16.0f, true, {0.85f, 0.92f, 1.0f, 1.0f});
     }
     shieldCell_ = MakeCell({kLeft + 8.0f, kSmallTop + 8.0f}, 60.0f);
@@ -188,7 +178,7 @@ void SurvivorItemScreen::Initialize(const std::vector<std::string>& icons)
     }
     for (size_t i = 0; i < tabPanels_.size(); ++i) {
         const float x = kRightLeft + kRightWidth - 12.0f - static_cast<float>(tabPanels_.size() - i) * (kTabWidth + 4.0f);
-        tabPanels_[i] = Panel({x, kTabTop}, {kTabWidth, kTabHeight}, kCellColor);
+        tabPanels_[i] = MakeSolidSprite({x, kTabTop}, {kTabWidth, kTabHeight}, kCellColor);
         tabLabels_[i] = Label({x + kTabWidth * 0.5f, kTabTop + kTabHeight * 0.5f}, 16.0f, true, {0.85f, 0.92f, 1.0f, 1.0f});
         tabLabels_[i]->SetAnchorPoint({0.5f, 0.5f});
     }
@@ -196,15 +186,15 @@ void SurvivorItemScreen::Initialize(const std::vector<std::string>& icons)
         const float width = (kRightWidth - 36.0f - 12.0f) / 2.0f;
         const float x = kGridLeft + static_cast<float>(i % 2) * (width + 12.0f);
         const float y = kButtonTop + static_cast<float>(i / 2) * (kButtonHeight + 6.0f);
-        buttonPanels_[i] = Panel({x, y}, {width, kButtonHeight}, {0.08f, 0.26f, 0.30f, 0.95f});
+        buttonPanels_[i] = MakeSolidSprite({x, y}, {width, kButtonHeight}, {0.08f, 0.26f, 0.30f, 0.95f});
         buttonLabels_[i] = Label({x + width * 0.5f, y + kButtonHeight * 0.5f}, 18.0f, true, {1.0f, 1.0f, 1.0f, 1.0f});
         buttonLabels_[i]->SetAnchorPoint({0.5f, 0.5f});
     }
-    hoverMark_ = Panel({0.0f, 0.0f}, {kCell, kCell}, {0.5f, 1.0f, 0.95f, 0.28f});
-    ghost_ = Panel({0.0f, 0.0f}, {kCell, kCell}, {1.0f, 1.0f, 1.0f, 0.75f});
+    hoverMark_ = MakeSolidSprite({0.0f, 0.0f}, {kCell, kCell}, {0.5f, 1.0f, 0.95f, 0.28f});
+    ghost_ = MakeSolidSprite({0.0f, 0.0f}, {kCell, kCell}, {1.0f, 1.0f, 1.0f, 0.75f});
     ghost_->SetAnchorPoint({0.5f, 0.5f});
-    tipPanel_ = Panel({0.0f, 0.0f}, {kTipWidth, 100.0f}, {0.0f, 0.008f, 0.018f, 1.0f});
-    tipStripe_ = Panel({0.0f, 0.0f}, {5.0f, 100.0f}, {1.0f, 1.0f, 1.0f, 1.0f});
+    tipPanel_ = MakeSolidSprite({0.0f, 0.0f}, {kTipWidth, 100.0f}, {0.0f, 0.008f, 0.018f, 1.0f});
+    tipStripe_ = MakeSolidSprite({0.0f, 0.0f}, {5.0f, 100.0f}, {1.0f, 1.0f, 1.0f, 1.0f});
     tipTitle_ = Label({0.0f, 0.0f}, 18.0f, true, {1.0f, 1.0f, 1.0f, 1.0f});
     tipBody_ = Label({0.0f, 0.0f}, 15.0f, false, {0.85f, 0.92f, 1.0f, 1.0f});
     tipActions_ = Label({0.0f, 0.0f}, 15.0f, true, {1.0f, 0.86f, 0.36f, 1.0f});

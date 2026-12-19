@@ -46,7 +46,7 @@ private:
     ModelManager& operator=(const ModelManager&) = delete;
 
     // モデルデータ
-    std::map<std::string, std::unique_ptr<Model>> models;
+    std::map<std::string, std::unique_ptr<Model>> models_;
 
     DirectXCommon* dxCommon_ = nullptr;
     std::map<std::string, std::shared_future<ModelData>> pendingModels_;

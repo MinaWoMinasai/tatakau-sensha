@@ -1,9 +1,9 @@
 #include "game/ui/session/GameplayHud.h"
+#include "Object3dRootSlots.h"
 #include "game/session/GameplaySystems.h"
 #include "game/weapon/CombatTypes.h"
 #include "RuntimeProfiler.h"
 #include "StartupTrace.h"
-#include "GameStartMode.h"
 #include "game/ui/TankCombatNeonGeometry.h"
 #include "game/effects/TankSpecialNeonGeometry.h"
 #include "CollisionConfig.h"
@@ -50,28 +50,17 @@ std::unique_ptr<myEngine::TextLabel> MakeCombatTextLabel(const std::string& id)
 
 void GameplayHud::InitializeCombatTextUi()
 {
-    world_.combat.flowBannerText_ = MakeCombatTextLabel("flowBanner");
+    flowBannerText_ = MakeCombatTextLabel("flowBanner");
 
-    for (auto* bar : {&world_.combat.cinematicBarTop_, &world_.combat.cinematicBarBottom_}) {
-        *bar = std::make_unique<myEngine::Sprite>();
-        (*bar)->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/white512x512.png");
-        (*bar)->SetColor({0.0f, 0.0f, 0.0f, 1.0f});
-    }
-    world_.combat.cinematicTitle_ = MakeCombatTextLabel("cinematicTitle");
-    world_.combat.cinematicSubtitle_ = MakeCombatTextLabel("cinematicSubtitle");
-    world_.combat.cinematicTitleMode_ = 1;
-
-    world_.combat.bloomViewText_ = MakeCombatTextLabel("bloomView");
-    world_.combat.eventCalloutText_ = MakeCombatTextLabel("eventCallout");
-    world_.combat.resultSummaryText_ = MakeCombatTextLabel("resultSummary");
-    world_.combat.resultMenuText_ = MakeCombatTextLabel("resultMenu");
+    bloomViewText_ = MakeCombatTextLabel("bloomView");
+    eventCalloutText_ = MakeCombatTextLabel("eventCallout");
 }
 
 void GameplayHud::ApplyGameTextAppearance()
 {
     myEngine::TextFontOverride fontOverride{};
     fontOverride.enabled = true;
-    if (world_.combat.gameTextFontMode_ == 0) {
+    if (world_.visuals->gameTextFontMode == 0) {
         fontOverride.fontFamily = "Meiryo";
         fontOverride.fontWeight = 400;
     } else {
@@ -80,91 +69,39 @@ void GameplayHud::ApplyGameTextAppearance()
         fontOverride.fontWeight = 700;
         fontOverride.overrideOutline = true;
         fontOverride.outlineColor =
-            world_.combat.gameTextOutlineEnabled_ ? world_.combat.gameTextOutlineColor_ : myEngine::Vector4{0.0f, 0.0f, 0.0f, 0.0f};
-        fontOverride.outlineThickness = world_.combat.gameTextOutlineEnabled_ ? world_.combat.gameTextOutlineThickness_ : 0.0f;
+            world_.visuals->gameTextOutlineEnabled ? world_.visuals->gameTextOutlineColor : myEngine::Vector4{0.0f, 0.0f, 0.0f, 0.0f};
+        fontOverride.outlineThickness = world_.visuals->gameTextOutlineEnabled ? world_.visuals->gameTextOutlineThickness : 0.0f;
     }
     myEngine::TextRenderer::GetInstance()->SetFontOverride(fontOverride);
 
-    world_.combat.gameTextNeonStyle_.enabled = world_.combat.gameTextNeonEnabled_;
-    if (world_.combat.gameTextNeonEffect_) {
-        world_.combat.gameTextNeonEffect_->SetStyle(world_.combat.gameTextNeonStyle_);
+    world_.visuals.Edit().gameTextNeonStyle.enabled = world_.visuals->gameTextNeonEnabled;
+    if (gameTextNeonEffect_) {
+        gameTextNeonEffect_->SetStyle(world_.visuals->gameTextNeonStyle);
     }
 }
 
 void GameplayHud::DrawGameTextBloom()
 {
-    if (!world_.combat.gameTextNeonEnabled_ || !world_.combat.gameTextNeonEffect_ || !world_.resources.player_) {
+    if (!world_.visuals->gameTextNeonEnabled || !gameTextNeonEffect_ || !world_.resources.player_) {
         return;
     }
 
     std::vector<myEngine::TextLabel*> labels;
     labels.reserve(32);
-    if (world_.combat.eventCalloutTimer_ > 0.0f && world_.combat.eventCalloutText_) {
-        labels.push_back(world_.combat.eventCalloutText_.get());
+    if (eventCalloutTimer_ > 0.0f && eventCalloutText_) {
+        labels.push_back(eventCalloutText_.get());
     }
-    const auto& cine = world_.presentation.bossCinematic_;
-    const bool cinematicTitle = world_.resources.neonDepthCameraScoped_ && cine.titleMode != 0 && cine.titleAlpha > 0.05f &&
-                                world_.combat.cinematicTitle_ && world_.combat.cinematicTitleMode_ == cine.titleMode;
-    if (cinematicTitle) {
-        labels.push_back(world_.combat.cinematicTitle_.get());
+    if (world_.combatFlow->GetState() != GameFlowState::Playing && flowBannerText_) {
+        labels.push_back(flowBannerText_.get());
     }
-    if (world_.combat.combatFlow_.GetState() != GameFlowState::Playing && world_.combat.flowBannerText_ &&
-        !(world_.resources.neonDepthCameraScoped_ && cine.defeatTime >= 0.0f)) {
-        labels.push_back(world_.combat.flowBannerText_.get());
-    }
-    const bool showResult =
-        world_.combat.combatFlow_.GetState() == GameFlowState::StageClear ||
-        (world_.combat.combatFlow_.GetState() == GameFlowState::GameOver && world_.combat.combatFlow_.GetTimer() <= 0.0f);
-    auto glow = world_.combat.gameTextNeonStyle_;
-    if (world_.combat.eventCalloutTimer_ > 0 && world_.combat.eventCalloutText_ &&
-        (world_.combat.eventCalloutText_->GetText() == "ダメージ" || world_.combat.eventCalloutText_->GetText() == "戦闘不能")) {
+    auto glow = world_.visuals->gameTextNeonStyle;
+    if (eventCalloutTimer_ > 0 && eventCalloutText_ &&
+        (eventCalloutText_->GetText() == "ダメージ" || eventCalloutText_->GetText() == "戦闘不能")) {
         glow.glowColor = {1, 0.08f, 0.025f, 1};
     }
-    world_.combat.gameTextNeonEffect_->SetStyle(glow);
-    world_.combat.gameTextNeonEffect_->DrawBloom(labels);
-    world_.combat.gameTextNeonEffect_->SetStyle(world_.combat.gameTextNeonStyle_);
-}
-
-void GameplayHud::DrawBossCinematic()
-{
-    const auto& cine = world_.presentation.bossCinematic_;
-    if (!world_.resources.neonDepthCameraScoped_ || cine.letterbox < 0.01f) {
-        return;
-    }
-    auto& ui = world_.combat;
-    if (!ui.cinematicBarTop_ || !ui.cinematicTitle_) {
-        return;
-    }
-    const float width = static_cast<float>(myEngine::WinApp::kClientWidth);
-    const float height = static_cast<float>(myEngine::WinApp::kClientHeight);
-    const float bar = 86.0f * cine.letterbox;
-    ui.cinematicBarTop_->SetAnchorPoint({0.0f, 0.0f});
-    ui.cinematicBarBottom_->SetAnchorPoint({0.0f, 0.0f});
-    ui.cinematicBarTop_->SetPosition({0.0f, 0.0f});
-    ui.cinematicBarTop_->SetSize({width, bar});
-    ui.cinematicBarBottom_->SetPosition({0.0f, height - bar});
-    ui.cinematicBarBottom_->SetSize({width, bar});
-    ui.cinematicBarTop_->Update();
-    ui.cinematicBarBottom_->Update();
-    ui.cinematicBarTop_->Draw();
-    ui.cinematicBarBottom_->Draw();
-
-    if (cine.titleMode == 0 || cine.titleAlpha < 0.01f || ui.cinematicTitleMode_ != cine.titleMode) {
-        return;
-    }
-    // タイトルはフェードしながら少しスライドして入り、その後は止まる。
-    const float settle = 1.0f - std::exp(-cine.titleAge * 5.0f);
-    const float alpha = (std::clamp)(cine.titleAlpha, 0.0f, 1.0f);
-    ui.cinematicTitle_->SetPosition({width * 0.5f, height * 0.72f + (1.0f - settle) * 18.0f});
-    ui.cinematicTitle_->SetAlpha(alpha);
-    ui.cinematicSubtitle_->SetPosition({width * 0.5f, height * 0.72f + 54.0f});
-    ui.cinematicSubtitle_->SetAlpha(alpha * settle);
-    // タイトルの下、アクターを覆わない下側のレターボックス内に置く。
-    if (cine.titleMode == 1) {
-        ui.cinematicSubtitle_->SetPosition({width * 0.5f, height - bar * 0.5f});
-    }
-    ui.cinematicTitle_->Draw();
-    ui.cinematicSubtitle_->Draw();
+    gameTextNeonEffect_->SetStyle(glow);
+    gameTextNeonEffect_->DrawBloom(labels);
+    gameTextNeonEffect_->SetStyle(world_.visuals->gameTextNeonStyle);
 }
 
 void GameplayHud::DrawSprite()
@@ -172,31 +109,25 @@ void GameplayHud::DrawSprite()
     if (world_.gameplayQueries->IsNeonShowcaseActive()) {
         return;
     }
-    world_.combat.followHpBarIndex_ = 0;
-    for (auto& vertices : world_.combat.hpBarBackgroundVertices_) {
+    for (auto& vertices : hpBarBackgroundVertices_) {
         vertices.clear();
     }
-    for (auto& vertices : world_.combat.hpBarFillVertices_) {
+    for (auto& vertices : hpBarFillVertices_) {
         vertices.clear();
     }
-    world_.combat.staminaBarFillVertices_.clear();
-    for (auto& vertices : world_.combat.hpBarOutlineVertices_) {
+    staminaBarFillVertices_.clear();
+    for (auto& vertices : hpBarOutlineVertices_) {
         vertices.clear();
     }
-    if (world_.combat.showFollowHpBars_) {
+    if (world_.visuals->showFollowHpBars) {
         // ネオン表示のプレイヤーは、代わりにHP/スタミナを本体を囲む分割された弧で描く。
-        const bool playerArcs = world_.presentation.playerNeonRenderMode_ == 1;
+        const bool playerArcs = world_.visuals->playerNeonRenderMode == 1;
         if (!playerArcs && !world_.resources.player_->IsDead()) {
             DrawFollowHpBar(world_.resources.player_.get(), world_.resources.player_->GetWorldPosition(), world_.resources.player_->GetHp(),
                             world_.resources.player_->GetMaxHp(), 58.0f, -1.65f);
-            if (world_.combat.showPlayerStaminaBar_) {
-                const Player::PlayerStats& stats = world_.resources.player_->GetStats();
+            if (world_.visuals->showPlayerStaminaBar) {
+                const TankPlayerStats& stats = world_.resources.player_->GetStats();
                 DrawFollowStaminaBar(world_.resources.player_->GetWorldPosition(), stats.stamina, stats.maxStamina, 54.0f, -2.35f);
-            }
-        }
-        for (PlayerDrone* drone : world_.resources.player_->GetDronePtrs()) {
-            if (drone && !drone->IsDead()) {
-                DrawFollowHpBar(drone, drone->GetWorldPosition(), drone->GetHp(), drone->GetMaxHp(), 42.0f, -1.45f);
             }
         }
         if (world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead()) {
@@ -204,7 +135,7 @@ void GameplayHud::DrawSprite()
                             world_.resources.enemy_->GetMaxHp(), 92.0f, -3.25f);
         }
         // 小さい敵の HP バーは消せる（計画書 p9 の H2）。中ボスや大きい敵（大きさ1.4倍より上）はいつも出す。
-        const bool smallBars = world_.presentation.runNeonLook_.smallEnemyHpBars;
+        const bool smallBars = world_.runLook->smallEnemyHpBars;
         for (ExpEnemy* expEnemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
             if (expEnemy && !expEnemy->IsDead() && (smallBars || expEnemy->GetSizeScale() > 1.4f)) {
                 DrawFollowHpBar(expEnemy, expEnemy->GetWorldPosition(), expEnemy->GetHp(), expEnemy->GetMaxHp(), 36.0f, -1.05f);
@@ -212,61 +143,31 @@ void GameplayHud::DrawSprite()
         }
     }
     DrawHpBarBatches();
-    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
-    DrawBossCinematic();
-    const auto& presentation = world_.presentation;
-    if (world_.combat.bloomViewText_ &&
-        (presentation.bloomView_ != 0 || presentation.bloomViewFreeze_ || presentation.bloomViewLabelTimer_ > 0.0f)) {
-        world_.combat.bloomViewText_->SetPosition({myEngine::WinApp::kClientWidth * 0.5f, myEngine::WinApp::kClientHeight - 40.0f});
-        world_.combat.bloomViewText_->Draw();
+    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
+    if (bloomViewText_ && (world_.combatFramePipeline->GetBloomView() != 0 || world_.combatFramePipeline->IsBloomViewFrozen() ||
+                           bloomViewLabelTimer_ > 0.0f)) {
+        bloomViewText_->SetPosition({myEngine::WinApp::kClientWidth * 0.5f, myEngine::WinApp::kClientHeight - 40.0f});
+        bloomViewText_->Draw();
     }
 #if defined(USE_IMGUI) && !defined(NDEBUG)
-    if (world_.presentation.showPostProfileOverlay_ && world_.combat.postProfileText_) {
-        world_.combat.postProfileText_->Draw();
+    if (world_.developerView->showPostProfileOverlay && postProfileText_) {
+        postProfileText_->Draw();
     }
     world_.gameplayEditor->DrawBulletStatusDebugOverlay();
 #endif // defined(USE_IMGUI) && !defined(NDEBUG)
-    if (world_.combat.eventCalloutTimer_ > 0.0f && world_.combat.eventCalloutText_) {
-        world_.combat.eventCalloutText_->SetPosition(
-            {myEngine::WinApp::kClientWidth * 0.5f, 112.0f});
-        world_.combat.eventCalloutText_->Draw();
+    if (eventCalloutTimer_ > 0.0f && eventCalloutText_) {
+        eventCalloutText_->SetPosition({myEngine::WinApp::kClientWidth * 0.5f, 112.0f});
+        eventCalloutText_->Draw();
     }
-    const bool showResult =
-        world_.combat.combatFlow_.GetState() == GameFlowState::StageClear ||
-        (world_.combat.combatFlow_.GetState() == GameFlowState::GameOver && world_.combat.combatFlow_.GetTimer() <= 0.0f);
-    const bool cinematicTitle = world_.resources.neonDepthCameraScoped_ && world_.presentation.bossCinematic_.defeatTime >= 0.0f;
-    if (world_.combat.flowBannerText_ && world_.combat.combatFlow_.GetState() != GameFlowState::Playing && !cinematicTitle && !(world_.survivorRunController->UsesResultScreen())) {
-        world_.combat.flowBannerText_->Draw();
+    if (flowBannerText_ && world_.combatFlow->GetState() != GameFlowState::Playing && !(world_.survivorRunController->UsesResultScreen())) {
+        flowBannerText_->Draw();
     }
-    if (world_.combat.phase_ != Phase::kFadeIn) {
+    // 明転（ブラウン管の電源が入る動き）の間は、画面の UI を出さず、明転の絵だけを描く。
+    if (world_.combatFlow->GetPhase() != Phase::kFadeIn) {
         world_.survivorRunController->DrawUi();
-        world_.combat.fade_->Draw();
     }
-}
-
-void GameplayHud::InitializeFollowHpBars(size_t count)
-{
-    world_.combat.followHpBars_.clear();
-    world_.combat.followHpBars_.reserve(count);
-    for (size_t i = 0; i < count; ++i) {
-        FollowHpBar bar{};
-        bar.outline = std::make_unique<myEngine::Sprite>();
-        bar.background = std::make_unique<myEngine::Sprite>();
-        bar.fill = std::make_unique<myEngine::Sprite>();
-
-        bar.outline->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/hpBarFrame.png");
-        bar.background->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/hpBarMask.png");
-        bar.fill->Initialize(myEngine::SpriteCommon::GetInstance(), "resources/hpBarFillMask.png");
-
-        bar.outline->SetAnchorPoint({0.5f, 0.5f});
-        bar.background->SetAnchorPoint({0.5f, 0.5f});
-        bar.fill->SetAnchorPoint({0.0f, 0.5f});
-
-        bar.outline->SetColor({1.0f, 1.0f, 1.0f, 0.95f});
-        bar.background->SetColor({0.0f, 0.0f, 0.0f, 0.92f});
-        bar.fill->SetColor({0.35f, 1.0f, 0.42f, 1.0f});
-
-        world_.combat.followHpBars_.push_back(std::move(bar));
+    if (!world_.titleDemoController->IsTitleDemo()) {
+        world_.combatFlow->DrawFade();
     }
 }
 
@@ -276,35 +177,35 @@ void GameplayHud::InitializeFollowHpBarBatch()
     myEngine::TextureManager::GetInstance()->LoadTexture("resources/hpBarFillMask.png");
 
     const uint32_t kMaxHpBarVertices = 4096;
-    world_.combat.hpBarVertexResource_ =
-        myEngine::Object3dCommon::GetInstance()->GetDxCommon()->CreateBufferResource(sizeof(myEngine::VertexData) * kMaxHpBarVertices);
-    world_.combat.hpBarVertexBufferView_.BufferLocation = world_.combat.hpBarVertexResource_->GetGPUVirtualAddress();
-    world_.combat.hpBarVertexBufferView_.SizeInBytes = sizeof(myEngine::VertexData) * kMaxHpBarVertices;
-    world_.combat.hpBarVertexBufferView_.StrideInBytes = sizeof(myEngine::VertexData);
-    world_.combat.hpBarVertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&world_.combat.hpBarVertexData_));
+    hpBarVertexResource_ =
+        world_.resources.object3dCommon->GetDxCommon()->CreateBufferResource(sizeof(myEngine::VertexData) * kMaxHpBarVertices);
+    hpBarVertexBufferView_.BufferLocation = hpBarVertexResource_->GetGPUVirtualAddress();
+    hpBarVertexBufferView_.SizeInBytes = sizeof(myEngine::VertexData) * kMaxHpBarVertices;
+    hpBarVertexBufferView_.StrideInBytes = sizeof(myEngine::VertexData);
+    hpBarVertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&hpBarVertexData_));
 
-    for (HpBarMaterialBuffer& material : world_.combat.hpBarMaterials_) {
-        material.resource = myEngine::Object3dCommon::GetInstance()->GetDxCommon()->CreateBufferResource(sizeof(myEngine::Material));
+    for (HpBarMaterialBuffer& material : hpBarMaterials_) {
+        material.resource = world_.resources.object3dCommon->GetDxCommon()->CreateBufferResource(sizeof(myEngine::Material));
         material.resource->Map(0, nullptr, reinterpret_cast<void**>(&material.data));
         *material.data = myEngine::MakeDefaultMaterial();
         material.data->shininess = 1.0f;
     }
     for (size_t i = 0; i < 4; ++i) {
         const float alpha = static_cast<float>(i + 1) / 4.0f;
-        world_.combat.hpBarMaterials_[i * 3 + 0].data->color = {0.0f, 0.0f, 0.0f, 0.94f * alpha};
-        world_.combat.hpBarMaterials_[i * 3 + 1].data->color = {0.46f, 1.0f, 0.56f, alpha};
-        world_.combat.hpBarMaterials_[i * 3 + 2].data->color = {0.92f, 1.0f, 0.94f, 0.98f * alpha};
+        hpBarMaterials_[i * 3 + 0].data->color = {0.0f, 0.0f, 0.0f, 0.94f * alpha};
+        hpBarMaterials_[i * 3 + 1].data->color = {0.46f, 1.0f, 0.56f, alpha};
+        hpBarMaterials_[i * 3 + 2].data->color = {0.92f, 1.0f, 0.94f, 0.98f * alpha};
     }
-    world_.combat.hpBarMaterials_[12].data->color = {1.0f, 0.82f, 0.12f, 1};
+    hpBarMaterials_[12].data->color = {1.0f, 0.82f, 0.12f, 1};
 
-    world_.combat.hpBarTransformResource_ =
-        myEngine::Object3dCommon::GetInstance()->GetDxCommon()->CreateBufferResource(sizeof(myEngine::TransformationMatrixWithShadow));
-    world_.combat.hpBarTransformResource_->Map(0, nullptr, reinterpret_cast<void**>(&world_.combat.hpBarTransformData_));
-    world_.combat.hpBarTransformData_->World = myEngine::MakeIdentity4x4();
-    world_.combat.hpBarTransformData_->WorldInverseTranspose = myEngine::MakeIdentity4x4();
-    world_.combat.hpBarTransformData_->LightWVP = myEngine::MakeIdentity4x4();
-    world_.combat.hpBarTransformData_->WVP = myEngine::MakeOrthographicMatrix(0.0f, 0.0f, float(myEngine::WinApp::kClientWidth),
-                                                                              float(myEngine::WinApp::kClientHeight), 0.0f, 100.0f);
+    hpBarTransformResource_ =
+        world_.resources.object3dCommon->GetDxCommon()->CreateBufferResource(sizeof(myEngine::TransformationMatrixWithShadow));
+    hpBarTransformResource_->Map(0, nullptr, reinterpret_cast<void**>(&hpBarTransformData_));
+    hpBarTransformData_->world = myEngine::MakeIdentity4x4();
+    hpBarTransformData_->worldInverseTranspose = myEngine::MakeIdentity4x4();
+    hpBarTransformData_->lightWvp = myEngine::MakeIdentity4x4();
+    hpBarTransformData_->wvp = myEngine::MakeOrthographicMatrix(0.0f, 0.0f, float(myEngine::WinApp::kClientWidth),
+                                                                float(myEngine::WinApp::kClientHeight), 0.0f, 100.0f);
 }
 
 void GameplayHud::DrawFollowHpBar(const void* ownerKey, const myEngine::Vector3& worldPos, int hp, int maxHp, float width, float yOffset)
@@ -313,7 +214,7 @@ void GameplayHud::DrawFollowHpBar(const void* ownerKey, const myEngine::Vector3&
         return;
     }
 
-    HpBarVisibility& visibility = world_.combat.hpBarVisibility_[ownerKey];
+    HpBarVisibility& visibility = hpBarVisibility_[ownerKey];
     if (visibility.lastHp < 0) {
         visibility.lastHp = hp;
         visibility.lastMaxHp = maxHp;
@@ -333,36 +234,18 @@ void GameplayHud::DrawFollowHpBar(const void* ownerKey, const myEngine::Vector3&
     }
     const float fadeSpeed = targetAlpha > visibility.alpha ? 10.0f : 4.0f;
     if (visibility.alpha < targetAlpha) {
-        visibility.alpha = (std::min)(targetAlpha, visibility.alpha + world_.combat.finalDeltaTime * fadeSpeed);
+        visibility.alpha = (std::min)(targetAlpha, visibility.alpha + world_.combatFramePipeline->GetDeltaTime() * fadeSpeed);
     } else if (visibility.alpha > targetAlpha) {
-        visibility.alpha = (std::max)(targetAlpha, visibility.alpha - world_.combat.finalDeltaTime * fadeSpeed);
+        visibility.alpha = (std::max)(targetAlpha, visibility.alpha - world_.combatFramePipeline->GetDeltaTime() * fadeSpeed);
     }
-    visibility.visibleTimer = (std::max)(0.0f, visibility.visibleTimer - world_.combat.finalDeltaTime);
+    visibility.visibleTimer = (std::max)(0.0f, visibility.visibleTimer - world_.combatFramePipeline->GetDeltaTime());
 
     if (visibility.alpha <= 0.0f) {
         return;
     }
-    const float alpha = visibility.alpha;
-
-    const float ratio = (std::clamp)(static_cast<float>(hp) / static_cast<float>(maxHp), 0.0f, 1.0f);
-    const float height = (std::max)(9.0f, width * 0.18f);
-    const myEngine::Vector2 screenPos = WorldToScreen(worldPos + myEngine::Vector3{0.0f, yOffset, 0.0f});
-    const float kCullMargin = 80.0f;
-    if (screenPos.x < -kCullMargin || screenPos.x > myEngine::WinApp::kClientWidth + kCullMargin || screenPos.y < -kCullMargin ||
-        screenPos.y > myEngine::WinApp::kClientHeight + kCullMargin) {
-        return;
-    }
-
-    const float inset = 3.0f;
-    const float innerWidth = (std::max)(1.0f, width - inset * 2.0f);
-    const float innerHeight = (std::max)(1.0f, height - inset * 2.0f);
-    const float fillWidth = (std::max)(1.0f, innerWidth * ratio);
-    const size_t alphaBucket = static_cast<size_t>((std::clamp)(static_cast<int>(std::ceil(alpha * 4.0f)) - 1, 0, 3));
-
-    QueueHpBarQuad(world_.combat.hpBarBackgroundVertices_[alphaBucket], screenPos, {innerWidth, innerHeight});
-    QueueHpBarQuad(world_.combat.hpBarFillVertices_[alphaBucket], {screenPos.x - innerWidth * 0.5f + fillWidth * 0.5f, screenPos.y},
-                   {fillWidth, innerHeight});
-    QueueHpBarQuad(world_.combat.hpBarOutlineVertices_[alphaBucket], screenPos, {width, height});
+    const size_t alphaBucket = static_cast<size_t>((std::clamp)(static_cast<int>(std::ceil(visibility.alpha * 4.0f)) - 1, 0, 3));
+    const FollowBarLayout layout{.width = width, .height = (std::max)(9.0f, width * 0.18f), .inset = 3.0f, .yOffset = yOffset};
+    QueueFollowBar(worldPos, layout, static_cast<float>(hp) / static_cast<float>(maxHp), hpBarFillVertices_[alphaBucket], alphaBucket);
 }
 
 void GameplayHud::DrawFollowStaminaBar(const myEngine::Vector3& worldPos, float stamina, float maxStamina, float width, float yOffset)
@@ -370,26 +253,29 @@ void GameplayHud::DrawFollowStaminaBar(const myEngine::Vector3& worldPos, float 
     if (maxStamina <= 0.0f) {
         return;
     }
-    const float ratio = (std::clamp)(stamina / maxStamina, 0.0f, 1.0f);
-    const myEngine::Vector2 screenPos = WorldToScreen(worldPos + myEngine::Vector3{0.0f, yOffset, 0.0f});
-    const float kCullMargin = 80.0f;
+    constexpr size_t kOpaqueBucket = 3;
+    const FollowBarLayout layout{.width = width, .height = 7.0f, .inset = 2.0f, .yOffset = yOffset};
+    QueueFollowBar(worldPos, layout, stamina / maxStamina, staminaBarFillVertices_, kOpaqueBucket);
+}
+
+void GameplayHud::QueueFollowBar(const myEngine::Vector3& worldPos, const FollowBarLayout& layout, float ratio,
+                                 std::vector<myEngine::VertexData>& fillVertices, size_t alphaBucket)
+{
+    constexpr float kCullMargin = 80.0f;
+    const myEngine::Vector2 screenPos = WorldToScreen(worldPos + myEngine::Vector3{0.0f, layout.yOffset, 0.0f});
     if (screenPos.x < -kCullMargin || screenPos.x > myEngine::WinApp::kClientWidth + kCullMargin || screenPos.y < -kCullMargin ||
         screenPos.y > myEngine::WinApp::kClientHeight + kCullMargin) {
         return;
     }
-
-    const float height = 7.0f;
-    const float inset = 2.0f;
-    const float innerWidth = (std::max)(1.0f, width - inset * 2.0f);
-    const float innerHeight = (std::max)(1.0f, height - inset * 2.0f);
-    const float fillWidth = innerWidth * ratio;
-    constexpr size_t kOpaqueBucket = 3;
-    QueueHpBarQuad(world_.combat.hpBarBackgroundVertices_[kOpaqueBucket], screenPos, {innerWidth, innerHeight});
+    const float innerWidth = (std::max)(1.0f, layout.width - layout.inset * 2.0f);
+    const float innerHeight = (std::max)(1.0f, layout.height - layout.inset * 2.0f);
+    // 残りがわずかでも、1 は見えるようにする。
+    const float fillWidth = ratio > 0.0f ? (std::max)(1.0f, innerWidth * (std::min)(ratio, 1.0f)) : 0.0f;
+    QueueHpBarQuad(hpBarBackgroundVertices_[alphaBucket], screenPos, {innerWidth, innerHeight});
     if (fillWidth > 0.0f) {
-        QueueHpBarQuad(world_.combat.staminaBarFillVertices_, {screenPos.x - innerWidth * 0.5f + fillWidth * 0.5f, screenPos.y},
-                       {fillWidth, innerHeight});
+        QueueHpBarQuad(fillVertices, {screenPos.x - innerWidth * 0.5f + fillWidth * 0.5f, screenPos.y}, {fillWidth, innerHeight});
     }
-    QueueHpBarQuad(world_.combat.hpBarOutlineVertices_[kOpaqueBucket], screenPos, {width, height});
+    QueueHpBarQuad(hpBarOutlineVertices_[alphaBucket], screenPos, {layout.width, layout.height});
 }
 
 void GameplayHud::QueueHpBarQuad(std::vector<myEngine::VertexData>& vertices, const myEngine::Vector2& center,
@@ -411,17 +297,17 @@ void GameplayHud::QueueHpBarQuad(std::vector<myEngine::VertexData>& vertices, co
 void GameplayHud::DrawHpBarBatch(uint32_t startVertex, uint32_t vertexCount, const std::string& textureFilePath,
                                  const HpBarMaterialBuffer& material)
 {
-    if (vertexCount == 0 || !world_.combat.hpBarVertexData_) {
+    if (vertexCount == 0 || !hpBarVertexData_) {
         return;
     }
 
-    auto* dxCommon = myEngine::Object3dCommon::GetInstance()->GetDxCommon();
+    auto* dxCommon = world_.resources.object3dCommon->GetDxCommon();
     auto* commandList = dxCommon->GetList().Get();
-    commandList->IASetVertexBuffers(0, 1, &world_.combat.hpBarVertexBufferView_);
-    commandList->SetGraphicsRootConstantBufferView(0, material.resource->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootConstantBufferView(1, world_.combat.hpBarTransformResource_->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootConstantBufferView(10, material.resource->GetGPUVirtualAddress());
-    commandList->SetGraphicsRootDescriptorTable(2, myEngine::TextureManager::GetInstance()->GetSrvHandleGPU(textureFilePath));
+    commandList->IASetVertexBuffers(0, 1, &hpBarVertexBufferView_);
+    myEngine::BindMaterial(commandList, material.resource->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(myEngine::kRootTransform, hpBarTransformResource_->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootDescriptorTable(myEngine::kRootBaseColor,
+                                                myEngine::TextureManager::GetInstance()->GetSrvHandleGPU(textureFilePath));
     commandList->DrawInstanced(vertexCount, 1, startVertex, 0);
 }
 
@@ -443,27 +329,24 @@ void GameplayHud::DrawHpBarBatches()
             return;
         }
         const uint32_t count = (std::min)(static_cast<uint32_t>(vertices.size()), 4096u - currentVertex);
-        std::copy_n(vertices.data(), count, world_.combat.hpBarVertexData_ + currentVertex);
+        std::copy_n(vertices.data(), count, hpBarVertexData_ + currentVertex);
         drawCommands[commandIndex] = {currentVertex, count, textureFilePath, &material};
         currentVertex += count;
     };
 
-    for (size_t i = 0; i < world_.combat.hpBarBackgroundVertices_.size(); ++i) {
-        appendVertices(world_.combat.hpBarBackgroundVertices_[i], "resources/hpBarFillMask.png", world_.combat.hpBarMaterials_[i * 3 + 0],
-                       i * 3 + 0);
-        appendVertices(world_.combat.hpBarFillVertices_[i], "resources/hpBarFillMask.png", world_.combat.hpBarMaterials_[i * 3 + 1],
-                       i * 3 + 1);
-        appendVertices(world_.combat.hpBarOutlineVertices_[i], "resources/hpBarOutlineMask.png", world_.combat.hpBarMaterials_[i * 3 + 2],
-                       i * 3 + 2);
+    for (size_t i = 0; i < hpBarBackgroundVertices_.size(); ++i) {
+        appendVertices(hpBarBackgroundVertices_[i], "resources/hpBarFillMask.png", hpBarMaterials_[i * 3 + 0], i * 3 + 0);
+        appendVertices(hpBarFillVertices_[i], "resources/hpBarFillMask.png", hpBarMaterials_[i * 3 + 1], i * 3 + 1);
+        appendVertices(hpBarOutlineVertices_[i], "resources/hpBarOutlineMask.png", hpBarMaterials_[i * 3 + 2], i * 3 + 2);
     }
-    appendVertices(world_.combat.staminaBarFillVertices_, "resources/hpBarFillMask.png", world_.combat.hpBarMaterials_[12], 12);
+    appendVertices(staminaBarFillVertices_, "resources/hpBarFillMask.png", hpBarMaterials_[12], 12);
     if (currentVertex == 0) {
         return;
     }
 
-    world_.combat.hpBarTransformData_->WVP = myEngine::MakeOrthographicMatrix(0.0f, 0.0f, float(myEngine::WinApp::kClientWidth),
-                                                                              float(myEngine::WinApp::kClientHeight), 0.0f, 100.0f);
-    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
+    hpBarTransformData_->wvp = myEngine::MakeOrthographicMatrix(0.0f, 0.0f, float(myEngine::WinApp::kClientWidth),
+                                                                float(myEngine::WinApp::kClientHeight), 0.0f, 100.0f);
+    myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
     for (const HpBarDrawCommand& command : drawCommands) {
         if (command.vertexCount == 0) {
             continue;
@@ -474,13 +357,72 @@ void GameplayHud::DrawHpBarBatches()
 
 myEngine::Vector2 GameplayHud::WorldToScreen(const myEngine::Vector3& worldPos) const
 {
-    myEngine::Matrix4x4 matVP = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
-                                    ? world_.resources.debugCamera->GetViewMatrix() * world_.resources.debugCamera->GetProjectionMatrix()
-                                    : world_.resources.camera->GetViewMatrix() * world_.resources.camera->GetProjectionMatrix();
+    myEngine::Matrix4x4 matVP = world_.resources.GetViewMatrix() * world_.resources.GetProjectionMatrix();
     myEngine::Vector3 ndcPos = myEngine::TransformMatrix(worldPos, matVP);
 
     float screenX = (ndcPos.x + 1.0f) * 0.5f * myEngine::WinApp::kClientWidth;
     float screenY = (1.0f - ndcPos.y) * 0.5f * myEngine::WinApp::kClientHeight;
     return {screenX, screenY};
 }
+
+void GameplayHud::InitializePostProfileText()
+{
+#if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
+    myEngine::TextStyle style{};
+    style.fontFamily = "Meiryo";
+    style.fontSize = 18.0f;
+    style.color = {0.75f, 0.95f, 1.0f, 1.0f};
+    style.outlineColor = {0.0f, 0.0f, 0.0f, 0.88f};
+    style.outlineThickness = 2.0f;
+    style.padding = 5.0f;
+    postProfileText_ = std::make_unique<myEngine::TextLabel>();
+    postProfileText_->Initialize(myEngine::SpriteCommon::GetInstance(), "Post Profile  F8:hide  F9:mode", style);
+    postProfileText_->SetPosition({16.0f, 46.0f});
+#endif
+}
+
+void GameplayHud::InitializeGameTextNeon()
+{
+    auto* common = world_.resources.object3dCommon;
+    gameTextNeonEffect_ = std::make_unique<NeonTextEffect>();
+    gameTextNeonEffect_->Initialize(common->GetDxCommon(), common->GetSrvManager());
+}
+
+void GameplayHud::ShowCallout(const std::string& text, float duration)
+{
+    if (eventCalloutText_) {
+        eventCalloutText_->SetText(text);
+        auto style = eventCalloutText_->GetStyle();
+        style.color =
+            (text == "ダメージ" || text == "戦闘不能") ? myEngine::Vector4{1, 0.23f, 0.16f, 1} : myEngine::Vector4{0.68f, 1, 0.88f, 1};
+        eventCalloutText_->SetStyle(style);
+    }
+    eventCalloutTimer_ = (std::max)(0.0f, duration);
+}
+
+void GameplayHud::UpdateCallout(float dt)
+{
+    eventCalloutTimer_ = (std::max)(0.0f, eventCalloutTimer_ - dt);
+}
+
+void GameplayHud::SetFlowBanner(const std::string& text)
+{
+    if (flowBannerText_) {
+        flowBannerText_->SetText(text);
+    }
+}
+
+void GameplayHud::ShowBloomCaption(const std::string& text)
+{
+    if (bloomViewText_) {
+        bloomViewText_->SetText(text);
+        bloomViewLabelTimer_ = 2.5f;
+    }
+}
+
+void GameplayHud::UpdateBloomCaption(float dt)
+{
+    bloomViewLabelTimer_ = (std::max)(0.0f, bloomViewLabelTimer_ - dt);
+}
+
 } // namespace gameplay

@@ -4,7 +4,6 @@
 #include "game/weapon/CombatTypes.h"
 #include "RuntimeProfiler.h"
 #include "StartupTrace.h"
-#include "GameStartMode.h"
 #include "game/ui/TankCombatNeonGeometry.h"
 #include "game/effects/TankSpecialNeonGeometry.h"
 #include "CollisionConfig.h"
@@ -44,13 +43,13 @@ IScene::ScreenEffectState GameplayQueries::GetScreenEffectState() const
         state.suppressOutlines = true;
         return state;
     }
-    state.bloomScale = world_.presentation.runNeonLook_.bloom;
-    state.suppressPostEffectDebugUi = world_.presentation.runNeonLook_.hideDevWindows;
+    state.bloomScale = world_.runLook->bloom;
+    state.suppressPostEffectDebugUi = world_.runLook->hideDevWindows;
     state.suppressOutlines = true;
-    state.suppressTemporal = world_.resources.neonDepthCameraScoped_ || !world_.presentation.runNeonLook_.temporal;
-    state.active = world_.combat.screenEffectDirector_.IsActive();
+    state.suppressTemporal = !world_.runLook->temporal;
+    state.active = world_.screenEffects.IsActive();
     if (state.active) {
-        world_.combat.screenEffectDirector_.ApplyTo(state.param);
+        world_.screenEffects.ApplyTo(state.param);
     }
     return state;
 }
@@ -72,13 +71,13 @@ IScene::DeveloperShowcaseState GameplayQueries::GetDeveloperShowcaseState()
         state.bloomRadius = world_.resources.neonSkinnedPreview_->GetShowcaseBloomRadius();
         state.bloomGain = world_.resources.neonSkinnedPreview_->GetShowcaseBloomGain();
         state.toneMappingMode = world_.resources.neonSkinnedPreview_->GetShowcaseToneMappingMode();
-    } else if (!world_.demo.titleDemo_) {
-        state.renderDebugOverride = world_.presentation.developerStageSurfaceDebugView_;
-        state.ssaoOverride = world_.presentation.developerStageSurfaceSSAO_;
-        state.ssrOverride = world_.presentation.developerStageSurfaceSSR_;
-        state.bloomComparisonMode = world_.presentation.developerBloomComparisonMode_;
-        state.toneMappingMode = world_.presentation.developerToneMappingMode_;
-        state.comparisonFreeze = world_.presentation.developerBloomFreeze_;
+    } else if (!world_.titleDemoController->IsTitleDemo()) {
+        state.renderDebugOverride = world_.developerView->developerStageSurfaceDebugView;
+        state.ssaoOverride = world_.developerView->developerStageSurfaceSSAO;
+        state.ssrOverride = world_.developerView->developerStageSurfaceSSR;
+        state.bloomComparisonMode = world_.developerView->developerBloomComparisonMode;
+        state.toneMappingMode = world_.developerView->developerToneMappingMode;
+        state.comparisonFreeze = world_.developerView->developerBloomFreeze;
     }
 #endif
     return state;
@@ -87,8 +86,8 @@ IScene::DeveloperShowcaseState GameplayQueries::GetDeveloperShowcaseState()
 void GameplayQueries::RecordDeveloperPostParameters(const myEngine::BloomParam& param)
 {
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    world_.presentation.developerCompositeParams_ = param;
-    world_.presentation.developerCompositeParamsAvailable_ = true;
+    developerCompositeParams_ = param;
+    developerCompositeParamsAvailable_ = true;
 #else
     (void)param;
 #endif
@@ -100,10 +99,10 @@ void GameplayQueries::RecordDeveloperFrame(myEngine::DirectXCommon& dx)
     if (world_.resources.neonSkinnedPreview_) {
         world_.resources.neonSkinnedPreview_->RecordShowcaseCapture(dx);
     }
-    if (world_.presentation.developerGameCapture_.HasRequest()) {
-        world_.presentation.developerGameCapture_.SetFrameMetadata(MakeDeveloperGameCaptureMetadata(dx));
+    if (developerGameCapture_.HasRequest()) {
+        developerGameCapture_.SetFrameMetadata(MakeDeveloperGameCaptureMetadata(dx));
     }
-    world_.presentation.developerGameCapture_.Record(dx);
+    developerGameCapture_.Record(dx);
 #else
     (void)dx;
 #endif
@@ -115,22 +114,22 @@ nlohmann::json GameplayQueries::MakeDeveloperGameCaptureMetadata(myEngine::Direc
     auto vector = [](const myEngine::Vector3& value) {
         return nlohmann::json::array({value.x, value.y, value.z});
     };
-    const auto& post = world_.presentation.developerCompositeParams_;
-    const bool surfaceTrail = world_.presentation.stageSurface_.enabled;
+    const auto& post = developerCompositeParams_;
+    const bool surfaceTrail = world_.visuals->stageSurface.enabled;
     const auto counts = world_.resources.bulletManager_->GetBulletCounts();
     nlohmann::json metadata = {
         {"schemaVersion", 1},
         {"build", "Development"},
         {"scene", "GameScene"},
-        {"comparisonFreeze", world_.presentation.developerBloomFreeze_},
+        {"comparisonFreeze", world_.developerView->developerBloomFreeze},
         {"samePoseBatch", false},
         {"comparisonMethod",
-         world_.presentation.developerBloomFreeze_
+         world_.developerView->developerBloomFreeze
              ? "Manual captures; game update frozen, source transforms/trails/particles retained; verify recorded conditions."
              : "Live gameplay captures; moving scenes are not a fixed-pose A/B."},
-        {"bloomOverrideMode", world_.presentation.developerBloomComparisonMode_},
-        {"toneMappingOverride", world_.presentation.developerToneMappingMode_},
-        {"globalPostAvailable", world_.presentation.developerCompositeParamsAvailable_},
+        {"bloomOverrideMode", world_.developerView->developerBloomComparisonMode},
+        {"toneMappingOverride", world_.developerView->developerToneMappingMode},
+        {"globalPostAvailable", developerCompositeParamsAvailable_},
         {"globalPost",
          {{"mode", post.bloomMode},
           {"threshold", post.threshold},
@@ -161,27 +160,27 @@ nlohmann::json GameplayQueries::MakeDeveloperGameCaptureMetadata(myEngine::Direc
           {"enemyBullets", counts.enemy},
           {"hostileExpBullets", counts.hostileExpEnemy},
           {"enemies", world_.resources.enemyManager_->GetEnemyCount()},
-          {"particles", myEngine::ParticleManager::GetInstance()->GetActiveCount()},
+          {"particles", world_.resources.particles->GetActiveCount()},
           {"particlesCountIsCpuOnly", true},
-          {"particlesGpuUpdate", myEngine::ParticleManager::GetInstance()->IsUseGpuUpdate()},
-          {"particlesDrawReady", myEngine::ParticleManager::GetInstance()->HasDrawableParticles()},
-          {"neonTriangles", world_.presentation.neonTriangleParticles_.size()}}},
+          {"particlesGpuUpdate", world_.resources.particles->IsUseGpuUpdate()},
+          {"particlesDrawReady", world_.resources.particles->HasDrawableParticles()},
+          {"neonTriangles", world_.combatEffects->GetParticles().size()}}},
         {"camera",
-         {{"debug", myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()},
+         {{"debug", world_.resources.UsesDebugCamera()},
           {"gamePosition", vector(world_.resources.camera->GetTranslate())},
           {"gameRotation", vector(world_.resources.camera->GetRotate())},
           {"debugEye", vector(world_.resources.debugCamera->GetEyePosition())}}},
         {"sourcePositions",
          {{"player", vector(world_.resources.player_->GetWorldPosition())}, {"boss", vector(world_.resources.enemy_->GetWorldPosition())}}},
         {"textGlow",
-         {{"enabled", world_.combat.gameTextNeonEnabled_},
-          {"sourceBrightness", world_.combat.gameTextNeonStyle_.sourceBrightness},
-          {"threshold", world_.combat.gameTextNeonStyle_.threshold},
-          {"innerIntensity", world_.combat.gameTextNeonStyle_.innerIntensity},
-          {"outerIntensity", world_.combat.gameTextNeonStyle_.outerIntensity},
+         {{"enabled", world_.visuals->gameTextNeonEnabled},
+          {"sourceBrightness", world_.visuals->gameTextNeonStyle.sourceBrightness},
+          {"threshold", world_.visuals->gameTextNeonStyle.threshold},
+          {"innerIntensity", world_.visuals->gameTextNeonStyle.innerIntensity},
+          {"outerIntensity", world_.visuals->gameTextNeonStyle.outerIntensity},
           {"color",
-           {world_.combat.gameTextNeonStyle_.glowColor.x, world_.combat.gameTextNeonStyle_.glowColor.y,
-            world_.combat.gameTextNeonStyle_.glowColor.z, world_.combat.gameTextNeonStyle_.glowColor.w}}}},
+           {world_.visuals->gameTextNeonStyle.glowColor.x, world_.visuals->gameTextNeonStyle.glowColor.y,
+            world_.visuals->gameTextNeonStyle.glowColor.z, world_.visuals->gameTextNeonStyle.glowColor.w}}}},
         {"validation", {{"d3d12DebugLayer", dx.IsD3D12DebugLayerEnabled()}, {"gpuBasedValidation", dx.IsGpuBasedValidationEnabled()}}},
         {"gpuTiming",
          {{"captureActive", myEngine::RuntimeProfiler::Get().IsCaptureActive()},
@@ -255,25 +254,21 @@ nlohmann::json GameplayQueries::MakeDeveloperGameCaptureMetadata(myEngine::Direc
 
 std::string GameplayQueries::GetNextSceneName() const
 {
-    return world_.combat.nextSceneName_;
+    return world_.combatFlow->GetNextSceneName();
 }
 
 /// @brief 終了済みであるか判定する。
 bool GameplayQueries::IsFinished() const
 {
-    return world_.combat.finished_;
+    return world_.combatFlow->IsFinished();
 }
 
 /// @brief BallOBJ形式を返す。
 /// @brief 最終差分時間を返す。
 float GameplayQueries::GetFinalDeltaTime() const
 {
-    // ボス撃破の演出はフルカラーのフィナーレで、グレースケールのポーズ/スローモーション表現ではない。
-    if (world_.combat.combatFlow_.GetState() == GameFlowState::BossDefeatSequence && world_.resources.neonDepthCameraScoped_) {
-        return myEngine::kFixedStepSeconds;
-    }
 #if MYENGINE_DEVELOPER_TOOLS && !defined(NDEBUG)
-    if (world_.presentation.developerBloomFreeze_) {
+    if (world_.developerView->developerBloomFreeze) {
         return myEngine::kFixedStepSeconds; // 停止は比較用であり、グレースケールのスローモーション効果ではない。
     }
 #endif
@@ -281,16 +276,16 @@ float GameplayQueries::GetFinalDeltaTime() const
         return myEngine::kFixedStepSeconds;
     }
     // 育つ戦車の試作で3択を開いている間のスローは、色を残す（グレースケールはジャスト回避などの演出だけに使う）。
-    // 3択の倍率だけを割り戻すので、ジャスト回避の減速が重なっていれば、その分はグレースケールになる。
+    // 3択の倍率だけを割り戻すので、演出の減速が重なっていれば、その分はグレースケールになる。
     // 形態を選ぶ間と調整パネルでの停止も、スロー演出ではないので色を残す。
     if (world_.survivorRunController->IsPaused()) {
         return myEngine::kFixedStepSeconds;
     }
     const float choiceScale = world_.survivorRunController->GetTimeScale();
     if (choiceScale < 1.0f) {
-        return world_.combat.finalDeltaTime / choiceScale;
+        return world_.combatFramePipeline->GetDeltaTime() / choiceScale;
     }
-    return world_.combat.finalDeltaTime;
+    return world_.combatFramePipeline->GetDeltaTime();
 }
 
 /// @brief 後処理ガウシアン強度を返す。
@@ -299,7 +294,7 @@ float GameplayQueries::GetPostGaussianIntensity() const
     if (IsNeonShowcaseActive()) {
         return 0.0f;
     }
-    return world_.presentation.sceneFadeBlurIntensity_;
+    return world_.combatFramePipeline->GetSceneBlur();
 }
 
 /// @brief 後処理演出パルスを返す。
@@ -308,7 +303,7 @@ PostEffectPulse GameplayQueries::GetPostEffectPulse() const
     if (IsNeonShowcaseActive()) {
         return {};
     }
-    return world_.presentation.deathPostPulse_;
+    return world_.combatEffects->GetPostPulse();
 }
 
 bool GameplayQueries::IsNeonShowcaseActive() const
@@ -323,7 +318,7 @@ bool GameplayQueries::IsNeonShowcaseActive() const
 /// @brief ラン以外、またはランでライバルが有効な場合true。死亡判定は別に必要。
 bool GameplayQueries::IsRunRivalActive() const
 {
-    return world_.run.rivalActive_;
+    return world_.survivorRunController->IsRivalActive();
 }
 
 } // namespace gameplay

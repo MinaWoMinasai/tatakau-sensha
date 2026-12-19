@@ -1,10 +1,10 @@
 #include "game/render/session/ActorNeonRenderer.h"
+#include "Easing.h"
 #include "game/render/session/PlayerTankShape.h"
 #include "game/session/GameplaySystems.h"
 #include "game/weapon/CombatTypes.h"
 #include "RuntimeProfiler.h"
 #include "StartupTrace.h"
-#include "GameStartMode.h"
 #include "game/ui/TankCombatNeonGeometry.h"
 #include "game/effects/TankSpecialNeonGeometry.h"
 #include "CollisionConfig.h"
@@ -28,6 +28,80 @@ namespace gameplay {
 
 using namespace detail;
 
+namespace {
+/// @brief 画面に向けた板の、向き（右・前）と回転。
+struct BillboardFacing {
+    float rotation = 0.0f;
+    myEngine::Vector3 forward;
+    myEngine::Vector3 right;
+};
+
+/// @brief 砲身を描く位置。base が根元、tip が先、half が半分の太さ。
+struct BarrelPlacement {
+    myEngine::Vector3 forward;
+    myEngine::Vector3 right;
+    myEngine::Vector3 base;
+    myEngine::Vector3 tip;
+    float half = 0.0f;
+};
+
+/// @brief ワールドの向きを長さ1にする。止まっていて向きが無いときは、画面の下を向く。
+myEngine::Vector3 FacingDirection(const myEngine::Vector3& direction)
+{
+    return myEngine::Length(direction) < 0.001f ? myEngine::Vector3{0.0f, -1.0f, 0.0f} : myEngine::Normalize(direction);
+}
+
+/// @brief ワールドの向きへ向けた板の、画面での右・前を求める。
+BillboardFacing FaceDirection(const myEngine::Vector3& worldDirection, const myEngine::Vector3& cameraRight,
+                              const myEngine::Vector3& cameraUp)
+{
+    const myEngine::Vector3 direction = FacingDirection(worldDirection);
+    const float rotation = std::atan2(myEngine::Dot(direction, cameraRight), -myEngine::Dot(direction, cameraUp));
+    const float c = std::cos(rotation), s = std::sin(rotation);
+    return {rotation, cameraRight * s - cameraUp * c, cameraRight * c + cameraUp * s};
+}
+
+/// @brief 機体の中心・向き・大きさから、砲身1本の置き場所を求める。線と塗りで同じ物を使う。
+/// @param minimumHalf 砲身の半分の太さの下限（線が重ならないように）。
+BarrelPlacement PlaceBarrel(const Player::NeonBarrelLayout& layout, const myEngine::Vector3& center, const myEngine::Vector3& mainDirection,
+                            const BillboardFacing& main, float radius, float minimumHalf, const myEngine::Vector3& cameraRight,
+                            const myEngine::Vector3& cameraUp)
+{
+    const float c = std::cos(layout.angleRad), s = std::sin(layout.angleRad);
+    const BillboardFacing barrel = FaceDirection(
+        {mainDirection.x * c - mainDirection.y * s, mainDirection.x * s + mainDirection.y * c, mainDirection.z}, cameraRight, cameraUp);
+    const myEngine::Vector3 barrelCenter = center + main.forward * ((layout.offset.x - layout.recoilOffset) * radius) +
+                                           main.right * (layout.offset.y * radius) + myEngine::Vector3{0.0f, 0.0f, layout.offset.z};
+    float length = (std::max)(radius * 0.28f, layout.scale.x * radius * 0.72f);
+    float half = (std::max)(minimumHalf, layout.scale.y * radius * 0.75f);
+    if (layout.shape == BarrelShape::Heavy) {
+        length *= 1.12f;
+        half *= 1.45f;
+    }
+    return {barrel.forward, barrel.right, barrelCenter - barrel.forward * (length * 0.20f),
+            barrelCenter + barrel.forward * (length * 0.80f), half};
+}
+
+/// @brief 本体の形ごとの、多角形の角の数と、正面からのずれ（1周を1とする）。
+struct BodyPolygon {
+    int segments = 0;
+    float turn = 0.0f;
+};
+
+BodyPolygon PolygonOf(TankBodyShape shape, int circleSegments)
+{
+    switch (shape) {
+    case TankBodyShape::Box:
+        return {4, 0.125f};
+    case TankBodyShape::Pentagon:
+        return {5, -0.25f};
+    case TankBodyShape::Circle:
+    default:
+        return {circleSegments, 0.0f};
+    }
+}
+} // namespace
+
 void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& cameraRight, const myEngine::Vector3& cameraUp, bool drawBodies,
                                                  bool drawBarrels)
 {
@@ -35,47 +109,16 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
         return;
     }
 
-    auto directionToRotation = [&](const myEngine::Vector3& worldDirection) {
-        myEngine::Vector3 direction = worldDirection;
-        if (myEngine::Length(direction) < 0.001f) {
-            direction = {0.0f, -1.0f, 0.0f};
-        }
-        direction = myEngine::Normalize(direction);
-        return std::atan2(myEngine::Dot(direction, cameraRight), -myEngine::Dot(direction, cameraUp));
-    };
-
-    auto lerpColor = [](const myEngine::Vector4& a, const myEngine::Vector4& b, float t) {
-        t = (std::clamp)(t, 0.0f, 1.0f);
-        return myEngine::Vector4{a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t};
-    };
-    auto rotateDirection = [](const myEngine::Vector3& direction, float angle) {
-        const float c = std::cos(angle);
-        const float s = std::sin(angle);
-        return myEngine::Vector3{direction.x * c - direction.y * s, direction.x * s + direction.y * c, direction.z};
-    };
-
     auto queueTankBillboard = [&](const myEngine::Vector3& center, const myEngine::Vector3& direction, float radius, float lineWidth,
                                   const myEngine::Vector4& color, const Player::NeonBodyLayout* bodyLayout,
-                                  const std::vector<Player::NeonBarrelLayout>* barrelLayouts, bool allowIdleMeleeSaber,
-                                  bool allowMuzzleFlash, float emission) {
-        constexpr float kTwoPi = 6.28318530718f;
-        auto queueBodyPolygon = [&](int segments, float rotation, const myEngine::Vector2& scale, const myEngine::Vector4& outlineColor) {
-            myEngine::Vector4 emitted = outlineColor;
-            emitted.x *= emission;
-            emitted.y *= emission;
-            emitted.z *= emission;
-            tankneon::QueueBodyOutline(*world_.resources.neonGridRenderer_, center, radius, lineWidth, segments, rotation, scale, emitted,
-                                       cameraRight, cameraUp, true);
+                                  const std::vector<Player::NeonBarrelLayout>* barrelLayouts, bool allowMuzzleFlash, float emission) {
+        auto queueBodyPolygon = [&](int segments, float rotation, const myEngine::Vector4& outlineColor) {
+            tankneon::QueueBodyOutline(*world_.resources.neonGridRenderer_, center, radius, lineWidth, segments, rotation, {1.0f, 1.0f},
+                                       myEngine::ScaleRgb(outlineColor, emission), cameraRight, cameraUp, true);
         };
 
-        myEngine::Vector3 mainDirection = direction;
-        if (myEngine::Length(mainDirection) < 0.001f) {
-            mainDirection = {0.0f, -1.0f, 0.0f};
-        }
-        mainDirection = myEngine::Normalize(mainDirection);
-        const float mainRotation = directionToRotation(mainDirection);
-        const myEngine::Vector3 mainForward = cameraRight * std::sin(mainRotation) + cameraUp * -std::cos(mainRotation);
-        const myEngine::Vector3 mainRight = cameraRight * std::cos(mainRotation) + cameraUp * std::sin(mainRotation);
+        const myEngine::Vector3 mainDirection = FacingDirection(direction);
+        const BillboardFacing main = FaceDirection(mainDirection, cameraRight, cameraUp);
 
         if (drawBodies) {
             const Player::NeonBodyLayout defaultBody{};
@@ -85,125 +128,33 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
                 outlineColor = color;
             } else {
                 outlineColor.w *= color.w;
-                outlineColor = lerpColor(outlineColor, {1.8f, 1.8f, 1.8f, outlineColor.w},
-                                         allowMuzzleFlash && world_.resources.player_
-                                             ? std::pow(world_.resources.player_->GetDamageFeedbackRatio(), 2.0f) * 0.75f
-                                             : 0.0f);
+                outlineColor = myEngine::LerpColor(outlineColor, {1.8f, 1.8f, 1.8f, outlineColor.w},
+                                                   allowMuzzleFlash && world_.resources.player_
+                                                       ? std::pow(world_.resources.player_->GetDamageFeedbackRatio(), 2.0f) * 0.75f
+                                                       : 0.0f);
             }
-            switch (body.shape) {
-            case Player::BodyShape::Box:
-                queueBodyPolygon(4, mainRotation + kTwoPi * 0.125f, body.scale, outlineColor);
-                break;
-            case Player::BodyShape::Triangle:
-                queueBodyPolygon(3, mainRotation - kTwoPi * 0.25f, body.scale, outlineColor);
-                break;
-            case Player::BodyShape::Pentagon:
-                queueBodyPolygon(5, mainRotation - kTwoPi * 0.25f, body.scale, outlineColor);
-                break;
-            case Player::BodyShape::Circle:
-            default:
-                queueBodyPolygon(28, mainRotation, body.scale, outlineColor);
-                break;
-            }
+            const BodyPolygon polygon = PolygonOf(body.shape, 28);
+            queueBodyPolygon(polygon.segments, main.rotation + myEngine::kTwoPi * polygon.turn, outlineColor);
         }
 
-        auto queueIdleMeleeSaber = [&](const Player::NeonBarrelLayout& layout) {
-            if (!allowIdleMeleeSaber || !world_.presentation.showPlayerIdleMeleeSaber_ ||
-                !world_.presentation.playerMeleeSlashes_.empty()) {
-                return;
-            }
-            const float sideSign = layout.offset.y < -0.05f ? -1.0f : 1.0f;
-            const float angle = world_.presentation.playerIdleSaberAngleDeg_ * 3.1415926535f / 180.0f * sideSign;
-            const myEngine::Vector3 saberDir = myEngine::Normalize(mainForward * std::cos(angle) + mainRight * std::sin(angle));
-            const myEngine::Vector3 saberRight = myEngine::Normalize(mainRight * std::cos(angle) - mainForward * std::sin(angle));
-            const myEngine::Vector3 hiltCenter = center + mainForward * (world_.presentation.playerIdleSaberForwardOffset_ * radius) +
-                                                 mainRight * (world_.presentation.playerIdleSaberSideOffset_ * radius * sideSign) +
-                                                 myEngine::Vector3{0.0f, 0.0f, layout.offset.z};
-            const float bladeLength = (std::max)(0.05f, world_.presentation.playerIdleSaberLength_) * radius;
-            const float bladeWidth = (std::max)(0.005f, world_.presentation.playerIdleSaberBladeWidth_) * radius;
-            const float hiltLength = (std::max)(0.02f, world_.presentation.playerIdleSaberHiltLength_) * radius;
-            const myEngine::Vector3 hiltBase = hiltCenter - saberDir * (hiltLength * 0.45f);
-            const myEngine::Vector3 bladeBase = hiltCenter + saberDir * (hiltLength * 0.42f);
-            const myEngine::Vector3 bladeTip = bladeBase + saberDir * bladeLength;
-
-            myEngine::Vector4 hiltColor = color;
-            hiltColor.w *= 0.88f;
-            world_.resources.neonGridRenderer_->QueueLine(hiltBase, bladeBase, bladeWidth * 0.72f, hiltColor);
-            world_.resources.neonGridRenderer_->QueueLine(hiltCenter - saberRight * (bladeWidth * 1.55f),
-                                                          hiltCenter + saberRight * (bladeWidth * 1.55f), bladeWidth * 0.42f, hiltColor);
-
-            myEngine::Vector4 outerColor = color;
-            outerColor.x *= 1.20f;
-            outerColor.y *= 1.20f;
-            outerColor.z *= 1.20f;
-            outerColor.w *= 0.28f;
-            world_.resources.neonGridRenderer_->QueueLine(bladeBase, bladeTip,
-                                                          bladeWidth * world_.presentation.playerIdleSaberOuterWidthScale_, outerColor);
-
-            myEngine::Vector4 haloColor = color;
-            haloColor.x *= 1.35f;
-            haloColor.y *= 1.35f;
-            haloColor.z *= 1.35f;
-            haloColor.w *= 0.78f;
-            world_.resources.neonGridRenderer_->QueueLine(bladeBase + saberDir * (bladeLength * 0.03f), bladeTip, bladeWidth, haloColor);
-
-            myEngine::Vector4 coreColor = {1.0f, 1.0f, 1.0f, color.w * 0.82f};
-            world_.resources.neonGridRenderer_->QueueLine(bladeBase + saberDir * (bladeLength * 0.08f), bladeTip,
-                                                          bladeWidth * world_.presentation.playerIdleSaberCoreWidthScale_, coreColor);
-        };
-
         auto queueBarrel = [&](const Player::NeonBarrelLayout& layout) {
-            if (layout.isMelee) {
-                queueIdleMeleeSaber(layout);
-                return;
-            }
-            auto groupColor = [&](int group, const myEngine::Vector4& fallback) {
-                static const myEngine::Vector4 colors[] = {{0.55f, 1.00f, 0.35f, 1.0f}, {1.00f, 0.86f, 0.25f, 1.0f},
-                                                           {0.30f, 0.92f, 1.00f, 1.0f}, {1.00f, 0.36f, 0.72f, 1.0f},
-                                                           {0.76f, 0.54f, 1.00f, 1.0f}, {1.00f, 0.58f, 0.32f, 1.0f}};
-                if (group < 0) {
-                    return fallback;
-                }
-                myEngine::Vector4 result = colors[static_cast<size_t>(group) % (sizeof(colors) / sizeof(colors[0]))];
-                result.w = fallback.w > 0.001f ? fallback.w : color.w;
-                return result;
-            };
-            const myEngine::Vector3 barrelDirection = myEngine::Normalize(rotateDirection(mainDirection, layout.angleRad));
-            const float barrelRotation = directionToRotation(barrelDirection);
-            const myEngine::Vector3 barrelForward = cameraRight * std::sin(barrelRotation) + cameraUp * -std::cos(barrelRotation);
-            const myEngine::Vector3 barrelRight = cameraRight * std::cos(barrelRotation) + cameraUp * std::sin(barrelRotation);
-            const myEngine::Vector3 barrelCenter = center + mainForward * ((layout.offset.x - layout.recoilOffset) * radius) +
-                                                   mainRight * (layout.offset.y * radius) + myEngine::Vector3{0.0f, 0.0f, layout.offset.z};
-            float length = (std::max)(radius * 0.28f, layout.scale.x * radius * 0.72f);
-            float half = (std::max)(lineWidth * 1.5f, layout.scale.y * radius * 0.75f);
-            if (layout.shape == BarrelShape::Heavy) {
-                length *= 1.12f;
-                half *= 1.45f;
-            } else if (layout.shape == BarrelShape::Short) {
-                length *= 0.58f;
-                half *= 1.08f;
-            } else if (layout.shape == BarrelShape::Wide) {
-                length *= 0.86f;
-                half *= 1.80f;
-            }
-            const myEngine::Vector3 base = barrelCenter - barrelForward * (length * 0.20f);
-            const myEngine::Vector3 tip = barrelCenter + barrelForward * (length * 0.80f);
-            myEngine::Vector4 barrelColor = groupColor(layout.fireGroup, layout.outlineColor.w > 0.001f ? layout.outlineColor : color);
+            const BarrelPlacement barrel =
+                PlaceBarrel(layout, center, mainDirection, main, radius, lineWidth * 1.5f, cameraRight, cameraUp);
+            const myEngine::Vector3& tip = barrel.tip;
+            myEngine::Vector4 barrelColor = layout.outlineColor.w > 0.001f ? layout.outlineColor : color;
             barrelColor.w *= color.w;
             const float muzzleFlashRatio = allowMuzzleFlash ? (std::clamp)(layout.muzzleFlashRatio, 0.0f, 1.0f) : 0.0f;
             const float muzzleFlash = muzzleFlashRatio * muzzleFlashRatio;
-            barrelColor = lerpColor(barrelColor, {1.80f, 1.80f, 1.50f, barrelColor.w}, muzzleFlash * 0.80f);
-            barrelColor.x *= emission;
-            barrelColor.y *= emission;
-            barrelColor.z *= emission;
-            tankneon::QueueBarrelOutline(*world_.resources.neonGridRenderer_, base, tip, barrelRight, half, lineWidth, barrelColor,
-                                         layout.shape == BarrelShape::Trapezoid, true, myEngine::Cross(cameraRight, cameraUp));
+            barrelColor = myEngine::LerpColor(barrelColor, {1.80f, 1.80f, 1.50f, barrelColor.w}, muzzleFlash * 0.80f);
+            barrelColor = myEngine::ScaleRgb(barrelColor, emission);
+            tankneon::QueueBarrelOutline(*world_.resources.neonGridRenderer_, barrel.base, tip, barrel.right, barrel.half, lineWidth,
+                                         barrelColor, false, true, myEngine::Cross(cameraRight, cameraUp));
 
             if (muzzleFlashRatio > 0.0f) {
                 auto queueMuzzleRing = [&](float ringRadius, int segments, float ringLineWidth, const myEngine::Vector4& ringColor) {
                     myEngine::Vector3 previous{};
                     for (int i = 0; i <= segments; ++i) {
-                        const float angle = static_cast<float>(i % segments) * (kTwoPi / static_cast<float>(segments));
+                        const float angle = static_cast<float>(i % segments) * (myEngine::kTwoPi / static_cast<float>(segments));
                         const myEngine::Vector3 current =
                             tip + cameraRight * (std::cos(angle) * ringRadius) + cameraUp * (std::sin(angle) * ringRadius);
                         if (i > 0) {
@@ -222,10 +173,10 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
                 queueMuzzleRing(coreRadius, 10, lineWidth * 1.15f, coreColor);
 
                 const float sparkLength = radius * (0.10f + muzzleFlashRatio * 0.10f);
-                const myEngine::Vector3 sparkTip = tip + barrelForward * sparkLength;
+                const myEngine::Vector3 sparkTip = tip + barrel.forward * sparkLength;
                 world_.resources.neonGridRenderer_->QueueLine(tip, sparkTip, lineWidth * 1.15f, coreColor);
-                world_.resources.neonGridRenderer_->QueueLine(tip, sparkTip + barrelRight * coreRadius, lineWidth * 0.72f, haloColor);
-                world_.resources.neonGridRenderer_->QueueLine(tip, sparkTip - barrelRight * coreRadius, lineWidth * 0.72f, haloColor);
+                world_.resources.neonGridRenderer_->QueueLine(tip, sparkTip + barrel.right * coreRadius, lineWidth * 0.72f, haloColor);
+                world_.resources.neonGridRenderer_->QueueLine(tip, sparkTip - barrel.right * coreRadius, lineWidth * 0.72f, haloColor);
             }
         };
 
@@ -246,39 +197,36 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
     const Player::NeonBodyLayout playerBody =
         world_.resources.player_ ? world_.resources.player_->GetNeonBodyLayout() : Player::NeonBodyLayout{};
 
-    for (const PlayerNeonAfterimage& afterimage : world_.presentation.playerNeonAfterimages_) {
-        const float lifeRatio =
-            (std::clamp)(afterimage.life / (std::max)(0.001f, world_.presentation.playerAfterimageLifetime_), 0.0f, 1.0f);
-        myEngine::Vector4 color = world_.presentation.playerGridColor_;
-        color.w *= world_.presentation.playerAfterimageAlpha_ * lifeRatio * lifeRatio;
-        const float radius = world_.presentation.playerNeonBillboardRadius_ * (0.88f + lifeRatio * 0.12f);
+    for (const PlayerNeonAfterimage& afterimage : world_.playerAttackEffects->GetAfterimages()) {
+        const float lifeRatio = (std::clamp)(afterimage.life / (std::max)(0.001f, world_.visuals->playerAfterimageLifetime), 0.0f, 1.0f);
+        myEngine::Vector4 color = world_.visuals->playerGridColor;
+        color.w *= world_.visuals->playerAfterimageAlpha * lifeRatio * lifeRatio;
+        const float radius = world_.visuals->playerNeonBillboardRadius * (0.88f + lifeRatio * 0.12f);
         queueTankBillboard(afterimage.position + myEngine::Vector3{0.0f, 0.0f, 0.35f}, afterimage.direction, radius,
-                           world_.presentation.actorNeonBillboardLineWidth_, color, &playerBody, &playerBarrels, false, false,
-                           world_.presentation.playerNeonEmission_);
+                           world_.visuals->actorNeonBillboardLineWidth, color, &playerBody, &playerBarrels, false,
+                           world_.visuals->playerNeonEmission);
     }
 
-    if (world_.presentation.playerNeonRenderMode_ == 1 && world_.resources.player_ && !world_.resources.player_->IsDead()) {
-        myEngine::Vector4 color = world_.presentation.playerGridColor_;
-        // 熱が高まるほど、自機の輪郭を赤く灼けた色へ寄せる。
-        color = lerpColor(color, {2.2f, 0.32f, 0.22f, color.w}, (std::clamp)(world_.presentation.heatTint_, 0.0f, 1.0f) * 0.65f);
+    if (world_.visuals->playerNeonRenderMode == 1 && world_.resources.player_ && !world_.resources.player_->IsDead()) {
+        myEngine::Vector4 color = world_.visuals->playerGridColor;
         const float feedback = world_.resources.player_->GetDamageFeedbackRatio();
-        const float pulse = std::sin(feedback * 3.14159265f) * 0.10f;
-        color = lerpColor(color, {1.8f, 1.8f, 1.8f, color.w}, feedback * feedback * 0.75f);
+        const float pulse = std::sin(feedback * myEngine::kPi) * 0.10f;
+        color = myEngine::LerpColor(color, {1.8f, 1.8f, 1.8f, color.w}, feedback * feedback * 0.75f);
         if (world_.resources.player_->IsDashing()) {
-            color.w *= world_.presentation.playerDashCurrentAlpha_;
+            color.w *= world_.visuals->playerDashCurrentAlpha;
         }
         // 履帯戦車のときは DrawPlayerTank が描く。
-        if (!world_.presentation.runNeonLook_.playerTank) {
+        if (!world_.runLook->playerTank) {
             queueTankBillboard(world_.resources.player_->GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f},
-                               world_.resources.player_->GetDirection(), world_.presentation.playerNeonBillboardRadius_ * (1.0f + pulse),
-                               world_.presentation.actorNeonBillboardLineWidth_, color, &playerBody, &playerBarrels, true, true,
-                               world_.presentation.playerNeonEmission_);
+                               world_.resources.player_->GetDirection(), world_.visuals->playerNeonBillboardRadius * (1.0f + pulse),
+                               world_.visuals->actorNeonBillboardLineWidth, color, &playerBody, &playerBarrels, true,
+                               world_.visuals->playerNeonEmission);
         }
-        if (drawBarrels && world_.combat.showFollowHpBars_) {
+        if (drawBarrels && world_.visuals->showFollowHpBars) {
             // 浮かんだHP/スタミナバーの代わりに、本体に沿った分割ゲージを表示する。
             // HPは本体色の下側の弧、スタミナはそれより短い上側の弧。
             const myEngine::Vector3 center = world_.resources.player_->GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f};
-            const float radius = world_.presentation.playerNeonBillboardRadius_;
+            const float radius = world_.visuals->playerNeonBillboardRadius;
             auto queueSegmentedArc = [&](float arcRadius, float centerAngle, float span, int segments, float ratio,
                                          const myEngine::Vector4& lit, float thickness, int grayFrom = 1 << 30) {
                 const float step = span / static_cast<float>(segments);
@@ -301,59 +249,56 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
             };
             const float hpRatio = static_cast<float>(world_.resources.player_->GetHp()) /
                                   static_cast<float>((std::max)(1, world_.resources.player_->GetMaxHp()));
-            myEngine::Vector4 hpColor = world_.presentation.playerGridColor_;
-            hpColor = lerpColor({hpColor.x * 1.25f, hpColor.y * 1.25f, hpColor.z * 1.25f, 1.0f}, {1.9f, 0.35f, 0.25f, 1.0f},
-                                hpRatio < 0.3f ? 0.75f : 0.0f);
+            myEngine::Vector4 hpColor = world_.visuals->playerGridColor;
+            hpColor = myEngine::LerpColor({hpColor.x * 1.25f, hpColor.y * 1.25f, hpColor.z * 1.25f, 1.0f}, {1.9f, 0.35f, 0.25f, 1.0f},
+                                          hpRatio < 0.3f ? 0.75f : 0.0f);
             // 機体の遊び方（Q のゲージを出している間）：残りに応じて緑 → 黄 → 赤へ変える（計画書 p4 の K5）。
             // 機体の遊び方でも同じ（Q のゲージを出しているのは機体のときだけ）。
-            if (world_.presentation.heroUltimateRatio_ >= 0.0f) {
+            if (heroUltimateRatio_ >= 0.0f) {
                 const myEngine::Vector4 green{0.45f, 1.9f, 0.7f, 1.0f}, yellow{1.9f, 1.6f, 0.35f, 1.0f}, red{1.9f, 0.3f, 0.22f, 1.0f};
-                hpColor = hpRatio > 0.5f ? lerpColor(yellow, green, (hpRatio - 0.5f) * 2.0f)
-                                         : lerpColor(red, yellow, (std::max)(0.0f, hpRatio - 0.15f) / 0.35f);
+                hpColor = hpRatio > 0.5f ? myEngine::LerpColor(yellow, green, (hpRatio - 0.5f) * 2.0f)
+                                         : myEngine::LerpColor(red, yellow, (std::max)(0.0f, hpRatio - 0.15f) / 0.35f);
             }
-            const float woundRatio = static_cast<float>(world_.resources.player_->GetSurvivorWound()) /
+            const float woundRatio = static_cast<float>(world_.resources.player_->GetVitality().GetWound()) /
                                      static_cast<float>((std::max)(1, world_.resources.player_->GetMaxHp()));
             const int woundSegments = woundRatio > 0.0f ? static_cast<int>(std::ceil(woundRatio * 12.0f - 0.001f)) : 0;
             // 無限の場の HUD（計画書 p9 の H4）は、弧の代わりに自機の下のバーで出す。
-            if (world_.presentation.runNeonLook_.playerHpArc) {
+            if (world_.runLook->playerHpArc) {
                 queueSegmentedArc(radius * 1.55f, 0.0f, 2.05f, 12, hpRatio, hpColor, radius * 0.30f, 12 - woundSegments);
             }
             // シールドはHPの弧のすぐ外側に、細い水色の弧として重ねる（試作のモードだけ）。
-            const float shieldMax = world_.resources.player_->GetShieldMax();
-            if (shieldMax > 0.0f) {
-                queueSegmentedArc(radius * 1.82f, 0.0f, 2.05f, 12, world_.resources.player_->GetShield() / shieldMax,
-                                  {0.55f, 1.35f, 1.95f, 1.0f}, radius * 0.13f);
+            const PlayerVitality& vitality = world_.resources.player_->GetVitality();
+            if (vitality.HasShield()) {
+                queueSegmentedArc(radius * 1.82f, 0.0f, 2.05f, 12, vitality.ShieldRatio(), {0.55f, 1.35f, 1.95f, 1.0f}, radius * 0.13f);
             }
-            // スタミナはシールドと同じ場所に、細い黄緑の弧として出す（尽きて張れない間は赤）。
-            if (world_.presentation.runNeonLook_.playerStaminaArcs && world_.presentation.playerStaminaRatio_ >= 0.0f) {
-                const myEngine::Vector4 staminaColor = world_.presentation.playerStaminaExhausted_ ? myEngine::Vector4{1.9f, 0.3f, 0.25f, 1.0f}
-                                                                                                    : myEngine::Vector4{0.85f, 1.8f, 0.55f, 1.0f};
-                queueSegmentedArc(radius * 1.82f, 0.0f, 2.05f, 12, world_.presentation.playerStaminaRatio_, staminaColor, radius * 0.13f);
+            // スタミナはシールドと同じ場所に、細い黄緑の弧として出す。
+            if (world_.runLook->playerStaminaArcs) {
+                queueSegmentedArc(radius * 1.82f, 0.0f, 2.05f, 12, 1.0f, {0.85f, 1.8f, 0.55f, 1.0f}, radius * 0.13f);
             }
             // 機体の Q のゲージの弧（計画書 p4 の K0。満タンで金色に脈打つ）。
-            const float ultimate = world_.presentation.heroUltimateRatio_;
-            if (ultimate >= 0.0f && world_.presentation.runNeonLook_.playerUltimateArc) {
-                const float glow = ultimate >= 1.0f ? world_.presentation.heroUltimateGlow_ : 0.75f;
+            const float ultimate = heroUltimateRatio_;
+            if (ultimate >= 0.0f && world_.runLook->playerUltimateArc) {
+                const float glow = ultimate >= 1.0f ? heroUltimateGlow_ : 0.75f;
                 const myEngine::Vector4 lit{2.2f * glow, 1.6f * glow, 0.35f * glow, 1.0f};
-                queueSegmentedArc(radius * 1.82f, 3.14159265f, 2.05f, 16, ultimate, lit, radius * (ultimate >= 1.0f ? 0.18f : 0.13f));
+                queueSegmentedArc(radius * 1.82f, myEngine::kPi, 2.05f, 16, ultimate, lit, radius * (ultimate >= 1.0f ? 0.18f : 0.13f));
             }
             // 熱は主砲のまわりの輪。真上から時計回りに、熱の割合だけ光る。オーバーヒートの間は赤く点滅する。
-            const PlayerHeat& heat = world_.resources.player_->GetHeat();
+            const PlayerHeat& heat = world_.resources.player_->GetWeapons().GetHeat();
             if (heat.IsEnabled() && (heat.IsOverheated() || heat.GetRatio() > 0.01f)) {
                 constexpr int kHeatSegments = 32;
                 const float ratio = (std::clamp)(heat.GetRatio(), 0.0f, 1.0f);
                 // 本体の白い輪（半径1倍）とHP・スタミナの弧（内側が約1.4倍）の間に置く。
                 const float ringRadius = radius * 1.27f;
-                myEngine::Vector4 lit = lerpColor({2.2f, 1.25f, 0.25f, 1.0f}, {2.4f, 0.35f, 0.18f, 1.0f}, ratio * ratio);
+                myEngine::Vector4 lit = myEngine::LerpColor({2.2f, 1.25f, 0.25f, 1.0f}, {2.4f, 0.35f, 0.18f, 1.0f}, ratio * ratio);
                 if (heat.IsOverheated()) {
                     const float blink = 0.5f + 0.5f * std::sin(ratio * 40.0f);
                     lit = {2.0f, 0.30f, 0.22f, 0.45f + 0.55f * blink};
                 }
-                const float step = 6.2831853f / static_cast<float>(kHeatSegments);
+                const float step = myEngine::kTwoPi / static_cast<float>(kHeatSegments);
                 for (int i = 0; i < kHeatSegments; ++i) {
                     const bool on = (static_cast<float>(i) + 0.5f) / static_cast<float>(kHeatSegments) < ratio;
                     // 角度0を真上にし、時計回りに進める。
-                    const float angle = 3.14159265f - step * (static_cast<float>(i) + 0.5f);
+                    const float angle = myEngine::kPi - step * (static_cast<float>(i) + 0.5f);
                     const myEngine::Vector3 radial = cameraRight * std::sin(angle) - cameraUp * std::cos(angle);
                     const myEngine::Vector3 tangent = cameraRight * std::cos(angle) + cameraUp * std::sin(angle);
                     const myEngine::Vector3 middle = center + radial * ringRadius;
@@ -363,65 +308,33 @@ void ActorNeonRenderer::QueueActorNeonBillboards(const myEngine::Vector3& camera
                                                                   on ? radius * 0.12f : radius * 0.06f, color);
                 }
             }
-            if (world_.combat.showPlayerStaminaBar_ && world_.presentation.runNeonLook_.playerStaminaArcs) {
-                const Player::PlayerStats& stats = world_.resources.player_->GetStats();
+            if (world_.visuals->showPlayerStaminaBar && world_.runLook->playerStaminaArcs) {
+                const TankPlayerStats& stats = world_.resources.player_->GetStats();
                 const float staminaRatio = stats.maxStamina > 0.0f ? stats.stamina / stats.maxStamina : 0.0f;
-                queueSegmentedArc(radius * 1.52f, 3.14159265f, 1.15f, 6, staminaRatio, {1.75f, 1.45f, 0.35f, 1.0f}, radius * 0.20f);
+                queueSegmentedArc(radius * 1.52f, myEngine::kPi, 1.15f, 6, staminaRatio, {1.75f, 1.45f, 0.35f, 1.0f}, radius * 0.20f);
             }
         }
     }
-    if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() && world_.presentation.bossNeonRenderMode_ == 1 &&
-        world_.resources.enemy_ &&
+    if (!world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() &&
+        world_.visuals->bossNeonRenderMode == 1 && world_.resources.enemy_ &&
         (world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead())) {
         const float feedback = world_.resources.enemy_->GetDamageFeedbackRatio();
         const float impact = feedback * feedback;
-        const myEngine::Vector4 color =
-            lerpColor(world_.presentation.enemyGridColor_, {1.8f, 1.8f, 1.8f, world_.presentation.enemyGridColor_.w},
-                      (std::min)(1.0f, impact * 0.95f));
+        const myEngine::Vector4 color = myEngine::LerpColor(
+            world_.visuals->enemyGridColor, {1.8f, 1.8f, 1.8f, world_.visuals->enemyGridColor.w}, (std::min)(1.0f, impact * 0.95f));
         Player::NeonBodyLayout bossBody{};
         bossBody.outlineColor = color;
         Player::NeonBarrelLayout bossBarrel{};
-        bossBarrel.offset = {world_.presentation.bossNeonBarrelForwardOffset_, world_.presentation.bossNeonBarrelSideOffset_, 0.0f};
-        bossBarrel.scale = {world_.presentation.bossNeonBarrelLengthScale_, world_.presentation.bossNeonBarrelWidthScale_,
-                            world_.presentation.bossNeonBarrelWidthScale_};
-        bossBarrel.angleRad = world_.presentation.bossNeonBarrelAngleDeg_ * 3.1415926535f / 180.0f;
-        bossBarrel.fireGroup = -1;
+        bossBarrel.offset = {world_.visuals->bossNeonBarrelForwardOffset, world_.visuals->bossNeonBarrelSideOffset, 0.0f};
+        bossBarrel.scale = {world_.visuals->bossNeonBarrelLengthScale, world_.visuals->bossNeonBarrelWidthScale,
+                            world_.visuals->bossNeonBarrelWidthScale};
+        bossBarrel.angleRad = myEngine::ToRadians(world_.visuals->bossNeonBarrelAngleDeg);
         bossBarrel.outlineColor = color;
         const std::vector<Player::NeonBarrelLayout> bossBarrels = {bossBarrel};
-        queueTankBillboard(
-            world_.resources.enemy_->GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f}, world_.resources.enemy_->GetAimDirection(),
-            world_.presentation.bossNeonBillboardRadius_ * (1.0f + impact * 0.07f), world_.presentation.actorNeonBillboardLineWidth_, color,
-            &bossBody, &bossBarrels, false, false, world_.presentation.bossNeonEmission_);
-    }
-    if (world_.resources.player_ && world_.presentation.playerNeonRenderMode_ == 1) {
-        for (PlayerDrone* drone : world_.resources.player_->GetDronePtrs()) {
-            if (!drone || !drone->IsVisualVisible()) {
-                continue;
-            }
-            constexpr float radius = 0.78f;
-            const myEngine::Vector3 center = drone->GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f};
-            const myEngine::Vector4 color{0.24f, 1.0f, 0.78f, 0.95f};
-            Player::NeonBodyLayout droneBody{};
-            droneBody.outlineColor = color;
-            Player::NeonBarrelLayout droneBarrel{};
-            droneBarrel.offset = {0.86f, 0.0f, 0.0f};
-            droneBarrel.scale = {0.72f, 0.18f, 0.18f};
-            droneBarrel.fireGroup = -1;
-            droneBarrel.outlineColor = color;
-            droneBarrel.muzzleFlashRatio = drone->GetNeonMuzzleFlashRatio();
-            const std::vector<Player::NeonBarrelLayout> droneBarrels{droneBarrel};
-            queueTankBillboard(center, drone->GetAimDirection(), radius, world_.presentation.actorNeonBillboardLineWidth_ * 0.75f, color,
-                               &droneBody, &droneBarrels, false, true, world_.presentation.playerNeonEmission_);
-            // 大きな光る円盤を描かずに、短い推進の筋で動きを伝える。
-            const myEngine::Vector3 motion = drone->GetMove();
-            const float speed = myEngine::Length(motion);
-            if (drawBarrels && speed > 0.03f) {
-                const myEngine::Vector3 backward = motion / speed;
-                world_.resources.neonGridRenderer_->QueueLine(center - backward * radius,
-                                                              center - backward * (radius + (std::min)(0.9f, speed * 3.0f)), 0.055f,
-                                                              {0.20f, 0.88f, 1.1f, 0.24f});
-            }
-        }
+        queueTankBillboard(world_.resources.enemy_->GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f},
+                           world_.resources.enemy_->GetAimDirection(), world_.visuals->bossNeonBillboardRadius * (1.0f + impact * 0.07f),
+                           world_.visuals->actorNeonBillboardLineWidth, color, &bossBody, &bossBarrels, false,
+                           world_.visuals->bossNeonEmission);
     }
 }
 
@@ -445,33 +358,34 @@ float AngleOf(const myEngine::Vector3& direction, float fallback)
 
 void ActorNeonRenderer::DrawPlayerTank(const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth, bool overlay)
 {
-    const auto& look = world_.presentation.runNeonLook_;
+    const auto& look = world_.runLook.Get();
     if (!world_.resources.neonGridRenderer_ || !world_.resources.player_ || world_.resources.player_->IsDead() || !look.playerTank ||
-        world_.presentation.playerNeonRenderMode_ != 1) {
+        world_.visuals->playerNeonRenderMode != 1) {
         return;
     }
     const auto& player = *world_.resources.player_;
     const float feedback = player.GetDamageFeedbackRatio();
     TankDraw tank;
     tank.center = player.GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f};
-    tank.scale = look.tankScale * (1.0f + std::sin(feedback * 3.14159265f) * 0.10f);
+    tank.scale = look.tankScale * (1.0f + std::sin(feedback * myEngine::kPi) * 0.10f);
     tank.color = TankColor(look.tankColor, feedback, look.tankBrightness);
     // ダッシュ中は薄くする。
     if (player.IsDashing()) {
-        tank.color.w *= world_.presentation.playerDashCurrentAlpha_;
+        tank.color.w *= world_.visuals->playerDashCurrentAlpha;
     }
-    tank.aim = AngleOf(player.GetDirection(), -1.5707963f);
+    tank.aim = AngleOf(player.GetDirection(), -myEngine::kHalfPi);
     tank.hull = look.tankHullAngle;
     tank.treadLeft = look.tankTreadLeft;
     tank.treadRight = look.tankTreadRight;
     tank.speed = look.tankSpeed;
     tank.barrels = player.GetNeonBarrelLayouts();
+    tank.shape = look.tankShape;
     DrawTank(tank, cameraForward, viewProjection, noDepth, overlay);
 }
 
 void ActorNeonRenderer::DrawBossTank(const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth, bool overlay)
 {
-    const auto& look = world_.presentation.runNeonLook_;
+    const auto& look = world_.runLook.Get();
     if (!world_.resources.neonGridRenderer_ || !world_.bossPresentation->UsesBossTank() || !world_.resources.enemy_) {
         return;
     }
@@ -480,20 +394,20 @@ void ActorNeonRenderer::DrawBossTank(const myEngine::Vector3& cameraForward, con
     float fade = 1.0f;
     if (!world_.gameplayQueries->IsRunRivalActive() || boss.IsDead()) {
         // 倒れた後は、撃破の演出の間だけ、白く光らせてから薄くして消す。
-        const float progress = world_.survivorRunController->RivalDefeatProgress();
+        const float progress = world_.survivorRunController->Cinematic().RivalDefeatProgress();
         if (progress < 0.0f) {
             return;
         }
         feedback = 1.0f;
         fade = 1.0f - progress;
-    } else if (const float intro = world_.survivorRunController->RivalIntroProgress(); intro >= 0.0f) {
+    } else if (const float intro = world_.survivorRunController->Cinematic().RivalIntroProgress(); intro >= 0.0f) {
         // 登場：白く光った姿で現れ（最初の3割で濃くなる）、赤へ戻っていく。
         feedback = (std::max)(feedback, 1.0f - intro);
         fade = (std::min)(1.0f, intro / 0.3f);
     }
     TankDraw tank;
     tank.center = boss.GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.35f};
-    tank.scale = look.tankScale * look.bossTankScale * (1.0f + std::sin(feedback * 3.14159265f) * 0.10f);
+    tank.scale = look.tankScale * look.bossTankScale * (1.0f + std::sin(feedback * myEngine::kPi) * 0.10f);
     tank.color = TankColor(look.bossTankColor, feedback, look.bossTankBrightness);
     tank.color.w *= fade;
     tank.aim = AngleOf(boss.GetAimDirection(), look.bossHullAngle);
@@ -508,9 +422,9 @@ void ActorNeonRenderer::DrawBossTank(const myEngine::Vector3& cameraForward, con
 void ActorNeonRenderer::DrawTank(const TankDraw& tank, const myEngine::Vector3& cameraForward, const myEngine::Matrix4x4& viewProjection, bool noDepth,
                                  bool overlay)
 {
-    const auto& look = world_.presentation.runNeonLook_;
+    const auto& look = world_.runLook.Get();
     auto& renderer = *world_.resources.neonGridRenderer_;
-    const playertank::Shape& shape = playertank::Get();
+    const playertank::Shape& shape = playertank::Get(tank.shape);
     const float scale = tank.scale;
     const myEngine::Vector4 color = tank.color;
     const myEngine::Vector3 center = tank.center;
@@ -546,7 +460,7 @@ void ActorNeonRenderer::DrawTank(const TankDraw& tank, const myEngine::Vector3& 
     const float peak = (std::max)({color.x, color.y, color.z, 0.0001f});
     const myEngine::Vector4 glowColor{peak * std::pow(color.x / peak, 1.7f), peak * std::pow(color.y / peak, 1.7f),
                                       peak * std::pow(color.z / peak, 1.7f), color.w};
-    const float width = world_.presentation.expEnemyNeonLineWidth_ * look.enemyLine * look.tankLine;
+    const float width = world_.visuals->expEnemyNeonLineWidth * look.enemyLine * look.tankLine;
 
     uint32_t start = renderer.GetVertexCount();
     bool firstFill = true;
@@ -623,10 +537,10 @@ void ActorNeonRenderer::DrawTank(const TankDraw& tank, const myEngine::Vector3& 
     };
     auto drawBarrels = [&]() {
         const auto& barrel = shape.barrel;
+        if (!barrel.visible) {
+            return;
+        }
         for (const Player::NeonBarrelLayout& layout : tank.barrels) {
-            if (layout.isMelee) {
-                continue;
-            }
             const float angle = aim + layout.angleRad;
             const float from = barrel.from - layout.recoilOffset, to = barrel.to - layout.recoilOffset, shift = layout.offset.y;
             points = {place(from, shift - barrel.halfBase, angle), place(to, shift - barrel.halfTip, angle),
@@ -678,110 +592,48 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
 {
     const bool drawRound = bodies != BodySet::Enemies;
     const bool drawEnemies = bodies != BodySet::RoundActors;
-    if (!world_.resources.neonGridRenderer_ || !world_.presentation.fillActorNeonBodies_) {
+    if (!world_.resources.neonGridRenderer_ || !world_.visuals->fillActorNeonBodies) {
         return;
     }
 
-    const myEngine::Matrix4x4 viewMatrix = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
-                                               ? world_.resources.debugCamera->GetViewMatrix()
-                                               : world_.resources.camera->GetViewMatrix();
-    const myEngine::Matrix4x4 cameraWorld = myEngine::Inverse(viewMatrix);
-    const myEngine::Vector3 cameraRight = myEngine::Normalize({cameraWorld.m[0][0], cameraWorld.m[0][1], cameraWorld.m[0][2]});
-    const myEngine::Vector3 cameraUp = myEngine::Normalize({cameraWorld.m[1][0], cameraWorld.m[1][1], cameraWorld.m[1][2]});
-    const myEngine::Matrix4x4 vp = myEngine::Object3dCommon::GetInstance()->GetIsDebugCamera()
-                                       ? world_.resources.debugCamera->GetViewProjectionMatrix()
-                                       : world_.resources.camera->GetViewProjectionMatrix();
+    const auto [cameraRight, cameraUp, axisForward] = myEngine::GetCameraAxes(world_.resources.GetViewMatrix());
+    const myEngine::Matrix4x4 vp = world_.resources.GetViewProjectionMatrix();
 
-    auto directionToRotation = [&](const myEngine::Vector3& worldDirection) {
-        myEngine::Vector3 direction = worldDirection;
-        if (myEngine::Length(direction) < 0.001f) {
-            direction = {0.0f, -1.0f, 0.0f};
-        }
-        direction = myEngine::Normalize(direction);
-        return std::atan2(myEngine::Dot(direction, cameraRight), -myEngine::Dot(direction, cameraUp));
-    };
     // このパスの本体は、現在の視点から照らされた光沢のある黒い立体になる。
-    const myEngine::Vector3 eye{cameraWorld.m[3][0], cameraWorld.m[3][1], cameraWorld.m[3][2]};
+    const myEngine::Vector3 eye = world_.resources.GetEyePosition();
     world_.resources.neonGridRenderer_->SetBodyShadingEye(&eye);
     auto queueRoundBody = [&](const myEngine::Vector3& center, float radius, const myEngine::Vector4& tint) {
         constexpr int kSegments = 32;
         myEngine::Vector3 points[kSegments]{};
         for (int i = 0; i < kSegments; ++i) {
-            const float angle = 6.28318530718f * static_cast<float>(i) / static_cast<float>(kSegments);
+            const float angle = myEngine::kTwoPi * static_cast<float>(i) / static_cast<float>(kSegments);
             points[i] = center + cameraRight * (std::cos(angle) * radius) + cameraUp * (std::sin(angle) * radius);
         }
-        world_.resources.neonGridRenderer_->QueueBeveledPolygonFill(points, kSegments, world_.presentation.actorNeonBodyFillColor_, tint,
+        world_.resources.neonGridRenderer_->QueueBeveledPolygonFill(points, kSegments, world_.visuals->actorNeonBodyFillColor, tint,
                                                                     myEngine::Normalize(cameraUp - cameraRight * 0.5f));
     };
     // ネオンの砲身の輪郭の下に黒い砲のブロックを置く（配置計算は輪郭パスと同じ）。
     auto queueBarrelBlocks = [&](const myEngine::Vector3& center, const myEngine::Vector3& direction, float radius,
                                  const std::vector<Player::NeonBarrelLayout>& layouts, const myEngine::Vector4& tint) {
-        myEngine::Vector3 mainDirection =
-            myEngine::Length(direction) < 0.001f ? myEngine::Vector3{0.0f, -1.0f, 0.0f} : myEngine::Normalize(direction);
-        const float mainRotation = directionToRotation(mainDirection);
-        const myEngine::Vector3 mainForward = cameraRight * std::sin(mainRotation) + cameraUp * -std::cos(mainRotation);
-        const myEngine::Vector3 mainRight = cameraRight * std::cos(mainRotation) + cameraUp * std::sin(mainRotation);
+        const myEngine::Vector3 mainDirection = FacingDirection(direction);
+        const BillboardFacing main = FaceDirection(mainDirection, cameraRight, cameraUp);
         for (const Player::NeonBarrelLayout& layout : layouts) {
-            if (layout.isMelee) {
-                continue;
-            }
-            const float c = std::cos(layout.angleRad), s = std::sin(layout.angleRad);
-            const myEngine::Vector3 barrelDirection = myEngine::Normalize(
-                myEngine::Vector3{mainDirection.x * c - mainDirection.y * s, mainDirection.x * s + mainDirection.y * c, 0.0f});
-            const float barrelRotation = directionToRotation(barrelDirection);
-            const myEngine::Vector3 barrelForward = cameraRight * std::sin(barrelRotation) + cameraUp * -std::cos(barrelRotation);
-            const myEngine::Vector3 barrelRight = cameraRight * std::cos(barrelRotation) + cameraUp * std::sin(barrelRotation);
-            const myEngine::Vector3 barrelCenter = center + mainForward * ((layout.offset.x - layout.recoilOffset) * radius) +
-                                                   mainRight * (layout.offset.y * radius) + myEngine::Vector3{0.0f, 0.0f, layout.offset.z};
-            float length = (std::max)(radius * 0.28f, layout.scale.x * radius * 0.72f);
-            float half = layout.scale.y * radius * 0.75f;
-            if (layout.shape == BarrelShape::Heavy) {
-                length *= 1.12f;
-                half *= 1.45f;
-            } else if (layout.shape == BarrelShape::Short) {
-                length *= 0.58f;
-                half *= 1.08f;
-            } else if (layout.shape == BarrelShape::Wide) {
-                length *= 0.86f;
-                half *= 1.80f;
-            }
-            const myEngine::Vector3 base = barrelCenter - barrelForward * (length * 0.20f);
-            const myEngine::Vector3 tip = barrelCenter + barrelForward * (length * 0.80f);
-            world_.resources.neonGridRenderer_->QueueShadedBox(base, tip, barrelRight, half * 0.92f, radius * 0.34f,
-                                                               world_.presentation.actorNeonBodyFillColor_, tint);
+            const BarrelPlacement barrel = PlaceBarrel(layout, center, mainDirection, main, radius, 0.0f, cameraRight, cameraUp);
+            world_.resources.neonGridRenderer_->QueueShadedBox(barrel.base, barrel.tip, barrel.right, barrel.half * 0.92f, radius * 0.34f,
+                                                               world_.visuals->actorNeonBodyFillColor, tint);
         }
     };
     auto queueBodyFill = [&](const myEngine::Vector3& center, const myEngine::Vector3& direction, float radius,
                              const Player::NeonBodyLayout& body, const myEngine::Vector4& fillColor) {
-        constexpr float kTwoPi = 6.28318530718f;
-        const float mainRotation = directionToRotation(direction);
-        int segments = 32;
-        float rotation = mainRotation;
-        switch (body.shape) {
-        case Player::BodyShape::Box:
-            segments = 4;
-            rotation = mainRotation + kTwoPi * 0.125f;
-            break;
-        case Player::BodyShape::Triangle:
-            segments = 3;
-            rotation = mainRotation - kTwoPi * 0.25f;
-            break;
-        case Player::BodyShape::Pentagon:
-            segments = 5;
-            rotation = mainRotation - kTwoPi * 0.25f;
-            break;
-        case Player::BodyShape::Circle:
-        default:
-            segments = 32;
-            break;
-        }
+        const BodyPolygon polygon = PolygonOf(body.shape, 32);
+        const int segments = polygon.segments;
+        const float rotation = FaceDirection(direction, cameraRight, cameraUp).rotation + myEngine::kTwoPi * polygon.turn;
         myEngine::Vector3 points[32]{};
         for (int i = 0; i < segments; ++i) {
-            const float angle = rotation + kTwoPi * i / segments;
-            points[i] =
-                center + cameraRight * (std::cos(angle) * radius * body.scale.x) + cameraUp * (std::sin(angle) * radius * body.scale.y);
+            const float angle = rotation + myEngine::kTwoPi * i / segments;
+            points[i] = center + cameraRight * (std::cos(angle) * radius) + cameraUp * (std::sin(angle) * radius);
         }
-        const myEngine::Vector4 tint = body.outlineColor.w > 0.001f ? body.outlineColor : world_.presentation.playerGridColor_;
+        const myEngine::Vector4 tint = body.outlineColor.w > 0.001f ? body.outlineColor : world_.visuals->playerGridColor;
         world_.resources.neonGridRenderer_->QueueBeveledPolygonFill(points, segments, fillColor, tint,
                                                                     myEngine::Normalize(cameraUp - cameraRight * 0.5f));
     };
@@ -790,42 +642,33 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
     // Bloomをかけた線のキャプチャの後にシーンへ描く。丸い本体はリングの内側に収まり、
     // リングの内側のハローを覆うので、黒い球として見える。
     const float roundBodyScale = bodies == BodySet::RoundActors ? 0.86f / 0.96f : 1.0f;
-    if (drawRound && world_.presentation.playerNeonRenderMode_ == 1 && world_.resources.player_ && !world_.resources.player_->IsDead() &&
-        !world_.presentation.runNeonLook_.playerTank) {
+    if (drawRound && world_.visuals->playerNeonRenderMode == 1 && world_.resources.player_ && !world_.resources.player_->IsDead() &&
+        !world_.runLook->playerTank) {
         const float feedback = world_.resources.player_->GetDamageFeedbackRatio();
-        const float pulse = std::sin(feedback * 3.14159265f) * 0.10f;
+        const float pulse = std::sin(feedback * myEngine::kPi) * 0.10f;
         queueBarrelBlocks(world_.resources.player_->GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.345f},
-                          world_.resources.player_->GetDirection(), world_.presentation.playerNeonBillboardRadius_ * (1.0f + pulse),
-                          world_.resources.player_->GetNeonBarrelLayouts(), world_.presentation.playerGridColor_);
+                          world_.resources.player_->GetDirection(), world_.visuals->playerNeonBillboardRadius * (1.0f + pulse),
+                          world_.resources.player_->GetNeonBarrelLayouts(), world_.visuals->playerGridColor);
         queueBodyFill(world_.resources.player_->GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.345f},
                       world_.resources.player_->GetDirection(),
-                      world_.presentation.playerNeonBillboardRadius_ * (1.0f + pulse) * 0.96f * roundBodyScale,
-                      world_.resources.player_->GetNeonBodyLayout(), world_.presentation.actorNeonBodyFillColor_);
+                      world_.visuals->playerNeonBillboardRadius * (1.0f + pulse) * 0.96f * roundBodyScale,
+                      world_.resources.player_->GetNeonBodyLayout(), world_.visuals->actorNeonBodyFillColor);
     }
     if (drawRound && !world_.bossPresentation->UseNeonBossVisual() && !world_.bossPresentation->UsesBossTank() &&
-        world_.presentation.bossNeonRenderMode_ == 1 &&
-        world_.resources.enemy_ && (world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead())) {
+        world_.visuals->bossNeonRenderMode == 1 && world_.resources.enemy_ &&
+        (world_.gameplayQueries->IsRunRivalActive() && !world_.resources.enemy_->IsDead())) {
         const float feedback = world_.resources.enemy_->GetDamageFeedbackRatio();
         const float impact = feedback * feedback;
         queueRoundBody(world_.resources.enemy_->GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.345f},
-                       world_.presentation.bossNeonBillboardRadius_ * (1.0f + impact * 0.07f) * 0.96f * roundBodyScale,
-                       world_.presentation.enemyGridColor_);
+                       world_.visuals->bossNeonBillboardRadius * (1.0f + impact * 0.07f) * 0.96f * roundBodyScale,
+                       world_.visuals->enemyGridColor);
     }
-    if (drawRound && world_.resources.player_ && world_.presentation.playerNeonRenderMode_ == 1) {
-        for (PlayerDrone* drone : world_.resources.player_->GetDronePtrs()) {
-            if (!drone || !drone->IsVisualVisible()) {
-                continue;
-            }
-            queueRoundBody(drone->GetWorldPosition() + myEngine::Vector3{0.0f, 0.0f, 0.345f}, 0.78f * 0.96f * roundBodyScale,
-                           {0.24f, 1.0f, 0.78f, 0.95f});
-        }
-    }
-    if (drawEnemies && world_.resources.enemyManager_ && world_.presentation.expEnemyNeonRenderMode_ == 1) {
-        const bool flatBody = world_.presentation.runNeonLook_.enemyFlatBody;
+    if (drawEnemies && world_.resources.enemyManager_ && world_.visuals->expEnemyNeonRenderMode == 1) {
+        const bool flatBody = world_.runLook->enemyFlatBody;
         const myEngine::Vector3 cameraForward = myEngine::Cross(cameraRight, cameraUp);
         for (ExpEnemy* enemy : world_.resources.enemyManager_->GetEnemyPtrs()) {
             if (!enemy || enemy->IsDead() || !enemy->IsShapeNeonRenderTarget() ||
-                !world_.resourceNeonRenderer->IsNearCamera2D(enemy->GetWorldPosition(), 38.0f, 24.0f, 3.0f)) {
+                !world_.resourceNeonRenderer->IsNearCamera2D(enemy->GetWorldPosition(), 3.0f)) {
                 continue;
             }
             if (enemy->IsCombatRole()) {
@@ -842,7 +685,7 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
                     world_.resources.neonGridRenderer_->BeginLineDissolve(dissolve);
                 }
                 enemy->QueueCombatVisuals(*world_.resources.neonGridRenderer_, cameraRight, cameraUp, cameraForward,
-                                          world_.presentation.expEnemyNeonLineWidth_, true);
+                                          world_.visuals->expEnemyNeonLineWidth, true);
                 if (dissolving) {
                     world_.resources.neonGridRenderer_->EndLineDissolve();
                 }
@@ -853,17 +696,17 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
                               : type == ExpEnemyType::Pentagon ? 5
                               : type == ExpEnemyType::Shooter  ? 20
                                                                : 4;
-            const float size = type == ExpEnemyType::Triangle   ? world_.presentation.expEnemyNeonTriangleRadius_
-                               : type == ExpEnemyType::Pentagon ? world_.presentation.expEnemyNeonPentagonRadius_
-                               : type == ExpEnemyType::Shooter  ? world_.presentation.expEnemyNeonShooterRadius_
-                                                                : world_.presentation.expEnemyNeonSquareSize_ * 0.70710678f;
-            const myEngine::Vector3 visual = enemy->GetVisualScale();
+            const float size = type == ExpEnemyType::Triangle   ? world_.visuals->expEnemyNeonTriangleRadius
+                               : type == ExpEnemyType::Pentagon ? world_.visuals->expEnemyNeonPentagonRadius
+                               : type == ExpEnemyType::Shooter  ? world_.visuals->expEnemyNeonShooterRadius
+                                                                : world_.visuals->expEnemyNeonSquareSize * 0.70710678f;
+            const myEngine::Vector3 visual = enemy->GetVisualTransform().scale;
             const float scale = (std::max)({visual.x, visual.y, visual.z});
-            const float rotation = enemy->GetVisualRotation() + (sides == 4 ? 0.78539816f : -1.57079633f);
+            const float rotation = enemy->GetVisualTransform().rotate.z + (sides == 4 ? myEngine::kHalfPi * 0.5f : -myEngine::kHalfPi);
             myEngine::Vector3 points[20]{};
             const myEngine::Vector3 center = enemy->GetWorldPosition() + myEngine::Vector3{0, 0, 0.345f};
             for (int i = 0; i < sides; ++i) {
-                const float a = rotation + 6.28318530718f * i / sides;
+                const float a = rotation + myEngine::kTwoPi * i / sides;
                 points[i] = center + (cameraRight * std::cos(a) + cameraUp * std::sin(a)) *
                                          (size * scale * (flatBody ? 1.0f : 0.96f));
             }
@@ -884,7 +727,7 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
                 world_.resources.neonGridRenderer_->QueueBeveledPolygonFill(points, sides, {0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, cameraUp);
                 world_.resources.neonGridRenderer_->SetBodyShadingEye(&eye);
             } else {
-                world_.resources.neonGridRenderer_->QueueBeveledPolygonFill(points, sides, world_.presentation.actorNeonBodyFillColor_,
+                world_.resources.neonGridRenderer_->QueueBeveledPolygonFill(points, sides, world_.visuals->actorNeonBodyFillColor,
                                                                             enemy->GetVisualColor(),
                                                                             myEngine::Normalize(cameraUp - cameraRight * 0.5f));
             }
@@ -897,7 +740,7 @@ void ActorNeonRenderer::DrawActorNeonBodyFillPass(bool restoreOutlines, BodySet 
     const uint32_t fillCount = world_.resources.neonGridRenderer_->GetVertexCount() - fillStart;
     world_.resources.neonGridRenderer_->DrawRangeSolid(fillStart, fillCount, vp);
     // 履帯戦車（計画書 p10 の16章の M3）：まわりの光が中の黒い面へにじまないよう、光を重ねた後にもう一度描く。
-    if (drawRound && world_.presentation.runNeonLook_.tankTopMost) {
+    if (drawRound && world_.runLook->tankTopMost) {
         DrawBossTank(myEngine::Cross(cameraRight, cameraUp), vp, false, true);
         DrawPlayerTank(myEngine::Cross(cameraRight, cameraUp), vp, false, true);
     }

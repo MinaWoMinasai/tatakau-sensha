@@ -1,6 +1,7 @@
 #pragma once
 #include "DirectXCommon.h"
 #include "BloomConstantBuffer.h"
+#include <initializer_list>
 
 namespace myEngine {
 
@@ -9,8 +10,8 @@ class PostEffect {
 public:
     /// @brief 使用する資源と初期状態を用意する。呼び出し側で渡した利用先は、その利用期間中有効に保つ。
     void Initialize(DirectXCommon* dxCommon, BloomConstantBuffer* bloomCB);
-    /// @brief 現在の状態を描画する。描画先と対応するパイプラインの準備後に呼ぶ。
-    void Draw(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV, BlendMode blendMode, bool outputToHdr = true);
+    /// @brief 1枚の画像を読んで、全画面に描く。描画先と対応するパイプラインの準備後に呼ぶ。
+    void Draw(PipelineId pipeline, D3D12_GPU_DESCRIPTOR_HANDLE sourceSRV);
     /// @brief ブルームの明るい部分を抽出して描画する。
     void DrawBloomExtract(D3D12_GPU_DESCRIPTOR_HANDLE sceneSRV, D3D12_GPU_DESCRIPTOR_HANDLE materialSRV);
     /// @brief 合成を描画する。
@@ -48,8 +49,29 @@ public:
     void DrawObjectBloomAdd(D3D12_GPU_DESCRIPTOR_HANDLE bloomSRV, bool outputToHdr = true);
 
 private:
+    /// @brief シェーダーが読む画像の入れ場所。値はルートパラメーターの番号。
+    enum class Slot : UINT {
+        Source = 1,       // 主に加工する画像
+        Second = 2,       // ブルーム・前のフレームなど、重ねる画像
+        Depth = 3,        // 深度
+        Normal = 4,       // 法線
+        Reflection = 5,   // 画面内の反射
+        Material = 6,     // マテリアル
+        Occlusion = 7,    // 環境遮蔽
+        MotionVector = 8, // 動きベクトル
+    };
+
+    /// @brief 入れ場所と、そこへ入れる画像の組。
+    struct Input {
+        Slot slot;
+        D3D12_GPU_DESCRIPTOR_HANDLE srv;
+    };
+
+    /// @brief 全画面に描く。使わない入れ場所には sourceSRV を入れておく。
+    void Draw(PipelineId pipeline, D3D12_GPU_DESCRIPTOR_HANDLE sourceSRV, std::initializer_list<Input> inputs);
+
     DirectXCommon* dxCommon_ = nullptr;
-    BloomConstantBuffer* bloomCB_;
+    BloomConstantBuffer* bloomCB_ = nullptr;
 };
 
 } // namespace myEngine

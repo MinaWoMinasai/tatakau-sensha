@@ -1,4 +1,5 @@
 #include "Model.h"
+#include "Object3dRootSlots.h"
 #include "ModelInternal.h"
 #include "ResourcePaths.h"
 #include <cmath>
@@ -61,10 +62,6 @@ void Model::InitializeFromModelData(DirectXCommon* dxCommon, const ModelData& mo
 {
     dxCommon_ = dxCommon;
     modelData_ = modelData;
-    TextureManager::GetInstance()->CreateFlatNormalTexture();
-    TextureManager::GetInstance()->CreateBrdfLutTexture();
-    TextureManager::GetInstance()->CreatePbrIrradianceTexture();
-    TextureManager::GetInstance()->CreatePbrPrefilteredEnvironmentTexture();
 
     if (modelData_.materials.empty()) {
         modelData_.materials.push_back(modelData_.material);
@@ -79,44 +76,8 @@ void Model::InitializeFromModelData(DirectXCommon* dxCommon, const ModelData& mo
         });
     }
 
-    auto prepareMaterial = [](MaterialData& material) {
-        if (material.textureFilePath.empty()) {
-            material.textureFilePath = ResourcePaths::DefaultWhiteTexture();
-        }
-
-        if (!material.metallicTextureFilePath.empty() || !material.roughnessTextureFilePath.empty()) {
-            const std::string packedMaterialPath = TextureManager::GetInstance()->CreatePackedPbrMaterialTexture(
-                material.metallicTextureFilePath, material.metallicMapChannel, material.roughnessTextureFilePath,
-                material.roughnessMapChannel, material.occlusionTextureFilePath, material.occlusionMapChannel, material.metallicFactor,
-                material.roughnessFactor, material.ambientOcclusionFactor);
-            if (!packedMaterialPath.empty()) {
-                material.metallicRoughnessTextureFilePath = packedMaterialPath;
-                material.hasMetallicRoughnessTexture = material.hasMetallicTexture || material.hasRoughnessTexture;
-                material.metallicMapChannel = 2.0f;
-                material.roughnessMapChannel = 1.0f;
-                if (material.hasOcclusionTexture) {
-                    material.occlusionTextureFilePath = packedMaterialPath;
-                    material.occlusionMapChannel = 0.0f;
-                }
-            }
-        }
-
-        if (!material.hasNormalTexture || material.normalTextureFilePath.empty()) {
-            material.normalTextureFilePath = TextureManager::GetFlatNormalTexturePath();
-            material.hasNormalTexture = false;
-        }
-        if (!material.hasMetallicRoughnessTexture || material.metallicRoughnessTextureFilePath.empty()) {
-            material.metallicRoughnessTextureFilePath = TextureManager::GetFlatNormalTexturePath();
-            material.hasMetallicRoughnessTexture = false;
-        }
-        if (!material.hasOcclusionTexture || material.occlusionTextureFilePath.empty()) {
-            material.occlusionTextureFilePath = TextureManager::GetFlatNormalTexturePath();
-            material.hasOcclusionTexture = false;
-        }
-    };
-
     for (MaterialData& material : modelData_.materials) {
-        prepareMaterial(material);
+        PrepareMaterialForGpu(material);
     }
     modelData_.material = modelData_.materials.front();
 
@@ -125,25 +86,7 @@ void Model::InitializeFromModelData(DirectXCommon* dxCommon, const ModelData& mo
     CreateGpuResources();
 
     for (MaterialData& material : modelData_.materials) {
-        TextureManager::GetInstance()->LoadTexture(material.textureFilePath);
-        if (material.hasNormalTexture) {
-            TextureManager::GetInstance()->LoadTexture(material.normalTextureFilePath, TextureManager::TextureColorSpace::LinearData);
-        }
-        if (material.hasMetallicRoughnessTexture) {
-            TextureManager::GetInstance()->LoadTexture(material.metallicRoughnessTextureFilePath,
-                                                       TextureManager::TextureColorSpace::LinearData);
-        }
-        if (material.hasOcclusionTexture) {
-            TextureManager::GetInstance()->LoadTexture(material.occlusionTextureFilePath, TextureManager::TextureColorSpace::LinearData);
-        }
-
-        material.textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(material.textureFilePath);
-        material.normalTextureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(
-            material.normalTextureFilePath, TextureManager::TextureColorSpace::LinearData);
-        material.metallicRoughnessTextureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(
-            material.metallicRoughnessTextureFilePath, TextureManager::TextureColorSpace::LinearData);
-        material.occlusionTextureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(
-            material.occlusionTextureFilePath, TextureManager::TextureColorSpace::LinearData);
+        LoadMaterialTextures(material);
     }
     modelData_.material = modelData_.materials.front();
 }
@@ -151,27 +94,27 @@ void Model::InitializeFromModelData(DirectXCommon* dxCommon, const ModelData& mo
 void Model::CreateGpuResources()
 {
     // 用の頂点リソースを作る
-    vertexResource = texture.CreateBufferResource(dxCommon_->GetDevice(), sizeof(VertexData) * modelData_.vertices.size());
+    vertexResource_ = texture_.CreateBufferResource(dxCommon_->GetDevice(), sizeof(VertexData) * modelData_.vertices.size());
 
     // リソースの先端のアドレスから使う
-    vertexBufferView.BufferLocation = vertexResource->GetGPUVirtualAddress();
+    vertexBufferView_.BufferLocation = vertexResource_->GetGPUVirtualAddress();
     // 使用するリソースのサイズは頂点3つ分のサイズ
-    vertexBufferView.SizeInBytes = UINT(sizeof(VertexData) * modelData_.vertices.size());
+    vertexBufferView_.SizeInBytes = UINT(sizeof(VertexData) * modelData_.vertices.size());
     // 1頂点あたりのサイズ
-    vertexBufferView.StrideInBytes = sizeof(VertexData);
+    vertexBufferView_.StrideInBytes = sizeof(VertexData);
     // 書き込むためのアドレスを取得
-    vertexResource->Map(0, nullptr, reinterpret_cast<void**>(&vertexData));
+    vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
     // 頂点データをリソースにコピー
-    std::memcpy(vertexData, modelData_.vertices.data(), sizeof(VertexData) * modelData_.vertices.size());
+    std::memcpy(vertexData_, modelData_.vertices.data(), sizeof(VertexData) * modelData_.vertices.size());
 
     // IndexBufferを作成する。Skinningでは頂点とWeightを一対一で対応させるため、
     // 面ごとに頂点を複製せずIndexで共有する形を標準とする。
-    indexResource = texture.CreateBufferResource(dxCommon_->GetDevice(), sizeof(uint32_t) * modelData_.indices.size());
-    indexBufferView.BufferLocation = indexResource->GetGPUVirtualAddress();
-    indexBufferView.SizeInBytes = UINT(sizeof(uint32_t) * modelData_.indices.size());
-    indexBufferView.Format = DXGI_FORMAT_R32_UINT;
-    indexResource->Map(0, nullptr, reinterpret_cast<void**>(&indexData));
-    std::memcpy(indexData, modelData_.indices.data(), sizeof(uint32_t) * modelData_.indices.size());
+    indexResource_ = texture_.CreateBufferResource(dxCommon_->GetDevice(), sizeof(uint32_t) * modelData_.indices.size());
+    indexBufferView_.BufferLocation = indexResource_->GetGPUVirtualAddress();
+    indexBufferView_.SizeInBytes = UINT(sizeof(uint32_t) * modelData_.indices.size());
+    indexBufferView_.Format = DXGI_FORMAT_R32_UINT;
+    indexResource_->Map(0, nullptr, reinterpret_cast<void**>(&indexData_));
+    std::memcpy(indexData_, modelData_.indices.data(), sizeof(uint32_t) * modelData_.indices.size());
 }
 
 void Model::Draw()
@@ -181,38 +124,22 @@ void Model::Draw()
 
 void Model::Draw(const std::vector<D3D12_GPU_VIRTUAL_ADDRESS>& materialCbvAddresses, const D3D12_GPU_DESCRIPTOR_HANDLE* baseColorTexture)
 {
-    dxCommon_->GetList()->IASetVertexBuffers(0, 1, &vertexBufferView); //VBVを設定
-    dxCommon_->GetList()->IASetIndexBuffer(&indexBufferView);
+    dxCommon_->GetList()->IASetVertexBuffers(0, 1, &vertexBufferView_); //VBVを設定
+    dxCommon_->GetList()->IASetIndexBuffer(&indexBufferView_);
 
     auto drawSubmesh = [&](const ModelSubmesh& submesh) {
         const uint32_t materialIndex = submesh.materialIndex < modelData_.materials.size() ? submesh.materialIndex : 0u;
         const MaterialData& material = modelData_.materials.empty() ? modelData_.material : modelData_.materials[materialIndex];
 
         if (materialIndex < materialCbvAddresses.size() && materialCbvAddresses[materialIndex] != 0) {
-            dxCommon_->GetList()->SetGraphicsRootConstantBufferView(0, materialCbvAddresses[materialIndex]);
-            dxCommon_->GetList()->SetGraphicsRootConstantBufferView(10, materialCbvAddresses[materialIndex]);
+            BindMaterial(dxCommon_->GetList().Get(), materialCbvAddresses[materialIndex]);
         }
 
         dxCommon_->GetList()->SetGraphicsRootDescriptorTable(
-            2, baseColorTexture ? *baseColorTexture : TextureManager::GetInstance()->GetSrvHandleGPU(material.textureFilePath));
-        dxCommon_->GetList()->SetGraphicsRootDescriptorTable(
-            11,
-            TextureManager::GetInstance()->GetSrvHandleGPU(material.normalTextureFilePath, TextureManager::TextureColorSpace::LinearData));
-        dxCommon_->GetList()->SetGraphicsRootDescriptorTable(
-            12, TextureManager::GetInstance()->GetSrvHandleGPU(material.metallicRoughnessTextureFilePath,
-                                                               TextureManager::TextureColorSpace::LinearData));
-        dxCommon_->GetList()->SetGraphicsRootDescriptorTable(
-            13, TextureManager::GetInstance()->GetSrvHandleGPU(material.occlusionTextureFilePath,
-                                                               TextureManager::TextureColorSpace::LinearData));
-        dxCommon_->GetList()->SetGraphicsRootDescriptorTable(
-            14, TextureManager::GetInstance()->GetSrvHandleGPU(TextureManager::GetBrdfLutTexturePath(),
-                                                               TextureManager::TextureColorSpace::LinearData));
-        dxCommon_->GetList()->SetGraphicsRootDescriptorTable(
-            15, TextureManager::GetInstance()->GetSrvHandleGPU(TextureManager::GetPbrIrradianceTexturePath(),
-                                                               TextureManager::TextureColorSpace::LinearData));
-        dxCommon_->GetList()->SetGraphicsRootDescriptorTable(
-            16, TextureManager::GetInstance()->GetSrvHandleGPU(TextureManager::GetPbrPrefilteredEnvironmentTexturePath(),
-                                                               TextureManager::TextureColorSpace::LinearData));
+            kRootBaseColor,
+            baseColorTexture ? *baseColorTexture : TextureManager::GetInstance()->GetSrvHandleGPU(material.textureFilePath));
+        BindSurfaceTextures(dxCommon_->GetList().Get(), material.normalTextureFilePath, material.metallicRoughnessTextureFilePath,
+                            material.occlusionTextureFilePath);
         dxCommon_->GetList()->DrawIndexedInstanced(submesh.indexCount, 1, submesh.startIndex, 0, 0);
     };
 
@@ -228,8 +155,8 @@ void Model::Draw(const std::vector<D3D12_GPU_VIRTUAL_ADDRESS>& materialCbvAddres
 void Model::DrawOnlyMesh()
 {
     // 頂点バッファのセットと描画コマンドのみ
-    dxCommon_->GetList()->IASetVertexBuffers(0, 1, &vertexBufferView);
-    dxCommon_->GetList()->IASetIndexBuffer(&indexBufferView);
+    dxCommon_->GetList()->IASetVertexBuffers(0, 1, &vertexBufferView_);
+    dxCommon_->GetList()->IASetIndexBuffer(&indexBufferView_);
     if (modelData_.submeshes.empty()) {
         dxCommon_->GetList()->DrawIndexedInstanced(UINT(modelData_.indices.size()), 1, 0, 0, 0);
     } else {
@@ -291,8 +218,8 @@ void Model::RecalculateSmoothNormals()
 
     GenerateModelTangents(modelData_);
 
-    if (vertexData) {
-        std::memcpy(vertexData, modelData_.vertices.data(), sizeof(VertexData) * modelData_.vertices.size());
+    if (vertexData_) {
+        std::memcpy(vertexData_, modelData_.vertices.data(), sizeof(VertexData) * modelData_.vertices.size());
     }
 }
 

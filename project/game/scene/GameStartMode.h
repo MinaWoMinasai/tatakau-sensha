@@ -1,59 +1,39 @@
 #pragma once
-#include "DeveloperTools.h"
+#include <string>
+#include <utility>
 
-/// @brief ゲームの開始方法。
-enum class GameStartMode {
-    Normal,
-    Tutorial,
+/// @brief タイトルとゲームのシーンの間で、次の出撃の始め方を渡す。変数は隠し、決まった関数からだけ変える。
+class GameStartSession {
+public:
+    /// @brief 次の出撃を、はじめての説明から始める。
+    static void RequestTutorial()
+    {
+        tutorialRequested_ = true;
+    }
+
+    /// @brief 説明の要求を一度だけ取り出す。
+    static bool ConsumeTutorialRequest()
+    {
+        return std::exchange(tutorialRequested_, false);
+    }
+
+    /// @brief 説明から始めるよう頼まれているか。
+    static bool IsTutorialRequested()
+    {
+        return tutorialRequested_;
+    }
+
+    /// @brief 機体を選ぶ画面で選んだ機体のキー。「もう一度」でも同じ機体で始める。空なら設定の start で始める。
+    static const std::string& GetHeroKey()
+    {
+        return heroKey_;
+    }
+    static void SetHeroKey(std::string key)
+    {
+        heroKey_ = std::move(key);
+    }
+
+private:
+    static inline bool tutorialRequested_ = false;
+    static inline std::string heroKey_;
 };
-
-namespace GameStartSession {
-
-inline GameStartMode mode = GameStartMode::Normal;
-// ボス戦へすぐ移る（F7）は、講評会の Release でも使う。
-inline bool developerBossStartRequested = false;
-// 設定の「説明をもう一度」（計画書 p11 の R3）。
-inline bool tutorialRequested = false;
-
-/// @brief 次の出撃を、はじめての説明から始める。
-inline void RequestTutorial()
-{
-    tutorialRequested = true;
-}
-
-/// @brief 説明の要求を一度だけ取り出す。
-inline bool ConsumeTutorialRequest()
-{
-    const bool requested = tutorialRequested;
-    tutorialRequested = false;
-    return requested;
-}
-
-/// @brief 次のランだけをボス確認から開始する。タイトルの背景デモには消費させない。
-inline void RequestDeveloperBossStart()
-{
-    developerBossStartRequested = true;
-}
-
-/// @brief ボス確認の開始要求を一度だけ取り出す。
-inline bool ConsumeDeveloperBossStart()
-{
-    const bool requested = developerBossStartRequested;
-    developerBossStartRequested = false;
-    return requested;
-}
-
-/// @brief 方式を設定する。
-inline void SetMode(GameStartMode newMode)
-{
-    mode = newMode;
-    developerBossStartRequested = false;
-}
-
-/// @brief 方式を返す。
-inline GameStartMode GetMode()
-{
-    return mode;
-}
-
-} // namespace GameStartSession

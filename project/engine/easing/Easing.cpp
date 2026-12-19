@@ -1,4 +1,5 @@
 #include "Easing.h"
+#include <algorithm>
 
 #pragma region イージングの種類
 
@@ -267,6 +268,11 @@ Vector4 Lerp(const Vector4& start, const Vector4& end, float t)
     Vector4 result = start + (end - start) * t;
     // 補間結果を返す
     return result;
+}
+
+Vector4 LerpColor(const Vector4& start, const Vector4& end, float t)
+{
+    return Lerp(start, end, std::clamp(t, 0.0f, 1.0f));
 }
 
 #pragma endregion

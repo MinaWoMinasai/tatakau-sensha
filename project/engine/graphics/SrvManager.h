@@ -27,13 +27,13 @@ public:
     D3D12_GPU_DESCRIPTOR_HANDLE GetGPUDescriptorHandle(uint32_t index);
 
     // SRV生成(テクスチャ用)
-    void CreateSRVforTexture2D(uint32_t srvIndex, ID3D12Resource* pResource, DXGI_FORMAT format, UINT MipLevels);
+    void CreateSRVforTexture2D(uint32_t srvIndex, ID3D12Resource* pResource, DXGI_FORMAT format, UINT mipLevels);
     // SRV生成(Structured Buffer用)
     void CreateSRVforStructuredBuffer(uint32_t srvIndex, ID3D12Resource* pResouce, UINT numElements, UINT structureBytrStrike);
     // SRV生成(シャドウマッピング用)
     void CreateSRVforShadowMap(uint32_t srvIndex, ID3D12Resource* pResource);
     // SRV生成(テクスチャキューブ用)
-    void CreateSRVforTextureCube(uint32_t srvIndex, ID3D12Resource* pResource, DXGI_FORMAT format, UINT MipLevels);
+    void CreateSRVforTextureCube(uint32_t srvIndex, ID3D12Resource* pResource, DXGI_FORMAT format, UINT mipLevels);
     // UAV生成(Structured Buffer用)
     void CreateUAVforStructuredBuffer(uint32_t srvIndex, ID3D12Resource* pResource, UINT numElements, UINT structureByteStride);
     // UAV生成(RWByteAddressBuffer用)
@@ -58,7 +58,7 @@ private:
     DirectXCommon* dxCommon_ = nullptr;
 
     // デスクリプタサイズ
-    uint32_t descriptorSize;
+    uint32_t descriptorSize_;
     // SRV用デスクリプタヒープ
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeap_;
 

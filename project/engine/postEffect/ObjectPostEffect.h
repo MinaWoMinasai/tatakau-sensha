@@ -70,8 +70,6 @@ private:
     BloomParam MakeDrawParam(bool outputToHdr) const;
     /// @brief キャプチャに使う描画先を選ぶ。
     void SelectCaptureTarget(bool preserveFullResolution = false);
-    /// @brief GPUリソースを次の利用に必要な状態へ遷移させる。
-    void Transition(ID3D12Resource* resource, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after);
     /// @brief 透明を消去する。
     void ClearTransparent(D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle);
 
@@ -81,9 +79,9 @@ private:
 
     std::unique_ptr<RenderTexture> objectRT_;
     std::unique_ptr<RenderTexture> qualityObjectRT_;
-    std::unique_ptr<RenderTexture> bloomRT_A_;
-    std::unique_ptr<RenderTexture> bloomRT_B_;
-    std::unique_ptr<RenderTexture> bloomRT_Half_;
+    std::unique_ptr<RenderTexture> bloomRtA_;
+    std::unique_ptr<RenderTexture> bloomRtB_;
+    std::unique_ptr<RenderTexture> bloomRtHalf_;
     std::unique_ptr<BloomPyramid> bloomPyramid_;
     std::unique_ptr<BloomPyramid> qualityBloomPyramid_;
     RenderTexture* activeCaptureRT_ = nullptr;

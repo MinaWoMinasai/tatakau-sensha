@@ -1,57 +1,58 @@
 #pragma once
-#include "game/player/PlayerClassConfig.h"
+#include "game/player/combat/MainGunConfig.h"
 #include <array>
 #include <cstdio>
 #include <string>
 #include <vector>
 
 namespace survivor {
-/// @brief 育つ戦車の試作の形態。Twin・LongBarrel は Lv5 で選ぶ第1段、ほかは親から進化する第2段（FormDefinition::stage・parent）。
+/// @brief 砲塔の形態。武器（SurvivorWeapons.h）が、砲塔と固有の能力をここから借りる。
 /// @note 並びは保存や設定の名前（key）と結び付けないので、途中に足してよい。
 enum class FormId {
-    Twin,
-    LongBarrel,
-    Triple,     // 三連（連装から）
-    MachineGun, // 機関砲（連装から）
-    Thunder,    // 雷砲（連装から、鍵：連鎖放電）
-    Sniper,     // 狙撃（長砲身から）
-    Ricochet,   // 反射砲（長砲身から）
-    Beam,       // 光線砲（長砲身から、鍵：貫通）
+    Twin,       // 連装
+    LongBarrel, // 長砲身
+    Triple,     // 三連
+    MachineGun, // 機関砲
+    Thunder,    // 雷砲（連鎖放電が伸びる）
+    Sniper,     // 狙撃
+    Ricochet,   // 反射砲
+    Beam,       // 光線砲
     Count
 };
 inline constexpr size_t kFormCount = static_cast<size_t>(FormId::Count);
 
-/// @brief 形態の数値。倍率は元の機体設定（sourceClass）に対して掛けるのではなく、そのまま使う。
-/// @note stage 1 は Lv5（formLevel）で選ぶ形態、stage 2 は親（parent）の形態から stage2Level で進化する形態。
+/// @brief 砲身の並び。
+enum class BarrelLayout {
+    Single, // 1本
+    Twin,   // 横に2本。交互に撃つ
+    Triple, // 3本。同時に撃つ
+};
+
+/// @brief 形態の数値。倍率は基本砲に対する値。
 struct FormDefinition {
     const char* key = "";
     const char* name = "";
-    /// @brief 札に出す一言（何が変わるか）。
-    const char* summary = "";
-    /// @brief 元にする playerClasses.json の機体。
-    const char* sourceClass = "Basic";
-    int stage = 1;
-    FormId parent = FormId::Count;
+    BarrelLayout layout = BarrelLayout::Single;
     /// @brief 長砲身の系統（1本の長い砲身・五角の車体・右クリックのため撃ち）か。
     bool longLine = false;
-    /// @brief 砲門を扇形に開く角度（度）。0 なら元の機体の向きのまま。3門なら -角度・0・+角度。
+    /// @brief 砲門を扇形に開く角度（度）。0 ならまっすぐ。3門なら -角度・0・+角度。
     float fanAngle = 0.0f;
-    /// @brief 弾のばらつき（度）。負なら元の機体のまま。
+    /// @brief 弾のばらつき（度）。負なら砲身の並びごとの既定。
     float spreadDeg = -1.0f;
-    /// @brief 撃ち続けるほど連射が速くなる（装填機の3段と同じ加速を、形態が最初から持つ）。
+    /// @brief 撃ち続けるほど連射が速くなる。
     bool fireRamp = false;
     /// @brief 主砲で倒した敵と、markHits 回（宿敵は markHits+1 回）当てた敵を、周りごと爆破する（BulletManager の印）。
     bool markDetonation = false;
     int markHits = 2;
     /// @brief 主砲の弾が壁で跳ね返る回数。
     int wallBounces = 0;
-    /// @brief 連鎖放電の届く数に足す数と、届く距離の倍率（雷砲。合体の雷鳴とは足し合わせる）。
+    /// @brief 連鎖放電の届く数に足す数と、届く距離の倍率（雷砲）。
     int chainExtraTargets = 0;
     float chainRadiusScale = 1.0f;
     /// @brief ため撃ちの弾の太さの倍率と、貫く数に足す数（光線砲）。
     float railWidth = 1.0f;
     int railPierce = 0;
-    /// @brief 弾と軌跡の色（A が0なら変えない）。進化の演出の光にも使う。
+    /// @brief 弾と軌跡の色（A が0なら変えない）。
     myEngine::Vector4 color{0, 0, 0, 0};
     float reloadScale = 1.0f;
     float damageScale = 1.0f;
@@ -69,7 +70,7 @@ struct FormDefinition {
     float railHeatPerCharge = 25.0f;
 };
 
-/// @brief 形態の既定値。survivor_endless.json の forms で上書きする。第2段の数値は仮（固有の能力は V1〜V3 で足す）。
+/// @brief 形態の既定値。survivor_endless.json の forms で上書きする。
 inline std::array<FormDefinition, kFormCount> DefaultForms()
 {
     std::array<FormDefinition, kFormCount> forms{};
@@ -79,15 +80,13 @@ inline std::array<FormDefinition, kFormCount> DefaultForms()
     auto& twin = form(FormId::Twin);
     twin.key = "twin";
     twin.name = "連装";
-    twin.summary = "砲が2本になり、同時に撃つ";
-    twin.sourceClass = "Twin";
+    twin.layout = BarrelLayout::Twin;
     twin.reloadScale = 0.9f;
     twin.damageScale = 0.7f;
     twin.heatScale = 1.1f;
     auto& longBarrel = form(FormId::LongBarrel);
     longBarrel.key = "longBarrel";
     longBarrel.name = "長砲身";
-    longBarrel.summary = "長い砲身で、速く遠くまで届く弾";
     longBarrel.longLine = true;
     longBarrel.reloadScale = 1.35f;
     longBarrel.damageScale = 1.8f;
@@ -96,15 +95,12 @@ inline std::array<FormDefinition, kFormCount> DefaultForms()
     longBarrel.barrelLength = 1.7f;
     longBarrel.railCharge = true;
 
-    // 第2段：連装の系統。
+    // 連装の系統。
     auto& triple = form(FormId::Triple);
     triple = twin;
     triple.key = "triple";
     triple.name = "三連";
-    triple.summary = "3門を扇形に開いて撃つ";
-    triple.sourceClass = "Triple";
-    triple.stage = 2;
-    triple.parent = FormId::Twin;
+    triple.layout = BarrelLayout::Triple;
     triple.reloadScale = 1.0f;
     triple.damageScale = 0.62f;
     triple.heatScale = 1.15f;
@@ -114,10 +110,7 @@ inline std::array<FormDefinition, kFormCount> DefaultForms()
     machineGun = twin;
     machineGun.key = "machineGun";
     machineGun.name = "機関砲";
-    machineGun.summary = "弾がばらける高速連射";
-    machineGun.sourceClass = "MachineGun";
-    machineGun.stage = 2;
-    machineGun.parent = FormId::Twin;
+    machineGun.layout = BarrelLayout::Single;
     machineGun.reloadScale = 0.55f;
     machineGun.damageScale = 0.45f;
     machineGun.heatScale = 0.7f;
@@ -128,22 +121,16 @@ inline std::array<FormDefinition, kFormCount> DefaultForms()
     thunder = twin;
     thunder.key = "thunder";
     thunder.name = "雷砲";
-    thunder.summary = "放電が6体まで、1.5倍の距離に届く";
-    thunder.stage = 2;
-    thunder.parent = FormId::Twin;
     thunder.damageScale = 0.75f;
     thunder.chainExtraTargets = 4;
     thunder.chainRadiusScale = 1.5f;
     thunder.color = {0.75f, 0.95f, 1.9f, 1.0f};
 
-    // 第2段：長砲身の系統。
+    // 長砲身の系統。
     auto& sniper = form(FormId::Sniper);
     sniper = longBarrel;
     sniper.key = "sniper";
     sniper.name = "狙撃";
-    sniper.summary = "重い一撃。倒した敵と、2回当てた敵は\n周りごと爆発";
-    sniper.stage = 2;
-    sniper.parent = FormId::LongBarrel;
     sniper.reloadScale = 1.6f;
     sniper.damageScale = 2.6f;
     sniper.speedScale = 2.0f;
@@ -155,9 +142,6 @@ inline std::array<FormDefinition, kFormCount> DefaultForms()
     ricochet = longBarrel;
     ricochet.key = "ricochet";
     ricochet.name = "反射砲";
-    ricochet.summary = "弾が壁で2回跳ね返る";
-    ricochet.stage = 2;
-    ricochet.parent = FormId::LongBarrel;
     ricochet.reloadScale = 1.2f;
     ricochet.damageScale = 1.6f;
     ricochet.speedScale = 1.4f;
@@ -168,9 +152,6 @@ inline std::array<FormDefinition, kFormCount> DefaultForms()
     beam = longBarrel;
     beam.key = "beam";
     beam.name = "光線砲";
-    beam.summary = "ため撃ちが太い光線になり、多くの敵を貫く";
-    beam.stage = 2;
-    beam.parent = FormId::LongBarrel;
     beam.damageScale = 1.9f;
     beam.speedScale = 1.8f;
     beam.barrelLength = 1.9f;
@@ -181,54 +162,67 @@ inline std::array<FormDefinition, kFormCount> DefaultForms()
     return forms;
 }
 
-/// @brief 元の機体設定から、形態の機体設定を作る。
-inline PlayerClassConfig BuildFormConfig(const PlayerClassConfig& source, const FormDefinition& form, FormId id)
+/// @brief 砲身の並びごとの、砲身の置き方と撃ち方の既定。
+inline MainGunConfig BaseMainGun(BarrelLayout layout)
 {
-    (void)id;
-    PlayerClassConfig config = source;
-    config.id = std::string("Survivor_") + form.key;
-    config.displayName = form.name;
-    config.requiredRank = 1 + form.stage;
-    config.usesDrone = false;
-    config.reloadScale = form.reloadScale;
-    config.bulletDamageScale = form.damageScale;
-    config.bulletSpeedScale = form.speedScale;
+    const auto barrelAt = [](float x, float y) {
+        GunBarrelConfig barrel{};
+        barrel.offset = {x, y, 0.0f};
+        return barrel;
+    };
+    MainGunConfig gun{};
+    switch (layout) {
+    case BarrelLayout::Single:
+        break;
+    case BarrelLayout::Twin:
+        gun.barrels = {barrelAt(0.72f, -0.34f), barrelAt(0.72f, 0.34f)};
+        gun.alternateBarrels = true;
+        gun.spreadAngleDeg = 2.0f;
+        break;
+    case BarrelLayout::Triple:
+        gun.barrels = {barrelAt(0.50787425f, -0.3556174f), barrelAt(0.62f, 0.0f), barrelAt(0.50787425f, 0.3556174f)};
+        gun.randomSpread = false;
+        gun.spreadAngleDeg = 0.0f;
+        break;
+    }
+    return gun;
+}
+
+/// @brief 形態の数値から、主砲の砲塔と撃ち方を作る。
+inline MainGunConfig BuildMainGun(const FormDefinition& form)
+{
+    MainGunConfig gun = BaseMainGun(form.layout);
+    gun.name = form.name;
+    gun.reloadScale = form.reloadScale;
+    gun.bulletDamageScale = form.damageScale;
+    gun.bulletSpeedScale = form.speedScale;
+    gun.railCharge = form.railCharge;
+    gun.bodyShape = form.longLine ? TankBodyShape::Pentagon : TankBodyShape::Box;
     if (form.longLine) {
-        // 1本の長い砲身。まっすぐ飛ばす。
-        if (config.barrels.size() > 1) {
-            config.barrels.resize(1);
-        }
-        config.randomSpread = false;
-        config.spreadAngleDeg = 0.0f;
-        config.bodyShape = PlayerBodyShape::Pentagon;
-    } else {
-        config.bodyShape = PlayerBodyShape::Box;
+        // 1本の長い砲身から、まっすぐ飛ばす。
+        gun.randomSpread = false;
+        gun.spreadAngleDeg = 0.0f;
     }
     if (form.spreadDeg >= 0.0f) {
-        config.randomSpread = form.spreadDeg > 0.0f;
-        config.spreadAngleDeg = form.spreadDeg;
+        gun.randomSpread = form.spreadDeg > 0.0f;
+        gun.spreadAngleDeg = form.spreadDeg;
     }
     // 扇形：砲門を中央からの順で -角度・0・+角度 に向ける（横に並んだ砲門の位置はそのまま）。
-    if (form.fanAngle > 0.0f && config.barrels.size() >= 2) {
-        const float step = 2.0f * form.fanAngle / static_cast<float>(config.barrels.size() - 1);
-        for (size_t i = 0; i < config.barrels.size(); ++i) {
-            config.barrels[i].angleDeg = -form.fanAngle + step * static_cast<float>(i);
+    if (form.fanAngle > 0.0f && gun.barrels.size() >= 2) {
+        const float step = 2.0f * form.fanAngle / static_cast<float>(gun.barrels.size() - 1);
+        for (size_t i = 0; i < gun.barrels.size(); ++i) {
+            gun.barrels[i].angleDeg = -form.fanAngle + step * static_cast<float>(i);
         }
     }
-    for (auto& barrel : config.barrels) {
+    for (auto& barrel : gun.barrels) {
         if (form.heavyBarrel) {
-            barrel.barrelShape = BarrelShape::Heavy;
+            barrel.shape = BarrelShape::Heavy;
             barrel.scale.y *= 1.35f;
         }
         barrel.scale.x *= form.barrelLength;
         barrel.muzzleForward *= form.barrelLength;
-        if (form.longLine) {
-            barrel.offset.y = 0.0f;
-            barrel.angleDeg = 0.0f;
-        }
     }
-    config.specialActionId = form.railCharge ? "rail_charge" : "perfect_dodge";
-    return config;
+    return gun;
 }
 
 /// @brief 形態を、設定での名前から探す。無ければ Count。

@@ -1,4 +1,5 @@
 #include "game/ui/session/NeonMenuKit.h"
+#include "game/ui/SolidSprite.h"
 #include "Input.h"
 #include <algorithm>
 #include <cmath>
@@ -8,11 +9,10 @@ namespace gameplay {
 namespace {
 using Color = myEngine::Vector4;
 const std::string kFolder = "resources/endless_ui/";
-const std::string kWhitePixel = "resources/white512x512.png";
+const std::string kWhitePixel = kSolidTexture;
 constexpr float kWidth = 1280.0f, kHeight = 720.0f;
 constexpr float kRowHeight = 49.6f, kRowGap = 6.4f, kMark = 33.3f, kMarkGap = 15.4f;
 constexpr float kRowFont = 32.0f;
-constexpr float kPi = 3.14159265f;
 
 myEngine::TextStyle Style(float size, bool number)
 {
@@ -99,7 +99,7 @@ void NeonMenuKit::Darken(Shade shade)
     const myEngine::Vector2 center{kWidth * 0.5f, kHeight * 0.5f}, size{kWidth, kHeight};
     if (shade == Shade::Full) {
         // 画面の色で 94% の板（光の量で計算する描き方では 1-(1-0.94)^2.2）。
-        batch_.Quad(SurvivorQuadBatch::Panel, kWhitePixel, center, size, 0.0f, Tint(menucolor::Alpha(menucolor::kVoid, 0.998f)));
+        batch_.Quad(SurvivorQuadBatch::Panel, kWhitePixel, center, size, 0.0f, Tint(myEngine::WithAlpha(menucolor::kVoid, 0.998f)));
         return;
     }
     batch_.Quad(SurvivorQuadBatch::Panel, kFolder + (shade == Shade::Title ? "shade_title.png" : "shade_pause.png"), center, size, 0.0f,
@@ -141,7 +141,7 @@ void NeonMenuKit::Ring(const myEngine::Vector2& center, float radius, float widt
         return;
     }
     const int segments = (std::max)(2, static_cast<int>(std::ceil((to - from) * 40.0f)));
-    const float step = (to - from) / static_cast<float>(segments) * 2.0f * kPi;
+    const float step = (to - from) / static_cast<float>(segments) * 2.0f * myEngine::kPi;
     const float chord = 2.0f * radius * std::sin(step * 0.5f);
     const Color solid = Tint(core);
     const Color light = Light(glowColor, glow);
@@ -158,15 +158,15 @@ void NeonMenuKit::Ring(const myEngine::Vector2& center, float radius, float widt
         batch_.Quad(SurvivorQuadBatch::PreviewGlow, kFolder + "ring_glow_" + std::to_string(best) + ".png", center, {size, size}, 0.0f, light);
     }
     for (int i = 0; i < segments; ++i) {
-        const float angle = -kPi * 0.5f + from * 2.0f * kPi + (static_cast<float>(i) + 0.5f) * step;
+        const float angle = -myEngine::kPi * 0.5f + from * 2.0f * myEngine::kPi + (static_cast<float>(i) + 0.5f) * step;
         const float r = radius * std::cos(step * 0.5f);
         const myEngine::Vector2 at{center.x + std::cos(angle) * r, center.y + std::sin(angle) * r};
         if (!whole && glow > 0.004f) {
-            batch_.Quad(SurvivorQuadBatch::PreviewGlow, kFolder + "tube_glow.png", at, {chord, width + reach * 2.0f}, angle + kPi * 0.5f, light,
-                        0.5f, 0.5f);
+            batch_.Quad(SurvivorQuadBatch::PreviewGlow, kFolder + "tube_glow.png", at, {chord, width + reach * 2.0f},
+                        angle + myEngine::kPi * 0.5f, light, 0.5f, 0.5f);
         }
-        batch_.Quad(SurvivorQuadBatch::PreviewTop, kFolder + "tube_core.png", at, {chord + width * 0.2f, width * 1.12f}, angle + kPi * 0.5f, solid, 0.5f,
-                    0.5f);
+        batch_.Quad(SurvivorQuadBatch::PreviewTop, kFolder + "tube_core.png", at, {chord + width * 0.2f, width * 1.12f},
+                    angle + myEngine::kPi * 0.5f, solid, 0.5f, 0.5f);
     }
 }
 
@@ -188,7 +188,8 @@ float NeonMenuKit::GlowText(const std::string& text, float size, float x, float 
         const float radius = size * (0.012f + 0.018f * static_cast<float>(ring));
         const Color part = Light(glowColor, glow * 0.055f * std::pow(0.60f, static_cast<float>(ring)));
         for (int i = 0; i < kSides; ++i) {
-            const float angle = 2.0f * kPi * (static_cast<float>(i) + 0.5f * static_cast<float>(ring % 2)) / static_cast<float>(kSides);
+            const float angle =
+                2.0f * myEngine::kPi * (static_cast<float>(i) + 0.5f * static_cast<float>(ring % 2)) / static_cast<float>(kSides);
             batch_.Label(SurvivorQuadBatch::PreviewGlow, text, style, x + std::cos(angle) * radius, y + std::sin(angle) * radius, anchorX, part);
         }
     }
@@ -200,7 +201,7 @@ float NeonMenuKit::Key(const std::string& label, float x, float y, bool round, c
     const float font = 16.0f * scale;
     const float text = MeasureText(label, font, true) - 4.0f;
     const float height = 25.0f * scale;
-    const Color border = menucolor::Alpha(Color{0.467f, 0.502f, 0.549f, 1.0f}, color.w);
+    const Color border = myEngine::WithAlpha(Color{0.467f, 0.502f, 0.549f, 1.0f}, color.w);
     if (round) {
         const float radius = (std::max)(text * 0.5f + 5.0f * scale, height * 0.5f);
         Ring({x + radius, y}, radius, 1.6f * scale, border, border, 0.0f, 0.0f);

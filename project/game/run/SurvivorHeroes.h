@@ -4,20 +4,23 @@
 #include <vector>
 
 namespace survivor {
-/// @brief 技の部品の種類（計画書 p4 の4章）。今の遊び方で使う物だけ残す（計画書 p14 の C2）。
+/// @brief 技の部品の種類。動き・使う数値・強化の段は、1種1ファイルの game/run/hero/abilities/ にある（計画書 p16）。
 enum class AbilityKind {
     None,     // 何もしない（空きの枠。主武器なら primary の武器で撃つ）
-    Barrage,  // 自動で狙う弾幕（Q）：duration 秒、半径 radius の中の敵へ毎秒 rate 発、主砲1発の power 倍の弾を撃つ（熱は使わない）
-    BurstGun, // 拡散連射（主武器。計画書 p7 の E5）：押している間（自動で撃つなら いつも）、毎秒 rate 発で duration 発を撃ち、撃ち終えたら
-              // cooldown 秒待つ。弾は向いている方から ±radius 度ばらけ、威力は主砲1発の power 倍、大きさは size 倍。
-              // 強化は7段（SurvivorShop.h の BurstGunAt）で、貫通・待ち時間・連射・爆発・覚醒（燃える）が付く
+    Barrage,  // 弾幕（必殺技）
+    BurstGun, // 拡散連射（主武器）
+    CrescentSlash, // 三日月斬り（主武器）
+    SpinSlash,     // 大回転斬り（必殺技）
+    DroneSquad,    // ドローン編隊（主武器）
+    DroneSweep,    // 全方位掃射（必殺技）
     Count
 };
 
 /// @brief 技の種類の設定での名前。
 inline const char* AbilityKindKey(AbilityKind kind)
 {
-    static constexpr std::array<const char*, static_cast<size_t>(AbilityKind::Count)> kKeys{"none", "barrage", "burstGun"};
+    static constexpr std::array<const char*, static_cast<size_t>(AbilityKind::Count)> kKeys{"none", "barrage", "burstGun", "crescentSlash",
+                                                                                                       "spinSlash", "droneSquad", "droneSweep"};
     return kKeys[static_cast<size_t>(kind)];
 }
 
@@ -32,7 +35,7 @@ inline AbilityKind FindAbilityKind(const std::string& key)
     return AbilityKind::None;
 }
 
-/// @brief 1つの技（部品＋数値）。どの値を使うかは種類で決まる。
+/// @brief 1つの技（部品＋数値）。どの値をどう使うかは種類で決まる（AbilityInfo::numbers）。
 struct AbilityDefinition {
     AbilityKind kind = AbilityKind::None;
     /// @brief 画面と案内に出す名前。
@@ -49,6 +52,84 @@ struct AbilityDefinition {
     float rate = 0.0f;
     /// @brief 弾の大きさの倍率（拡散連射）。
     float size = 0.0f;
+    /// @brief 扇の広さ（度。斬撃）。
+    float angle = 0.0f;
+    /// @brief 当てた敵を押す強さ（斬撃。1回で毎フレーム 0.95 まで）。
+    float push = 0.0f;
+    /// @brief 出す数（ドローン）。
+    float count = 0.0f;
+};
+
+/// @brief 部品の数値の1つ（調整パネル F2 と機体の表 F3 に出す）。その種類が使う値だけを並べる。
+template <class Part>
+struct PartNumber {
+    const char* label;
+    float Part::* value;
+    float step;
+    float low;
+    float high;
+    const char* format;
+};
+
+/// @brief 固有の働きの種類：戦いの様子で変わる固有パッシブ（計画書 p16 の3章）。動きと説明は、1種1ファイルの game/run/hero/traits/ にある。
+enum class TraitKind {
+    None,
+    KillRush, // 倒すと加速
+    Cornered, // 囲まれると防御
+    DroneGuard,  // ドローンの守り
+    DroneGather, // ドローンの回収
+    Count
+};
+
+/// @brief 固有の働きの設定での名前。
+inline const char* TraitKindKey(TraitKind kind)
+{
+    static constexpr std::array<const char*, static_cast<size_t>(TraitKind::Count)> kKeys{"none", "killRush", "cornered", "droneGuard", "droneGather"};
+    return kKeys[static_cast<size_t>(kind)];
+}
+
+/// @brief 設定での名前から固有の働きの種類を探す。無ければ None。
+inline TraitKind FindTraitKind(const std::string& key)
+{
+    for (size_t i = 0; i < static_cast<size_t>(TraitKind::Count); ++i) {
+        if (key == TraitKindKey(static_cast<TraitKind>(i))) {
+            return static_cast<TraitKind>(i);
+        }
+    }
+    return TraitKind::None;
+}
+
+/// @brief 固有の働き（種類＋数値）。どの値をどう使うかは種類で決まる（TraitInfo::numbers）。
+struct TraitDefinition {
+    TraitKind kind = TraitKind::None;
+    /// @brief 画面に出す名前。
+    std::string name;
+    /// @brief 1つぶんの強さ（1体ごと、1機ごとなど。割合）と、その合計の上限。
+    float value = 0.0f;
+    float limit = 0.0f;
+    /// @brief 続く秒と、数える範囲。
+    float seconds = 0.0f;
+    float radius = 0.0f;
+};
+
+/// @brief 斬撃の中の塗り方。本人が見比べて決めるまで、両方を残す（計画書 p16 の A1）。
+enum class SlashFill {
+    Dark, // 黒（下の物を透かして隠す）
+    Glow  // 薄い色（先端ほど濃い）
+};
+
+/// @brief 機体の見た目。
+struct HeroLook {
+    /// @brief 車体の形の名前（resources/configs/tank_shapes/<名前>.json）。空なら標準の形（player_tank_shape.json）。
+    std::string shape;
+    /// @brief 機体と斬撃の色（0〜1）。全部0なら、共通の自機の色（glow.tank）。
+    std::array<float, 3> color{0.0f, 0.0f, 0.0f};
+    SlashFill slashFill = SlashFill::Dark;
+
+    bool HasColor() const
+    {
+        return color[0] + color[1] + color[2] > 0.001f;
+    }
 };
 
 /// @brief 機体（ヒーロー）。主武器は weapons のキーか技の部品で、必殺技は Q の1つ（計画書 p4 の4章、p14 の C2）。
@@ -75,6 +156,11 @@ struct HeroDefinition {
     /// @brief 固有パッシブ：最初から持っているパークの鍵（空なら無し）と段。その機体では、パークの段にこの段を足す。
     std::string innatePerk;
     int innatePerkTier = 1;
+    /// @brief 固有の働き（戦いの様子で変わる固有パッシブ）。
+    TraitDefinition trait{};
+    /// @brief 機体を選ぶ画面に出す一言。
+    std::string text;
+    HeroLook look{};
     /// @brief 解放に要る解放ポイント（0 なら最初から使える。計画書 p4 の K6）。
     int unlockCost = 0;
     /// @brief 最初に解放する機体か（まだなら、次に解放できるのはこの機体だけ）。
@@ -94,6 +180,8 @@ struct HeroesConfig {
     float walkSpeed = 0.0f;
     /// @brief 機体を1台（start）だけにするか（計画書 p11 の D1）。機体選び・解放の画面と文字を出さず、すぐに始める。
     bool single = false;
+    /// @brief タイトルで機体を選ぶ画面を出すか。偽なら選ばせず、いつも start の機体で出撃する。
+    bool heroSelect = true;
     /// @brief 押さなくても向いている方へ主砲を撃ち続けるか（計画書 p7。遊んでいる間も F で切り替え）。
     bool autoFire = false;
     /// @brief 欠片でレベルが上がり、戦闘中に技の強化とパークの3択を選ぶか（計画書 p7 の E3。偽なら今までどおり欠片はレベルポイント）。

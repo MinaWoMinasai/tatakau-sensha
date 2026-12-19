@@ -19,7 +19,7 @@ constexpr float kRise = 34.0f;
 constexpr float kAbove = 52.0f;
 } // namespace
 
-void SurvivorPlayerNumbers::Initialize()
+myEngine::InitializationTask SurvivorPlayerNumbers::BuildInitialization()
 {
     // 中は白に近い色、縁取りが種類の色（敵の数字と同じネオンの作り）。被弾は読み間違えないよう、中も赤みを付ける。
     static constexpr std::array<myEngine::Vector4, kKinds> kOutlines{{{1.0f, 0.10f, 0.24f, 1.0f}, {0.12f, 0.85f, 0.42f, 1.0f}, {1.0f, 0.78f, 0.15f, 1.0f}}};
@@ -41,6 +41,7 @@ void SurvivorPlayerNumbers::Initialize()
             label->Initialize(myEngine::SpriteCommon::GetInstance(), text, style);
             paths_[kind][glyph] = label->GetTexturePath();
             sizes_[kind][glyph] = label->GetSprite()->GetSize();
+            co_await std::suspend_always{};
         }
     }
     sprites_.resize(kSpriteCount);
@@ -49,6 +50,7 @@ void SurvivorPlayerNumbers::Initialize()
         sprite->Initialize(myEngine::SpriteCommon::GetInstance(), paths_[0][0]);
         sprite->SetAnchorPoint({0.0f, 0.5f});
     }
+    co_await std::suspend_always{};
     // 縁の赤：上が白く下へ黒く消える画像を4つの縁へ向けて置き、光を足す描き方で出す（透け方で消すと、薄い所が描かれず段差が出る）。
     const float width = static_cast<float>(myEngine::WinApp::kClientWidth), height = static_cast<float>(myEngine::WinApp::kClientHeight);
     constexpr float kDepth = 170.0f;
@@ -59,7 +61,7 @@ void SurvivorPlayerNumbers::Initialize()
         edge->SetAnchorPoint({0.5f, 0.5f});
         const bool vertical = i < 2;
         edge->SetSize({vertical ? width : height, kDepth});
-        edge->SetRotation(i == 0 ? 0.0f : i == 1 ? 3.1415927f : i == 2 ? -1.5707964f : 1.5707964f);
+        edge->SetRotation(i == 0 ? 0.0f : i == 1 ? myEngine::kPi : i == 2 ? -myEngine::kHalfPi : myEngine::kHalfPi);
         edge->SetPosition(i == 0   ? myEngine::Vector2{width * 0.5f, kDepth * 0.5f}
                           : i == 1 ? myEngine::Vector2{width * 0.5f, height - kDepth * 0.5f}
                           : i == 2 ? myEngine::Vector2{kDepth * 0.5f, height * 0.5f}
@@ -156,11 +158,11 @@ void SurvivorPlayerNumbers::Update(float dt, const myEngine::Vector2& anchor)
 void SurvivorPlayerNumbers::Draw()
 {
     if (edgeTimer_ > 0.0f && config_.edge > 0.0f) {
-        myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kAdd);
+        myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Add);
         for (auto& edge : edges_) {
             edge->Draw();
         }
-        myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::kNormal);
+        myEngine::SpriteCommon::GetInstance()->PreDraw(myEngine::BlendMode::Normal);
     }
     for (size_t i = 0; i < usedSprites_; ++i) {
         sprites_[i]->Draw();

@@ -14,7 +14,7 @@ public:
     bool LoadGamePostEffectConfig(const std::string& filePath = "resources/configs/gamePostEffects.json");
 
     /// @brief ゲーム後処理演出設定を保存する。
-    bool SaveGamePostEffectConfig(const std::string& filePath = "resources/configs/gamePostEffects.json") const;
+    bool SaveGamePostEffectConfig(const std::string& filePath = "resources/configs/gamePostEffects.json");
 
     /// @brief ゲーム後処理演出設定を組み立てる。
     nlohmann::json BuildGamePostEffectConfig() const;
@@ -26,7 +26,7 @@ public:
     bool LoadGameVisualConfig(const std::string& filePath = "resources/configs/gameVisuals.json");
 
     /// @brief ゲーム表示設定を保存する。
-    bool SaveGameVisualConfig(const std::string& filePath = "resources/configs/gameVisuals.json") const;
+    bool SaveGameVisualConfig(const std::string& filePath = "resources/configs/gameVisuals.json");
 
     /// @brief ゲーム表示設定を組み立てる。
     nlohmann::json BuildGameVisualConfig() const;
@@ -43,7 +43,28 @@ public:
     /// @brief 性能調整編集画面へのレベルファイルを保存する。
     bool SaveBalanceEditorToLevelFile(const std::string& filePath);
 
+    /// @brief ポスト設定の、最後の読み書きの結果。
+    const std::string& GetPostEffectStatus() const
+    {
+        return postEffectConfigStatus_;
+    }
+
+    /// @brief 見た目設定の、最後の読み書きの結果。
+    const std::string& GetVisualStatus() const
+    {
+        return visualConfigStatus_;
+    }
+
+    /// @brief 調整画面で編集する値。
+    BalanceEditorState& EditBalance()
+    {
+        return balanceEditor_;
+    }
+
 private:
     GameWorld& world_;
+    BalanceEditorState balanceEditor_;
+    std::string postEffectConfigStatus_;
+    std::string visualConfigStatus_;
 };
 } // namespace gameplay

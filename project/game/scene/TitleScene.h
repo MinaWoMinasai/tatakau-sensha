@@ -4,8 +4,10 @@
 #include "Fade.h"
 #include "IScene.h"
 #include "game/ui/NeonTextEffect.h"
+#include "game/ui/session/HeroSelectScreen.h"
 #include "game/ui/session/NeonMenuKit.h"
 #include "game/ui/session/SettingsScreen.h"
+#include "game/run/session/SurvivorAudio.h"
 #include <array>
 #include <string_view>
 
@@ -87,8 +89,6 @@ public:
     }
 
 private:
-    /// @brief シーン利用可能であるか判定する。
-    bool IsSceneAvailable(std::string_view name) const;
     /// @brief 指定したシーンが使えるなら、そこへの遷移を始める。始めたらtrueを返す。
     bool StartTransitionIfAvailable(std::string_view name, float duration);
     /// @brief タイトルの項目（計画書 p11 の R1）。
@@ -105,6 +105,8 @@ private:
     void CreateLabels();
     /// @brief エンジンの準備ができた最初の更新で、タイトル文字の表示を始める。
     void ShowTitle();
+    /// @brief メニューの効果音を読み込む（設定ファイルの audio から、メニューで使う音だけ）。
+    void LoadMenuSounds();
     bool engineReady_ = false, demoReady_ = false, loadingGame_ = false, asyncStartup_ = true, revealed_ = false;
     bool titleShown_ = false;
     // 0から1へ進み、タイトルの後ろの暗幕を通常の濃さまで薄くしてデモを見せる。
@@ -118,6 +120,8 @@ private:
     // 後ろの場面を、左だけ暗くする板（文字を読みやすくする）。
     std::unique_ptr<myEngine::Sprite> titleShade_;
     gameplay::NeonMenuKit menuKit_;
+    /// @brief メニューの効果音（カーソル・決定・もどる・始める）。曲は鳴らさない。
+    gameplay::SurvivorAudio menuAudio_;
     gameplay::NeonMenu menu_;
     gameplay::SettingsScreen settings_;
     std::vector<MenuAction> menuActions_;
@@ -125,6 +129,10 @@ private:
     bool choosingTutorial_ = false;
     /// @brief チュートリアルをする／しないの2択を開く。遊んだことが無ければ「する」、あれば「しない」に合わせておく。
     void OpenTutorialChoice();
+    /// @brief 機体を選ぶ画面（計画書 p16 の A3）。開いている間は、項目の代わりに出す。
+    gameplay::HeroSelectScreen heroSelect_;
+    /// @brief 機体を選ぶ画面を開く。使える機体が1つしか無ければ開かず、偽を返す。
+    bool OpenHeroSelect();
     myEngine::Vector2 menuMouse_{};
     bool padPrompt_ = false;
 
