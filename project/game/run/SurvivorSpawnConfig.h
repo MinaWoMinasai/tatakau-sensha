@@ -246,6 +246,8 @@ struct SpawnConfig {
         bool compact = false;
         /// @brief 経験値のバーを、自機の下ではなく画面の上の端いっぱいに出す。右にレベルの数字。
         bool topExpBar = false;
+        /// @brief レベルが上がったとき、上の経験値のバーと広がる輪を虹色にする（切ると水色のまま）。
+        bool levelUpRainbow = false;
         float scale = 1.0f;
         float offset = 52.0f;
         /// @brief 被弾・回復・立ち直りを、自機の上の数字で出す（計画書 p9 の H3）。「ダメージ」「修理」などの文字は出さない。

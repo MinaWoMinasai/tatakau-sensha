@@ -494,6 +494,7 @@ void HudFields(auto& v, auto& hud)
 {
     v("compact", hud.compact);
     v("topExpBar", hud.topExpBar);
+    v("levelUpRainbow", hud.levelUpRainbow);
     v("scale", hud.scale, 0.4f, 3.0f);
     v("offset", hud.offset, -200.0f, 200.0f);
     v("levelUpScreen", hud.levelUpScreen);

@@ -28,16 +28,17 @@ constexpr float kCloseSeconds = 0.24f;
 /// @brief 覚醒の手前の札の金色。
 constexpr myEngine::Vector4 kAwakenColor{1.9f, 1.5f, 0.4f, 1.0f};
 
-/// @brief 広がる輪1つ：広がりきったときの半径・線の太さ・光の色。rainbow なら、色の代わりに輪のまわりで虹色に流れる（color.x が明るさ）。
+/// @brief 広がる輪1つ：広がりきったときの半径・線の太さ・光の色。
+/// rainbowBrightness が0より大きい輪は、虹色が入のときに色の代わりに輪のまわりで虹色に流れる（その明るさ）。
 struct BurstRing {
     float radius;
     float width;
     myEngine::Vector3 color;
-    bool rainbow = false;
+    float rainbowBrightness = 0.0f;
 };
 
-// 虹色の大きな輪と、少し遅れて広がる白い輪。
-constexpr std::array<BurstRing, 2> kBurstRings{{{7.0f, 0.16f, {2.2f, 0.0f, 0.0f}, true}, {4.6f, 0.08f, {1.6f, 1.7f, 1.8f}}}};
+// 水色（虹色が入なら虹色）の大きな輪と、少し遅れて広がる白い輪。
+constexpr std::array<BurstRing, 2> kBurstRings{{{7.0f, 0.16f, {0.55f, 1.5f, 2.4f}, 2.2f}, {4.6f, 0.08f, {1.6f, 1.7f, 1.8f}}}};
 // 虹色の輪の色が、輪のまわりで何周するかと、広がる間に色が回る量（周）。
 constexpr float kBurstRainbowWaves = 2.0f;
 constexpr float kBurstRainbowTurn = 0.6f;
@@ -242,12 +243,12 @@ void SurvivorLevelUp::QueueBurst(myEngine::NeonGridRenderer& renderer) const
             return burstAt_ + myEngine::Vector3{std::cos(angle) * radius, std::sin(angle) * radius, kBurstHeight};
         };
         for (int n = 0; n < kBurstSides; ++n) {
-            if (!ring.rainbow) {
+            if (ring.rainbowBrightness <= 0.0f || !config_.hud.levelUpRainbow) {
                 renderer.QueueLine(at(n), at(n + 1), ring.width, color);
                 continue;
             }
             const float hue = kBurstRainbowWaves * static_cast<float>(n) / kBurstSides + kBurstRainbowTurn * t;
-            const myEngine::Vector3 rgb = RainbowColor(hue, kBurstRainbowSaturation) * (ring.color.x * light);
+            const myEngine::Vector3 rgb = RainbowColor(hue, kBurstRainbowSaturation) * (ring.rainbowBrightness * light);
             renderer.QueueLine(at(n), at(n + 1), ring.width, {rgb.x, rgb.y, rgb.z, 1.0f});
         }
     }

@@ -176,6 +176,7 @@ bool DrawEndlessHud(SpawnConfig& config)
     if (ImGui::TreeNodeEx("HUD（自機の下のゲージ）", ImGuiTreeNodeFlags_DefaultOpen)) {
         changed |= ImGui::Checkbox("文字を減らした HUD を使う（切ると前の HUD）", &config.hud.compact);
         changed |= ImGui::Checkbox("経験値のバーを画面の上に出す", &config.hud.topExpBar);
+        changed |= ImGui::Checkbox("レベルアップでバーと輪を虹色にする", &config.hud.levelUpRainbow);
         changed |= ImGui::SliderFloat("ゲージの大きさ", &config.hud.scale, 0.5f, 2.5f, "×%.2f");
         changed |= ImGui::SliderFloat("自機からの縦の間", &config.hud.offset, -120.0f, 120.0f, "%.0f");
         changed |= ImGui::Checkbox("新しい強化の画面を使う（切ると前の画面。次に開いたときから）", &config.hud.levelUpScreen);

@@ -56,7 +56,7 @@ void SurvivorCompactHud::Update(float dt, const State& state)
     const float expRatio = (std::clamp)(state.expRatio, 0.0f, 1.0f);
     if (lastLevel_ >= 0 && state.level > lastLevel_) {
         levelFlash_ = 0.6f;
-        rainbow_ = kRainbowSeconds;
+        rainbow_ = state.levelUpRainbow ? kRainbowSeconds : 0.0f;
         shownExp_ = 0.0f;
     } else if (lastLevel_ >= 0 && expRatio > lastExp_ + 0.0001f) {
         gainFlash_ = 0.18f;

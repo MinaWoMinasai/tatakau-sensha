@@ -26,6 +26,8 @@ public:
         float offset = 52.0f;
         /// @brief 経験値のバーを画面の上の端いっぱいに出す（自機の下には HP だけ）。
         bool topExpBar = false;
+        /// @brief レベルが上がったとき、上のバーに虹色を流す。
+        bool levelUpRainbow = false;
     };
 
     void Initialize();
